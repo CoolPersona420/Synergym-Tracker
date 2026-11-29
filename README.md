@@ -25,10 +25,9 @@
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/issues">Report a problem</a>
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.webp">
-  <img alt="Synergym on four phones: Home, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero-light.webp" width="100%">
-</picture>
+<p align="center">
+  <img alt="Synergym on four phones: Home, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
+</p>
 
 > **Version 0.2.7, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
 > the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.2.7-alpha`)
