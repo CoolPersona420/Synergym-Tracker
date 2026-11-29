@@ -1,45 +1,104 @@
 <p align="center">
-  <img src="docs/synergym.jpg" alt="Synergym on four phones: Home, a live session, the Logbook calendar and the Coach" width="100%">
-</p>
-
-<h1 align="center">Synergym</h1>
-
-<p align="center">
-  A lifting log for phone and desktop. Log sets as you train, follow a split,<br>
-  and let the coach set your next targets.
+  <a href="https://synergym-tracker-log.vercel.app">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.png">
+      <img alt="Synergym: a lifting log for phone and desktop" src="docs/readme/banner-light.png" width="100%">
+    </picture>
+  </a>
 </p>
 
 <p align="center">
-  <a href="https://synergym-tracker-log.vercel.app"><b>Open the app</b></a> ·
+  <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.2.7 alpha" src="https://img.shields.io/badge/version-0.2.7_alpha-0E0E0F?style=for-the-badge"></a>
+  <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
+</p>
+
+<p align="center">
+  <b>Log sets as you train, follow a split, and let the coach set your next targets.</b><br>
+  Installs on your phone, works offline, and comes in 19 themes.
+</p>
+
+<p align="center">
+  <a href="https://synergym-tracker-log.vercel.app">Open the app</a> ·
   <a href="RELEASE_NOTES.md">What's new</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/issues">Report a problem</a>
 </p>
 
-<p align="center">
-  <img alt="Version 0.2.7 alpha" src="https://img.shields.io/badge/version-0.2.7--alpha-0E0E0F">
-  <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml/badge.svg"></a>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.webp">
+  <img alt="Synergym on four phones: Home, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero-light.webp" width="100%">
+</picture>
 
-**Version 0.2.7, alpha.** Everything below works and is tested, but it's early: features may change
-and you may meet the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues).
-The version lives in `package.json` (`0.2.7-alpha`) and shows in Settings › About with the build it came from.
+> **Version 0.2.7, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.2.7-alpha`)
+> and shows in Settings › About with the build it came from.
 
 ## Highlights
 
-- **Log fast.** Last time's numbers as hints, a rest timer, warm-ups, supersets and drop sets, tags and setup notes.
-- **A coach that reads your log.** Weight, reps and sets for every exercise; today's call (train, go easy, rest);
-  deloads when you choose, one session at a time; lift goals with a realistic date.
-- **Records and intensity.** Every set judged as you type it, weight and rep PRs, and a score for how hard each
-  session was.
-- **Logbook.** Every session as a list or a calendar, with filters and search.
-- **Splits.** Plan your week, start any day as a session, and share a plan with another lifter.
-- **Install it.** On a phone it runs like an app and works offline; the login page shows how on each device.
-- **19 themes.** Mono, the classics, six from Sanzo Wada's *Dictionary of Color Combinations* and two from
-  Hokusai's *Great Wave*.
-- **Your data.** Export JSON or CSV at any time, and import a backup.
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/readme/f-log.webp" alt="An exercise in a live session: last time and the target, sets, and a weight PR" width="100%">
+      <h3>Log fast</h3>
+      Last time's numbers as hints and a target to beat. Records are judged as you type; warm-ups, supersets, drop
+      sets, tags and notes are a tap away.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/readme/f-today.webp" alt="Today's plan: the session in progress, the week so far and what's up next" width="100%">
+      <h3>Today's plan</h3>
+      Swipe Home down (or tap the date): what's in progress, the week so far, and the next day of your split with what
+      to lift.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/readme/f-coach.webp" alt="The Coach: today's call and the next session's targets" width="100%">
+      <h3>A coach that reads your log</h3>
+      Weight, reps and sets for every exercise, today's call (train, go easy or rest), deloads when you choose, and
+      lift goals with a realistic date.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/readme/f-logbook.webp" alt="The Logbook list: every session with its intensity" width="100%">
+      <h3>The Logbook</h3>
+      Every session as a list or a calendar, with search and filters. Edit any of them, or log a day you missed.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/readme/f-split.webp" alt="A split: Push / Pull / Legs with the coach's view of it" width="100%">
+      <h3>Splits</h3>
+      Plan your week, start any day as a session, put it in your phone's calendar, and share it with another lifter.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/readme/f-exercise.webp" alt="An exercise page: the estimated 1RM and next time's target" width="100%">
+      <h3>Records and your max</h3>
+      Weight and rep PRs for every lift, and an estimated max that updates itself, with the coach's next target.
+    </td>
+  </tr>
+</table>
 
-Want your own copy? See [Deploy](#deploy-about-10-minutes) and [Local development](#local-development).
+## Session intensity, as a meter
+
+<p align="center">
+  <img src="docs/readme/meter.gif" alt="Opening a session from the Logbook: its intensity counts up and the meter sweeps to full green at 100" width="380">
+</p>
+
+Every session gets a score for how hard it was against your best. The meter beside it fills up to the score and turns
+green as it nears 100, and it sweeps on each time you open a session.
+
+## 19 themes
+
+<img src="docs/readme/themes.webp" alt="Home's greeting in eighteen of the themes, each with the name painted in its own colour" width="100%">
+
+Auto follows your device. Then Mono, eight classics, six from Sanzo Wada's *Dictionary of Color Combinations* and two
+from Hokusai's *Great Wave*. Titles are painted in **Synergym Brush**, a font drawn for the app, in each theme's own
+colour.
+
+## And more
+
+- **Install it.** On a phone it runs like an app and works offline; the login page shows how on each device.
+- **Cardio, bodyweight and plates.** Runs, rides and rows with pace worked out, a bodyweight log, and a plate
+  calculator.
+- **Your data.** Export JSON or CSV at any time, and import a backup.
 
 <details>
 <summary><b>Everything it does, in detail</b></summary>
@@ -155,7 +214,16 @@ progression, more set types, warm-ups, muscle balance and more.
 
 </details>
 
-## How it's built
+## Built with
+
+<p>
+  <img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-0E0E0F?style=for-the-badge&logo=javascript&logoColor=F7DF1E">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-0E0E0F?style=for-the-badge&logo=vite&logoColor=A78BFA">
+  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-0E0E0F?style=for-the-badge&logo=supabase&logoColor=3ECF8E">
+  <img alt="Vercel" src="https://img.shields.io/badge/Vercel-0E0E0F?style=for-the-badge&logo=vercel&logoColor=white">
+  <img alt="Playwright" src="https://img.shields.io/badge/Playwright-0E0E0F?style=for-the-badge&logo=playwright&logoColor=2EAD33">
+  <img alt="PWA" src="https://img.shields.io/badge/PWA-0E0E0F?style=for-the-badge&logo=pwa&logoColor=5A0FC8">
+</p>
 
 - **Frontend:** plain JavaScript and Vite, deployed on Vercel.
 - **Backend:** Supabase (Postgres, email and password auth).
@@ -165,11 +233,14 @@ progression, more set types, warm-ups, muscle balance and more.
 - **Look:** spacing, type sizes and two-column splits follow the golden ratio (φ = 1.618); the scale and
   theme tokens are at the top of `src/style.css`, and the glass finish (its own tokens, light only) at the end.
   The wolf mascot is the logo, the splash and the app icon
-  (`public/icon.svg` and the PNG icons). The wordmark is Teko Bold, slanted 12°.
+  (`public/icon.svg` and the PNG icons). The wordmark is Teko Bold, slanted 12°. Titles are set in **Synergym Brush**, a
+  font drawn for the app with code (`tools/brush-font`); the rest is Zen Kaku Gothic New, numbers Teko, labels Geist Mono.
 
-## Deploy (about 10 minutes)
+## Run your own copy
 
-### 1. Supabase
+### Deploy (about 10 minutes)
+
+#### 1. Supabase
 
 1. Create a project at [supabase.com](https://supabase.com) (the free tier is fine).
 2. **SQL Editor → New query**: paste all of `supabase/schema.sql` and click **Run**. (Re-running it later is safe; it only adds what is missing.)
@@ -182,7 +253,7 @@ progression, more set types, warm-ups, muscle balance and more.
    built-in mailer only sends to your own team's addresses and is heavily rate limited, so
    strangers would never receive their confirmation or password-reset emails.
 
-### 2. Vercel
+#### 2. Vercel
 
 1. Push this folder to a GitHub repository.
 2. In Vercel: **Add New → Project →** import the repository. The framework is detected as Vite.
@@ -194,7 +265,7 @@ progression, more set types, warm-ups, muscle balance and more.
 Prefer the command line? Run `npm i -g vercel`, then `vercel` and `vercel --prod` in this folder,
 and add the two variables with `vercel env add`.
 
-### 3. Point Supabase back at the site
+#### 3. Point Supabase back at the site
 
 **Authentication → URL Configuration**:
 - **Site URL**: your Vercel URL.
@@ -202,18 +273,7 @@ and add the two variables with `vercel env add`.
 
 The links in confirmation and password-reset emails will now land on your site.
 
-## Releasing
-
-Every release is tested on **Dev** before it goes live.
-
-1. Work goes to the `dev` branch. Vercel deploys it to the Dev site,
-   https://synergym-tracker-log-git-dev-synergym.vercel.app (behind Vercel login). Dev uses the live Supabase project,
-   so test with a test account.
-2. Lint, the unit tests and the full browser suite pass.
-3. The release is tried on Dev, on a phone and a computer.
-4. Only then is `main` fast-forwarded to `dev`, and Vercel deploys the live site.
-
-## Local development
+### Local development
 
 ```bash
 cp .env.example .env.local   # fill in the two values
@@ -221,7 +281,7 @@ npm install
 npm run dev
 ```
 
-## Tests
+### Tests
 
 ```bash
 npm run lint   # undefined names, duplicate keys, unreachable code
@@ -241,7 +301,20 @@ again only when data changes: every edit goes through `queue()`, which bumps an 
 frontier per exercise rather than scanning every weight. The Logbook's List renders 60 sessions at a time. To profile, build
 without minifying (`npx vite build --minify false && npx vite preview`) and record a CPU profile on a large account.
 
-## Code layout
+## For developers
+
+### Releasing
+
+Every release is tested on **Dev** before it goes live.
+
+1. Work goes to the `dev` branch. Vercel deploys it to the Dev site,
+   https://synergym-tracker-log-git-dev-synergym.vercel.app (behind Vercel login). Dev uses the live Supabase project,
+   so test with a test account.
+2. Lint, the unit tests and the full browser suite pass.
+3. The release is tried on Dev, on a phone and a computer.
+4. Only then is `main` fast-forwarded to `dev`, and Vercel deploys the live site.
+
+### Code layout
 
 | Path | What's in it |
 |---|---|
@@ -251,7 +324,7 @@ without minifying (`npx vite build --minify false && npx vite preview`) and reco
 | `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock (`dockdrag.js`) and hiding it while you scroll (`dockhide.js`), the ink-drop button press (`tactile.js`) and along switches (`segdrag.js`), swiping rows (`swiperow.js`), the iPhone edge-swipe back (`edgeback.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`) |
 | `src/data/` | starter split templates |
 
-## Offline mode (phone app)
+### Offline mode (phone app)
 
 In the app installed on a phone's Home Screen, people can use Synergym without an account
 (**Use offline without an account** on the login screen) or switch an existing account to offline
@@ -264,12 +337,12 @@ to the installed phone app because browsers may clear a website's storage, but n
 
 The service worker (`public/sw.js`) caches the app so it opens without a connection, for everyone.
 
-## User guide
+### User guide
 
 New users get a short tour after setup; the full guide is at **Settings › User guide** (`/guide`), with
 phone and desktop versions of each step. The text lives in `src/ui/guide.js`.
 
-## Errors and usage stats
+### Errors and usage stats
 
 Errors in a signed-in user's browser are saved to `client_errors` (at most 30 an hour per user, kept 30
 days, not readable through the API). Read them in the Supabase SQL editor:
@@ -281,7 +354,7 @@ select at, message, path, build from client_errors order by at desc limit 50;
 Page views go to Vercel Web Analytics (no cookies; ids in addresses are replaced with `:id`). Turn it on
 once in the Vercel dashboard: project → Analytics → Enable.
 
-## Coach
+### Coach
 
 <details>
 <summary>How the coach decides</summary>
@@ -332,14 +405,14 @@ every coach hint goes, sessions show plain next-set suggestions, and goals are k
 
 </details>
 
-## Export and import
+### Export and import
 
 **Settings → Export JSON** saves everything (exercises, sessions, splits, settings, bodyweight log);
 **Export CSV** saves every set as a spreadsheet row. **Import JSON** replaces all of the account's data
 with a file: it shows what will be deleted and offers to export first, then swaps everything in one
 database transaction (`import_replace`), so a failed import changes nothing.
 
-## Data model
+### Data model
 
 <details>
 <summary>Tables and columns</summary>
@@ -358,4 +431,3 @@ The functions `share_split`, `unshare_split`, `split_recipients`, `shared_with_m
 cross-user actions safely.
 
 </details>
-
