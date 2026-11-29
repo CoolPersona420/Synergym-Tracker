@@ -30,6 +30,7 @@ import { segDrag } from './ui/segdrag.js';
 import { reorderDrag } from './ui/reorder.js';
 import { PLATES, BARS, platesFor, sideText } from './lib/plates.js';
 import { scanRecords, bestPerSession, repTable, PR_LABEL } from './lib/records.js';
+import { backupJSON, csvText, csvHead } from './lib/exporter.js';
 import { logBw, unlogBw, bwSeries, bwChange, weekSummary } from './lib/body.js';
 import { monthSummary, monthStart } from './lib/month.js';
 import { buildIcs, weekPlan, sessionMinutes, DEFAULT_DAYS } from './lib/ics.js';
@@ -3807,18 +3808,33 @@ function exportData(fmt) {
   /* local dates and times: the day you trained, as your clock showed it (toISOString would give UTC) */
   const local = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }, stamp = local(Date.now());
   if (fmt === 'csv') {
-    /* cardio bouts share the sheet: their time, distance (km, or mi with lb), heart rate, calories and effort */
+    /* one row per set, oldest first: the session (its split and day, whether it was a deload, how long it took), the
+       set (warm-ups as W1, W2…, reps in reserve, its record if it set one) and, for cardio, time, distance (km, or mi
+       with lb), heart rate, calories and effort. A session's notes go on its first row */
     const du = unit() === 'lb' ? 'mi' : 'km', dist = m => m > 0 ? fmtDist(m, du) : '';
-    const rows = [['date', 'session', 'exercise', 'muscle', 'set', 'weight_' + unit(), 'reps', 'e1rm_' + unit(), 'intensity', 'group', 'time_min', 'distance_' + du, 'avg_hr', 'kcal', 'effort', 'tags']];
-    for (const s of [...sorted()].reverse()) { const gm = new Map(); for (const g of groupsOf(s)) for (const x of g.m) gm.set(x.st.id, g.type);
-      const when = `${local(s.startedAt)} ${fmtTime(s.startedAt).replace('.', ':')}`;
-      for (const it of s.items) { const ex = exOf(it.exId); it.sets.forEach((st, i) => {
-        if (isCardio(ex)) { if (+st.t > 0) rows.push([when, sessName(s), ex.name, 'Cardio', i + 1, '', '', '', st.e ? effortInt(st.e) : '', '', Math.round(st.t / 6) / 10, dist(st.d), st.hr ?? '', st.kc ?? '', st.e ?? '', itemTags(it).join('; ')]); return; }
-        if (!(+st.r > 0)) return; rows.push([when, sessName(s), ex?.name || '', ex?.muscle || '', i + 1, fmtW(+st.w || 0), st.r, fmtW(e1rm(loadOf(st, ex), st.r)), Math.round(S.A.set.get(st.id) || 0), gm.get(st.id) || '', '', '', '', '', '', itemTags(it).join('; ')]); }); } }
-    const csv = rows.map(r => r.map(c => { c = String(c); if (/^[=+\-@]/.test(c)) c = "'" + c; return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(',')).join('\n');
-    return download(`synergym-${stamp}.csv`, csv, 'text/csv');
+    const rows = [csvHead(unit(), du)];
+    for (const s of [...sorted()].reverse()) {
+      const gm = new Map(); for (const g of groupsOf(s)) for (const x of g.m) gm.set(x.st.id, g.type);
+      const sp = splitOf(s.splitId);
+      const base = [`${local(s.startedAt)} ${fmtTime(s.startedAt).replace('.', ':')}`, sessName(s), sp ? sp.name : '',
+        sp && s.splitDay != null ? dayLabel(sp.days, s.splitDay) : '', s.deload ? 'yes' : 'no', s.endedAt ? Math.round((s.endedAt - s.startedAt) / 6e4) : ''];
+      let noted = false; const note = () => { if (noted) return ''; noted = true; return s.notes || ''; };
+      for (const it of s.items) {
+        const ex = exOf(it.exId), tags = itemTags(it).join('; '), who = [ex?.name || '', isCardio(ex) ? 'Cardio' : ex?.muscle || ''];
+        (it.wu || []).forEach((st, i) => { if (+st.r > 0) rows.push([...base, ...who, 'warm-up', 'W' + (i + 1), fmtW(+st.w || 0), st.r, '', '', '', '', '', '', '', '', '', '', tags, note()]); });
+        it.sets.forEach((st, i) => {
+          if (isCardio(ex)) { if (+st.t > 0) rows.push([...base, ...who, 'cardio', i + 1, '', '', '', '', st.e ? effortInt(st.e) : '', '', '', Math.round(st.t / 6) / 10, dist(st.d), st.hr ?? '', st.kc ?? '', st.e ?? '', tags, note()]); return; }
+          if (!(+st.r > 0)) return;
+          const pr = S.A.rec.bySet.get(st.id);
+          rows.push([...base, ...who, 'working', i + 1, fmtW(+st.w || 0), st.r, st.rir == null ? '' : st.rir >= 4 ? '4+' : st.rir, fmtW(e1rm(loadOf(st, ex), st.r)),
+            Math.round(S.A.set.get(st.id) || 0), pr ? PR_LABEL[pr.kind] : '', gm.get(st.id) || '', '', '', '', '', '', tags, note()]);
+        });
+      }
+    }
+    return download(`synergym-${stamp}.csv`, csvText(rows), 'text/csv');
   }
-  download(`synergym-${stamp}.json`, JSON.stringify({ app: 'Synergym', version: 3, exportedAt: new Date().toISOString(), profile: S.profile, library: S.library, sessions: sorted(), splits: [...S.splits.values()] }, null, 1), 'application/json');
+  /* the full backup: everything Import restores (see src/lib/exporter.js) */
+  download(`synergym-${stamp}.json`, JSON.stringify(backupJSON({ profile: S.profile, library: S.library, sessions: sorted(), splits: [...S.splits.values()] }), null, 1), 'application/json');
 }
 $('#imp').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;

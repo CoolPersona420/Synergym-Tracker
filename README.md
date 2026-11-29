@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.2.7 alpha" src="https://img.shields.io/badge/version-0.2.7_alpha-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.2.8 alpha" src="https://img.shields.io/badge/version-0.2.8_alpha-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.2.7, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.2.7-alpha`)
+> **Version 0.2.8, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.2.8-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -318,7 +318,7 @@ Every release is tested on **Dev** before it goes live.
 | Path | What's in it |
 |---|---|
 | `src/main.js` | app state, screens, actions, saving and sync |
-| `src/lib/` | logic with no UI: the coach, progress suggestions, plates, bodyweight and weekly summary, data cleaning, import parsing, profile mapping, offline storage and sync, error reports and stats |
+| `src/lib/` | logic with no UI: the coach, progress suggestions, plates, bodyweight and weekly summary, data cleaning, export and import, profile mapping, offline storage and sync, error reports and stats |
 | `public/sw.js` | the service worker: the offline app shell |
 | `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock (`dockdrag.js`) and hiding it while you scroll (`dockhide.js`), the ink-drop button press (`tactile.js`) and along switches (`segdrag.js`), swiping rows (`swiperow.js`), the iPhone edge-swipe back (`edgeback.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`) |
 | `src/data/` | starter split templates |
@@ -406,10 +406,20 @@ every coach hint goes, sessions show plain next-set suggestions, and goals are k
 
 ### Export and import
 
-**Settings → Export JSON** saves everything (exercises, sessions, splits, settings, bodyweight log);
-**Export CSV** saves every set as a spreadsheet row. **Import JSON** replaces all of the account's data
-with a file: it shows what will be deleted and offers to export first, then swaps everything in one
-database transaction (`import_replace`), so a failed import changes nothing.
+**Settings › Export JSON** saves a full backup (`src/lib/exporter.js`): a summary (sessions, sets, exercises, splits,
+the date range), your profile and settings, the exercise library (with setup notes and a 1RM set by hand), every
+session (split and day, deload, notes, warm-ups, sets with reps in reserve, links, tags, cardio) and every split.
+Fields that only describe one device are left out, and your login never is in it. **Import JSON** replaces all of the
+account's data with a file: it shows what will be deleted and offers to export first, then swaps everything in one
+database transaction (`import_replace`), so a failed import changes nothing. Records, estimated maxes and intensity
+aren't stored; they're worked out again from the sets. `tests/unit/export.test.js` exports a full account and
+imports it back, so a backup can't fall behind the app.
+
+**Export CSV** saves every set as a spreadsheet row, oldest first, with these columns: `date`, `session`, `split`,
+`day`, `deload`, `session_min`, `exercise`, `muscle`, `set_type` (warm-up, working or cardio), `set` (W1, W2… for
+warm-ups), `weight`, `reps`, `rir` (reps in reserve, 4+ for four or more), `e1rm`, `intensity`, `pr`, `group`
+(superset, drop set…), `time_min`, `distance`, `avg_hr`, `kcal`, `effort`, `tags` and `notes` (on a session's first
+row). Weight and distance columns carry their units (`weight_kg`, `distance_km`, or lb and mi).
 
 ### Data model
 

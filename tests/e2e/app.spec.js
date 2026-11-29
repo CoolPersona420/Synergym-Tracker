@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
+import { readFileSync } from 'node:fs';
+import crypto from 'node:crypto';
 
 const startEmptyWithBench = async page => {
   await page.locator('[data-act="start-menu"]:visible').first().click();
@@ -97,12 +99,46 @@ test('import can be cancelled without changing anything', async ({ page }) => {
   expect(fake.sessions.length).toBe(2);
 });
 
-test('export downloads a JSON backup', async ({ page }) => {
+test('export downloads a JSON backup: a summary, every session, and nothing only this device knows', async ({ page }) => {
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await page.goto('/settings');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act="export"][data-f="json"]')]);
   expect(dl.suggestedFilename()).toMatch(/^synergym-.*\.json$/);
+  const d = JSON.parse(readFileSync(await dl.path(), 'utf8'));
+  expect(d.app).toBe('Synergym');
+  expect(d.summary).toMatchObject({ sessions: 2, sets: 6, exercises: d.library.length, splits: 0, unit: 'kg' });
+  expect(d.sessions.length).toBe(2);
+  expect('activeSession' in d.profile).toBe(false);
+});
+
+test('export CSV: one row per set, with warm-ups, reps in reserve, the split and day, deloads, records and notes', async ({ page }) => {
+  const h = benchHistory(), ex = h.exercises[0], t = new Date(Date.now() - 864e5);
+  const sp = { id: crypto.randomUUID(), name: 'Push / Pull', days: [{ id: 'd1', type: 'Push', rest: false, same: false, exercises: [] }, { id: 'd2', type: 'Pull', rest: false, same: false, exercises: [] }] };
+  h.sessions.push({ id: crypto.randomUUID(), name: 'Push', started_at: t.toISOString(), ended_at: new Date(+t + 45 * 6e4).toISOString(), notes: 'Felt strong, "deep" reps',
+    split_id: sp.id, split_day: 0, deload: true,
+    items: [{ id: 'iz', exId: ex.id, tags: ['belt'], wu: [{ id: 'wz', w: 40, r: 5, done: true }], sets: [{ id: 'sz1', w: 85, r: 8, done: true, rir: 1 }, { id: 'sz2', w: 85, r: 8, done: true, rir: 4 }] }] });
+  await login(page, new FakeSupabase({ ...h, splits: [sp] }), 'A');
+  await page.goto('/settings');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act="export"][data-f="csv"]')]);
+  expect(dl.suggestedFilename()).toMatch(/^synergym-.*\.csv$/);
+  const lines = readFileSync(await dl.path(), 'utf8').split('\n'), head = lines[0].split(',');
+  expect(head).toEqual(['date', 'session', 'split', 'day', 'deload', 'session_min', 'exercise', 'muscle', 'set_type', 'set', 'weight_kg', 'reps', 'rir',
+    'e1rm_kg', 'intensity', 'pr', 'group', 'time_min', 'distance_km', 'avg_hr', 'kcal', 'effort', 'tags', 'notes']);
+  const col = (row, name) => row[head.indexOf(name)];
+  const rows = lines.slice(1).map(l => l.match(/("([^"]|"")*"|[^,]*)(,|$)/g).map(c => c.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"')));
+  const push = rows.filter(r => col(r, 'session') === 'Push' && col(r, 'split') === 'Push / Pull');
+  expect(push.length).toBe(3);
+  const [wu, s1, s2] = push;
+  expect(col(wu, 'set_type')).toBe('warm-up'); expect(col(wu, 'set')).toBe('W1'); expect(col(wu, 'weight_kg')).toBe('40');
+  expect(col(s1, 'set_type')).toBe('working'); expect(col(s1, 'rir')).toBe('1'); expect(col(s2, 'rir')).toBe('4+');
+  expect(col(s1, 'day')).toBe('Day 1'); expect(col(s1, 'deload')).toBe('yes'); expect(col(s1, 'session_min')).toBe('45');
+  expect(col(s1, 'pr')).toBe('Weight PR'); expect(col(s1, 'tags')).toBe('belt');
+  /* the session's notes once, on its first row */
+  expect(col(wu, 'notes')).toBe('Felt strong, "deep" reps'); expect(col(s1, 'notes')).toBe('');
+  /* the older sessions are plain working sets with no split and not deloads */
+  const old = rows.filter(r => col(r, 'split') === '');
+  expect(old.length).toBe(6); expect(old.every(r => col(r, 'deload') === 'no' && col(r, 'set_type') === 'working')).toBe(true);
 });
 
 test('one device at a time: a new login signs the old device out', async ({ browser }) => {

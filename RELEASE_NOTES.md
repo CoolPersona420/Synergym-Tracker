@@ -10,6 +10,19 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.2.8-alpha · 29 November 2026
+
+**Exports that keep up**
+
+- **A complete backup:** Export JSON opens with a summary (sessions, sets, exercises, splits and the dates they span)
+  and restores everything the app keeps: deloads, warm-ups, reps in reserve, tags, notes, goals and settings. A test
+  exports a full account and imports it back, so the backup can't fall behind the app.
+- **A richer spreadsheet:** Export CSV adds warm-up sets, reps in reserve, the split and day, deloads, how long each
+  session took, which sets were records, and each session's notes.
+- **A new GitHub page:** fresh screenshots on real phones, the official logo, the highlights and every theme.
+
+---
+
 ## 0.2.7-alpha · 28 November 2026
 
 **Our own brush font**

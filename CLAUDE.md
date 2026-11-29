@@ -10,6 +10,12 @@
   2. Push `dev`. Vercel deploys it to Dev: https://synergym-tracker-log-git-dev-synergym.vercel.app
   3. The owner tests on Dev. Ship only when they say "ship" and the suite has passed.
   4. Ship: fast-forward `main` to `dev`, push, then check that `/version.json` on the live site shows the new version.
+- **One cohesive unit:** the app, its data and the website (README and GitHub page) always move together. When a
+  feature adds or changes stored data, the same release updates everything it touches: Export (JSON and CSV in
+  `exportData`, `src/lib/exporter.js`), Import (`src/lib/importer.js`, `import_replace` in `supabase/schema.sql`), the
+  cleaning in `src/lib/sanitize.js`, offline storage and sync (`localdb.js`, `sync.js`), the schema, the README (data
+  model, feature text, screenshots), the user guide, and the tests (`tests/unit/export.test.js` round-trips a full
+  backup). Nothing ships with one of them behind.
 - **Each release updates:** RELEASE_NOTES.md (newest first; its first three bold bullets feed the in-app update
   popup), the version line in README.md, the guide in `src/ui/guide.js`, and the version in `package.json` and
   `package-lock.json`.
