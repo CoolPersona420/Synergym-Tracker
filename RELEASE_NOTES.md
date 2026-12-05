@@ -10,6 +10,17 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.3.2-alpha · 5 December 2026
+
+**Cleaner tags**
+
+- **Suggested tags, clean glass:** the tags you can add are tinted glass chips, without the dashed outline that sat
+  awkwardly on the glass's rim of light.
+- **New tag stands out:** "+ New tag" is the only dashed chip now, with dashes you can actually see.
+- **The tags you've chosen** are unchanged.
+
+---
+
 ## 0.3.1-alpha · 5 December 2026
 
 **The dock, truly glass**

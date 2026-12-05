@@ -2820,8 +2820,12 @@ html.refract #toast::before{backdrop-filter:var(--lg-blur) url(#lg-to) var(--lg-
 }
 
 /* ---- control glass ---- */
-.iconbtn,.xbtn,.btn.ghost,.chip:not(.on):not(.chip-edit),.seg{background-color:var(--lg-ctl)}
-.iconbtn,.xbtn,.chip:not(.on):not(.chip-edit),.seg{box-shadow:var(--lg-rim-s)}
+.iconbtn,.xbtn,.btn.ghost,.chip:not(.on):not(.chip-edit):not(.addc),.seg{background-color:var(--lg-ctl)}
+.iconbtn,.xbtn,.chip:not(.on):not(.chip-edit):not(.addc),.seg{box-shadow:var(--lg-rim-s)}
+/* a suggested tag is the same glass, without its old dashed outline (a dash on a rim of light looked muddled); only
+   "+ New tag" keeps the dashes, with no glass */
+.chip.sug{border-color:transparent;color:var(--ink-2)}
+.chip.addc{box-shadow:none;border-color:color-mix(in srgb,var(--ink) 28%,transparent)}
 .btn.line{box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 var(--lg-hi2),inset 0 8px 8px -7px var(--lg-sheen)}
 .seg:not(.pill) button.on{box-shadow:var(--key)}
 
@@ -2834,5 +2838,5 @@ html.lite .sheet .sp,html.lite .tsh-panel{background:var(--bg);-webkit-backdrop-
   header.top::before{display:none}
   body.scrolled header.top{background:var(--bg)}
   .sheet .sp,.tsh-panel{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
-  .iconbtn,.xbtn,.btn.ghost,.chip:not(.on):not(.chip-edit),.seg{background-color:var(--surface-2)}
+  .iconbtn,.xbtn,.btn.ghost,.chip:not(.on):not(.chip-edit):not(.addc),.seg{background-color:var(--surface-2)}
 }
