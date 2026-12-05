@@ -10,6 +10,18 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.3.3-alpha · 5 December 2026
+
+**Glass that fits iPhone**
+
+- **A clean dock on iPhone:** the dock no longer shows a pale box behind it or a seam near its end. Its glass now
+  follows the pill's exact shape in Safari.
+- **No coloured outline:** the faint pink and blue at the glass's edge is subtler, so it reads as light, not a line.
+- **Dimmed all the way down:** with the keyboard up, the backdrop behind a sheet now reaches under iPhone's
+  see-through keyboard bar.
+
+---
+
 ## 0.3.2-alpha · 5 December 2026
 
 **Cleaner tags**
