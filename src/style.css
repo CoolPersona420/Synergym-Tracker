@@ -2594,39 +2594,38 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 .save-opts .opt span{font-size:.86rem;line-height:1.45}
 .save-opts .opt.on{border-color:var(--ink);box-shadow:var(--key-soft)}
 
-/* ---------- the title face: Synergym Brush, drawn for the app (tools/brush-font): thick, aggressive Japanese brush
-   lettering, each stroke pressed in hard and swept out to a sharp, dry point. On every page title, the Home greeting,
-   session and split names, the login and onboarding headings and the Coach title. The rough ink is in the letters
-   themselves, so there is no mask or filter. It's slanted already, so it's never made italic on top; prongs reach past
-   the letters, so lines get room on the right ---------- */
-@font-face{font-family:"Synergym Brush";src:url("/fonts/synergym-brush.woff2") format("woff2");font-display:swap}
-:root{--font-title:"Synergym Brush","Fraunces",Georgia,serif}
-.h1,.ttl-c,.s-name,.sp-name,.auth-box h2,.ob h1,.co-tt,.display,.display em,.auth-box h2 em,.ob h1 em{
-  font-family:var(--font-title);font-style:normal;font-weight:400;font-variation-settings:normal;letter-spacing:0;text-transform:none}
-.h1,.ob h1,.auth-box h2,.sp-name{font-size:clamp(2.35rem,9.8vw,3.2rem);line-height:1.12}
-.ttl-c,.co-tt{font-size:1.7rem;line-height:1.15}
-.s-name{font-size:2.3rem;line-height:1.2;height:auto;padding-left:8px}
+/* ---------- the titles: Saira Black, semi-condensed, in capitals, on every page title, session and split names, the
+   login and onboarding headings and the Coach title: the same squared shapes as the app's condensed headings (TRAIN,
+   the wordmark), with real heavy weight and a wider cut. Home's greeting is set in those headings' own face, Teko,
+   with the name thickened and spaced wider. Titles and the name take the theme's accent (--title-ink) ---------- */
+:root{--font-title:"Saira","Teko","Anton",Impact,sans-serif}
+.h1,.ttl-c,.s-name,.sp-name,.auth-box h2,.ob h1,.co-tt,.auth-box h2 em,.ob h1 em{
+  font-family:var(--font-title);font-style:normal;font-weight:900;font-stretch:87.5%;font-variation-settings:normal;letter-spacing:0;
+  text-transform:uppercase}
+.h1,.ob h1,.auth-box h2,.sp-name{font-size:clamp(2.3rem,9.6vw,3rem);line-height:1}
+.ttl-c,.co-tt{font-size:1.75rem;line-height:1.05}
+.s-name{font-size:2.15rem;line-height:1.05;height:auto;padding-left:8px}
+.auth-box h2 em,.ob h1 em{font-weight:800}
 .display{font-size:clamp(2.7rem,11.5vw,var(--t4));line-height:1.06}
 @media (max-width:47.99rem){.hero .display{font-size:clamp(1.8rem,8vw,2.35rem)}}
 .display em{font-size:1em}
 .display .ln{padding:0 .3em .16em .12em;margin:0 0 -.08em -.12em}
-/* Home's greeting: only the name is painted. The words around it are set like the app's own headings (TRAIN, the
-   wordmark): condensed capitals, so the brush name stands out against them like a poster. The painted name keeps
-   its own case and may reach past its line */
-.display,.display em{font-family:var(--font-display);font-weight:700;text-transform:uppercase;letter-spacing:.01em}
+/* Home's greeting: condensed capitals (Teko, like TRAIN); the name is the same face, thickened (a fine stroke of its
+   own colour, since Teko stops at Bold) and spaced wider */
+.display,.display em{font-family:var(--font-display);font-style:normal;font-weight:700;text-transform:uppercase;letter-spacing:.01em}
 .display .ln>span{font-size:1.3em;line-height:.95}
-.display .g-name{font-family:var(--font-title);font-weight:400;font-size:1.05em;letter-spacing:0;line-height:.8;padding:0 .04em;
-  text-transform:none}
+.display .g-name{font-family:var(--font-display);font-weight:700;font-size:1em;line-height:.95;letter-spacing:.05em;
+  -webkit-text-stroke:.03em currentColor;paint-order:stroke fill}
 .display .ln:has(.g-name){overflow:visible}
 /* the greeting's enlarged words reach above their lines; it has nothing to tap, so taps pass through it to the date
    above (which opens Today's plan) instead of landing on a word */
 .hero .display{pointer-events:none}
-/* the brush is painted in the theme's own colour: Auto and Mono in the wolf's red (the Start button's), the Wada and
-   Hokusai themes in their seal colour, every other theme in its accent */
-:root{--brush:var(--accent)}
+/* titles in the theme's own colour: Auto and Mono in the wolf's red (the Start button's), the Wada and Hokusai themes
+   in their seal colour, every other theme in its accent */
+:root{--title-ink:var(--accent)}
 :root:not([data-theme]),:root[data-theme="light"],:root[data-theme="dark"],:root[data-theme^="wada-"],
-:root[data-theme="kanagawa"],:root[data-theme="lotus"]{--brush:var(--orb-solid)}
-.h1,.ttl-c,.s-name,.s-name::placeholder,.sp-name,textarea.sp-name,.auth-box h2,.ob h1,.co-tt,.display .g-name{color:var(--brush)}
+:root[data-theme="kanagawa"],:root[data-theme="lotus"]{--title-ink:var(--orb-solid)}
+.h1,.ttl-c,.s-name,.s-name::placeholder,.sp-name,textarea.sp-name,.auth-box h2,.ob h1,.co-tt,.display .g-name{color:var(--title-ink)}
 
 /* ---------- a session's intensity: the number in plain ink beside a meter of rising segments, lit up to the score.
    The lit part goes from ink to green as the score nears 100 (--c), a deeper green on light themes and a brighter one

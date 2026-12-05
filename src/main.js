@@ -1186,7 +1186,7 @@ function setMeter(v) {
 function vToday() {
   const now = new Date(), a = activeSession(), list = sorted();
   const nx = !a && nextSplitDay(), done = a ? [] : doneToday(), hi = esc(((S.profile.name || '').trim().split(/\s+/)[0] || S.profile.username || '').slice(0, 24));
-  /* only the name is painted in the brush; the words around it stay in the plain face */
+  /* the name is set apart in the greeting: heavier, wider and in the accent colour */
   const nm = hi && `<span class="g-name">${hi}</span>`;
   let lines, cta;
   if (a) {

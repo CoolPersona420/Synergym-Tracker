@@ -10,6 +10,18 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.2.9-alpha · 5 December 2026
+
+**Titles to match the logo**
+
+- **Bolder titles:** every page title, session and split name, the login and the Coach are set in Saira Black, in
+  capitals, in your theme's accent colour (red in Mono).
+- **Home in the heading face:** the greeting is all Teko, the font of TRAIN and the wordmark, with your name heavier
+  and wider in the accent colour.
+- **Lighter to load:** the brush font is gone, so the app fetches one less file.
+
+---
+
 ## 0.2.8-alpha · 29 November 2026
 
 **Exports that keep up**

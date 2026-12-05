@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.2.8 alpha" src="https://img.shields.io/badge/version-0.2.8_alpha-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.2.9 alpha" src="https://img.shields.io/badge/version-0.2.9_alpha-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.2.8, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.2.8-alpha`)
+> **Version 0.2.9, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.2.9-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -86,11 +86,10 @@ green as it nears 100, and it sweeps on each time you open a session.
 
 ## 19 themes
 
-<img src="docs/readme/themes.webp" alt="Home's greeting in eighteen of the themes, each with the name painted in its own colour" width="100%">
+<img src="docs/readme/themes.webp" alt="Home's greeting in eighteen of the themes, each with the name in its own colour" width="100%">
 
 Auto follows your device. Then Mono, eight classics, six from Sanzo Wada's *Dictionary of Color Combinations* and two
-from Hokusai's *Great Wave*. Titles are painted in **Synergym Brush**, a font drawn for the app, in each theme's own
-colour.
+from Hokusai's *Great Wave*. Titles take each theme's own colour.
 
 ## And more
 
@@ -232,8 +231,9 @@ progression, more set types, warm-ups, muscle balance and more.
 - **Look:** spacing, type sizes and two-column splits follow the golden ratio (φ = 1.618); the scale and
   theme tokens are at the top of `src/style.css`, and the glass finish (its own tokens, light only) at the end.
   The wolf mascot is the logo, the splash and the app icon
-  (`public/icon.svg` and the PNG icons). The wordmark is Teko Bold, slanted 12°. Titles are set in **Synergym Brush**, a
-  font drawn for the app with code (`tools/brush-font`); the rest is Zen Kaku Gothic New, numbers Teko, labels Geist Mono.
+  (`public/icon.svg` and the PNG icons). The wordmark is Teko Bold, slanted 12°. Titles are Saira Black, semi-condensed,
+  in capitals; Home's greeting is Teko like the app's headings; the rest is Zen Kaku Gothic New, numbers Teko, labels
+  Geist Mono.
 
 ## Run your own copy
 
