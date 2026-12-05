@@ -84,6 +84,16 @@
 Every session gets a score for how hard it was against your best. The meter beside it fills up to the score and turns
 green as it nears 100, and it sweeps on each time you open a session.
 
+## Liquid Glass
+
+<img src="docs/readme/glass.webp" alt="Liquid Glass in four themes: the session bar and a toast, a floating sheet, and the loupe lifting over the dock" width="100%">
+
+The dock, the session bar and toasts are clear glass. On Android and computers (Chromium) they bend what lies behind
+them at the rim, like the edge of a thick lens, and sliding along the dock lifts a loupe that magnifies the tab under
+it. Sheets and Today's plan are frosted panes that float above the page, and round buttons and chips are tinted glass.
+A faint warm and cool fringe at each rim splits the light. Every tint comes from the theme. On iPhone the glass is
+frosted without the bending. Low-end devices, and anyone who turns on Reduce Transparency, get solid surfaces.
+
 ## 19 themes
 
 <img src="docs/readme/themes.webp" alt="Home's greeting in eighteen of the themes, each with the name in its own colour" width="100%">
@@ -181,9 +191,9 @@ from Hokusai's *Great Wave*. Titles take each theme's own colour.
   the row on hover on a computer). Delete is also in any session's ⋯ menu; a live session has **Discard session** under its notes. It always
   asks first.
 - **Themes:** Auto (follows the device), ten named palettes, six from Sanzo Wada's *Dictionary of Color Combinations*
-  and two from Hokusai's *Great Wave* (Great Wave and Lotus). Every theme has the same glass finish:
-  light catches the top edge of cards, the dock and the + button, and pools softly up from the bottom of cards.
-  Only light is added, so each theme keeps its own colours.
+  and two from Hokusai's *Great Wave* (Great Wave and Lotus). Every theme has the same glass:
+  light catches the top edge of cards and pools softly up from the bottom of them, and the floating controls are
+  Liquid Glass tinted with the theme's own colours.
 - **Week start:** weeks start on Monday, Sunday or Saturday (**Settings › Training**), for the weekly
   target, streaks, charts and the today panel.
 - **Phone app:** install it to the Home Screen (the login page's **Install the app** shows how on each device, or opens the browser's own install prompt). It opens without a connection and never zooms. A floating icon dock
@@ -232,7 +242,8 @@ progression, more set types, warm-ups, muscle balance and more.
   Splits are shared only through checked database functions. Strict security headers (CSP, HSTS, no
   framing) come from `vercel.json`.
 - **Look:** spacing, type sizes and two-column splits follow the golden ratio (φ = 1.618); the scale and
-  theme tokens are at the top of `src/style.css`, and the glass finish (its own tokens, light only) at the end.
+  theme tokens are at the top of `src/style.css`, and the glass at the end: the card finish (light only) and Liquid Glass (its `--lg-*` tokens; the
+  rim-bending maps are drawn in `src/ui/glass.js`).
   The wolf mascot is the logo, the splash and the app icon
   (`public/icon.svg` and the PNG icons). The wordmark is Teko Bold, slanted 12°. Titles are Saira Black, semi-condensed,
   in capitals; Home's greeting is Teko like the app's headings; the rest is Zen Kaku Gothic New, numbers Teko, labels
@@ -323,7 +334,7 @@ Every release is tested on **Dev** before it goes live.
 | `src/main.js` | app state, screens, actions, saving and sync |
 | `src/lib/` | logic with no UI: the coach, progress suggestions, plates, bodyweight and weekly summary, data cleaning, export and import, profile mapping, offline storage and sync, error reports and stats |
 | `public/sw.js` | the service worker: the offline app shell |
-| `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock (`dockdrag.js`) and hiding it while you scroll (`dockhide.js`), the ink-drop button press (`tactile.js`) and along switches (`segdrag.js`), swiping rows (`swiperow.js`), the iPhone edge-swipe back (`edgeback.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`) |
+| `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock (`dockdrag.js`) and hiding it while you scroll (`dockhide.js`), the ink-drop button press (`tactile.js`) and along switches (`segdrag.js`), swiping rows (`swiperow.js`), the iPhone edge-swipe back (`edgeback.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps (`glass.js`) |
 | `src/data/` | starter split templates |
 
 ### Offline mode (phone app)

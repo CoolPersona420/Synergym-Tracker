@@ -227,7 +227,9 @@ test('phone: the + minimizes before the dock stretches; back, the dock shrinks b
   const going = page.evaluate(() => new Promise(r => setTimeout(r, 30))).then(() => page.click('#nav [data-v="prefs"]'));
   const { out, props } = await sample(); await going;
   expect(props.length).toBeGreaterThan(0);
-  for (const p of props) expect(['transform', 'translate', 'opacity', 'visibility', 'color', 'scale', 'box-shadow']).toContain(p);
+  /* the one exception is the dock's single layer of glass (.lg-dock), whose outline stretches with the pill: one
+     small layer, so the pill's two halves never show a join through clear glass */
+  for (const p of props) expect(['transform', 'translate', 'opacity', 'visibility', 'color', 'scale', 'box-shadow', 'clip-path']).toContain(p);
   /* the pill hasn't moved while the + is still more than half its size */
   for (const x of out) if (x.s > 0.5) expect(x.pr).toBeGreaterThan(65);
   expect(out[out.length - 1].pr).toBeLessThan(1);

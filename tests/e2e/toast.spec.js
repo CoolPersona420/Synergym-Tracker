@@ -31,9 +31,10 @@ async function drag(page, dy) {
 
 test('the toast is glass like the session bar, with a solid action button', async ({ page }) => {
   await swapToast(page);
-  const st = await page.locator('#toast').evaluate(el => { const s = getComputedStyle(el); return { blur: s.backdropFilter || s.webkitBackdropFilter, bg: s.backgroundColor }; });
+  /* the glass is a layer behind each (::before), a little larger than it and clipped to it */
+  const st = await page.locator('#toast').evaluate(el => { const s = getComputedStyle(el, '::before'); return { blur: s.backdropFilter || s.webkitBackdropFilter, bg: s.backgroundColor }; });
   expect(st.blur).toContain('blur');
-  const [glass, act, solid] = await page.evaluate(() => [getComputedStyle(document.querySelector('.transport')).backgroundColor, getComputedStyle(document.querySelector('.toast-act')).backgroundColor,
+  const [glass, act, solid] = await page.evaluate(() => [getComputedStyle(document.querySelector('.transport'), '::before').backgroundColor, getComputedStyle(document.querySelector('.toast-act')).backgroundColor,
     getComputedStyle(document.documentElement).getPropertyValue('--solid').trim()]);
   expect(st.bg).toBe(glass);
   expect(act).not.toBe(st.bg);

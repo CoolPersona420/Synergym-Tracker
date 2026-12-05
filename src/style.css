@@ -2724,3 +2724,109 @@ html.is-dark{--int-hot:#3DD68C}
 .fin-top b{font:600 1.1rem/1 var(--font-display);white-space:nowrap;color:var(--ink)}
 #view.fin-pre .fin-top{opacity:0;transform:translateY(5px)}
 #view.fin-go .fin-top{transition:opacity .45s,transform .45s var(--ease);transition-delay:calc(.3s + var(--i,0) * 90ms)}
+
+/* ---------- Liquid Glass (src/ui/glass.js; --lg-m and --lg-mx match M and MX there). One material in three thicknesses, every colour taken from the theme:
+   - floating glass (the dock, the session bar, the toast): clear, and in Chromium it bends what lies behind it at
+     the rim; elsewhere it is frosted a little more. Dragging along the dock lifts a loupe that magnifies.
+   - thick glass (sheets, Today's plan): frosted enough that text on it reads as on paper.
+   - control glass (round buttons, ghost buttons, chips, the segmented control): a see-through tint and rims of light,
+     with no blur (they sit on flat pages, where a blur would cost and show nothing).
+   The chromatic fringe is drawn as light: a hair of warm light on the top-left of each rim, cool on the bottom-right,
+   the way a glass edge splits white light. Content cards stay solid. Low-end devices (.lite) and anyone who asks
+   for less transparency get solid surfaces. ---------- */
+:root{
+  --lg-m:12px;--lg-mx:8px;
+  --lg-tint:color-mix(in srgb,var(--surface) 50%,transparent);
+  --lg-frost:color-mix(in srgb,var(--surface) 68%,transparent);
+  --lg-thick:color-mix(in srgb,var(--bg) 78%,transparent);
+  --lg-ctl:color-mix(in srgb,var(--surface-2) 62%,transparent);
+  --lg-sel:color-mix(in srgb,var(--ink) 10%,transparent);
+  --lg-edge:color-mix(in srgb,var(--ink) 9%,transparent);
+  --lg-hi:rgba(255,255,255,.95);--lg-hi2:rgba(255,255,255,.5);--lg-sheen:rgba(255,255,255,.5);--lg-shade:rgba(0,0,0,.045);
+  --lg-warm:rgba(255,112,64,.2);--lg-cool:rgba(64,140,255,.2);
+  --lg-drop:0 10px 30px -8px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.06);
+  --lg-blur:blur(10px);--lg-tone:saturate(1.6) brightness(1.04)}
+:root.is-dark{
+  --lg-tint:color-mix(in srgb,var(--surface) 56%,transparent);
+  --lg-frost:color-mix(in srgb,var(--surface) 72%,transparent);
+  --lg-thick:color-mix(in srgb,var(--surface) 80%,transparent);
+  --lg-ctl:color-mix(in srgb,var(--surface-2) 58%,transparent);
+  --lg-hi:rgba(255,255,255,.4);--lg-hi2:rgba(255,255,255,.13);--lg-sheen:rgba(255,255,255,.08);--lg-shade:rgba(0,0,0,.25);
+  --lg-warm:rgba(255,140,96,.24);--lg-cool:rgba(96,164,255,.26);
+  --lg-drop:0 10px 30px -8px rgba(0,0,0,.65),0 2px 6px rgba(0,0,0,.35);
+  --lg-tone:saturate(1.5) brightness(.96)}
+:root{
+  --lg-fringe:inset 0 2px 1px -.5px var(--lg-warm),inset 2px 0 1px -.5px var(--lg-warm),inset 0 -2px 1px -.5px var(--lg-cool),inset -2px 0 1px -.5px var(--lg-cool);
+  --lg-rim:inset 0 1px 0 var(--lg-hi),inset 1px 0 0 var(--lg-hi2),inset -1px 0 0 var(--lg-hi2),inset 0 -1px 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge);
+  --lg-body:inset 0 14px 14px -12px var(--lg-sheen),inset 0 -12px 12px -12px var(--lg-shade);
+  --lg-rim-s:inset 0 1px 0 var(--lg-hi),inset 0 -.5px 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge),inset 0 8px 8px -7px var(--lg-sheen),inset 0 1.5px 1px -.5px var(--lg-warm),inset 0 -1.5px 1px -.5px var(--lg-cool);
+  /* the tactile keys, glazed: their light and depth, a sheen across the top and the fringe */
+  --key:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 0 rgba(0,0,0,.2),inset 0 10px 12px -10px rgba(255,255,255,.22),inset 0 2px 1px -.5px rgba(255,140,96,.2),inset 0 -2.5px 1px -.5px rgba(96,164,255,.2),0 1px 2px rgba(0,0,0,.1),0 .5rem 1rem -.55rem rgba(0,0,0,.42);
+  --key-soft:var(--lg-rim-s),0 1px 2px rgba(0,0,0,.05)}
+
+/* ---- floating glass ---- */
+.lg-dock{display:none}
+@media (max-width:47.99rem){
+  /* the dock: one continuous layer of glass under the pill (so its two halves never show a join), clipped to the pill
+     and stretching with it on Settings; the halves above it carry only its light and its shadow */
+  .nav::before,.nav-end > i{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .nav::before{box-shadow:var(--lg-drop),inset 0 1px 0 var(--rim-hi),inset 1px 0 0 var(--lg-hi2),inset 0 -1px 0 var(--lg-hi2),inset 0 2px 1px -.5px var(--lg-warm),inset 2px 0 1px -.5px var(--lg-warm),inset 0 -2px 1px -.5px var(--lg-cool),var(--lg-body)}
+  .nav-end > i{box-shadow:var(--lg-drop),inset 0 1px 0 var(--rim-hi),inset -1px 0 0 var(--lg-hi2),inset 0 -1px 0 var(--lg-hi2),inset 0 2px 1px -.5px var(--lg-warm),inset 0 -2px 1px -.5px var(--lg-cool),inset -2px 0 1px -.5px var(--lg-cool),var(--lg-body)}
+  .lg-dock{display:block;position:absolute;z-index:-1;inset:calc(-1 * var(--lg-m)) calc(-1 * var(--lg-mx));pointer-events:none;background:var(--lg-frost);
+    clip-path:inset(var(--lg-m) calc(var(--lg-mx) - var(--tail)) var(--lg-m) var(--lg-mx) round 999px);transition:clip-path var(--st);
+    -webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
+  html.refract .lg-dock{background:var(--lg-tint);backdrop-filter:var(--lg-blur) url(#lg-dock) var(--lg-tone)}
+  /* the tab you're on: a capsule of tinted glass */
+  .nav-glow{background:var(--lg-sel);box-shadow:inset 0 1px 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge)}
+  /* dragging along the dock: it lifts over the icons as a clear loupe, a little wider than tall */
+  .nav.drag .nav-glow{z-index:2;scale:1.36 1.2;background:transparent;box-shadow:0 10px 22px -6px rgba(0,0,0,.22);pointer-events:none}
+  .nav.drag .nav-glow::before{content:"";position:absolute;inset:calc(-1 * var(--lg-m));border-radius:50%;clip-path:circle(calc(50% - var(--lg-m)));
+    background:rgba(255,255,255,.06);-webkit-backdrop-filter:saturate(1.25) brightness(1.06);backdrop-filter:saturate(1.25) brightness(1.06)}
+  html.refract .nav.drag .nav-glow::before{backdrop-filter:url(#lg-lens) saturate(1.25) brightness(1.06)}
+  .nav.drag .nav-glow::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:var(--lg-rim),var(--lg-fringe),inset 0 10px 10px -9px var(--lg-sheen)}
+  /* the session button keeps its colour, under a rim of light */
+  .nav-train .ring{box-shadow:0 10px 24px -6px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.18),inset 0 12px 14px -10px rgba(255,255,255,.3),inset 0 2px 1px -.5px rgba(255,140,96,.25),inset 0 -2px 1px -.5px rgba(96,164,255,.25)}
+}
+/* the session bar and the toast: the glass is their ::before, a little larger than they are and clipped to them */
+.transport,#toast{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--lg-drop),var(--lg-rim),var(--lg-fringe),var(--lg-body)}
+.transport::before,#toast::before{content:"";position:absolute;z-index:-1;inset:calc(-1 * var(--lg-m));pointer-events:none;background:var(--lg-frost);
+  clip-path:inset(var(--lg-m) round var(--lg-r,999px));-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
+html.refract .transport::before,html.refract #toast::before{background:var(--lg-tint)}
+html.refract .transport::before{backdrop-filter:var(--lg-blur) url(#lg-tr) var(--lg-tone)}
+html.refract #toast::before{backdrop-filter:var(--lg-blur) url(#lg-to) var(--lg-tone)}
+
+/* ---- thick glass ---- */
+/* sheets: a pane of frosted glass; on phones and tablets it floats a little above the bottom edge */
+.sheet .sp{background:var(--lg-thick);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);
+  box-shadow:0 -6px 40px -10px rgba(0,0,0,.3),var(--lg-rim),var(--lg-fringe),inset 0 22px 22px -20px var(--lg-sheen)}
+@media (max-width:59.99rem){.sheet .sp{width:min(40rem,calc(100% - 16px));margin-bottom:8px;border-radius:30px;padding-bottom:calc(var(--s1) + env(safe-area-inset-bottom,0px) / 2)}}
+/* Today's plan: the same glass, coming down from the top */
+.tsh-panel{background:var(--lg-thick);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);
+  box-shadow:0 1.2rem 3rem rgba(0,0,0,.3),inset 0 -1px 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge),inset 0 -2px 1px -.5px var(--lg-cool),inset 0 -22px 22px -20px var(--lg-sheen)}
+/* the top bar once you scroll: no bar, the page just softens as it slides under the title */
+@media (max-width:47.99rem){
+  body.scrolled header.top{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+  header.top::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(-1 * env(safe-area-inset-top,0px));bottom:-1.4rem;pointer-events:none;opacity:0;transition:opacity .3s;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 88%,transparent) 0,color-mix(in srgb,var(--bg) 70%,transparent) 55%,transparent);
+    -webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);
+    -webkit-mask-image:linear-gradient(180deg,#000 62%,transparent);mask-image:linear-gradient(180deg,#000 62%,transparent)}
+  body.scrolled header.top::before{opacity:1}
+}
+
+/* ---- control glass ---- */
+.iconbtn,.xbtn,.btn.ghost,.chip:not(.on):not(.chip-edit),.seg{background-color:var(--lg-ctl)}
+.iconbtn,.xbtn,.chip:not(.on):not(.chip-edit),.seg{box-shadow:var(--lg-rim-s)}
+.btn.line{box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 var(--lg-hi2),inset 0 8px 8px -7px var(--lg-sheen)}
+.seg:not(.pill) button.on{box-shadow:var(--key)}
+
+/* ---- solid where glass would cost too much, or isn't wanted ---- */
+html.lite .lg-dock,html.lite .transport::before,html.lite #toast::before,html.lite header.top::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
+html.lite header.top::before{background:var(--bg);-webkit-mask-image:none;mask-image:none;bottom:0}
+html.lite .sheet .sp,html.lite .tsh-panel{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+@media (prefers-reduced-transparency:reduce){
+  .lg-dock,.transport::before,#toast::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
+  header.top::before{display:none}
+  body.scrolled header.top{background:var(--bg)}
+  .sheet .sp,.tsh-panel{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .iconbtn,.xbtn,.btn.ghost,.chip:not(.on):not(.chip-edit),.seg{background-color:var(--surface-2)}
+}

@@ -35,6 +35,7 @@ import { logBw, unlogBw, bwSeries, bwChange, weekSummary } from './lib/body.js';
 import { monthSummary, monthStart } from './lib/month.js';
 import { buildIcs, weekPlan, sessionMinutes, DEFAULT_DAYS } from './lib/ics.js';
 import { trackErrors, startAnalytics } from './lib/telemetry.js';
+import { initGlass, glassRefresh } from './ui/glass.js';
 
 /* ================= config ================= */
 // The project URL and publishable key are public by design (every browser receives them; Row Level
@@ -864,6 +865,7 @@ function foldOut(el, then) {
   el.animate([{ opacity: 1, height: h + 'px' }, { opacity: 0, height: '0px', marginTop: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }], { duration: 200, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(then, then);
 }
 function afterRender(entered) {
+  glassRefresh();
   if (S.loaded && S.user && S.profile.onboarded) goPending();
   markNew(entered);
   if (S.justDone) { const c = $(`#view .chk[data-set="${S.justDone}"]`); S.justDone = null; if (c && !calm()) c.classList.add('a-pop'); }
@@ -4667,6 +4669,7 @@ async function startApp() {
 }
 function boot() {
   setSplashHooks({ render, playEnter });
+  initGlass();
   /* the service worker lets the app open without a connection */
   if ('serviceWorker' in navigator && import.meta.env.PROD) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').then(r => { if (r && r.active) r.active.postMessage('refresh-shell'); }).catch(() => {}));
   /* reminders were removed in 0.1.7: a phone that had signed up for them stops listening */

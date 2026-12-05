@@ -45,10 +45,10 @@ test('#2: with the keyboard up, the exercise search and its list sit above it', 
   expect(q.y).toBeGreaterThanOrEqual(0);
   /* the list scrolls in what's left */
   expect(await page.locator('#sheet .sp').evaluate(e => getComputedStyle(e).overflowY)).toBe('auto');
-  /* keyboard down: back as it was */
+  /* keyboard down: back as it was, floating just above the bottom edge */
   await page.evaluate(() => window.__kb(0));
   await expect(page.locator('html')).not.toHaveClass(/kb-open/);
-  await expect.poll(() => page.locator('#sheet .sp').evaluate(e => Math.round(innerHeight - e.getBoundingClientRect().bottom))).toBeLessThanOrEqual(1);
+  await expect.poll(() => page.locator('#sheet .sp').evaluate(e => Math.round(innerHeight - e.getBoundingClientRect().bottom))).toBeLessThanOrEqual(9);
 });
 
 /* ---------- #3: typos ---------- */

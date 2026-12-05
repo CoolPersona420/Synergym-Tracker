@@ -1,0 +1,85 @@
+/* Liquid Glass (src/ui/glass.js, style.css "Liquid Glass"): in Chromium the floating glass bends what is behind it,
+   each with a map drawn for its size; elsewhere it is frosted; on a lite device it is solid. Its colours come from
+   the theme. Phone only: the dock's glass and the floating sheets are the phone's. */
+import { test, expect } from '@playwright/test';
+import crypto from 'node:crypto';
+import { FakeSupabase, login } from './fake-supabase.js';
+
+test.beforeEach(({}, info) => { test.skip(info.project.name !== 'phone', 'phone only'); });
+
+/* a capable device, whatever machine the tests run on */
+const capable = page => page.addInitScript(() => {
+  Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
+  Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
+});
+function account(theme = null) {
+  const ex = { id: crypto.randomUUID(), name: 'Back Squat', muscle: 'Quads', kind: 'w' };
+  const live = { id: crypto.randomUUID(), name: 'Legs', started_at: new Date(Date.now() - 30 * 6e4).toISOString(), ended_at: null,
+    items: [{ id: 'i1', exId: ex.id, sets: [{ id: 's1', w: 100, r: 8, done: true }] }] };
+  return { live, fake: new FakeSupabase({ defaults: [], exercises: [ex], sessions: [live], profile: { display_name: 'Alex', theme } }) };
+}
+const look = (page, sel, pseudo = null) => page.evaluate(([s, p]) => {
+  const c = getComputedStyle(document.querySelector(s), p);
+  return { bg: c.backgroundColor, bf: c.backdropFilter || c.webkitBackdropFilter || 'none' };
+}, [sel, pseudo]);
+
+test('in Chromium the dock, the session bar and the toast are glass that bends at the rim, each with its own map', async ({ page }) => {
+  await capable(page);
+  const { live, fake } = account(); await login(page, fake, 'A');
+  await expect(page.locator('html')).toHaveClass(/\brefract\b/);
+  await expect(page.locator('#nav > .lg-dock')).toHaveCount(1);
+  await expect(page.locator('#lg-defs filter#lg-dock feDisplacementMap')).toHaveCount(1);
+  expect((await look(page, '#nav > .lg-dock')).bf).toContain('url(');
+  /* the map is drawn for the pill as it is, and the loupe has its own */
+  await expect(page.locator('#lg-defs filter#lg-lens')).toHaveCount(1);
+  await page.goto('/session/' + live.id);
+  await expect(page.locator('#view .transport')).toBeVisible();
+  await expect(page.locator('#lg-defs filter#lg-tr')).toHaveCount(1);
+  expect((await look(page, '#view .transport', '::before')).bf).toContain('url(');
+  /* the glass is see-through, but never so clear the text on it is hard to read */
+  const a = +((await look(page, '#view .transport', '::before')).bg.match(/[\d.]+\)$/) || ['1'])[0].replace(')', '');
+  expect(a).toBeGreaterThan(.35); expect(a).toBeLessThan(1);
+  await page.evaluate(() => { const t = document.querySelector('#toast'); t.textContent = 'Set logged'; t.classList.add('show'); });
+  await expect(page.locator('#lg-defs filter#lg-to')).toHaveCount(1);
+});
+
+test('the glass takes its colour from the theme', async ({ page }) => {
+  await capable(page);
+  const { fake } = account('nord'); await login(page, fake, 'A');
+  /* Nord's surface, #3B4252, at about half strength */
+  expect((await look(page, '#nav > .lg-dock')).bg).toMatch(/^(rgba\(59, 66, 82, 0\.\d+\)|color\(srgb 0\.23\d* 0\.25\d* 0\.32\d* \/ 0\.\d+\))$/);
+});
+
+test('sheets are a floating pane of frosted glass on a phone', async ({ page }) => {
+  await capable(page);
+  const { live, fake } = account(); await login(page, fake, 'A');
+  await page.goto('/session/' + live.id);
+  await page.click('[data-act="sess-menu"]');
+  const sp = page.locator('#sheet .sp'); await expect(sp).toBeVisible();
+  expect((await look(page, '#sheet .sp')).bf).toContain('blur(28px)');
+  const b = await sp.boundingBox(), vw = page.viewportSize().width;
+  expect(b.x).toBeGreaterThanOrEqual(7); expect(b.x + b.width).toBeLessThanOrEqual(vw - 7);
+});
+
+test('on iPhone the same glass is frosted, without the bending', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+  const page = await ctx.newPage(); await capable(page);
+  const { fake } = account(); await login(page, fake, 'A');
+  await expect(page.locator('html')).not.toHaveClass(/\brefract\b/);
+  await expect(page.locator('#lg-defs')).toHaveCount(0);
+  const g = await look(page, '#nav > .lg-dock');
+  expect(g.bf).toContain('blur(16px)'); expect(g.bf).not.toContain('url(');
+  await ctx.close();
+});
+
+test('on a lite device the glass is solid: no blur, no bending', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 2 }); });
+  const { live, fake } = account(); await login(page, fake, 'A');
+  await expect(page.locator('html')).toHaveClass(/\blite\b/);
+  await expect(page.locator('html')).not.toHaveClass(/\brefract\b/);
+  expect((await look(page, '#nav > .lg-dock')).bf).toBe('none');
+  await page.goto('/session/' + live.id);
+  await page.click('[data-act="sess-menu"]');
+  expect((await look(page, '#sheet .sp')).bf).toBe('none');
+});

@@ -12,8 +12,11 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ## 0.3.0-alpha · 5 December 2026
 
-**A finish that feels like one**
+**Liquid Glass, and a finish that feels like one**
 
+- **Liquid Glass:** the dock, the session bar and toasts are clear glass that bends what's behind it at the rim
+  (Android and computers), and sliding along the dock lifts a loupe that magnifies. Sheets float as frosted panes,
+  buttons and chips are tinted glass, and every tint comes from your theme.
 - **Finish, celebrated:** a small filled check pops in beside your session’s name, your intensity counts up as its gauge fills, and the rest of the summary
   rises in after it.
 - **Every lift against last time:** today's top set beside last time's, with how far it went up (↑ 5 kg, ↑ 2 reps)
@@ -23,6 +26,8 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
   went and each lift's top set.
 - Finished sessions opened from the Logbook or an exercise's page read the same way. With reduced motion turned on,
   everything simply appears.
+- On iPhone the glass is frosted, without the bending. Low-end devices and Reduce Transparency get solid surfaces,
+  and a faint warm and cool fringe at each rim is the only colour the glass adds.
 
 ---
 
