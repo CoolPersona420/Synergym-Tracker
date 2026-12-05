@@ -921,7 +921,9 @@ header.top .ttl.no-logo > .muted{padding-left:0;font-size:.9rem;font-weight:600;
    Curtain page transitions (View Transitions API), masked headline lines, staggered rise,
    a mascot splash on load and after login. Only transform, opacity and clip-path animate. */
 :root{--ease-io:cubic-bezier(.76,0,.24,1)}
-.nav{view-transition-name:nav}
+/* the dock holds still while the page changes: it is named only while a change runs (main.js: html.vt), since a
+   named element is a backdrop root, and its glass could not frost what lies behind it */
+html.vt .nav{view-transition-name:nav}
 ::view-transition-old(nav),::view-transition-new(nav){animation:none}
 ::view-transition-old(root){animation:vt-out .62s var(--ease-io) both}
 ::view-transition-new(root){animation:vt-in .62s var(--ease-io) both}
@@ -2775,7 +2777,11 @@ html.is-dark{--int-hot:#3DD68C}
   .lg-dock{display:block;position:absolute;z-index:-1;inset:calc(-1 * var(--lg-m)) calc(-1 * var(--lg-mx));pointer-events:none;background:var(--lg-frost);
     clip-path:inset(var(--lg-m) calc(var(--lg-mx) - var(--tail)) var(--lg-m) var(--lg-mx) round 999px);transition:clip-path var(--st);
     -webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
-  html.refract .lg-dock{background:var(--lg-tint);backdrop-filter:var(--lg-blur) url(#lg-dock) var(--lg-tone)}
+  /* the dock is the clearest glass: a light frost, so what passes under it is seen bending into its rim, while
+     the tabs on it stay easy to read */
+  html.refract .lg-dock{background:color-mix(in srgb,var(--surface) 40%,transparent);backdrop-filter:blur(3px) url(#lg-dock) var(--lg-tone)}
+  /* while the page changes the dock can't see past itself (see .nav's view-transition-name): a denser tint for then */
+  html.vt .lg-dock{background:color-mix(in srgb,var(--surface) 90%,transparent)}
   /* the tab you're on: a capsule of tinted glass */
   .nav-glow{background:var(--lg-sel);box-shadow:inset 0 1px 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge)}
   /* dragging along the dock: it lifts over the icons as a clear loupe, a little wider than tall */

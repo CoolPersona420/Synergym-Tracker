@@ -30,6 +30,9 @@ test('in Chromium the dock, the session bar and the toast are glass that bends a
   await expect(page.locator('#nav > .lg-dock')).toHaveCount(1);
   await expect(page.locator('#lg-defs filter#lg-dock feDisplacementMap')).toHaveCount(1);
   expect((await look(page, '#nav > .lg-dock')).bf).toContain('url(');
+  /* at rest the dock carries no page-transition name: that would make it a backdrop root, and its glass would show
+     what's behind it sharp instead of frosted */
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('#nav')).viewTransitionName)).toBe('none');
   /* the map is drawn for the pill as it is, and the loupe has its own */
   await expect(page.locator('#lg-defs filter#lg-lens')).toHaveCount(1);
   await page.goto('/session/' + live.id);

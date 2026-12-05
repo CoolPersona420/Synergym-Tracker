@@ -681,8 +681,10 @@ function route(enter = true) {
     /* every page, a widget opened full screen included, rises in the same way (style.css: vt-rise), and goes back down
        the same way */
     if (lbSwap) document.documentElement.classList.add('lb-swap');
+    /* the dock is named for the change only (style.css: html.vt .nav) */
+    document.documentElement.classList.add('vt');
     const t = document.startViewTransition(() => render(true));
-    if (lbSwap) t.finished.finally(() => document.documentElement.classList.remove('lb-swap'));
+    t.finished.finally(() => { document.documentElement.classList.remove('vt'); if (lbSwap) document.documentElement.classList.remove('lb-swap'); });
   } else render(enter);
 }
 

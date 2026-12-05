@@ -10,6 +10,17 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.3.1-alpha · 5 December 2026
+
+**The dock, truly glass**
+
+- **The dock bends what's behind it:** in 0.3.0 the dock's glass couldn't see past itself, so text behind it showed
+  through sharp. Now what passes under the dock frosts lightly and bends into its rim, as through the edge of a lens.
+- **Clearer glass on the dock:** a lighter frost, so the bending shows while every tab stays easy to read.
+- **Steady while pages change:** for the moment a page slides, the dock takes a denser tint, then turns clear again.
+
+---
+
 ## 0.3.0-alpha · 5 December 2026
 
 **Liquid Glass, and a finish that feels like one**
