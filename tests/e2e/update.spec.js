@@ -60,7 +60,7 @@ test('a session in progress is never interrupted: the popup waits until it’s f
   await expect(page.locator('#sheet h3')).toContainText('done');
   await page.waitForTimeout(1500);
   await expect(page.locator('#upd')).toHaveCount(0);
-  await page.locator('#sheet [data-act="close"]').last().click();
+  await page.locator('#sheet .fin .btns [data-act="fin-done"]').click();
   await expect(page.locator('#upd')).toBeVisible({ timeout: 8000 });
 });
 

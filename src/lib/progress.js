@@ -31,3 +31,24 @@ export function suggestNext(history, { bw = false, step = 2.5, round = w => w } 
   const w = round(last.w + step);
   return { last, next: { w: w > last.w ? w : last.w + step, r: last.r }, why: 'load' };
 }
+
+/* After a session: a lift's top set today against its top set last time. Up or down by weight first (kg, to the
+   hundredth), then by reps; 'same' when both match; 'new' with nothing to compare. null when nothing was logged. */
+export function liftChange(today, last) {
+  const a = topSet(today), b = last ? topSet(last) : null;
+  if (!a) return null;
+  if (!b) return { top: a, kind: 'new' };
+  const dw = Math.round((a.w - b.w) * 100) / 100, dr = a.r - b.r;
+  if (dw) return { top: a, was: b, kind: dw > 0 ? 'up' : 'down', dw };
+  if (dr) return { top: a, was: b, kind: dr > 0 ? 'up' : 'down', dr };
+  return { top: a, was: b, kind: 'same' };
+}
+
+/* the one line over a session's lifts: how many went up on last time. A deload is lighter on purpose. */
+export function upLine(changes, deload = false) {
+  const c = changes.filter(x => x && x.kind !== 'new'), u = c.filter(x => x.kind === 'up').length, n = c.length;
+  if (!n) return null;
+  if (deload && u < n) return { up: false, text: 'Deload · lighter on purpose' };
+  if (u) return { up: true, text: u === n ? (n === 1 ? '↑ on 1 lift' : `↑ on all ${n} lifts`) : `↑ on ${u} of ${n} lifts` };
+  return { up: false, text: c.every(x => x.kind === 'same') ? 'Matched last time' : 'Not up on last time' };
+}

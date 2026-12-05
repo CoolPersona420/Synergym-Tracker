@@ -2599,7 +2599,7 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
    the wordmark), with real heavy weight and a wider cut. Home's greeting is set in those headings' own face, Teko,
    with the name thickened and spaced wider. Titles and the name take the theme's accent (--title-ink) ---------- */
 :root{--font-title:"Saira","Teko","Anton",Impact,sans-serif}
-.h1,.ttl-c,.s-name,.sp-name,.auth-box h2,.ob h1,.co-tt,.auth-box h2 em,.ob h1 em{
+.h1,.ttl-c,.s-name,.sp-name,.auth-box h2,.ob h1,.co-tt,.auth-box h2 em,.ob h1 em,.fin-t,.fin-next .up b,.fin-nx b{
   font-family:var(--font-title);font-style:normal;font-weight:900;font-stretch:87.5%;font-variation-settings:normal;letter-spacing:0;
   text-transform:uppercase}
 .h1,.ob h1,.auth-box h2,.sp-name{font-size:clamp(2.3rem,9.6vw,3rem);line-height:1}
@@ -2625,7 +2625,7 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 :root{--title-ink:var(--accent)}
 :root:not([data-theme]),:root[data-theme="light"],:root[data-theme="dark"],:root[data-theme^="wada-"],
 :root[data-theme="kanagawa"],:root[data-theme="lotus"]{--title-ink:var(--orb-solid)}
-.h1,.ttl-c,.s-name,.s-name::placeholder,.sp-name,textarea.sp-name,.auth-box h2,.ob h1,.co-tt,.display .g-name{color:var(--title-ink)}
+.h1,.ttl-c,.s-name,.s-name::placeholder,.sp-name,textarea.sp-name,.auth-box h2,.ob h1,.co-tt,.display .g-name,.fin-t,.fin-next .up b,.fin-nx b{color:var(--title-ink)}
 
 /* ---------- a session's intensity: the number in plain ink beside a meter of rising segments, lit up to the score.
    The lit part goes from ink to green as the score nears 100 (--c), a deeper green on light themes and a brighter one
@@ -2644,3 +2644,83 @@ html.is-dark{--int-hot:#3DD68C}
 #view.enter .im-bars i.on{animation:seg-on .3s var(--ease) var(--d) backwards}
 @keyframes seg-on{from{background:var(--line);transform:scaleY(.35)}}
 @media (prefers-reduced-motion:reduce){#view.enter .im-bars i.on{animation:none}}
+
+/* ---------- after Finish ----------
+   The summary sheet: the title rises with a small filled check that pops in beside it, the intensity counts up as its gauge fills,
+   then the tiles, each lift against last time (its chip springs in) and what's next, one after another (--d).
+   With reduced motion, or on a lite device, it simply shows (.fin-anim is left off). */
+.fin-h{position:relative;padding-right:3rem}
+.fin-h .xbtn{position:absolute;right:0;top:0}
+.fin-check{display:inline-block;width:.6em;height:.6em;margin-right:.26em;vertical-align:.04em;overflow:visible}
+.fin-check circle{fill:var(--int-hot)}
+.fin-check path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:16}
+:root.is-dark .fin-check path{stroke:var(--bg)}
+.fin-anim .fin-check{transform-origin:50% 50%;animation:fin-ck .5s cubic-bezier(.34,1.56,.64,1) .45s both}
+.fin-anim .fin-check path{animation:fin-tick .3s cubic-bezier(.65,0,.35,1) .7s both}
+@keyframes fin-ck{from{opacity:0;transform:scale(.4)}}
+@keyframes fin-tick{from{stroke-dashoffset:16}}
+.fin-t{margin:3px 0 0;font-size:2.35rem;line-height:1}
+.fin-t span{color:var(--ink)}
+.fin-anim .fin-in{animation:fin-rise .6s cubic-bezier(.2,.8,.2,1) var(--d,0s) both}
+@keyframes fin-rise{from{opacity:0;transform:translateY(16px)}}
+.fin-int{display:flex;align-items:flex-end;gap:16px;margin:18px 0 4px}
+.fin-int .n{font:700 4.4rem/.82 var(--font-display);font-variant-numeric:tabular-nums;color:var(--ink)}
+.fin-int .imeter{max-width:13rem;margin-bottom:.3rem}
+.fin-anim .fin-int .im-bars i.on{animation:seg-on .32s var(--ease) calc(var(--d) + 200ms) backwards}
+.fin-tier{color:var(--ink-2);font-size:.92rem;margin:4px 0 14px}
+.fin-kv{margin-bottom:0}
+.fin-kv b{font-size:1.35rem}
+.fin-sub{display:block;margin:20px 0 8px}
+.fin-rows{display:flex;flex-direction:column;gap:6px}
+.fin-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:11px 14px;border-radius:14px;background:var(--surface-2)}
+.fin-row .nm{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fin-row .nm b{display:flex;align-items:center;gap:6px;min-width:0;font-weight:700;font-size:.98rem}
+.fin-row .nm .tx{min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2}
+.fin-row .nm small{color:var(--muted);font-size:.78rem}
+.fin-row .set{font:600 1.2rem/1 var(--font-display);white-space:nowrap}
+/* a record keeps its badge however long the name: the name gives way instead */
+.fin-pr{flex:none;padding:2px 6px;border-radius:6px;font:600 .62rem/1.2 var(--font-mono);letter-spacing:.06em;background:var(--ink);color:var(--bg)}
+.fin-ch{display:inline-flex;align-items:center;gap:3px;padding:4px 9px;border-radius:999px;font:700 .78rem/1 var(--font-ui);white-space:nowrap;
+  background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink-2)}
+.fin-ch.up{background:color-mix(in oklch,var(--int-hot) 16%,transparent);color:var(--int-hot)}
+.fin-anim .fin-row .fin-ch{animation:fin-chip .5s cubic-bezier(.34,1.56,.64,1) calc(var(--d) + .18s) both}
+@keyframes fin-chip{from{transform:scale(.4);opacity:0}}
+.fin-next{display:grid;gap:10px;padding:14px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line)}
+.fin-next .up{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
+.fin-next .up b,.fin-nx b{font-size:1.35rem;line-height:1}
+.fin-next .up span{color:var(--ink-2);font-size:.9rem}
+.fin-tg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.fin-tg span{padding:5px 9px;border-radius:999px;background:var(--surface-2);font-size:.8rem}
+.fin-tg b{font-weight:700}
+.fin .btns{margin-top:20px}
+
+/* The finished session reads as done: small green ticks instead of buttons, no footers under the lifts and no bar,
+   a card over the lifts (how it went on last time, what's next) and each lift's top set under its name.
+   Straight after Finish the page keeps its logging look under the summary (#view.fin-pre); Done takes it off with
+   the transitions on (#view.fin-go), so the ticks shrink, the footers fold away, the card opens and the top sets
+   fade in one by one. */
+#view.s-locked .set .chk{width:1.6rem;height:1.6rem;background:transparent;box-shadow:none;opacity:1;color:transparent}
+#view.s-locked .set.done .chk{color:var(--int-hot)}
+#view.s-locked .ex-f{max-height:0;margin-top:0;opacity:0;overflow:hidden;visibility:hidden}
+#view.fin-pre .set .chk{width:2.6rem;height:2.6rem;opacity:.7;box-shadow:inset 0 0 0 1.5px var(--line)}
+#view.fin-pre .set.done .chk{background:var(--solid);color:var(--solid-ink);box-shadow:none}
+#view.fin-pre .ex-f{max-height:6rem;margin-top:var(--s-1);opacity:1;visibility:visible}
+#view.fin-go .set .chk{transition:width .5s var(--ease),height .5s var(--ease),background-color .5s,color .5s,opacity .5s,box-shadow .5s}
+#view.fin-go .ex-f{transition:max-height .5s var(--ease),margin .5s var(--ease),opacity .3s,visibility 0s .5s}
+.fin-sum{display:grid;grid-template-rows:1fr}
+.fin-sum > div{min-height:0;overflow:hidden}
+#view.fin-pre .fin-sum{grid-template-rows:0fr}
+#view.fin-pre .fin-sum > div{opacity:0}
+#view.fin-go .fin-sum{transition:grid-template-rows .6s var(--ease)}
+#view.fin-go .fin-sum > div{transition:opacity .45s .25s}
+.fin-card{margin:4px 0 14px;padding:14px 16px;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.fin-card > .lbl{display:block;margin-bottom:8px}
+.fin-line{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:.92rem}
+.fin-line b{font-weight:700}
+.fin-nx{margin-top:10px}
+.fin-nx .lbl{margin:0}
+.fin-top{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin-top:6px}
+.fin-top .lbl{margin:0}
+.fin-top b{font:600 1.1rem/1 var(--font-display);white-space:nowrap;color:var(--ink)}
+#view.fin-pre .fin-top{opacity:0;transform:translateY(5px)}
+#view.fin-go .fin-top{transition:opacity .45s,transform .45s var(--ease);transition-delay:calc(.3s + var(--i,0) * 90ms)}

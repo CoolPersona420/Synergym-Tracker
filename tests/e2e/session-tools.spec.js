@@ -1,4 +1,4 @@
-/* Session tools: the summary after Finish (with Undo), dragging exercises into a new order, exercise notes,
+/* Session tools: the summary after Finish (with Undo, and Done settling the finished session), dragging exercises into a new order, exercise notes,
    and warm-up sets that never count toward records, intensity or volume. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login } from './fake-supabase.js';
@@ -36,15 +36,21 @@ async function dragTo(page, grip, target) {
   if (t.hold) await page.waitForTimeout(t.hold);
   await page.mouse.up(); await page.waitForTimeout(500);
 }
-test('Finish shows how it went: intensity, volume, sets, records and the best set; Undo finish goes back to logging', async ({ page }) => {
+test('Finish shows how it went: intensity, the tiles, each lift against last time with its record; Undo finish goes back to logging', async ({ page }) => {
   const { saved } = await setup(page);
   await page.click('[data-act="finish"]');
-  await expect(page.locator('#sheet h3')).toHaveText('Push, done');
-  await expect(page.locator('#sheet .ts-kv')).toContainText('intensity');
+  await expect(page.locator('#sheet h3')).toHaveText('Push, done.');
+  await expect(page.locator('#sheet .fin-int .n')).toHaveText(/^\d+$/);
+  await expect(page.locator('#sheet .ts-kv')).toContainText('sets');
   await expect(page.locator('#sheet .ts-kv')).toContainText('2'); /* sets */
-  await expect(page.locator('#sheet')).toContainText('Weight PR');
-  await expect(page.locator('#sheet .fs-best')).toContainText('Bench Press');
-  await expect(page.locator('#sheet .fs-best')).toContainText('80 kg × 8');
+  /* only Bench Press was logged: today's top set against last time's, a record, and how far it went up */
+  const row = page.locator('#sheet .fin-row');
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('Bench Press');
+  await expect(row.locator('.fin-pr')).toHaveText('PR');
+  await expect(row.locator('.set')).toHaveText('80 × 8');
+  await expect(row).toContainText('was 77.5 × 8');
+  await expect(row.locator('.fin-ch')).toHaveText('↑ 2.5 kg');
   await expect.poll(() => saved().ended_at).toBeTruthy();
   /* the unticked hints were tidied away on finishing… */
   expect(saved().items.map(i => i.sets.length)).toEqual([2]);
@@ -52,14 +58,50 @@ test('Finish shows how it went: intensity, volume, sets, records and the best se
   await page.locator('#sheet #fs-undo').click();
   await expect(page.locator('#toast')).toContainText('Back to logging');
   await expect(page.locator('[data-act="finish"]')).toBeVisible();
+  await expect(page.locator('#view')).not.toHaveClass(/fin-pre/);
   await expect.poll(() => saved().ended_at).toBeNull();
   expect(saved().items.map(i => i.sets.length)).toEqual([3, 3, 3]);
 });
 
-test('the summary compares volume with the last time this split day was done', async ({ page }) => {
+test('the summary compares with the last time this split day was done, and says what’s next with the targets', async ({ page }) => {
   await setup(page, { split: true });
   await page.click('[data-act="finish"]');
-  await expect(page.locator('#sheet .fs-vs')).toContainText('on last Push');
+  await expect(page.locator('#sheet .fin-sub').first()).toContainText('Against last Push');
+  await expect(page.locator('#sheet .fin-next .up')).toContainText('Pull');
+  await expect(page.locator('#sheet .fin-next .up')).toContainText('Up next · Day 2 · PPL');
+  await expect(page.locator('#sheet .fin-next')).toContainText('Next Push, the coach’s targets');
+  await expect(page.locator('#sheet .fin-tg')).toContainText('Bench Press');
+  /* Escape closes it too, and the page settles all the same */
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#sheet')).toBeHidden();
+  await expect(page.locator('#view')).not.toHaveClass(/fin-pre/);
+  await expect(page.locator('#view .fin-sum')).toContainText('Up next');
+});
+
+test('Done glides the summary away and the session settles into its finished look', async ({ page }) => {
+  const { live, fake } = await setup(page, { split: true });
+  await page.click('[data-act="finish"]');
+  await expect(page.locator('#sheet h3')).toHaveText('Push, done.');
+  /* under the summary the page keeps its logging look until Done */
+  await expect(page.locator('#view')).toHaveClass(/fin-pre/);
+  await page.locator('#sheet .fin .btns [data-act="fin-done"]').click();
+  await expect(page.locator('#sheet')).toBeHidden();
+  await expect(page.locator('#view')).not.toHaveClass(/fin-pre/);
+  /* a card on how it went and what's next, each lift's top set, small ticks, and no footers or bar */
+  const card = page.locator('#view .fin-sum');
+  await expect(card).toContainText('Against last Push');
+  await expect(card).toContainText('↑ on 1 lift');
+  await expect(card.locator('.fin-nx')).toContainText('Pull');
+  await expect(page.locator('[data-item="L1"] .fin-top')).toContainText('80 × 8');
+  await expect(page.locator('[data-item="L1"] .fin-top .fin-ch')).toHaveText('↑ 2.5 kg');
+  await expect(page.locator('[data-item="L1"] .ex-f')).toBeHidden();
+  await expect(page.locator('.transport')).toHaveCount(0);
+  await expect.poll(() => page.locator('[data-item="L1"] .set.done .chk').first().evaluate(el => el.getBoundingClientRect().width)).toBeLessThan(30);
+  /* the session before it has nothing earlier to compare and isn't the newest: no card, and its lifts are firsts */
+  const old = fake.sessions.find(x => x.id !== live.id);
+  await page.goto('/session/' + old.id);
+  await expect(page.locator('[data-item="a1"] .fin-top .fin-ch')).toHaveText('First time');
+  await expect(page.locator('#view .fin-sum')).toHaveCount(0);
 });
 
 test('drag an exercise by its grip to a new place; the order is saved', async ({ page }) => {

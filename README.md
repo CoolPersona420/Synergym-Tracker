@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.2.9 alpha" src="https://img.shields.io/badge/version-0.2.9_alpha-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.3.0 alpha" src="https://img.shields.io/badge/version-0.3.0_alpha-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.2.9, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.2.9-alpha`)
+> **Version 0.3.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.3.0-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -111,8 +111,11 @@ from Hokusai's *Great Wave*. Titles take each theme's own colour.
   never change the numbers, carry over to the next session, filter an exercise's recent sets on its page (with that
   tag's sessions, best set and last time), filter and search the Logbook, and can be renamed everywhere or removed
   from an exercise in **Edit tags**. Each exercise also keeps a free-text setup note
-  (seat, grip). **Finish** shows a summary:
-  intensity, volume, sets, time, the change on last time, records and the best set, with **Undo finish**.
+  (seat, grip). **Finish** shows a summary: a check draws itself, the intensity counts up as its gauge fills, then
+  volume, sets, time and records, each lift's top set against last time (↑ 5 kg, ↑ 2 reps, with **PR** beside a
+  record) and what's next (the next split day and the targets for next time), with **Undo finish**. **Done** glides it
+  away and the session settles into its finished look: small ticks, no footers or bar, a card on how it went against
+  last time and each lift's top set under its name.
   After a set is ticked, an optional **How many more could you do?** (0–4+, reps in reserve) is answered on one bar
   from all out to easy, with last time's answer marked and **Skip**; it's saved with the set, shown as dots under its
   number, and gives a one-line steer for the next set (ease off, keep the weight, or add a step).

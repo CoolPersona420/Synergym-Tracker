@@ -10,6 +10,22 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.3.0-alpha · 5 December 2026
+
+**A finish that feels like one**
+
+- **Finish, celebrated:** a small filled check pops in beside your session’s name, your intensity counts up as its gauge fills, and the rest of the summary
+  rises in after it.
+- **Every lift against last time:** today's top set beside last time's, with how far it went up (↑ 5 kg, ↑ 2 reps)
+  and **PR** beside a record, instead of a single volume figure that undersold heavier lifts.
+- **What's next, and a calmer finished session:** your next split day and the targets for next time; Done glides the
+  summary away and the session settles into its finished look, with small ticks, no footers or bar, a card on how it
+  went and each lift's top set.
+- Finished sessions opened from the Logbook or an exercise's page read the same way. With reduced motion turned on,
+  everything simply appears.
+
+---
+
 ## 0.2.9-alpha · 5 December 2026
 
 **Titles to match the logo**

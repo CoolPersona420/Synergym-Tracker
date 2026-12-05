@@ -3,7 +3,7 @@ import { findTypos } from './lib/typos.js';
 import { readSnap, writeSnap, clearSnaps } from './lib/snapcache.js';
 import './style.css';
 import { analyse, readiness, withBreak, prescribe, parseRange, goalPlan } from './lib/coach.js';
-import { suggestNext } from './lib/progress.js';
+import { suggestNext, liftChange, upLine } from './lib/progress.js';
 import * as ldb from './lib/localdb.js';
 import { planSync } from './lib/sync.js';
 import { DEFAULT_EXERCISES } from './data/exercises.js';
@@ -870,7 +870,8 @@ function afterRender(entered) {
   { const n = S.view === 'session' && $('#sint .n'); if (n) rollTo(n, +n.textContent || 0, 'sint:' + S.arg); }
   if (S.view === 'today') { sizeDash(); wireCarousel(); }
   if (S.view === 'logbook') wireLogbook();
-  { const sv = S.view === 'session' ? cur() : null, v = $('#view'); v.classList.toggle('s-locked', locked(sv)); v.classList.toggle('s-editing', editing(sv)); }
+  { const sv = S.view === 'session' ? cur() : null, v = $('#view'); v.classList.toggle('s-locked', locked(sv)); v.classList.toggle('s-editing', editing(sv));
+    v.classList.toggle('fin-pre', !!sv && S.fin === sv.id && locked(sv) && !$('#sheet').hidden); }
   if (heroFit) { heroFit.disconnect(); const h = S.view === 'today' && $('#view .hero'); if (h) heroFit.observe(h); }
   if (S.view === 'today' && S.loaded && !S.hinted && coarse.matches && !reduced) {
     S.hinted = true;
@@ -1872,7 +1873,7 @@ function vSession() {
     <div class="tier" id="stier">${tierText(a)}</div></div>
     <button class="fab magnet" data-act="add-ex" aria-label="Add exercise"><span class="fab-l" aria-hidden="true">Add exercise</span>${ICON.plus}</button></section>
   <div class="wave rv" id="wave">${wave(s)}</div>
-  <div class="strip rv" id="strip">${stripHTML(a)}</div>
+  <div class="strip rv" id="strip">${stripHTML(a)}</div>${ro ? finCard(s) : ''}
   <div class="items" data-ro-list="items">${s.items.map(it => isCardio(exOf(it.exId)) ? cardioCard(it) : exCard(it, gmap)).join('') || `<div class="empty rv"><b>No exercises yet.</b>Tap + to add one from your library.</div>`}</div>
   <div class="groups" id="gsum">${groupsHTML(groups)}</div>
   <textarea class="notes rv" data-f="notes" placeholder="${ro ? 'No notes' : 'Notes: how it felt, sleep, anything worth remembering'}" maxlength="4000"${ro ? ' readonly' : ''}>${esc(s.notes || '')}</textarea>
@@ -1996,7 +1997,7 @@ const setInt = st => { const p = S.A.set.get(st.id); return p ? Math.round(p) : 
 function exCard(it, gmap) {
   const ex = exOf(it.exId) || { name: 'Deleted exercise', muscle: '', kind: 'w' }, bw = ex.kind === 'bw';
   return `<article class="ex rv" data-item="${it.id}" data-ro="${it.id}">
-  <div class="ex-h">${gripFor()}<button class="nm" data-act="open-ex" data-id="${esc(it.exId)}"><h3>${esc(ex.name)}</h3><div class="sub" data-orm="${it.id}">${ormLine(cur() || { id: null }, it)}</div></button>
+  <div class="ex-h">${gripFor()}<button class="nm" data-act="open-ex" data-id="${esc(it.exId)}"><h3>${esc(ex.name)}</h3><div class="sub" data-orm="${it.id}">${ormLine(cur() || { id: null }, it)}</div>${locked(cur()) ? finTop(it, cur()) : ''}</button>
   <button class="iconbtn" data-act="item-menu" data-item="${it.id}" aria-label="Exercise options">${ICON.dots}</button></div>
   ${tagLine(ex, it)}${noteLine(ex)}${suggLine(it, bw)}
   <div class="set-head lbl"><span>Set</span><span>${bw ? '+' + unit() : unit()}</span><span>Reps</span><span>Int</span><span></span></div>
@@ -2135,6 +2136,8 @@ function transport(s) {
     <button class="tfin" data-act="link-do"${sel.length < 2 ? ' disabled style="opacity:.4"' : ''}>Link</button></div>`;
   }
   const live = !s.endedAt;
+  /* a finished session has no bar: it reads as done */
+  if (locked(s)) return '';
   if (editing(s)) return `<div class="transport ed-bar"><button class="tb" data-act="edit-discard" aria-label="Discard changes" title="Discard changes">${ICON.x}</button><button class="tb" data-act="link-toggle" aria-label="Link sets into a superset, giant set or drop set" title="Link sets">${ICON.link}</button><span class="tdiv"></span>
   <div class="tlink"><b>${S.edit.orig ? 'Editing' : `Logging ${fmtDate(s.startedAt)}`}</b><span class="muted">Save to keep it</span></div>
   <button class="tfin" data-act="edit-save">Save</button></div>`;
@@ -2662,8 +2665,11 @@ const HOW = `<div class="sh-h"><h3>How the numbers work</h3>${xBtn()}</div><div 
 let sheetGen = 0;
 /* the button a sheet was opened from gets the keyboard back when it closes */
 let sheetFrom = null;
-function openSheet(html, mount) { sheetGen++; if ($('#sheet').hidden) sheetFrom = document.activeElement; const sh = $('#sheet'), sp0 = $('#sheet .sp'); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null); const f = $('#sheet-body').querySelector('input:not([type=hidden]),button'); if (f && matchMedia('(pointer:fine)').matches) f.focus(); }
-function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.remove('open'); w.setAttribute('aria-expanded', 'false'); } $('#sheet').hidden = true; $('#sheet-body').innerHTML = ''; document.body.style.overflow = ''; const sp = $('#sheet .sp'); sp.style.transform = sp.style.transition = sp.style.animation = ''; 
+/* run once when the sheet open now closes, however it closes (Done, ✕, the scrim, Escape, a swipe down) */
+let sheetAfter = null;
+function openSheet(html, mount) { sheetGen++; sheetAfter = null; if ($('#sheet').hidden) sheetFrom = document.activeElement; const sh = $('#sheet'), sp0 = $('#sheet .sp'); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null); const f = $('#sheet-body').querySelector('input:not([type=hidden]),button'); if (f && matchMedia('(pointer:fine)').matches) f.focus(); }
+function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.remove('open'); w.setAttribute('aria-expanded', 'false'); } $('#sheet').hidden = true; $('#sheet-body').innerHTML = ''; document.body.style.overflow = ''; const sp = $('#sheet .sp'); sp.style.transform = sp.style.transition = sp.style.animation = ''; const sc = $('#sheet .scrim'); sc.style.opacity = sc.style.transition = '';
+  const after = sheetAfter; sheetAfter = null; if (after) after();
   const from = sheetFrom; sheetFrom = null; if (from && from.isConnected && from !== document.body && matchMedia('(pointer:fine)').matches) try { from.focus({ preventScroll: true }); } catch {}
   if (UPD.ready) setTimeout(updMaybe, 400); }
 /* An iPhone's keyboard slides over the page without making it shorter, so a sheet pinned to the bottom ends up
@@ -3193,37 +3199,120 @@ function finish() {
   tidySets(s); s.endedAt = Date.now(); S.rest = null; S.link = null;
   if (rest) { S.profile.restDays = (S.profile.restDays || []).filter(k => k !== dayKey(Date.now())); queue('p', 300); }
   queue('s:' + s.id, 0); compute();
+  /* the page under the summary keeps its logging look until Done, then settles (finSettle) */
+  S.fin = s.id;
   render(true); finishSheet(s, () => {
-    if (activeSession()) return toast('Another session is live');
-    s.items = was; s.endedAt = null;
+    if (activeSession()) { toast('Another session is live'); return false; }
+    S.fin = null; s.items = was; s.endedAt = null;
     if (rest) { S.profile.restDays = [...(S.profile.restDays || []), dayKey(Date.now())]; queue('p', 300); }
     queue('s:' + s.id, 0); compute(); render(false); toast('Back to logging');
+    return true;
   });
 }
-/* After Finish: how it went, against last time, the records and the best set, with Undo finish */
+/* ---------- a finished session against last time ----------
+   Lift by lift: today's top set (the heaviest weight, with its most reps) against the top set of the last session
+   before this one that had the lift. Last time for the session as a whole is the last one of the same split day, or
+   else of the same name. */
+const prevOf = s => sorted().find(x => x.id !== s.id && x.endedAt && x.startedAt < s.startedAt && (s.splitId != null ? x.splitId === s.splitId && x.splitDay === s.splitDay : sessName(x) === sessName(s)));
+function liftBefore(exId, s) {
+  for (const x of sorted()) { if (x.id === s.id || !x.endedAt || x.startedAt >= s.startedAt) continue;
+    const it = x.items.find(i => i.exId === exId && i.sets.some(counted)); if (it) return { s: x, sets: it.sets.filter(counted) }; }
+  return null;
+}
+function finRows(s) {
+  const prs = new Map(bestPerSession(S.A.rec.events.filter(e => e.sid === s.id)).map(e => [e.exId, e])), out = [];
+  for (const it of s.items) { const ex = exOf(it.exId); if (!ex || isCardio(ex)) continue;
+    const lb = liftBefore(it.exId, s), c = liftChange(it.sets.filter(counted), lb && lb.sets); if (!c) continue;
+    out.push({ ...c, it, ex, from: lb && lb.s, pr: prs.get(it.exId) }); }
+  return out;
+}
+const topTxt = (t, ex) => ex.kind === 'bw' && !t.w ? `${t.r} reps` : `${ex.kind === 'bw' ? '+' : ''}${fmtW(t.w)} × ${t.r}`;
+function chgChip(c) {
+  if (c.kind === 'new') return '<span class="fin-ch">First time</span>';
+  if (c.kind === 'same') return '<span class="fin-ch">Same</span>';
+  const v = c.dw != null ? `${fmtW(Math.abs(c.dw))} ${unit()}` : plural(Math.abs(c.dr), 'rep');
+  return `<span class="fin-ch ${c.kind}">${c.kind === 'up' ? '↑' : '↓'} ${v}</span>`;
+}
+/* what's next, shown for the newest finished session: the split day after it */
+function upNext(s) {
+  if (sorted().find(x => x.endedAt)?.id !== s.id) return null;
+  const nx = nextSplitDay(); if (!nx) return null;
+  const day = dayLabel(nx.sp.days, nx.i);
+  return { type: nx.sp.days[nx.i].type || day, day, split: nx.sp.name };
+}
+/* the targets for the next time of this session's lifts (the coach's, or the next-set suggestion with it off) */
+function nextTargets(s) {
+  const out = [];
+  for (const it of s.items) { const ex = exOf(it.exId); if (!ex || isCardio(ex) || out.length >= 6) continue;
+    const x = dayPlan(s, it.exId), p = planFor(it.exId, { reps: x ? x.reps : null, sets: x ? x.sets : it.sets.length || 3 });
+    if (p && p.next && p.next.r > 0) out.push({ ex, n: p.next }); }
+  return out;
+}
+/* After Finish: a small check pops in by the title, the session's intensity counts up as its gauge fills, then lift by lift
+   today's top set against last time's with its records, and what's next with the targets for next time. Done
+   glides the sheet away and the page under it settles into the finished session. */
 function finishSheet(s, undo) {
   const a = S.A.sess.get(s.id); if (!a) return;
-  const min = Math.max(1, Math.round((s.endedAt - s.startedAt) / 6e4));
-  const kv = (v, l) => `<div><b>${v}</b><span class="lbl">${l}</span></div>`;
-  const stats = a.sets ? kv(Math.round(a.int), 'intensity') + kv(fmtVol(a.vol), 'volume') + kv(a.sets, 'sets') + kv(min, 'minutes')
-    : kv(fmtMin(a.ct), 'cardio') + kv(a.ex, a.ex === 1 ? 'exercise' : 'exercises') + kv(min, 'minutes');
-  /* last time: the same split day, or else a session of the same name */
-  const prev = sorted().find(x => x.id !== s.id && x.endedAt && x.startedAt < s.startedAt && (s.splitId != null ? x.splitId === s.splitId && x.splitDay === s.splitDay : sessName(x) === sessName(s)));
-  const pa = prev && S.A.sess.get(prev.id);
-  let vs = '';
-  if (a.sets && pa && pa.vol > 0) { const d = Math.round((a.vol - pa.vol) / pa.vol * 100);
-    vs = `<p class="muted fs-vs">Volume <b class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${d}%</b> on last ${esc(sessName(prev))} (${fmtVol(pa.vol)}, ${fmtDate(prev.startedAt)})</p>`; }
-  const prs = bestPerSession(S.A.rec.events.filter(e => e.sid === s.id));
-  let best = null;
-  for (const it of s.items) { const ex = exOf(it.exId); if (!ex || isCardio(ex)) continue;
-    for (const st of it.sets) { if (!counted(st)) continue; const v = e1rm(loadOf(st, ex), +st.r); if (!best || v > best.v) best = { v, st, ex }; } }
-  openSheet(`<div class="sh-h"><div><span class="lbl">${DAYS[new Date(s.startedAt).getDay()].slice(0, 3)} · ${fmtDate(s.startedAt)} · ${plural(min, 'min')}</span><h3>${esc(sessName(s))}, done</h3></div>${xBtn()}</div>
-    <div class="ts-kv${a.sets ? '' : ' three'}">${stats}</div>${vs}
-    ${prs.length ? `<span class="lbl fs-sub">${prs.length === 1 ? 'Record' : 'Records'}</span><div class="ts-prs">${prs.map(p => `<div><span class="pr">${PR_LABEL[p.kind]}</span><b>${esc(exName(p.exId) || 'Exercise')}</b><span>${prSet(p)}</span></div>`).join('')}</div>` : ''}
-    ${best ? `<span class="lbl fs-sub">Best set</span><p class="fs-best">${esc(best.ex.name)} <b>${best.ex.kind === 'bw' && !best.st.w ? `${best.st.r} reps` : `${best.ex.kind === 'bw' ? '+' : ''}${fmtW(+best.st.w || 0)} ${unit()} × ${best.st.r}`}</b>${best.ex.kind === 'bw' ? '' : ` <span class="muted">· est. 1RM ${fmtW(best.v)} ${unit()}</span>`}</p>` : ''}
-    <div class="btns"><button class="btn line" id="fs-undo">${roll('Undo finish')}</button><button class="btn" data-act="close">${roll('Done')}</button></div>`, r => {
-    r.querySelector('#fs-undo').onclick = () => { closeSheet(); undo(); };
+  const min = Math.max(1, Math.round((s.endedAt - s.startedAt) / 6e4)), name = esc(sessName(s)), prev = prevOf(s);
+  const rows = finRows(s), nx = upNext(s), tg = nextTargets(s), D = x => `--d:${Math.min(x, 1.25).toFixed(2)}s`;
+  const tiles = a.sets ? [[fmtVol(a.vol), 'volume'], [a.sets, a.sets === 1 ? 'set' : 'sets'], [min, 'minutes'], [a.prs.length, a.prs.length === 1 ? 'record' : 'records']]
+    : [[fmtMin(a.ct), 'cardio'], [a.ex, a.ex === 1 ? 'exercise' : 'exercises'], [min, 'minutes']];
+  const cmp = prev ? `Against last ${esc(sessName(prev))} · ${fmtDate(prev.startedAt)}` : rows.some(r => r.kind !== 'new') ? 'Against last time' : 'Top sets';
+  let t = .82 + rows.length * .08;
+  const html = `<div class="fin${calm() ? '' : ' fin-anim'}">
+    <div class="fin-h"><div class="fin-in" style="${D(.15)}"><span class="lbl">${DAYS[new Date(s.startedAt).getDay()].slice(0, 3)} · ${fmtDate(s.startedAt)} · ${min} min</span>
+      <h3 class="fin-t"><svg class="fin-check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M7.2 12.4l3.2 3.2 6.4-6.6"/></svg>${name}, <span>done.</span></h3></div>${xBtn('fin-done', 'Done')}</div>
+    ${a.sets ? `<div class="fin-int fin-in" style="${D(.3)}"><span class="n count" data-to="${Math.round(a.int)}" data-dec="0">${Math.round(a.int)}</span>${meterHTML(a.int).replace(' id="smeter"', '')}</div>` : ''}
+    <p class="fin-tier fin-in" style="${D(.38)}">${!a.int && a.ct ? 'Cardio' : tier(a.int)}${a.prs.length ? ` · <em class="pr">${plural(a.prs.length, 'PR')}</em>` : ''}</p>
+    <div class="ts-kv fin-kv${tiles.length === 3 ? ' three' : ''}">${tiles.map(([v, l], i) => `<div class="fin-in" style="${D(.5 + i * .07)}"><b>${v}</b><span class="lbl">${l}</span></div>`).join('')}</div>
+    ${rows.length ? `<span class="lbl fin-sub fin-in" style="${D(.75)}">${cmp}</span><div class="fin-rows">${rows.map((r, i) => `<div class="fin-row fin-in" style="${D(.82 + i * .08)}">
+      <span class="nm"><b><span class="tx">${esc(r.ex.name)}</span>${r.pr ? `<span class="fin-pr" title="${PR_LABEL[r.pr.kind]}">PR</span>` : ''}</b>${r.was ? `<small>was ${topTxt(r.was, r.ex)}${!prev || r.from.id !== prev.id ? ` · ${fmtDate(r.from.startedAt)}` : ''}</small>` : ''}</span>
+      <span class="set">${topTxt(r.top, r.ex)}</span>${chgChip(r)}</div>`).join('')}</div>` : ''}
+    ${nx || tg.length ? `<span class="lbl fin-sub fin-in" style="${D(t += .1)}">Next</span><div class="fin-next fin-in" style="${D(t += .06)}">
+      ${nx ? `<div class="up"><b>${esc(nx.type)}</b><span>Up next · ${esc(nx.day)} · ${esc(nx.split)}</span></div>` : ''}
+      ${tg.length ? `<div><span class="lbl">Next ${name}, ${coachOn() ? 'the coach’s targets' : 'aim for'}</span><div class="fin-tg">${tg.map(x => `<span>${esc(x.ex.name)} <b>${topTxt(x.n, x.ex)}</b></span>`).join('')}</div></div>` : ''}</div>` : ''}
+    <div class="btns fin-in" style="${D(t + .1)}"><button class="btn line" id="fs-undo">${roll('Undo finish')}</button><button class="btn" data-act="fin-done">${roll('Done')}</button></div></div>`;
+  openSheet(html, r => {
+    sheetAfter = finSettle;
+    if (S.fin === s.id && S.view === 'session' && S.arg === s.id) $('#view').classList.add('fin-pre');
+    r.querySelector('#fs-undo').onclick = () => { sheetAfter = null; closeSheet(); if (undo() === false) finSettle(); };
+    if (!calm()) setTimeout(() => { const n = r.querySelector('.fin-int'); if (n && n.isConnected) countUp(n); }, 320);
   });
+}
+/* Done: the sheet glides down as the page scrolls to the top, and the session settles into its finished look */
+function finDone() {
+  const g = sheetGen, sp = $('#sheet .sp'), sc = $('#sheet .scrim');
+  if (calm() || $('#sheet').hidden) return closeSheet();
+  sp.style.animation = 'none'; sp.style.transition = 'transform .44s cubic-bezier(.4,0,.6,1)'; sp.style.transform = 'translateY(110%)';
+  sc.style.transition = 'opacity .44s'; sc.style.opacity = '0';
+  if (scrollY > 0) scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(finSettle, 160);
+  setTimeout(() => { if (g === sheetGen) closeSheet(); }, 450);
+}
+/* the page under the summary had kept its logging look (#view.fin-pre); now its ticks shrink, the footers fold
+   away, the summary card opens and each lift shows its top set */
+let finT = 0;
+function finSettle() {
+  if (!S.fin) return; S.fin = null;
+  const v = $('#view'); if (!v.classList.contains('fin-pre')) return;
+  if (calm()) return v.classList.remove('fin-pre');
+  v.classList.add('fin-go'); void v.offsetWidth; v.classList.remove('fin-pre');
+  clearTimeout(finT); finT = setTimeout(() => v.classList.remove('fin-go'), 1500);
+}
+/* a finished session's card over its lifts: how it went on last time, and what's next */
+function finCard(s) {
+  const rows = finRows(s), ln = upLine(rows, !!s.deload), nx = upNext(s); if (!ln && !nx) return '';
+  const prev = prevOf(s), a = S.A.sess.get(s.id), n = a ? a.prs.length : 0, min = Math.max(1, Math.round((s.endedAt - s.startedAt) / 6e4));
+  return `<section class="fin-sum rv"><div><div class="fin-card">
+    ${ln ? `<span class="lbl">${prev ? `Against last ${esc(sessName(prev))} · ${fmtDate(prev.startedAt)}` : 'Against last time'}</span>
+    <div class="fin-line"><span class="fin-ch${ln.up ? ' up' : ''}">${ln.text}</span>${n ? `<span><b>${n}</b> ${n === 1 ? 'record' : 'records'}</span>` : ''}<span><b>${min}</b> min</span></div>` : ''}
+    ${nx ? `<div class="fin-line fin-nx"><span class="lbl">Up next</span><b>${esc(nx.type)}</b><span class="muted">${esc(nx.day)}</span></div>` : ''}</div></div></section>`;
+}
+/* under a finished lift's name: its top set, and how it went on last time */
+function finTop(it, s) {
+  const ex = exOf(it.exId); if (!ex || isCardio(ex)) return '';
+  const lb = liftBefore(it.exId, s), c = liftChange(it.sets.filter(counted), lb && lb.sets); if (!c) return '';
+  return `<span class="fin-top" style="--i:${s.items.indexOf(it)}"><span class="lbl">Top</span><b>${topTxt(c.top, ex)}</b>${chgChip(c)}</span>`;
 }
 /* Deleting a session: from its ⋯ menu, the Discard button of a live one, or a row in History or the Logbook
    (swipe it left on a phone, the bin beside it on a computer). It always asks first. */
@@ -4073,6 +4162,7 @@ const ACT = {
   export: el => exportData(el.dataset.f),
   import: () => $('#imp').click(),
   close: closeSheet,
+  'fin-done': finDone,
   'w-open': el => { S.homeRestore = { y: scrollY, x: $('#dash')?.scrollLeft || 0 }; go('widget', el.dataset.id); },
   'w-opt': el => { const v = el.dataset.v; WOPT[el.dataset.id] = /^\d+$/.test(v) ? +v : v; try { localStorage.setItem('sg-wopt', JSON.stringify(WOPT)); } catch {} render(false); },
   'w-close': () => back(),
