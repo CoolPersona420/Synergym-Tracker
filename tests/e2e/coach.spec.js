@@ -2,6 +2,8 @@
 import { test, expect } from '@playwright/test';
 import crypto from 'node:crypto';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
+/* this week against the target of 3, as the app words it: "2 of 3", and past it "4 · target 3" */
+const wkOf = n => n > 3 ? `${n} · target 3` : `${n} of 3`;
 
 const day = n => new Date(Date.now() - n * 864e5).toISOString();
 const sets = (w, r, n = 3) => Array.from({ length: n }, (_, k) => ({ id: crypto.randomUUID().slice(0, 8) + k, w, r, done: true }));
@@ -272,7 +274,7 @@ test('the Coach card on Home: the call, then next, week, recovery and goal, each
   /* this week counts from its start (Monday by default), like Home's This week */
   const from = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); })();
   const inWeek = fake.sessions.filter(s => new Date(s.started_at).getTime() >= from).length;
-  await expect(card.locator('.co-wr[data-k="week"]')).toContainText(`${inWeek} of 3`);
+  await expect(card.locator('.co-wr[data-k="week"]')).toContainText(wkOf(inWeek));
   await expect(card.locator('.co-wr[data-k="recovery"]')).toContainText('weeks');
   await expect(card.locator('.co-wr[data-k="goal"]')).toContainText('110');
   await card.locator('.co-wr[data-k="goal"]').click();

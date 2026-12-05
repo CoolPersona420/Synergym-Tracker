@@ -47,3 +47,24 @@ test('swapping two muscle group names swaps them, without merging the groups', a
   await expect.poll(() => fake.exercises.find(e => e.name === 'Bench Press').muscle).toBe('Back');
   await expect.poll(() => fake.exercises.find(e => e.name === 'Row').muscle).toBe('Chest');
 });
+
+/* the UI audit of 0.3.4: things that read like bugs */
+test('a bodyweight lift in Add exercise shows its reps, not "0×10"', async ({ page }) => {
+  const pu = { id: crypto.randomUUID(), name: 'Pull-up', muscle: 'Back', kind: 'bw' }, t = Date.now() - 2 * 864e5;
+  const done = { id: crypto.randomUUID(), name: 'Pull', started_at: new Date(t).toISOString(), ended_at: new Date(t + 3600e3).toISOString(), items: [{ id: 'i1', exId: pu.id, sets: [{ id: 's1', w: null, r: 10, done: true }] }] };
+  const live = { id: crypto.randomUUID(), name: 'Pull', started_at: new Date().toISOString(), ended_at: null, items: [] };
+  await login(page, new FakeSupabase({ defaults: [], exercises: [pu], sessions: [live, done] }), 'A');
+  await page.goto('/session/' + live.id);
+  await page.click('[data-act="add-ex"]');
+  await expect(page.locator('#pkl .pk', { hasText: 'Pull-up' }).locator('.last')).toHaveText('10 reps');
+});
+
+test('a split template’s days fit their chips on a phone: none is cut off mid-word', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the chips are narrowest on a phone');
+  await login(page, new FakeSupabase(benchHistory()), 'A');
+  await page.goto('/splits');
+  const chips = page.locator('.split-card.tpl .daybar span');
+  await expect(chips.first()).toBeVisible();
+  expect(await chips.evaluateAll(es => es.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent))).toEqual([]);
+  await expect(page.locator('.split-card.tpl .daybar span', { hasText: /^FBA$/ }).first()).toBeVisible();
+});

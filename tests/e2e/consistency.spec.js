@@ -2,6 +2,8 @@
    count, menus by keyboard, tap areas on a phone, and the Logbook's calendar on a small laptop. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login } from './fake-supabase.js';
+/* this week against the target of 3, as the app words it: "2 of 3", and past it "4 · target 3" */
+const wkOf = n => n > 3 ? `${n} · target 3` : `${n} of 3`;
 
 const X = (name, muscle) => ({ id: crypto.randomUUID(), name, muscle, kind: 'w' });
 /* 20 weeks of training 4 days a week with no break: a week off is due. The last session was two days ago. */
@@ -37,9 +39,9 @@ test('"this week" is one count: Home’s This week and the Coach agree', async (
     const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime();
   });
   const fake = new FakeSupabase(noBreak()), expected = fake.sessions.filter(s => new Date(s.started_at).getTime() >= n).length;
-  await expect(page.locator('[data-w="coach"] [data-k="week"]')).toContainText(`${expected} of 3`);
+  await expect(page.locator('[data-w="coach"] [data-k="week"]')).toContainText(wkOf(expected));
   await page.goto('/coach');
-  await expect(page.locator('.co-hero')).toContainText(`${expected} of 3 this week`);
+  await expect(page.locator('.co-hero')).toContainText(expected > 3 ? `${expected} this week · target 3` : `${expected} of 3 this week`);
 });
 
 test('on a computer, an open menu keeps the keyboard and gives it back when it closes', async ({ page }, info) => {

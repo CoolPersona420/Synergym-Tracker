@@ -1264,7 +1264,7 @@ function todayContent() {
     <div class="list">${done.map(sessRowToday).join('')}</div>
     ${prs.length ? `<span class="lbl ts-sub">PRs today</span><div class="ts-prs">${prs.map(p => `<div><span class="pr">${PR_LABEL[p.kind]}</span><b>${esc(exName(p.exId) || 'Exercise')}</b><span>${prSet(p)}</span></div>`).join('')}</div>` : ''}`;
   else if (!a) today += isRestToday() ? `<p class="ts-note">${ICON.moon}Rest day. Recovery counts.</p>` : `<p class="ts-note">Nothing logged yet today.</p>`;
-  const wkBar = `<div class="ts-week"><span class="lbl">This week</span><b>${wk} of ${tgt}</b><span class="ts-bar"><i style="width:${Math.min(100, wk / tgt * 100).toFixed(0)}%"></i></span></div>`;
+  const wkBar = `<div class="ts-week"><span class="lbl">This week</span><b>${wkOf(wk, tgt)}</b><span class="ts-bar"><i style="width:${Math.min(100, wk / tgt * 100).toFixed(0)}%"></i></span></div>`;
   const co = coachOn() && coach().next, cc = co && callOf(co);
   if (co) today += `<button class="ts-coach" data-act="ts-go" data-to="coach"><span class="co-call-t co-${cc}">${co.when === 'tomorrow' ? 'Tomorrow: ' : ''}${callTitle(co, cc)}</span><span class="muted">${esc(callReason(co))}</span>${ICON.coach}</button>`;
   return { html: `<div class="sh-h"><div><span class="lbl">${DAYS[new Date(now).getDay()]} · ${fmtDate(now)}</span><h3 id="tsh-title">${dayDone() ? 'Today’s summary' : 'Today’s plan'}</h3></div>${xBtn('top-close', 'Close', ' tsh-x')}</div>
@@ -1351,7 +1351,7 @@ function vCoach() {
   const more = reasons.slice(1).concat(notes);
   const hero = `<section class="card co-hero co-${c} rv">
     <div class="co-call"><span class="co-ico" aria-hidden="true">${c === 'rest' ? ICON.rest : c === 'easy' ? ICON.down : ICON.check}</span>
-      <div class="co-cm"><span class="lbl">${today ? 'Today' : 'Tomorrow'} · ${wk} of ${S.profile.target || 3} this week</span><h2 class="co-call-t co-${c}">${callTitle(r, c)}</h2></div></div>
+      <div class="co-cm"><span class="lbl">${today ? 'Today' : 'Tomorrow'} · ${wk > (S.profile.target || 3) ? `${wk} this week · target ${S.profile.target || 3}` : `${wk} of ${S.profile.target || 3} this week`}</span><h2 class="co-call-t co-${c}">${callTitle(r, c)}</h2></div></div>
     <p class="co-lead">${esc(reasons[0] || CALL[c][1])}</p>
     ${btn || more.length ? `<div class="co-acts">${btn}${more.length ? `<details class="co-more"><summary>Why</summary>${whyList(more)}</details>` : ''}</div>` : ''}</section>`;
   const recWarn = ['soon', 'now', 'ask'].includes(a.deload.status) || ['change', 'consider'].includes(a.split.status);
@@ -1694,7 +1694,7 @@ const WIDGETS = {
       const when2 = t => t - Date.now() < 300 * 864e5 ? 'by ' + new Date(t).toLocaleDateString('en-GB', { month: 'short' }) : monthYear(t);
       const goal = !g ? 'Set a goal' : g.status === 'no-data' ? `<b>${esc(exOf(g.goal.exId)?.name || 'Lift')} ${fmtW(g.goal.kg)}</b> · log it to start` : `<b>${esc(exOf(g.goal.exId)?.name || 'Lift')} ${fmtW(g.goal.kg)}</b> · ${Math.round(g.progress * 100)}%${g.status === 'ready' ? ' · test it' : g.eta && g.eta.likely ? ` · ${when2(g.eta.likely)}` : ''}`;
       const rows = row(c === 'rest' ? 'After' : 'Next', next, 'plan')
-        + row('Week', `<b>${wk} of ${tgt}</b><span class="co-wbar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(wk / tgt * 100))}%"></i></span>`, 'plan')
+        + row('Week', `<b>${wkOf(wk, tgt)}</b><span class="co-wbar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(wk / tgt * 100))}%"></i></span>`, 'plan')
         + row('Recovery', ['soon', 'now', 'ask', 'off'].includes(dk) ? `<b class="co-warn">${REC[dk][0]}</b>` : `${a.deload.weeks} of ~${a.deload.every} weeks`, 'recovery')
         + row('Goal', goal, 'goals');
       const more = list ? `<div class="co-wn"><span class="lbl">Targets · ${esc(day.type || 'next session')} · ${unit()}</span>${tg.slice(0, 4).map(t => `<span><b>${esc(t.e.name)}</b><i class="co-wt">${short(t)} <small>× ${t.g.sets}</small></i></span>`).join('')}</div>` : '';
@@ -2426,8 +2426,20 @@ function trend(x, fmt = fmtW, label = 'Estimated 1RM per session') {
 }
 
 /* ---------- Splits ---------- */
+/* this week against the target: "2 of 3", and once past it "4 · target 3" rather than an odd "4 of 3" */
+const wkOf = (wk, tgt) => wk > tgt ? `${wk} · target ${tgt}` : `${wk} of ${tgt}`;
+/* a day's name on the small day bar: long names are shortened (Full body → FB, Upper → UP) when the days are
+   many and narrow, so none is cut off mid-word */
+const DAY_SHORT = { upper: 'Up', lower: 'Low', chest: 'Chst', shoulders: 'Shld', arms: 'Arms', back: 'Back' };
+function dayShort(name, n) {
+  const max = n >= 6 ? 4 : n >= 5 ? 6 : 99;
+  if (name.length <= max) return name;
+  const w = name.trim().split(/\s+/);
+  if (w.length > 1) return w.map(x => /^\d+$/.test(x) ? x : x[0].toUpperCase()).join('').slice(0, max);
+  return DAY_SHORT[name.toLowerCase()] || name.slice(0, Math.min(3, max));
+}
 function dayBar(days, next = -1) {
-  return `<div class="daybar">${days.map((d, i) => `<span class="${isRestDay(d) ? '' : 'on'}${i === next ? ' next' : ''}${isSecond(days, i) ? ' twin' : ''}" title="${dayLabel(days, i)}: ${esc(d.type || 'Untitled')}">${esc(isRestDay(d) ? 'rest' : (d.type || dayLabel(days, i).toLowerCase()))}</span>`).join('')}</div>`;
+  return `<div class="daybar">${days.map((d, i) => `<span class="${isRestDay(d) ? '' : 'on'}${i === next ? ' next' : ''}${isSecond(days, i) ? ' twin' : ''}" title="${dayLabel(days, i)}: ${esc(d.type || 'Untitled')}">${esc(isRestDay(d) ? 'rest' : dayShort(d.type || dayLabel(days, i).toLowerCase(), days.length))}</span>`).join('')}</div>`;
 }
 function vSplits() {
   const mine = [...S.splits.values()].sort((a, b) => b.updatedAt - a.updatedAt), nx = nextSplitDay(), inv = invites();
@@ -2831,7 +2843,7 @@ function pickerList() {
       return `<button class="pk" data-act="pk-pick" data-id="${e.id}"><span class="pk-t"><span class="n">${hitName(e.name, ql)}</span>${e.isDefault ? '' : '<span class="badge acc">custom</span>'}<span class="sub">Cardio${here}</span></span><span class="last">${b ? `${fmtDur(b.t)}${b.d ? ` · ${fmtDist(b.d, du)} ${du}` : ''}` : ''}</span></button>`; }
     const last = lastSetsFor(e.id, sid0);
     const t = last ? last.reduce((b, st) => e1rm(loadOf(st, e), st.r) > e1rm(loadOf(b, e), b.r) ? st : b, last[0]) : null;
-    return `<button class="pk" data-act="pk-pick" data-id="${e.id}"><span class="pk-t"><span class="n">${hitName(e.name, ql)}</span>${e.isDefault ? '' : '<span class="badge acc">custom</span>'}<span class="sub">${esc(e.muscle)}${e.kind === 'bw' ? ' · bodyweight' : ''}${here}</span></span><span class="last">${t ? `${fmtW(+t.w || 0)}×${t.r}` : ''}</span></button>`;
+    return `<button class="pk" data-act="pk-pick" data-id="${e.id}"><span class="pk-t"><span class="n">${hitName(e.name, ql)}</span>${e.isDefault ? '' : '<span class="badge acc">custom</span>'}<span class="sub">${esc(e.muscle)}${e.kind === 'bw' ? ' · bodyweight' : ''}${here}</span></span><span class="last">${t ? (e.kind === 'bw' ? (+t.w ? `+${fmtW(+t.w)}×${t.r}` : `${t.r} reps`) : `${fmtW(+t.w || 0)}×${t.r}`) : ''}</span></button>`;
   };
   let h = '';
   const addNew = q && !exact ? `<button class="pk" data-act="pk-new"><span class="pk-t"><span class="n">Add “${esc(q)}”</span><span class="sub">New exercise in your list</span></span><span class="lbl">new</span></button>` : '';
