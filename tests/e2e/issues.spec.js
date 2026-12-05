@@ -38,6 +38,8 @@ test('#2: with the keyboard up, the exercise search and its list sit above it', 
   const vis = await page.evaluate(() => innerHeight - 336);
   /* the sheet ends where the keyboard starts, and its first matches are in view above it */
   await expect.poll(() => page.locator('#sheet .sp').evaluate(e => Math.round(e.getBoundingClientRect().bottom))).toBeLessThanOrEqual(vis + 1);
+  /* the dimmed backdrop still reaches under the keyboard, which is see-through on iOS */
+  expect(await page.locator('#sheet .scrim').evaluate(e => Math.round(e.getBoundingClientRect().bottom))).toBeGreaterThanOrEqual(await page.evaluate(() => innerHeight));
   const first = await page.locator('#pkl [data-act="pk-pick"]').first().boundingBox();
   expect(first.y + first.height).toBeLessThanOrEqual(vis);
   /* the search box is in view too */

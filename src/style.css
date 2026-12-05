@@ -2303,6 +2303,8 @@ html.ro-dragging,html.ro-dragging *{user-select:none;-webkit-user-select:none;cu
 /* ---------- with a phone's keyboard up, a sheet fits the visible part of the screen above it (GitHub issue #2) ---------- */
 html.kb-open .sheet{top:var(--vv-top,0px);bottom:auto;height:var(--vv-h,100%)}
 html.kb-open .sheet .sp{max-height:calc(var(--vv-h,100vh) - var(--s-1))}
+/* the dimmed backdrop still covers what's under the keyboard: iOS's keyboard and its bar above it are see-through */
+html.kb-open .sheet .scrim{bottom:calc(var(--vv-h,0px) - 100vh - 100px)}
 
 /* ---------- the update popup: in the middle of the screen, over everything, until Update now ---------- */
 .upd{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:var(--s1)}
@@ -2745,7 +2747,7 @@ html.is-dark{--int-hot:#3DD68C}
   --lg-sel:color-mix(in srgb,var(--ink) 10%,transparent);
   --lg-edge:color-mix(in srgb,var(--ink) 9%,transparent);
   --lg-hi:rgba(255,255,255,.95);--lg-hi2:rgba(255,255,255,.5);--lg-sheen:rgba(255,255,255,.5);--lg-shade:rgba(0,0,0,.045);
-  --lg-warm:rgba(255,112,64,.2);--lg-cool:rgba(64,140,255,.2);
+  --lg-warm:rgba(255,112,64,.12);--lg-cool:rgba(64,140,255,.12);
   --lg-drop:0 10px 30px -8px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.06);
   --lg-blur:blur(10px);--lg-tone:saturate(1.6) brightness(1.04)}
 :root.is-dark{
@@ -2754,7 +2756,7 @@ html.is-dark{--int-hot:#3DD68C}
   --lg-thick:color-mix(in srgb,var(--surface) 80%,transparent);
   --lg-ctl:color-mix(in srgb,var(--surface-2) 58%,transparent);
   --lg-hi:rgba(255,255,255,.4);--lg-hi2:rgba(255,255,255,.13);--lg-sheen:rgba(255,255,255,.08);--lg-shade:rgba(0,0,0,.25);
-  --lg-warm:rgba(255,140,96,.24);--lg-cool:rgba(96,164,255,.26);
+  --lg-warm:rgba(255,140,96,.16);--lg-cool:rgba(96,164,255,.18);
   --lg-drop:0 10px 30px -8px rgba(0,0,0,.65),0 2px 6px rgba(0,0,0,.35);
   --lg-tone:saturate(1.5) brightness(.96)}
 :root{
@@ -2772,8 +2774,9 @@ html.is-dark{--int-hot:#3DD68C}
   /* the dock: one continuous layer of glass under the pill (so its two halves never show a join), clipped to the pill
      and stretching with it on Settings; the halves above it carry only its light and its shadow */
   .nav::before,.nav-end > i{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
-  .nav::before{box-shadow:var(--lg-drop),inset 0 1px 0 var(--rim-hi),inset 1px 0 0 var(--lg-hi2),inset 0 -1px 0 var(--lg-hi2),inset 0 2px 1px -.5px var(--lg-warm),inset 2px 0 1px -.5px var(--lg-warm),inset 0 -2px 1px -.5px var(--lg-cool),var(--lg-body)}
-  .nav-end > i{box-shadow:var(--lg-drop),inset 0 1px 0 var(--rim-hi),inset -1px 0 0 var(--lg-hi2),inset 0 -1px 0 var(--lg-hi2),inset 0 2px 1px -.5px var(--lg-warm),inset 0 -2px 1px -.5px var(--lg-cool),inset -2px 0 1px -.5px var(--lg-cool),var(--lg-body)}
+  /* the dock's shadow is tight: each half's shadow is cut where they join, and a wide one left a lighter patch there */
+  .nav::before{box-shadow:0 1px 2px rgba(0,0,0,.1),0 6px 10px -6px rgba(0,0,0,.22),inset 0 1px 0 var(--rim-hi),inset 1px 0 0 var(--lg-hi2),inset 0 -1px 0 var(--lg-hi2),inset 0 2px 1px -.5px var(--lg-warm),inset 2px 0 1px -.5px var(--lg-warm),inset 0 -2px 1px -.5px var(--lg-cool),var(--lg-body)}
+  .nav-end > i{box-shadow:0 1px 2px rgba(0,0,0,.1),0 6px 10px -6px rgba(0,0,0,.22),inset 0 1px 0 var(--rim-hi),inset -1px 0 0 var(--lg-hi2),inset 0 -1px 0 var(--lg-hi2),inset 0 2px 1px -.5px var(--lg-warm),inset 0 -2px 1px -.5px var(--lg-cool),inset -2px 0 1px -.5px var(--lg-cool),var(--lg-body)}
   .lg-dock{display:block;position:absolute;z-index:-1;inset:calc(-1 * var(--lg-m)) calc(-1 * var(--lg-mx));pointer-events:none;background:var(--lg-frost);
     clip-path:inset(var(--lg-m) calc(var(--lg-mx) - var(--tail)) var(--lg-m) var(--lg-mx) round 999px);transition:clip-path var(--st);
     -webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
@@ -2800,6 +2803,16 @@ html.is-dark{--int-hot:#3DD68C}
 html.refract .transport::before,html.refract #toast::before{background:var(--lg-tint)}
 html.refract .transport::before{backdrop-filter:var(--lg-blur) url(#lg-tr) var(--lg-tone)}
 html.refract #toast::before{backdrop-filter:var(--lg-blur) url(#lg-to) var(--lg-tone)}
+
+/* Without the bending (Safari, Firefox) there is nothing to reach outward for, and Safari frosts a backdrop-filter's
+   whole box whatever clip-path cuts it to. So there each piece of glass is drawn at its own shape: the dock's two
+   halves carry their own frosted glass, as before Liquid Glass, and the session bar, toast and loupe their own box. */
+html:not(.refract) .lg-dock{display:none}
+@media (max-width:47.99rem){
+  html:not(.refract):not(.lite) .nav::before,html:not(.refract):not(.lite) .nav-end > i{background:var(--lg-frost);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
+  html:not(.refract) .nav.drag .nav-glow::before{inset:0;clip-path:none}
+}
+html:not(.refract) .transport::before,html:not(.refract) #toast::before{inset:0;clip-path:none;border-radius:inherit}
 
 /* ---- thick glass ---- */
 /* sheets: a pane of frosted glass; on phones and tablets it floats a little above the bottom edge */

@@ -71,8 +71,13 @@ test('on iPhone the same glass is frosted, without the bending', async ({ browse
   const { fake } = account(); await login(page, fake, 'A');
   await expect(page.locator('html')).not.toHaveClass(/\brefract\b/);
   await expect(page.locator('#lg-defs')).toHaveCount(0);
-  const g = await look(page, '#nav > .lg-dock');
+  /* Safari frosts a backdrop-filter's whole box whatever clip-path cuts it to, so there the dock's two halves carry
+     their own glass at their own shape, and the session bar's glass is its own box, not a larger clipped one */
+  await expect(page.locator('#nav > .lg-dock')).toBeHidden();
+  const g = await look(page, '#nav', '::before');
   expect(g.bf).toContain('blur(16px)'); expect(g.bf).not.toContain('url(');
+  const tr = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('#toast'), '::before'); return [c.clipPath, c.top]; });
+  expect(tr).toEqual(['none', '0px']);
   await ctx.close();
 });
 
