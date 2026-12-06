@@ -18,6 +18,16 @@ test('the bundled app doesn’t offer to install itself or register a service wo
   expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
 });
 
+test('on a touch phone the bundled app offers offline use, as an installed app does', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'offline use is for phones');
+  await asBundled(page);
+  await new FakeSupabase().attach(page, 'A');
+  await page.goto('/');
+  await expect(page.locator('[data-act="go-local-new"]')).toHaveText('Use offline without an account');
+  await page.click('[data-act="go-local-new"]');
+  await expect(page.locator('#f-ob2 [name=name]')).toBeVisible();
+});
+
 test('the bundled app asks for the next APK when the live site has a newer version', async ({ page }) => {
   await asBundled(page);
   await page.route(`${LIVE}/version.json`, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
