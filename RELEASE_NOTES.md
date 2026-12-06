@@ -10,6 +10,18 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.3.4-alpha · 6 December 2026
+
+**Small things that read like bugs**
+
+- **Past your weekly target:** a fourth session in a week of three now reads "4 · target 3", not "4 of 3".
+- **Bodyweight lifts:** Add exercise shows a pull-up's last set as "10 reps" (or "+5×10" with added weight), not
+  "0×10".
+- **Day chips that fit:** a split's crowded day bar shortens long day names (Full body A → FBA, Upper A → UA)
+  instead of cutting them off mid-word.
+
+---
+
 ## 0.3.3-alpha · 5 December 2026
 
 **Glass that fits iPhone**
