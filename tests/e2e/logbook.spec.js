@@ -52,11 +52,11 @@ test('months: back through your history, never into the future, and a day shows 
   await expect(page.locator('.lb-next')).toBeDisabled();
   await expect(page.locator('.lb-d.fut').first()).toBeDisabled().catch(() => {});
   /* from this month the one before is always open (whatever today's date), and next comes back */
-  const title = await page.locator('.lb-mt b').innerText();
+  const title = await page.locator('.lb-jump').innerText();
   await page.click('.lb-prev');
-  await expect(page.locator('.lb-mt b')).not.toHaveText(title);
+  await expect(page.locator('.lb-jump')).not.toHaveText(title);
   await page.click('.lb-next');
-  await expect(page.locator('.lb-mt b')).toHaveText(title);
+  await expect(page.locator('.lb-jump')).toHaveText(title);
   await pickDay(page, Date.parse(last.started_at));
   await expect(page.locator('#lb-day')).toContainText('Push');
 });

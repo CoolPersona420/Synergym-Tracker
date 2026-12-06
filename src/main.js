@@ -676,6 +676,8 @@ function route(enter = true) {
   const lbSwap = LB_VIEWS.has(from) && LB_VIEWS.has(v);
   if (LB_VIEWS.has(v)) lbMode(v);
   if (v !== 'today' && v !== 'widget') S.homeRestore = null;
+  /* Consistency's Ending month lasts while it's open */
+  if (v !== 'widget') S.cEnd = null;
   /* Calendar to List and back: the switch's pill glides from where it was, the page under the header slides
      sideways (Calendar is on the left, List on the right), as a tab change does, and nothing rises in again */
   if (lbSwap) { const m = $('#view .lb-mode'); S.lbPill = m ? [m.style.getPropertyValue('--x'), m.style.getPropertyValue('--w')] : null; S.lbSwap = true; dir = v === 'history' ? 'lb-fwd' : 'lb-back'; }
@@ -1554,6 +1556,7 @@ function vWidget() {
   return `<div class="wfull">
     <header class="wf-top"><div><span class="lbl">${esc(W.desc)}</span><h1 class="h1">${esc(W.title)}</h1></div>${xBtn('w-close')}</header>
     <div class="wf-opts">${W.opts ? `<span class="seg" role="group" aria-label="Range">${W.opts.map(([v, l]) => `<button class="${o === v ? 'on' : ''}" data-act="w-opt" data-id="${id}" data-v="${v}">${l}</button>`).join('')}</span>` : ''}
+    ${W.end ? `<button class="chip wf-end${S.cEnd ? ' on' : ''}" data-act="c-end" aria-haspopup="dialog" aria-label="Weeks ending ${S.cEnd ? monYear(S.cEnd) : 'now'}. Change">${ICON.today}<span>Ending <b>${S.cEnd ? monYear(S.cEnd) : 'now'}</b></span>${ICON.down}</button>` : ''}
     ${ent && !phoneDash() ? `<span class="wf-size"><span class="lbl">Size on home</span><span class="seg" role="group" aria-label="Size on home">${WSIZES.map(([z, l, t]) => `<button class="${ent.size === z ? 'on' : ''}" data-act="w-size" data-id="${id}" data-v="${z}" aria-label="${t}">${l}</button>`).join('')}</span></span>` : ''}</div>
     <div class="wf-body">${W.full(o)}</div></div>`;
 }
@@ -1573,23 +1576,25 @@ function chartDays(days) {
 /* with a mouse, a day's square opens that day in the Logbook (as a day on GitHub's activity graph does) */
 const FINE = matchMedia('(hover:hover) and (pointer:fine)');
 function heatCells(start, weeks, ctx) {
-  const { di, tk, now, rd, open } = ctx; let h = '';
+  const { di, tk, rd, open } = ctx, now = Math.min(ctx.now, ctx.until || Infinity); let h = '';
   for (let w = 0; w < weeks; w++) { const ws = shiftWeek(start, w); for (let d = 0; d < 7; d++) { const dt = new Date(ws); dt.setDate(dt.getDate() + d); const k = dayKey(dt), past = dt.getTime() <= now;
     let c = ''; if (!past) c = 'fut'; else if (di.has(k)) { const v = di.get(k); c = v >= 85 ? 'l4' : v >= 72 ? 'l3' : v >= 55 ? 'l2' : 'l1'; } else if (rd.has(k)) c = 'rd';
-    if (k === tk) c += ' today';
+    if (k === tk && !ctx.until) c += ' today';
     h += `<i class="${c}"${open && past ? ` data-act="lb-day" data-t="${dt.getTime()}"` : ''} title="${fmtDate(dt)}${di.has(k) ? ' · int ' + Math.round(di.get(k)) : rd.has(k) ? ' · rest day' : ''}${open && past ? ' · open in the Logbook' : ''}"></i>`; } }
   return h;
 }
 const monYr = t => { const d = new Date(t); return d.toLocaleString('en', { month: 'short' }) + ' ' + String(d.getFullYear()).slice(2); };
-function heatWeeks(weeks) {
-  const cw = weekStart(Date.now()), start = shiftWeek(cw, -(weeks - 1));
-  const ctx = { di: dayIntensity(), tk: dayKey(Date.now()), now: Date.now(), rd: new Set(S.profile.restDays || []), open: FINE.matches };
+/* end: the last week shown (any day in it); now by default, or the end of a month picked on Consistency */
+function heatWeeks(weeks, end = Date.now()) {
+  const cw = weekStart(end), start = shiftWeek(cw, -(weeks - 1)), isNow = end >= startOfDay(Date.now());
+  /* days after the end (a past month's last week runs on into the next month) are left blank, like the future */
+  const ctx = { di: dayIntensity(), tk: dayKey(Date.now()), now: Date.now(), until: isNow ? 0 : startOfDay(end) + 864e5 - 1, rd: new Set(S.profile.restDays || []), open: FINE.matches };
   /* a year on a phone is two rows of half a year, older above, so each day is twice the size */
   if (weeks > 30 && phoneDash()) {
     const half = Math.ceil(weeks / 2), mid = shiftWeek(start, half);
     return `<div class="heat-rows" aria-label="Training days, last ${weeks} weeks">`
       + `<div><span class="lbl">${monYr(start)} – ${monYr(mid - 864e5)}</span><div class="heat">${heatCells(start, half, ctx)}</div></div>`
-      + `<div><span class="lbl">${monYr(mid)} – now</span><div class="heat">${heatCells(mid, weeks - half, ctx)}</div></div></div>`;
+      + `<div><span class="lbl">${monYr(mid)} – ${isNow ? 'now' : monYr(end)}</span><div class="heat">${heatCells(mid, weeks - half, ctx)}</div></div></div>`;
   }
   return `<div class="heat${weeks > 30 ? ' dense' : ''}" aria-label="Training days, last ${weeks} weeks">${heatCells(start, weeks, ctx)}</div>`;
 }
@@ -1725,11 +1730,22 @@ const WIDGETS = {
       if (z === 's') return wTile('Consistency', C.score == null ? '–' : Math.round(C.score), `${plural(C.streak, 'week')} streak`, open);
       const wk = z === 'l' ? 26 : 18, base = wHead(`Consistency · ${wk}w`, `${C.target}/wk target`, open) + heatWeeks(wk) + heatKey;
       return z === 'l' ? base + mkv([['this week', `${C.thisWeek}/${C.target}`], ['streak', plural(C.streak, 'wk')], ['best streak', plural(bestStreak(), 'wk')]]) : base; },
+    /* the map ends this week, or in a month picked with Ending (S.cEnd): then what's counted is those weeks, and
+       the score and streak, which are about now, say so */
+    end: true,
     full: w => {
-      const C = consistency(), m = weekCounts(), cw = weekStart(Date.now()); let hit = 0; for (let i = 0; i < w; i++) if ((m.get(shiftWeek(cw, -i)) || 0) >= C.target) hit++;
-      return `<section class="card">${heatWeeks(w)}${heatKey}</section>`
+      const C = consistency(), m = weekCounts(), endT = S.cEnd ? nextMonth(S.cEnd) - 864e5 : Date.now(), cw = weekStart(endT), t0 = shiftWeek(cw, -(w - 1));
+      let hit = 0, run = 0, best = 0;
+      for (let i = w - 1; i >= 0; i--) { if ((m.get(shiftWeek(cw, -i)) || 0) >= C.target) { hit++; run++; best = Math.max(best, run); } else run = 0; }
+      const span = `<div class="card-h"><span class="lbl">${monYr(t0)} – ${S.cEnd ? monYr(endT) : 'now'}</span></div>`;
+      if (!S.cEnd) return `<section class="card">${span}${heatWeeks(w)}${heatKey}</section>`
         + kvs([['Score', C.score == null ? '–' : Math.round(C.score)], ['This week', `${C.thisWeek}/${C.target}`], ['Streak', plural(C.streak, 'wk')], ['Best streak', plural(bestStreak(), 'wk')], ['Weeks on target', `${hit}/${w}`], ['Rest days', restIn(w * 7)]])
         + `<p class="muted wf-note">Your weekly target is in Settings. A week at or above target scores 100; the score averages your last 8 full weeks.</p>`;
+      const t1 = Math.min(shiftWeek(cw, 1), nextMonth(S.cEnd)), n = sorted().filter(s => s.items.length && s.startedAt >= t0 && s.startedAt < t1).length;
+      const rest = (S.profile.restDays || []).filter(k => { const t = dayStart(k); return t >= t0 && t < t1; }).length;
+      return `<section class="card">${span}${heatWeeks(w, endT)}${heatKey}</section>`
+        + kvs([['Weeks on target', `${hit}/${w}`], ['Sessions', n], ['Rest days', rest], ['Best streak in it', plural(best, 'wk')], ['Score · now', C.score == null ? '–' : Math.round(C.score)], ['Streak · now', plural(C.streak, 'wk')]])
+        + `<p class="muted wf-note">${plural(w, 'week')} ending ${MONTHS[new Date(endT).getMonth()]} ${new Date(endT).getFullYear()}. Score and streak are about now: the score averages your last 8 full weeks.</p>`;
     }
   },
   recent: {
@@ -2194,15 +2210,20 @@ const startOfDay = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return 
 const DATE_RANGES = [['today', 'Today', () => [startOfDay(Date.now()), null]], ['7', 'Last 7 days', () => [startOfDay(Date.now() - 6 * 864e5), null]], ['30', 'Last 30 days', () => [startOfDay(Date.now() - 29 * 864e5), null]],
   ['month', 'This month', () => { const d = new Date(); return [new Date(d.getFullYear(), d.getMonth(), 1).getTime(), null]; }], ['90', 'Last 3 months', () => [startOfDay(Date.now() - 89 * 864e5), null]],
   ['year', 'This year', () => [new Date(new Date().getFullYear(), 0, 1).getTime(), null]]];
+const nextMonth = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(); };
+/* the month the list is narrowed to, when its dates are exactly one month (from Go to month) */
+const hfMonth = f => !f.range && f.from && f.to && f.from === monthOf(f.from) && f.to === nextMonth(f.from) ? f.from : null;
 function hfDateText(f) {
   if (!f.from && !f.to) return null;
+  if (hfMonth(f)) return monYear(f.from);
   const r = DATE_RANGES.find(x => x[0] === f.range); if (r) return r[1];
   return `${f.from ? fmtDate(f.from) : '…'} – ${f.to ? fmtDate(f.to - 864e5) : 'now'}`;
 }
 function vHistory() {
   const f = S.hf;
   return pageTop('Logbook', `<span class="lbl">${plural(S.sessions.size, 'session')}</span>`) + `${lbHead('history', 'rv')}
-  <div class="hsearch rv"><input class="search" data-f="q" data-act="hf-open" placeholder="Search exercise, tag or note" value="${esc(S.q)}" autocomplete="off" aria-label="Search history">
+  <div class="hsearch rv"><input class="search" data-f="q" data-act="hf-open" placeholder="Exercise, tag or note" value="${esc(S.q)}" autocomplete="off" aria-label="Search history">
+  <button class="iconbtn hf-mon${hfMonth(f) ? ' on' : ''}" data-act="hf-month" aria-haspopup="dialog" aria-label="Go to month">${ICON.today}</button>
   <button class="iconbtn hf-tog${f.open || hfOn(f) ? ' on' : ''}" data-act="hf-toggle" aria-label="Filters" aria-expanded="${f.open || hfOn(f)}" aria-controls="hfil">${FILTER_ICON}</button></div>
   <div id="hfil">${hfHTML()}</div>
   <div id="hlist" class="rv">${historyList()}</div>`;
@@ -2256,7 +2277,7 @@ function wireHMore() {
   hObs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { hObs.disconnect(); hObs = null; hShown += H_PAGE; drawHList(); } }, { rootMargin: '0px 0px 600px 0px' });
   hObs.observe(m);
 }
-const hfRefresh = () => { const a = $('#hfil'), t = $('.hf-tog'); if (a) a.innerHTML = hfHTML(); drawHList(); if (t) { const on = S.hf.open || hfOn(S.hf); t.classList.toggle('on', on); t.setAttribute('aria-expanded', on); } };
+const hfRefresh = () => { const a = $('#hfil'), t = $('.hf-tog'), mb = $('.hf-mon'); if (a) a.innerHTML = hfHTML(); drawHList(); if (mb) mb.classList.toggle('on', !!hfMonth(S.hf)); if (t) { const on = S.hf.open || hfOn(S.hf); t.classList.toggle('on', on); t.setAttribute('aria-expanded', on); } };
 /* one filter's choices in a sheet: "Any" first, then each option with how many sessions it has */
 function hfSheet(k) {
   const f = S.hf, all = sorted(), count = fn => all.filter(fn).length;
@@ -3500,6 +3521,30 @@ function setRestDay(k, on) {
 }
 const dayName = t => { const n = DAYS[new Date(t).getDay()]; return n[0] + n.slice(1).toLowerCase(); };
 const lbState = () => S.lb || (S.lb = { m: monthOf(Date.now()), k: dayKey(Date.now()) });
+/* ---------- Go to month: one sheet for the Logbook's Calendar and List and the Consistency map ----------
+   A year of months, with a dot on each you trained in; the arrows change the year. A tap on a month picks it and
+   closes the sheet; the button below goes back to now (or, for a filter, any time). Months after this one, and
+   years before your first session, can't be picked. */
+const MON3 = m => MONTHS[m].slice(0, 3);
+const monYear = t => { const d = new Date(t); return `${MON3(d.getMonth())} ${d.getFullYear()}`; };
+function monthSheet({ title = 'Go to month', cur = null, reset = 'Today', onPick }) {
+  const now = monthOf(Date.now()), list = sorted(), first = list.length ? monthOf(list[list.length - 1].startedAt) : now;
+  const trained = new Set(list.filter(s => s.items.length).map(s => monthOf(s.startedAt)));
+  const y0 = new Date(first).getFullYear(), y1 = new Date(now).getFullYear();
+  let y = new Date(cur ?? now).getFullYear();
+  const grid = () => Array.from({ length: 12 }, (_, m) => { const t = new Date(y, m, 1).getTime(), off = t > now || t < first;
+    return `<button class="mp-m${t === cur ? ' on' : ''}${trained.has(t) ? ' has' : ''}" data-mp="${t}"${off ? ' disabled' : ''} aria-label="${MONTHS[m]} ${y}${trained.has(t) ? ', trained' : ''}"${t === cur ? ' aria-pressed="true"' : ''}><span>${MON3(m)}</span><i aria-hidden="true"></i></button>`; }).join('');
+  const head = () => `<button class="iconbtn mp-prev" data-mpy="-1" aria-label="Previous year"${y > y0 ? '' : ' disabled'}>${ICON.down}</button><b aria-live="polite">${y}</b><button class="iconbtn mp-next" data-mpy="1" aria-label="Next year"${y < y1 ? '' : ' disabled'}>${ICON.down}</button>`;
+  openSheet(`<div class="sh-h"><h3>${title}</h3>${xBtn()}</div><div class="mp-y">${head()}</div><div class="mp-g">${grid()}</div>
+    <div class="btns mp-btns"><button class="btn line" data-mp="">${reset}</button></div>`, r => {
+    r.addEventListener('click', e => {
+      const yb = e.target.closest('[data-mpy]');
+      if (yb && !yb.disabled) { y += +yb.dataset.mpy; r.querySelector('.mp-y').innerHTML = head(); r.querySelector('.mp-g').innerHTML = grid(); buzz(6); return; }
+      const b = e.target.closest('[data-mp]'); if (!b || b.disabled) return;
+      buzz(); closeSheet(); onPick(b.dataset.mp ? +b.dataset.mp : null);
+    });
+  });
+}
 function vLogbook() {
   const L = lbState();
   return pageTop('Logbook', `<span class="lbl">${plural(S.sessions.size, 'session')}</span>`) + `<div class="wfull lb">
@@ -3542,7 +3587,7 @@ function lbMonth(L) {
   const head = Array.from({ length: 7 }, (_, i) => DAYS[(w0 + i) % 7].slice(0, 1)).map(x => `<span class="lbl">${x}</span>`).join('');
   const first = sorted().length ? monthOf(sorted()[sorted().length - 1].startedAt) : L.m, canBack = L.m > Math.min(first, monthOf(now) - 1), canFwd = L.m < monthOf(now);
   return `<div class="lb-mh"><button class="iconbtn lb-prev" data-act="lb-m" data-d="-1" aria-label="Previous month"${canBack ? '' : ' disabled'}>${ICON.down}</button>
-    <div class="lb-mt"><b>${MONTHS[mo]} ${y}</b><span class="lbl">${plural(n, 'session')}${rest ? ` · ${plural(rest, 'rest day')}` : ''}</span></div>
+    <div class="lb-mt"><button class="lb-jump" data-act="lb-jump" aria-haspopup="dialog" aria-label="${MONTHS[mo]} ${y}. Go to another month">${MONTHS[mo]} ${y}${ICON.down}</button><span class="lbl">${plural(n, 'session')}${rest ? ` · ${plural(rest, 'rest day')}` : ''}</span></div>
     <button class="iconbtn lb-next" data-act="lb-m" data-d="1" aria-label="Next month"${canFwd ? '' : ' disabled'}>${ICON.down}</button></div>
   <div class="lb-wk">${head}</div><div class="lb-grid">${cells}</div>${LB_KEY}`;
 }
@@ -3566,6 +3611,14 @@ function lbMove(d) {
   if (t > monthOf(Date.now())) return;
   const cal = $('#lb-cal'); if (!cal) return;
   L.m = t; buzz(6);
+  cal.innerHTML = lbMonth(L); wireLogbook();
+  const sum = $('#lb-sum'); if (sum) sum.innerHTML = lbSum(L);
+  const g = cal.querySelector('.lb-grid'); if (!reduced) g.classList.add(d > 0 ? 'in-r' : 'in-l');
+}
+/* straight to a month, picked from Go to month: it slides in from the side it lies on */
+function lbJump(t) {
+  const L = lbState(); if (t === L.m) return;
+  const d = t > L.m ? 1 : -1, cal = $('#lb-cal'); L.m = t; if (!cal) return;
   cal.innerHTML = lbMonth(L); wireLogbook();
   const sum = $('#lb-sum'); if (sum) sum.innerHTML = lbSum(L);
   const g = cal.querySelector('.lb-grid'); if (!reduced) g.classList.add(d > 0 ? 'in-r' : 'in-l');
@@ -4121,6 +4174,9 @@ const ACT = {
   'edit-save-new': () => { closeSheet(); saveEdit('new'); },
   'edit-discard': discardEdit,
   'lb-m': el => lbMove(+el.dataset.d),
+  'lb-jump': () => { const L = lbState(); monthSheet({ cur: L.m, onPick: t => lbJump(t ?? monthOf(Date.now())) }); },
+  'hf-month': () => { const f = S.hf, m = hfMonth(f); monthSheet({ cur: m, reset: 'Any time', onPick: t => { Object.assign(f, t ? { from: t, to: nextMonth(t), range: null } : { from: null, to: null, range: null }); hfRefresh(); } }); },
+  'c-end': () => monthSheet({ title: 'Show weeks ending in', cur: S.cEnd, reset: 'Now', onPick: t => { S.cEnd = t && t !== monthOf(Date.now()) ? t : null; render(false); } }),
   'lb-pick': el => lbPick(el.dataset.k),
   'lb-open': el => { S.lbCtx = el.dataset.id; go('session', el.dataset.id); },
   'lb-log': el => logPastDay(el.dataset.k),

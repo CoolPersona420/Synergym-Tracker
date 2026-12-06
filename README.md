@@ -188,6 +188,9 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   choose what else to track: distance with pace or speed worked out, heart rate, calories, effort 1–10.
   Records for longest, farthest and fastest pace; a page per cardio exercise; cardio days in a split with the
   minutes planned. Cardio counts toward the weekly target and streak (`src/lib/cardio.js`).
+- **Go to month:** tap the Logbook Calendar's month name to jump to any month (a dot marks the months you trained in);
+  the calendar button beside the List's search shows one month; and **Ending** on the opened Consistency map looks back
+  at the weeks up to any month, counted for that stretch.
 - **Editing or deleting a session:** swipe its row left in the Logbook (List or a day in the Calendar) for Edit and Delete (both beside
   the row on hover on a computer). Delete is also in any session's ⋯ menu; a live session has **Discard session** under its notes. It always
   asks first.
