@@ -10,6 +10,20 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.3.7-alpha · 6 December 2026
+
+**Synergym for Android**
+
+- **An Android app:** download **Synergym** from the GitHub release. It opens full screen with no address bar and
+  updates with the website.
+- **Or with everything inside:** **Synergym Local** has the app in the APK, so it doesn't need Chrome; it asks you to
+  download each new version.
+- **Links open in the app:** a shared split or a calendar event's workout opens in Synergym on Android.
+
+Settings › About on an Android phone links to the download. Nothing changes on iPhone or in the browser.
+
+---
+
 ## 0.3.6-alpha · 6 December 2026
 
 **Feel, colour and dates**
