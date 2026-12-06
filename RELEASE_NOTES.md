@@ -10,6 +10,16 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.3.5-alpha · 6 December 2026
+
+**A smoother dock**
+
+- **One even shadow under the dock:** a faint lighter step where the dock's two halves join is gone.
+- **Same dock, everywhere:** Home, lists and Settings, light and dark.
+- **Nothing else changes:** your data and settings are as they were.
+
+---
+
 ## 0.3.4-alpha · 6 December 2026
 
 **Small things that read like bugs**
