@@ -1730,12 +1730,14 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   /* the pill: its left part is drawn here and never moves; it is cut where its right end (.nav-end) takes over */
   .nav::before,.nav-end > i{background:var(--dock);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
     box-shadow:0 .7rem 2rem rgba(0,0,0,.16),0 .1rem .35rem rgba(0,0,0,.08),inset 0 1px 0 var(--rim-hi),inset 0 0 0 1px color-mix(in srgb,var(--ink) 7%,transparent)}
-  .nav::before{content:"";position:absolute;z-index:0;left:0;top:0;bottom:0;width:calc(100% - var(--xr) - var(--fw) / 2 + 2px);border-radius:999px 0 0 999px;
-    clip-path:inset(-3rem 2px -3rem -3rem)}
+  /* each half runs 2rem on past the cut, out of sight, so its shadow is full right up to the join rather than fading
+     into it (a faint lighter step under the dock) */
+  .nav::before{content:"";position:absolute;z-index:0;left:0;top:0;bottom:0;width:calc(100% - var(--xr) - var(--fw) / 2 + 2rem);border-radius:999px 0 0 999px;
+    clip-path:inset(-3rem 2rem -3rem -3rem)}
   /* the pill's right end: a window from that cut to the screen's edge (room for the shadow), and in it the end,
      which sits under the pill's left part and slides out into the button's place on Settings */
   .nav-end{display:block;position:absolute;left:calc(100% - var(--xr) - var(--fw) / 2);right:calc(-1 * var(--side));top:-3rem;bottom:-3rem;overflow:hidden;pointer-events:none}
-  .nav-end > i{position:absolute;top:3rem;bottom:3rem;right:var(--side);width:calc(var(--xr) + var(--fw) / 2 + 2px);border-radius:0 999px 999px 0;
+  .nav-end > i{position:absolute;top:3rem;bottom:3rem;right:var(--side);width:calc(var(--xr) + var(--fw) / 2 + 2rem);border-radius:0 999px 999px 0;
     translate:var(--tail) 0;transition:translate var(--st)}
   /* lite devices have no blur: the pill is painted solid */
   html.lite .nav{background:none}
