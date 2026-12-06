@@ -1,0 +1,47 @@
+apply plugin: 'com.android.application'
+
+// the version comes from package.json, like the web app's: 0.3.7-alpha is versionCode 307
+def pkgVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../../package.json')).version
+def (vMaj, vMin, vPat) = pkgVersion.replaceAll(/-.*$/, '').tokenize('.').collect { it as int }
+def site = 'synergym-tracker-log.vercel.app'
+
+android {
+    namespace = 'app.synergym'
+    compileSdk = 36
+    defaultConfig {
+        applicationId 'app.synergym'
+        minSdkVersion 24
+        targetSdkVersion 36
+        versionCode vMaj * 10000 + vMin * 100 + vPat
+        versionName pkgVersion
+        resValue 'string', 'appName', 'Synergym'
+        resValue 'string', 'launchUrl', "https://${site}/"
+        resValue 'string', 'providerAuthority', 'app.synergym.fileprovider'
+        resValue 'string', 'assetStatements', """[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"web","site":"https://${site}"}}]"""
+    }
+    // the release key comes from the environment (GitHub secrets); it is never in the repo
+    signingConfigs {
+        release {
+            if (System.getenv('SG_KEYSTORE')) {
+                storeFile file(System.getenv('SG_KEYSTORE'))
+                storePassword System.getenv('SG_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('SG_KEY_ALIAS')
+                keyPassword System.getenv('SG_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('SG_KEYSTORE')) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

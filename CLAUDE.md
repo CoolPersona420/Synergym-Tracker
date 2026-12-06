@@ -10,6 +10,9 @@
   2. Push `dev`. Vercel deploys it to Dev: https://synergym-tracker-log-git-dev-synergym.vercel.app
   3. The owner tests on Dev. Ship only when they say "ship" and the suite has passed.
   4. Ship: fast-forward `main` to `dev`, push, then check that `/version.json` on the live site shows the new version.
+  5. Android: the push to `main` runs `.github/workflows/android.yml`, which builds both APKs, opens them on an
+     emulator and publishes release `v<version>` with them. Check that the run passed and the release has both APKs.
+     The signing key lives only in the repo's Actions secrets (and the owner's backup); never commit it.
 - **One cohesive unit:** the app, its data and the website (README and GitHub page) always move together. When a
   feature adds or changes stored data, the same release updates everything it touches: Export (JSON and CSV in
   `exportData`, `src/lib/exporter.js`), Import (`src/lib/importer.js`, `import_replace` in `supabase/schema.sql`), the

@@ -1,0 +1,148 @@
+name: Android
+
+# Both Android apps, built from the same commit as the website:
+#   Synergym-<version>.apk        wraps the live site (Trusted Web Activity), updates with the site
+#   Synergym-Local-<version>.apk  the app bundled inside (Capacitor); asks for the next APK when one is out
+# Every push to dev or main builds them and opens them on an emulator. On main, a version with no release yet gets
+# one: tag v<version>, both APKs, and that version's notes from RELEASE_NOTES.md.
+# Signing: secrets ANDROID_KEYSTORE_B64 (the keystore, base64) and ANDROID_KEYSTORE_PASSWORD. Without them the
+# APKs are signed with a throwaway key for the emulator only, and nothing is released.
+
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      signed: ${{ steps.key.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Version
+        id: v
+        run: echo "version=$(node -p "require('./package.json').version.replace(/-.*$/, '')")" >> "$GITHUB_OUTPUT"
+      - name: Signing key
+        id: key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "SG_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "SG_KEY_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "signed=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No signing key in the repo's secrets: these APKs are for the emulator only and won't be released."
+            P=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storetype PKCS12 -alias synergym -keyalg RSA -keysize 2048 \
+              -validity 30 -storepass "$P" -keypass "$P" -dname "CN=Throwaway"
+            echo "SG_KEYSTORE_PASSWORD=$P" >> "$GITHUB_ENV"
+            echo "SG_KEY_PASSWORD=$P" >> "$GITHUB_ENV"
+            echo "signed=0" >> "$GITHUB_OUTPUT"
+          fi
+          echo "SG_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          echo "SG_KEY_ALIAS=synergym" >> "$GITHUB_ENV"
+      - run: npm ci
+      - name: Build the web app into the bundled APK
+        run: npx vite build && npx cap sync android
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build both APKs
+        run: |
+          (cd android/bundled && ./gradlew --no-daemon assembleRelease)
+          (cd android/twa && ./gradlew --no-daemon assembleRelease)
+          V=${{ steps.v.outputs.version }}
+          mkdir -p out
+          cp android/twa/app/build/outputs/apk/release/app-release.apk "out/Synergym-$V.apk"
+          cp android/bundled/app/build/outputs/apk/release/app-release.apk "out/Synergym-Local-$V.apk"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for f in out/*.apk; do echo "== $f"; "$BT/apksigner" verify --print-certs "$f" | grep -E 'SHA-256|Signer #1 certificate DN'; "$BT/aapt2" dump badging "$f" | head -1; done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: out/*.apk
+          retention-days: 14
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: apks
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open both apps on Android 14
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash android/smoke.sh apk shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-shots
+          path: shots/
+          retention-days: 14
+
+  release:
+    needs: [build, emulator]
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.signed == '1'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: apks
+          path: apk
+      - name: Release v${{ needs.build.outputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.build.outputs.version }}
+        run: |
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V is already released"; exit 0; fi
+          {
+            awk -v v="## $V" 'index($0, v) == 1 { on = 1; next } on && /^## / { exit } on && !/^---$/' RELEASE_NOTES.md
+            cat <<NOTES
+
+          ### Install on Android
+
+          - **Synergym-$V.apk**: the app most people want. Full screen, no address bar, and it updates itself with the website. Needs Chrome on the phone.
+          - **Synergym-Local-$V.apk**: the app's files bundled inside, so it doesn't need Chrome. When a new version is out it asks you to download the next APK.
+
+          Download one on your phone, open it and allow installing from your browser if Android asks. Both can be installed at once; they share your account, not your offline drafts.
+          NOTES
+          } | sed 's/^          //' > notes.md
+          gh release create "v$V" apk/*.apk --title "Synergym $V" --notes-file notes.md --target "$GITHUB_SHA"

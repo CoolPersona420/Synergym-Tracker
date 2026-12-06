@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.synergym",
+    "sha256_cert_fingerprints": ["E2:7F:20:86:C0:FE:D7:D3:D9:67:DE:7A:DA:C6:90:27:63:45:B0:51:83:F2:75:D6:8C:18:4C:34:E3:C3:CD:97"]
+  }
+}]

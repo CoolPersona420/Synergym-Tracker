@@ -9,6 +9,7 @@ import { planSync } from './lib/sync.js';
 import { DEFAULT_EXERCISES } from './data/exercises.js';
 import { reduced, LITE, isIOS } from './lib/env.js';
 import { installHow } from './lib/install.js';
+import { bundled, inTwa, site, newer, nativeSave, nativeBoot, RELEASES } from './lib/native.js';
 import { $, $$, esc, uuid, sid, pad, sleep, clone, fmtDate, fmtTime, mmss, dayKey, plural, weekStart, shiftWeek, setWeekStart, weekStartDay, roll, toast } from './lib/util.js';
 import { num, cleanSession, cleanDays, cleanKind } from './lib/sanitize.js';
 import { CARDIO, METRICS, howOf, defaultMetrics, parseTime, fmtDur, fmtMin, distUnit, fmtDist, parseDist, pace, fmtPace, effortInt, effortWord, scanCardio, CARDIO_LABEL } from './lib/cardio.js';
@@ -56,7 +57,7 @@ const [VER_NUM, VER_PRE] = VERSION.split('-');
 const BUILD_ID = (document.querySelector('script[type="module"][src*="/assets/index-"]')?.getAttribute('src') || 'dev').replace(/^.*\/index-|\.js$/g, '');
 const BUILD = `${VERSION}+${BUILD_ID}`;
 const reportError = trackErrors(e => { if (sb && S.user && !S.local) sb.rpc('report_error', { p_message: e.message, p_stack: e.stack, p_path: e.path, p_build: BUILD, p_ua: navigator.userAgent.slice(0, 300) }).then(() => {}, () => {}); });
-if (import.meta.env.PROD) startAnalytics();
+if (import.meta.env.PROD && !bundled()) startAnalytics();
 
 /* ================= constants ================= */
 const DEFAULT_MUSCLES = ['Chest','Back','Shoulders','Biceps','Triceps','Quads','Hamstrings','Glutes','Calves','Core','Full body'];
@@ -1082,7 +1083,7 @@ document.addEventListener('submit', async e => {
       if (S.authMode === 'signup') {
         const bad = pwIssue(password); if (bad) return done(bad, true);
         if (password !== String(fd.get('password2') || '')) return done('The two passwords don’t match.', true);
-        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } });
+        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: site() } });
         if (error) return done(authErr(error), true);
         if (!data.session) { S.pendingEmail = email; S.authMode = 'check'; return done(null); }
       } else {
@@ -1097,7 +1098,7 @@ document.addEventListener('submit', async e => {
     } else if (f.id === 'f-forgot') {
       const email = String(fd.get('email') || '').trim();
       if (!/^\S+@\S+\.\S+$/.test(email)) return done('Enter a valid email address.', true);
-      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/settings' });
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: site() + '/settings' });
       if (error) return done(authErr(error), true);
       done('If that email has an account, a reset link is on its way.', false);
     } else if (f.id === 'f-recover') {
@@ -2680,7 +2681,8 @@ function vPrefs() {
   ${group('Help', link('User guide', 'data-act="nav" data-v="guide"') + link('Replay the tour', 'data-act="tour"') + link('How the numbers work', 'data-act="how"'))}
   ${group('About',
     `<div class="srow"><span class="k">Version<small class="keep">Build ${esc(BUILD_ID)}</small></span><span class="v ver">v${esc(VER_NUM)}${VER_PRE ? ` <span class="badge acc">${esc(VER_PRE.replace(/[.\d]+$/, ''))}</span>` : ''}</span></div>` +
-    `<a class="srow link" href="${REPO}" target="_blank" rel="noopener noreferrer"><span class="k">Source code on GitHub</span><span class="v">${esc(REPO.replace('https://github.com/', ''))}</span><span class="chev" aria-hidden="true"></span></a>`,
+    `<a class="srow link" href="${REPO}" target="_blank" rel="noopener noreferrer"><span class="k">Source code on GitHub</span><span class="v">${esc(REPO.replace('https://github.com/', ''))}</span><span class="chev" aria-hidden="true"></span></a>` +
+    (/Android/.test(navigator.userAgent) ? `<a class="srow link" href="${RELEASES}" target="_blank" rel="noopener noreferrer"><span class="k">Android app<small class="keep">Download the APK from GitHub</small></span><span class="chev" aria-hidden="true"></span></a>` : ''),
     `${VER_PRE && /alpha/.test(VER_PRE) ? 'This is an early alpha: features may change and you may meet the odd bug. ' : ''}Synergym is open source. Read the code, report a problem or suggest something on GitHub.`)}
   <section class="sg rv"><div class="sg-b">${S.local ? link('Delete data on this phone', 'data-act="delete-local"', '', ' center danger') : link('Sign out', 'data-act="signout"', '', ' center') + link('Delete account', 'data-act="delete-account"', '', ' center danger')}</div></section>
   </div>`;
@@ -3058,7 +3060,7 @@ function calSheet(spid) {
 }
 function calAdd(sp, tr, C) {
   const P = weekPlan(tr, C.wd); if (!P.rows.length) return;
-  const avg = Math.round(tr.reduce((x, t) => x + t.sets, 0) / tr.length), base = location.origin + '/go/' + sp.id;
+  const avg = Math.round(tr.reduce((x, t) => x + t.sets, 0) / tr.length), base = site() + '/go/' + sp.id;
   const how = '\n\nOn iPhone the link opens in Safari (sign in there once), or open Synergym from your Home Screen.';
   const events = P.rows.map(r => r.day
     ? { wd: r.wd, title: `${r.day.title} · Synergym`, url: `${base}/${r.day.i}`, minutes: sessionMinutes(r.day.sets), uid: `${sp.id}-${r.wd}@synergym`,
@@ -3067,9 +3069,7 @@ function calAdd(sp, tr, C) {
         notes: `${sp.name}: whatever is next in it.\n\nStart it: ${base}${how}` });
   const ics = buildIcs({ events, time: C.time, alarm: C.alarm });
   try { localStorage.setItem(calKey(sp.id), JSON.stringify(C)); } catch {}
-  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })), a = document.createElement('a');
-  a.href = url; a.download = `${(sp.name || 'split').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'split'}-synergym.ics`;
-  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  download(`${(sp.name || 'split').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'split'}-synergym.ics`, ics, 'text/calendar;charset=utf-8');
   closeSheet(); toast(`Calendar file ready: open it to add ${plural(events.length, 'event')}`);
 }
 /* the link from a calendar event: the split's day, or ("/go/<split>") whatever is next in that split */
@@ -3926,7 +3926,7 @@ async function shareSheet(id) {
   if (S.local) return toast('Go online to share splits. Settings › Go online.');
   const sp = S.splits.get(id); if (!sp) return;
   const draw = () => {
-    const rec = S.recipients.get(id) || [], link = sp.shareToken ? `${location.origin}/s/${sp.shareToken}` : '';
+    const rec = S.recipients.get(id) || [], link = sp.shareToken ? `${site()}/s/${sp.shareToken}` : '';
     $('#sheet-body').innerHTML = `<div class="sh-h"><h3>Share ${esc(sp.name)}</h3>${xBtn()}</div>
     <div class="form">
       <div><span class="lbl">Send to a Synergym user</span>
@@ -3966,7 +3966,10 @@ function copySplit(src, from) {
 }
 
 /* ================= export / import ================= */
-function download(name, data, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+/* in the bundled Android app the WebView can't download: the file goes through the share sheet instead */
+function download(name, data, type) {
+  if (bundled()) return void nativeSave(name, data, type.replace(/;.*$/, '')).catch(() => toast('Couldn’t save the file. Try again.'));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
 function exportData(fmt) {
   /* local dates and times: the day you trained, as your clock showed it (toISOString would give UTC) */
   const local = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }, stamp = local(Date.now());
@@ -4263,7 +4266,7 @@ const ACT = {
   'd-week': el => { S.profile.weekStart = +el.dataset.v; setWeekStart(S.profile.weekStart); queue('p', 300); render(false); },
   'd-step': el => { const k = el.dataset.k, d = +el.dataset.d, p = S.profile; p[k] = k === 'target' ? Math.min(7, Math.max(1, p.target + d)) : Math.min(600, Math.max(15, p.rest + d)); queue('p', 600); render(false); },
   'd-toggle': el => { const k = el.dataset.k; S.profile[k] = !S.profile[k]; queue('p', 300); render(false); },
-  resend: async () => { if (!S.pendingEmail) return; const { error } = await sb.auth.resend({ type: 'signup', email: S.pendingEmail, options: { emailRedirectTo: location.origin } }); S.authMsg = error ? { text: authErr(error), err: true } : { text: 'Sent again. It can take a minute to arrive.', err: false }; render(false); },
+  resend: async () => { if (!S.pendingEmail) return; const { error } = await sb.auth.resend({ type: 'signup', email: S.pendingEmail, options: { emailRedirectTo: site() } }); S.authMsg = error ? { text: authErr(error), err: true } : { text: 'Sent again. It can take a minute to arrive.', err: false }; render(false); },
   'ob-unit': el => { S.ob.unit = S.profile.unit = el.dataset.u; render(false); },
   'ob-pick': el => { const k = el.dataset.k, v = el.dataset.v; S.ob[k] = k === 'days' ? +v : v; S.authMsg = null; buzz(); render(false); },
   'ob-theme': (el, e) => pickTheme(el, e, t => { S.ob.theme = t; }),
@@ -4438,7 +4441,8 @@ addEventListener('pointermove', e => {
 /* phones: once the page scrolls, the sticky header shows the page title (native large-title pattern) */
 let scT = 0;
 addEventListener('scroll', () => { if (scT) return; scT = requestAnimationFrame(() => { scT = 0; document.body.classList.toggle('scrolled', scrollY > 56); }); }, { passive: true });
-const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+/* installed: a Home Screen app, or either Android app (the bundled one, or the one that wraps this site) */
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || bundled() || inTwa();
 let installEvt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
 
@@ -4489,6 +4493,7 @@ const UPD = { ready: false, info: null };
 async function checkUpdate() {
   if (UPD.ready) return updMaybe();
   if (Date.now() - updT < 60000) return; updT = Date.now();
+  if (bundled()) return checkApk();
   try {
     const mine = document.querySelector('script[type="module"][src*="/assets/index-"]')?.getAttribute('src'); if (!mine) return;
     const html = await (await fetch('/', { cache: 'no-store' })).text(), next = (html.match(/\/assets\/index-[^"']+\.js/) || [])[0];
@@ -4500,6 +4505,16 @@ async function checkUpdate() {
     UPD.ready = true; updMaybe();
   } catch {}
 }
+/* the bundled Android app: the live site's version.json says whether a newer APK is out */
+async function checkApk() {
+  try {
+    const j = await (await fetch(LIVE_VERSION, { cache: 'no-store' })).json();
+    if (!j || typeof j.version !== 'string' || !newer(j.version, VERSION)) return;
+    UPD.info = { version: j.version.slice(0, 24), notes: (Array.isArray(j.notes) ? j.notes : []).filter(x => typeof x === 'string' && x).slice(0, 3).map(x => x.slice(0, 80)), apk: true };
+    UPD.ready = true; updMaybe();
+  } catch {}
+}
+const LIVE_VERSION = site() + '/version.json';
 /* doing something that an update shouldn't cut into */
 const updBusy = () => !!activeSession() || !!S.edit || !$('#sheet').hidden || isTyping() || !!S.syncing;
 function updMaybe() { if (UPD.ready && !$('#upd') && !updBusy()) updShow(); }
@@ -4508,16 +4523,18 @@ function updShow() {
   const i = UPD.info;
   document.body.insertAdjacentHTML('beforeend', `<div class="upd" id="upd" role="alertdialog" aria-modal="true" aria-labelledby="upd-t" aria-describedby="upd-d"><div class="upd-scrim"></div>
     <div class="upd-box"><span class="upd-ic" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></span><h2 id="upd-t">Update ready</h2>${i ? `<span class="upd-v">Version ${esc(bare(i.version))} · was ${esc(bare(VERSION))}</span>` : ''}
-    <p id="upd-d">It takes a second. Everything you’ve logged is saved first.</p>
+    <p id="upd-d">${i && i.apk ? 'Download the new app and open it to install. Everything you’ve logged is saved first.' : 'It takes a second. Everything you’ve logged is saved first.'}</p>
     ${i && i.notes.length ? `<ul class="upd-new">${i.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
-    <button class="btn lg" id="upd-go">Update now</button><small>Synergym needs the latest version to keep your log in sync.</small></div></div>`);
+    <button class="btn lg" id="upd-go">${i && i.apk ? 'Download update' : 'Update now'}</button><small>Synergym needs the latest version to keep your log in sync.</small></div></div>`);
   const b = $('#upd-go');
-  const idle = () => { if (!b.dataset.busy) { b.disabled = !navigator.onLine; b.textContent = navigator.onLine ? 'Update now' : 'Waiting for connection…'; } };
+  const go = i && i.apk ? 'Download update' : 'Update now';
+  const idle = () => { if (!b.dataset.busy) { b.disabled = !navigator.onLine; b.textContent = navigator.onLine ? go : 'Waiting for connection…'; } };
   idle(); addEventListener('online', idle); addEventListener('offline', idle);
   b.onclick = async () => {
     if (!navigator.onLine) return idle();
     b.dataset.busy = '1'; b.disabled = true; b.textContent = 'Saving…'; flushAll();
     const t0 = Date.now(); while ((OB.pending.size || OB.inflight.size) && Date.now() - t0 < 5000) await sleep(150);
+    if (i && i.apk) { delete b.dataset.busy; idle(); location.href = `${RELEASES.replace(/latest$/, '')}download/v${bare(i.version)}/Synergym-Local-${bare(i.version)}.apk`; return; }
     b.textContent = 'Updating…'; location.reload();
   };
   buzz(10); setTimeout(() => b.focus({ preventScroll: true }), 50);
@@ -4802,7 +4819,9 @@ function boot() {
   setSplashHooks({ render, playEnter });
   initGlass();
   /* the service worker lets the app open without a connection */
-  if ('serviceWorker' in navigator && import.meta.env.PROD) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').then(r => { if (r && r.active) r.active.postMessage('refresh-shell'); }).catch(() => {}));
+  /* (not in the bundled Android app: its files are already on the phone, and a new version comes as a new APK) */
+  nativeBoot();
+  if ('serviceWorker' in navigator && import.meta.env.PROD && !bundled()) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').then(r => { if (r && r.active) r.active.postMessage('refresh-shell'); }).catch(() => {}));
   /* reminders were removed in 0.1.7: a phone that had signed up for them stops listening */
   navigator.serviceWorker?.getRegistration?.().then(r => r && r.pushManager && r.pushManager.getSubscription()).then(sub => sub && sub.unsubscribe()).catch(() => {});
   document.body.insertAdjacentHTML('beforeend', '<div id="net" role="status" hidden></div>');

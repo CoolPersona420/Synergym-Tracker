@@ -104,7 +104,8 @@ small preview of the app in its own colours, and a pick spreads over the app in 
 
 ## And more
 
-- **Install it.** On a phone it runs like an app and works offline; the login page shows how on each device.
+- **Install it.** On a phone it runs like an app and works offline; the login page shows how on each device. On
+  Android you can also install an APK from the [latest release](https://github.com/CoolPersona420/Synergym-Tracker/releases/latest).
 - **Cardio, bodyweight and plates.** Runs, rides and rows with pace worked out, a bodyweight log, and a plate
   calculator.
 - **Your data.** Export JSON or CSV at any time, and import a backup.
@@ -200,6 +201,11 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   Liquid Glass tinted with the theme's own colours.
 - **Haptics:** a light tap under your finger on buttons, ticks and switches (**Settings › Feel**, on by default, kept
   on the device). Android vibrates; on iPhone (iOS 18 or later) Safari's own switch tap stands in, as the web can't vibrate there.
+- **Android apps:** each [release](https://github.com/CoolPersona420/Synergym-Tracker/releases/latest) has two APKs.
+  **Synergym-<version>.apk** wraps the live site full screen (a Trusted Web Activity): no address bar, and it updates
+  with the website; Synergym links (a shared split, a calendar event's workout) open in it. **Synergym-Local-<version>.apk**
+  has the app's files inside (Capacitor), so it doesn't need Chrome; files you export go through Android's share sheet,
+  and when a new version is out it asks you to download the next APK. Both sign in to the same account.
 - **Week start:** weeks start on Monday, Sunday or Saturday (**Settings › Training**), for the weekly
   target, streaks, charts and the today panel.
 - **Phone app:** install it to the Home Screen (the login page's **Install the app** shows how on each device, or opens the browser's own install prompt). It opens without a connection and never zooms. A floating icon dock
@@ -308,6 +314,21 @@ npm test       # unit tests for the pure logic in src/lib (Node's built-in test 
 npm run e2e    # browser tests on phone and desktop sizes, with Supabase faked in the browser
 ```
 
+### Android
+
+The APKs are built by GitHub Actions (`.github/workflows/android.yml`), which has the Android SDK. They are signed
+with the release key in the repo's Actions secrets: `ANDROID_KEYSTORE_B64` (the keystore, base64) and
+`ANDROID_KEYSTORE_PASSWORD`. Keep a copy of that keystore somewhere safe: an APK signed with another key can't update
+the installed app, and the wrapped app's full-screen mode depends on the key's fingerprint in
+`public/.well-known/assetlinks.json`. Without the secrets the workflow still builds and tests the APKs, but releases
+nothing. To build one yourself (needs the Android SDK and Java 21):
+
+```bash
+npx vite build && npx cap sync android
+(cd android/bundled && ./gradlew assembleRelease)
+(cd android/twa && ./gradlew assembleRelease)
+```
+
 `npm run build` runs lint and the unit tests before building, and Vercel deploys with `npm run build`,
 so a change that breaks them never goes live. GitHub Actions (`.github/workflows/test.yml`) also runs
 the browser tests on every push. They need no secrets: `tests/e2e/fake-supabase.js` answers the app's
@@ -342,6 +363,10 @@ Every release is tested on **Dev** before it goes live.
 | `public/sw.js` | the service worker: the offline app shell |
 | `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock (`dockdrag.js`) and hiding it while you scroll (`dockhide.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and along switches (`segdrag.js`), swiping rows (`swiperow.js`), the iPhone edge-swipe back (`edgeback.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps (`glass.js`) |
 | `src/data/` | starter split templates |
+| `android/twa/` | the Android app that wraps the live site (Trusted Web Activity); `public/.well-known/assetlinks.json` vouches for its signing key |
+| `android/bundled/` | the Android app with the web app inside (Capacitor, `capacitor.config.json`); `src/lib/native.js` adapts the page to it |
+| `android/icons.sh`, `android/smoke.sh` | both apps' icons from `public/`, and the emulator check |
+| `.github/workflows/android.yml` | builds both APKs on every push to `dev` and `main`, opens them on an Android emulator, and on `main` publishes a release for a new version |
 
 ### Offline mode (phone app)
 

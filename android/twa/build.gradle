@@ -1,0 +1,18 @@
+// Synergym for Android: a Trusted Web Activity. Chrome shows the live site full screen, with no address bar, once
+// the site's /.well-known/assetlinks.json vouches for this app's signing key.
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.13.0'
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}

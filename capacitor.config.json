@@ -1,0 +1,10 @@
+{
+  "appId": "app.synergym.bundled",
+  "appName": "Synergym Local",
+  "webDir": "dist",
+  "backgroundColor": "#080808",
+  "android": { "path": "android/bundled" },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "css", "initialViewportFitValueHint": "cover" }
+  }
+}
