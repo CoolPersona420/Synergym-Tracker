@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.3.5 alpha" src="https://img.shields.io/badge/version-0.3.5_alpha-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.3.6 alpha" src="https://img.shields.io/badge/version-0.3.6_alpha-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.3.5, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.3.5-alpha`)
+> **Version 0.3.6, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.3.6-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights

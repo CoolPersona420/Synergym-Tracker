@@ -10,6 +10,18 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.3.6-alpha · 6 December 2026
+
+**Feel, colour and dates**
+
+- **Haptics:** a light tick when you finish a set, add one or flip a setting. Turn it off in **Settings › Feel ›
+  Haptics**. On iPhone it needs iOS 18 or later.
+- **Full-screen themes:** the picker grows from its button, and a new theme spreads out from your finger.
+- **Go to month:** tap the month name in the Calendar, the calendar button in the List, or **Ending** in
+  Consistency to jump to any month you trained.
+
+---
+
 ## 0.3.5-alpha · 6 December 2026
 
 **A smoother dock**
