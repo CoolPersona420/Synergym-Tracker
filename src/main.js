@@ -15,7 +15,8 @@ import { CARDIO, METRICS, howOf, defaultMetrics, parseTime, fmtDur, fmtMin, dist
 import { DEFAULT_PROFILE, profFromDb, profToDb } from './lib/profile.js';
 import { parseImport, SPLIT_MAX } from './lib/importer.js';
 import { ICON, brand, lockup, big, disp, countUp } from './ui/brand.js';
-import { THEMES, themePref, isDark, applyTheme, markDark, themePicker, themeList } from './ui/themes.js';
+import { THEMES, themePref, isDark, applyTheme, markDark, themePicker, themeCards, markTheme } from './ui/themes.js';
+import { haptic, hapticsOn, setHaptics, canHaptic } from './ui/haptics.js';
 import { SPL, QS, setSplashHooks, splashIn, splashOut, quickIn, quickOut } from './ui/splash.js';
 import { TEMPLATES, recommendTemplate } from './data/templates.js';
 import { guideSections, tourSlides } from './ui/guide.js';
@@ -657,6 +658,8 @@ const lbHead = (on, cls = '') => `<header class="wf-top lb-top ${cls}"><div><spa
 const lbSwitch = on => `<span class="seg lb-mode" role="tablist" aria-label="Logbook view">${[['logbook', 'Calendar'], ['history', 'List']].map(([v, l]) => `<button role="tab" class="${on === v ? 'on' : ''}" aria-selected="${on === v}" data-act="lb-mode" data-v="${v}">${l}</button>`).join('')}</span>`;
 function route(enter = true) {
   const [v, a] = parsePath();
+  /* leaving the page closes the theme picker over it */
+  closeThemes();
   /* a link from a calendar reminder: remember it, show Home, and open the workout once the data is in (after
      signing in, if need be) */
   if (v === 'go') { try { localStorage.setItem('sg-go', JSON.stringify({ to: a || '', at: Date.now() })); } catch {} history.replaceState({ d: depth }, '', '/'); return route(enter); }
@@ -2641,6 +2644,8 @@ function vPrefs() {
     (coachOn() ? link('Open the coach', 'data-act="nav" data-v="coach"') : ''),
     coachOn() ? 'On: the Coach card is on Home and the coach sets your targets.' : 'Off: the Coach card is hidden and sessions show plain next-set suggestions. Your goals are kept.')}
   ${group('Appearance', `<div class="srow"><span class="k">Theme</span></div><div class="sg-pad">${themePicker()}</div>` + link('Home widgets', 'data-act="edit-home"', plural(homeWidgets().length, 'widget')))}
+  ${canHaptic() ? group('Feel', row('Haptics', `<button class="toggle${hapticsOn() ? ' on' : ''}" data-act="d-haptics" aria-pressed="${hapticsOn()}" aria-label="Haptics"></button>`, 'A light tap under your finger on buttons, ticks and switches'),
+    'Kept on this phone. On iPhone it needs iOS 18 or later.') : ''}
   ${S.local ? group('Account',
     `<div class="srow"><span class="k">Offline<small class="keep">Everything is saved on this phone only</small></span><span class="off-dot" aria-hidden="true"></span></div>` +
     link('Go online', 'data-act="go-online"', 'Sync to an account'),
@@ -4130,7 +4135,8 @@ const ACT = {
   unlink: el => { const s = cur(); if (!s) return; for (const it of s.items) for (const st of it.sets) if (st.g === el.dataset.g) st.g = null; queue('s:' + s.id, 300); render(false); },
   'rest-add': el => { if (S.rest) { S.rest.end += (+el.dataset.d) * 1000; S.rest.len = Math.max(1000, (S.rest.len || 0) + (+el.dataset.d) * 1000); tick(); } },
   /* the theme popup: every theme with its colours, the one in use in view */
-  'th-pop': el => { openSheet(`<div class="sh-h"><h3>Theme</h3>${xBtn()}</div>${themeList(el.dataset.pick)}`); const on = $('#sheet-body .th-o.on'); if (on) on.scrollIntoView({ block: 'center' }); },
+  'th-pop': el => openThemes(el),
+  'thx-close': () => closeThemes(),
   /* a deload is per session: the switch makes this session one (lighter targets, and marked), or back */
   'deload-tog': el => { const s = S.sessions.get(el.dataset.id); if (!s) return; if (s.deload) delete s.deload; else s.deload = true;
     queue('s:' + s.id, 0); buzz(); render(false); toast(s.deload ? 'Deload session: targets about 10% lighter, half the sets' : 'Back to full targets'); },
@@ -4195,7 +4201,8 @@ const ACT = {
     openSheet(`<div class="sh-h"><h3>${h.title}</h3>${xBtn()}</div><ol class="ins-steps" data-how="${h.key}">${h.steps.map(t => `<li><span>${t}</span></li>`).join('')}</ol>${h.note ? `<p class="ins-note">${h.note}</p>` : ''}<button class="btn lg wide" data-act="close">Got it</button>`);
   },
   'theme-flip': flipTheme,
-  'd-theme': el => { const t = el.dataset.t; applyTheme(t); S.profile.theme = t; queue('p', 300); if (el.closest('#sheet')) closeSheet(); render(false); },
+  'd-theme': (el, e) => pickTheme(el, e, t => { S.profile.theme = t; queue('p', 300); }),
+  'd-haptics': () => { setHaptics(!hapticsOn()); render(false); haptic(); },
   'd-set': el => { S.profile[el.dataset.k] = el.dataset.v; queue('p', 300); render(false); },
   'd-week': el => { S.profile.weekStart = +el.dataset.v; setWeekStart(S.profile.weekStart); queue('p', 300); render(false); },
   'd-step': el => { const k = el.dataset.k, d = +el.dataset.d, p = S.profile; p[k] = k === 'target' ? Math.min(7, Math.max(1, p.target + d)) : Math.min(600, Math.max(15, p.rest + d)); queue('p', 600); render(false); },
@@ -4203,7 +4210,7 @@ const ACT = {
   resend: async () => { if (!S.pendingEmail) return; const { error } = await sb.auth.resend({ type: 'signup', email: S.pendingEmail, options: { emailRedirectTo: location.origin } }); S.authMsg = error ? { text: authErr(error), err: true } : { text: 'Sent again. It can take a minute to arrive.', err: false }; render(false); },
   'ob-unit': el => { S.ob.unit = S.profile.unit = el.dataset.u; render(false); },
   'ob-pick': el => { const k = el.dataset.k, v = el.dataset.v; S.ob[k] = k === 'days' ? +v : v; S.authMsg = null; buzz(); render(false); },
-  'ob-theme': el => { S.ob.theme = el.dataset.t; applyTheme(el.dataset.t); buzz(); if (el.closest('#sheet')) closeSheet(); render(false); },
+  'ob-theme': (el, e) => pickTheme(el, e, t => { S.ob.theme = t; }),
   'ob-back': () => { S.ob.step = Math.max(2, S.ob.step - 1); S.authMsg = null; render(true); },
   'ob-next': () => {
     const o = S.ob, bad = t => { S.authMsg = { text: t, err: true }; render(false); };
@@ -4224,10 +4231,64 @@ const ACT = {
     toast(`Welcome to Synergym${p.name ? ', ' + p.name : ''}`);
   }
 };
-/* app feel on phones: a light haptic tick on key taps (Android; iOS has no web vibration) */
+/* app feel on phones: a light haptic tap on key taps (ui/haptics.js; Settings › Haptics) */
 const coarse = matchMedia('(pointer:coarse)');
-const BUZZ = new Set(['day-move', 'w-open', 'w-close', 'coach-close', 'nav', 'start', 'start-menu', 'start-day', 'resume', 'dash-go', 'unit', 'install']);
-const buzz = (ms = 8) => { if (!coarse.matches || reduced) return; try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+const BUZZ = new Set(['day-move', 'w-open', 'w-close', 'coach-close', 'nav', 'start', 'start-menu', 'start-day', 'resume', 'dash-go', 'unit', 'install',
+  'done', 'add-set', 'add-drop', 'add-ex', 'pk-pick', 'finish', 'd-toggle', 'coach-switch', 'd-set', 'd-week', 'd-step', 'th-pop', 'thx-close', 'd-theme', 'ob-theme',
+  'close', 'tag', 'lb-mode', 'sus-fix', 'sus-keep']);
+const buzz = (ms = 8) => haptic(ms);
+/* ---------- the full-screen theme picker ----------
+   It grows out of the button that opened it to fill the screen, and shrinks back into it on closing. A pick changes
+   the whole app's colours in a circle spreading from the finger (a view transition), and the picker stays open to try
+   another. */
+var thx = null; /* var: route() can ask before this line has run */
+function openThemes(from) {
+  if (thx) return;
+  const act = from && from.dataset.pick || 'd-theme';
+  thx = document.createElement('div');
+  thx.className = 'thx'; thx.setAttribute('role', 'dialog'); thx.setAttribute('aria-modal', 'true'); thx.setAttribute('aria-label', 'Themes');
+  thx.innerHTML = `<div class="thx-in"><div class="thx-top"><div><p class="lbl">Appearance</p><h1 class="h1">Themes</h1></div>${xBtn('thx-close', 'Close themes')}</div>${themeCards(act)}<p class="thx-f muted">Your theme is saved to your account and follows you to other devices.</p></div>`;
+  thx._from = from || null;
+  /* measured before anything moves; the current theme is scrolled into view in the picker only, not the page under it */
+  const frames = thxFrames(from);
+  document.body.appendChild(thx); document.documentElement.classList.add('thx-open');
+  const on = thx.querySelector('.thx-c.on'); if (on) thx.scrollTop = Math.max(0, on.offsetTop - (innerHeight - on.offsetHeight) / 2);
+  const k = thx.animate(frames, thxTiming(.5)); k.onfinish = () => { if (thx) thx.style.clipPath = 'none'; };
+  thx.querySelector('.thx-in').animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], thxTiming(.45, .06));
+  setTimeout(() => thx && thx.querySelector('.xbtn')?.focus({ preventScroll: true }), 60);
+}
+function closeThemes() {
+  if (!thx || thx._closing) return;
+  /* it lets go at once (thx is free for a quick reopen) and is taken away when it has shrunk */
+  const el = thx, from = el._from && el._from.isConnected ? el._from : $('#view .th-cur'); el._closing = true; el.classList.add('closing'); el.style.pointerEvents = 'none'; thx = null;
+  for (const c of $$('.thx-c', el)) c.removeAttribute('data-act');
+  const k = el.animate(thxFrames(from).reverse(), thxTiming(.42));
+  el.querySelector('.thx-in').animate([{ opacity: 1 }, { opacity: 0 }], thxTiming(.26));
+  const done = () => { el.remove(); if (!thx) { document.documentElement.classList.remove('thx-open'); if (from) from.focus({ preventScroll: true }); } };
+  k.onfinish = done; k.oncancel = done;
+}
+/* from the opening button's box to the whole screen; with less motion it only fades */
+function thxFrames(from) {
+  if (calm() || !from || !from.getBoundingClientRect) return [{ opacity: 0 }, { opacity: 1 }];
+  const r = from.getBoundingClientRect(), W = innerWidth, H = innerHeight, rad = parseFloat(getComputedStyle(from).borderTopLeftRadius) || 16;
+  return [{ clipPath: `inset(${r.top}px ${W - r.right}px ${H - r.bottom}px ${r.left}px round ${rad}px)`, opacity: .6 }, { clipPath: `inset(0px 0px 0px 0px round 0px)`, opacity: 1 }];
+}
+const thxTiming = (s, delay = 0) => ({ duration: calm() ? 180 : s * 1000, delay: calm() ? 0 : delay * 1000, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });
+/* a pick: the new colours spread out from the finger over everything (where view transitions exist), then the tick
+   moves; then is what the pick saves */
+function pickTheme(el, e, then) {
+  const t = el.dataset.t; if (t === themePref()) return;
+  const run = () => { applyTheme(t); then(t); render(false); if (thx) markTheme(thx); };
+  if (!document.startViewTransition || calm() || document.hidden) return run();
+  const b = el.getBoundingClientRect(), x = e && e.clientX ? e.clientX : b.left + b.width / 2, y = e && e.clientY ? e.clientY : b.top + b.height / 2;
+  const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const h = document.documentElement; h.classList.add('th-vt');
+  let vt; try { vt = document.startViewTransition(run); } catch { h.classList.remove('th-vt'); return run(); }
+  vt.ready.then(() => h.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] },
+    { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+  vt.finished.finally(() => h.classList.remove('th-vt'));
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && thx) { e.stopPropagation(); closeThemes(); } }, true);
 /* what changes a session; on a finished one these wait for Edit */
 const LOCKED_ACTS = new Set(['add-ex', 'add-set', 'add-drop', 'done', 'sugg-use', 'link-toggle', 'link-pick', 'link-do', 'unlink', 'c-m', 'c-eff']);
 /* what's typed in a session: a set's weight and reps, a cardio bout's time, distance, heart rate and calories */

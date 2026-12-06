@@ -18,7 +18,7 @@ test('online onboarding: six steps, theme choice saved, then the tour', async ({
   await expect(page.locator('.opt.on')).toContainText('Upper / Lower');
   await page.click('[data-act="ob-next"]');
   await expect(page.locator('.ob-head .lbl')).toContainText('Step 6 of 6');
-  await page.click('[data-act="th-pop"]'); await page.click('[data-act="ob-theme"][data-t="volt"]');
+  await page.click('[data-act="th-pop"]'); await page.click('[data-act="ob-theme"][data-t="volt"]'); await page.click('[data-act="thx-close"]');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'volt');
   await page.click('[data-act="ob-finish"]');
   await expect(page.locator('.tour')).toBeVisible();
@@ -204,9 +204,9 @@ test('switching theme updates the dock at once: the dark marker follows the them
   await login(page, new FakeSupabase(benchHistory()), 'A');
   await page.goto('/settings'); await page.waitForTimeout(600);
   const dark = () => page.evaluate(() => document.documentElement.classList.contains('is-dark'));
-  await page.click('[data-act="th-pop"]'); await page.click('[data-act="d-theme"][data-t="volt"]'); await expect.poll(dark).toBe(true);
-  await page.click('[data-act="th-pop"]'); await page.click('[data-act="d-theme"][data-t="light"]'); await expect.poll(dark).toBe(false);
-  await page.click('[data-act="th-pop"]'); await page.click('[data-act="d-theme"][data-t="nord"]'); await expect.poll(dark).toBe(true);
+  await page.click('[data-act="th-pop"]'); await page.click('[data-act="d-theme"][data-t="volt"]'); await page.click('[data-act="thx-close"]'); await expect.poll(dark).toBe(true);
+  await page.click('[data-act="th-pop"]'); await page.click('[data-act="d-theme"][data-t="light"]'); await page.click('[data-act="thx-close"]'); await expect.poll(dark).toBe(false);
+  await page.click('[data-act="th-pop"]'); await page.click('[data-act="d-theme"][data-t="nord"]'); await page.click('[data-act="thx-close"]'); await expect.poll(dark).toBe(true);
 });
 
 test('phone: the + minimizes before the dock stretches; back, the dock shrinks before the + returns', async ({ page }, info) => {

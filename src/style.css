@@ -2554,8 +2554,8 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 .hist-s .term .st-dl{margin-left:6px;vertical-align:1px}
 .s-meta > .st-dl{margin-left:0}
 
-/* ---------- the theme picker: a button that opens a popup of every theme, with its colours on the side ---------- */
-.th-cur,.th-o{display:flex;align-items:center;gap:var(--s0);width:100%;text-align:left;color:var(--ink)}
+/* ---------- the theme button: the theme in use with its colours; it opens the full-screen picker (.thx) ---------- */
+.th-cur{display:flex;align-items:center;gap:var(--s0);width:100%;text-align:left;color:var(--ink)}
 .th-cur{padding:.7rem .8rem .7rem 1rem;border-radius:var(--r-md);background:var(--surface-2);box-shadow:var(--key-soft),inset 0 0 0 1px var(--line);
   transition:transform .5s var(--spring),box-shadow .3s var(--ease)}
 .th-cur:active{transform:scale(.98);transition-duration:.08s}
@@ -2565,14 +2565,6 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 .th-sw i{width:20px;height:20px;border-radius:50%;margin-left:-5px;box-shadow:0 0 0 2px var(--surface-2),inset 0 0 0 1px rgba(127,127,127,.25)}
 .th-ch{display:grid;place-items:center;flex:none;width:1.5rem;color:var(--muted)}
 .th-ch .ico{width:18px;height:18px;transition:transform .35s var(--ease)}
-.th-list{display:flex;flex-direction:column;margin:0 calc(var(--s-1) * -1) var(--s-1)}
-.th-o{padding:.55rem .6rem .55rem .75rem;border-radius:calc(var(--r-md) - 4px);transition:background .2s}
-.th-o + .th-o{margin-top:2px}
-.th-o .th-sw i{box-shadow:0 0 0 2px var(--bg),inset 0 0 0 1px rgba(127,127,127,.25)}
-.th-o:hover,.th-o:focus-visible{background:color-mix(in srgb,var(--surface-2) 70%,transparent)}
-.th-o.on{background:var(--surface-2);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent)}
-.th-o.on .th-n{font-weight:800}
-.th-o.on .th-sw i{box-shadow:0 0 0 2px var(--surface-2),inset 0 0 0 1px rgba(127,127,127,.25)}
 
 /* ---------- one title face across the app: every page title in Fraunces at its softest. The Home greeting is a title
    too: its hello upright, its sentence in the italic. The condensed face stays for numbers and the wordmark ---------- */
@@ -2855,3 +2847,40 @@ html.lite .sheet .sp,html.lite .tsh-panel{background:var(--bg);-webkit-backdrop-
   .sheet .sp,.tsh-panel{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
   .iconbtn,.xbtn,.btn.ghost,.chip:not(.on):not(.chip-edit):not(.addc),.seg{background-color:var(--surface-2)}
 }
+
+/* ================= the full-screen theme picker (main.js: openThemes) ================= */
+.thx{position:fixed;inset:0;z-index:90;background:var(--bg);background-image:var(--page);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;will-change:clip-path}
+html.thx-open,html.thx-open body{overflow:hidden}
+.thx-in{max-width:44rem;margin:0 auto;padding:calc(env(safe-area-inset-top) + 1.4rem) var(--s1) calc(env(safe-area-inset-bottom) + 2.5rem)}
+.thx-top{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s0);margin-bottom:.4rem}
+.thx-top .h1{margin:.15rem 0 0}
+.thx-h{margin:1.5rem .15rem .65rem}
+.thx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+@media (min-width:36rem){.thx-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.thx-c{display:flex;flex-direction:column;align-items:stretch;text-align:left;color:var(--ink);padding:0;border-radius:20px;-webkit-tap-highlight-color:transparent;
+  transition:transform .35s var(--ease)}
+.thx-c:active{transform:scale(.96);transition-duration:.1s}
+.thx-pv{position:relative;display:block;height:7.4rem;border-radius:18px;background:var(--b);overflow:hidden;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 12%,transparent);transition:box-shadow .3s}
+.thx-c.on .thx-pv{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.thx-c:focus-visible{outline:none}.thx-c:focus-visible .thx-pv{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
+.thx-pv i{position:absolute;display:block}
+.thx-pv .l1{left:12px;top:12px;width:46%;height:8px;border-radius:4px;background:var(--k)}
+.thx-pv .l2{left:12px;top:25px;width:28%;height:8px;border-radius:4px;background:var(--a)}
+.thx-pv .cd{left:12px;right:12px;top:42px;height:2.4rem;border-radius:10px;background:var(--s);padding:8px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px}
+.thx-pv .cd b{display:block;height:4px;border-radius:2px;background:var(--k);opacity:.35;width:60%}
+.thx-pv .cd b:first-child{opacity:.85;width:85%}
+.thx-pv .dk{left:12px;right:12px;bottom:9px;height:20px;display:flex;gap:5px}
+.thx-pv .dk u{flex:1;border-radius:10px;background:var(--s);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 10%,transparent)}
+.thx-pv .dk s{width:20px;border-radius:50%;background:var(--a)}
+.thx-pv em{position:absolute;right:8px;top:8px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;
+  opacity:0;transform:scale(.4);transition:opacity .25s,transform .4s var(--ease)}
+.thx-pv em .ico{width:14px;height:14px;stroke-width:3}
+.thx-c.on .thx-pv em{opacity:1;transform:none}
+.thx-n{font-weight:650;font-size:.95rem;margin:.55rem .15rem 0}
+.thx-d{font-size:.8rem;color:var(--ink-2);margin:.1rem .15rem 0;line-height:1.3}
+.thx-f{font-size:.8rem;margin:1.6rem .15rem 0}
+/* a theme change: the new colours grow from the finger in a circle (main.js: pickTheme), nothing else moves */
+html.th-vt::view-transition-old(root),html.th-vt::view-transition-new(root){animation:none!important;mix-blend-mode:normal}
+html.th-vt::view-transition-old(root){z-index:0}html.th-vt::view-transition-new(root){z-index:1}

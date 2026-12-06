@@ -98,27 +98,36 @@ test('phone: in a session the bar slides away while scrolling down and comes bac
   await expect(page.locator('.transport .tfin')).toBeInViewport();
 });
 
-test('themes are a popup: every theme in a single list with its colours, no groups; picking one applies it and closes the popup', async ({ page }) => {
+test('themes open full screen: every theme as a preview in its family; a pick applies it and stays open; closing goes back', async ({ page }) => {
   await login(page, new FakeSupabase(), 'A');
   await page.goto('/settings');
   const btn = page.locator('.th-cur');
   await expect(btn).toContainText('Auto');
   await expect(btn.locator('.th-sw i')).toHaveCount(4);
   await btn.click();
-  const pop = page.locator('#sheet');
-  await expect(pop.locator('h3')).toHaveText('Theme');
-  await expect(pop.locator('.th-o')).toHaveCount(19);
-  await expect(pop.locator('.th-o').first().locator('.th-sw i')).toHaveCount(4);
-  await expect(pop.locator('.th-o[data-t="auto"]')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('.themes-h')).toHaveCount(0);
-  await pop.locator('.th-o[data-t="kanagawa"]').click();
+  const pick = page.locator('.thx:not(.closing)');
+  await expect(pick).toBeVisible();
+  /* it covers the whole screen */
+  expect(await pick.evaluate(e => { const r = e.getBoundingClientRect(); return [r.top, r.left, Math.round(r.width) === innerWidth, Math.round(r.height) === innerHeight]; })).toEqual([0, 0, true, true]);
+  await expect(pick.locator('h1')).toHaveText('Themes');
+  await expect(pick.locator('.thx-c')).toHaveCount(19);
+  await expect(pick.locator('.thx-h')).toHaveText(['Mono', 'Classic', 'Sanzo Wada', 'Hokusai']);
+  await expect(pick.locator('.thx-c[data-t="auto"]')).toHaveAttribute('aria-selected', 'true');
+  await pick.locator('.thx-c[data-t="kanagawa"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'kanagawa');
-  await expect(page.locator('#sheet')).toBeHidden();
+  /* still open, with the tick moved, so another can be tried */
+  await expect(pick.locator('.thx-c[data-t="kanagawa"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(pick.locator('.thx-c[data-t="auto"]')).toHaveAttribute('aria-selected', 'false');
+  await pick.locator('[data-act="thx-close"]').click();
+  await expect(page.locator('.thx:not(.closing)')).toHaveCount(0);
   await expect(page.locator('.th-cur')).toContainText('Great Wave');
-  /* closed without a pick: nothing changes */
+  /* Escape closes it too, and leaving the page does */
   await page.locator('.th-cur').click();
-  await expect(page.locator('#sheet .th-o[data-t="kanagawa"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.thx:not(.closing)')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('#sheet')).toBeHidden();
+  await expect(page.locator('.thx:not(.closing)')).toHaveCount(0);
+  await page.locator('.th-cur').click();
+  await page.goBack();
+  await expect(page.locator('.thx:not(.closing)')).toHaveCount(0);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'kanagawa');
 });

@@ -99,7 +99,8 @@ frosted without the bending. Low-end devices, and anyone who turns on Reduce Tra
 <img src="docs/readme/themes.webp" alt="Home's greeting in eighteen of the themes, each with the name in its own colour" width="100%">
 
 Auto follows your device. Then Mono, eight classics, six from Sanzo Wada's *Dictionary of Color Combinations* and two
-from Hokusai's *Great Wave*. Titles take each theme's own colour.
+from Hokusai's *Great Wave*. Titles take each theme's own colour. **Settings › Theme** opens them full screen, each as a
+small preview of the app in its own colours, and a pick spreads over the app in a circle from your finger.
 
 ## And more
 
@@ -194,6 +195,8 @@ from Hokusai's *Great Wave*. Titles take each theme's own colour.
   and two from Hokusai's *Great Wave* (Great Wave and Lotus). Every theme has the same glass:
   light catches the top edge of cards and pools softly up from the bottom of them, and the floating controls are
   Liquid Glass tinted with the theme's own colours.
+- **Haptics:** a light tap under your finger on buttons, ticks and switches (**Settings › Feel**, on by default, kept
+  on the device). Android vibrates; on iPhone (iOS 18 or later) Safari's own switch tap stands in, as the web can't vibrate there.
 - **Week start:** weeks start on Monday, Sunday or Saturday (**Settings › Training**), for the weekly
   target, streaks, charts and the today panel.
 - **Phone app:** install it to the Home Screen (the login page's **Install the app** shows how on each device, or opens the browser's own install prompt). It opens without a connection and never zooms. A floating icon dock
@@ -334,7 +337,7 @@ Every release is tested on **Dev** before it goes live.
 | `src/main.js` | app state, screens, actions, saving and sync |
 | `src/lib/` | logic with no UI: the coach, progress suggestions, plates, bodyweight and weekly summary, data cleaning, export and import, profile mapping, offline storage and sync, error reports and stats |
 | `public/sw.js` | the service worker: the offline app shell |
-| `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock (`dockdrag.js`) and hiding it while you scroll (`dockhide.js`), the ink-drop button press (`tactile.js`) and along switches (`segdrag.js`), swiping rows (`swiperow.js`), the iPhone edge-swipe back (`edgeback.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps (`glass.js`) |
+| `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock (`dockdrag.js`) and hiding it while you scroll (`dockhide.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and along switches (`segdrag.js`), swiping rows (`swiperow.js`), the iPhone edge-swipe back (`edgeback.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps (`glass.js`) |
 | `src/data/` | starter split templates |
 
 ### Offline mode (phone app)

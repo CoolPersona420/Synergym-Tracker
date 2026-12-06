@@ -40,17 +40,33 @@ export function applyTheme(t) {
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   for (const m of $$('meta[name="theme-color"]')) m.content = bg || (isDark() ? '#080808' : '#EEEDE9');
 }
-/* the theme picker: a button with the theme in use and its colours, which opens a popup of every theme in one list,
-   each with its colours on the side (page, card, ink, accent). Picking one applies it and closes the popup. */
+/* the theme button: the theme in use and its colours (page, card, ink, accent); it opens the full-screen picker
+   (themeCards, below) */
 const swatch = t => `<span class="th-sw" aria-hidden="true">${[t.c[0], t.c[1], t.c[2], t.c[3]].map(c => `<i style="background:${c}"></i>`).join('')}</span>`;
 const thName = t => `<span class="th-n">${t.name}<small>${t.note}</small></span>`;
 export const themePicker = (act = 'd-theme') => {
   const cur = THEMES.find(t => t.id === themePref()) || THEMES[0];
   return `<button class="th-cur" data-act="th-pop" data-pick="${act}" aria-haspopup="dialog" aria-label="Theme: ${cur.name}. Change">${thName(cur)}${swatch(cur)}<span class="th-ch">${ICON.down}</span></button>`;
 };
-/* the popup's list; act is what a pick does (d-theme in Settings, ob-theme in onboarding) */
-export const themeList = (act = 'd-theme') => {
-  const cur = themePref();
-  return `<div class="th-list" role="listbox" aria-label="Themes">${THEMES.map(t => `<button class="th-o${t.id === cur ? ' on' : ''}" role="option" aria-selected="${t.id === cur}" data-act="${act}" data-t="${t.id}">${thName(t)}${swatch(t)}</button>`).join('')}</div>`;
-};
 export const themeBtn = () => `<button class="theme-btn" data-act="theme-flip" aria-label="Switch to ${isDark() ? 'light' : 'dark'} mode" title="Switch to ${isDark() ? 'light' : 'dark'} mode">${isDark() ? ICON.sun : ICON.moon}</button>`;
+
+/* the full-screen theme picker (main.js: openThemes): every theme as a small preview of the app in its own colours
+   (the page, a card on it, the ink, the accent, the dock), in families. act is what a pick does. */
+const FAMILIES = [['Mono', t => ['auto', 'light', 'dark'].includes(t.id)], ['Classic', t => !t.art && !['auto', 'light', 'dark'].includes(t.id)],
+  ['Sanzo Wada', t => t.art === 'wada'], ['Hokusai', t => t.art === 'hokusai']];
+const preview = t => {
+  const [bg, sf, ink, acc] = t.c;
+  /* Auto is half light, half dark */
+  const b = t.id === 'auto' ? `linear-gradient(115deg,${bg} 50%,#080808 50%)` : bg;
+  return `<span class="thx-pv" style="--b:${b};--s:${sf};--k:${ink};--a:${acc}" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="cd"><b></b><b></b><b></b></i><i class="dk"><u></u><s></s></i><em>${ICON.check}</em></span>`;
+};
+export const themeCards = (act = 'd-theme') => {
+  const cur = themePref();
+  return FAMILIES.map(([name, f]) => `<h2 class="thx-h lbl">${name}</h2><div class="thx-grid" role="listbox" aria-label="${name} themes">${THEMES.filter(f).map(t =>
+    `<button class="thx-c${t.id === cur ? ' on' : ''}" role="option" aria-selected="${t.id === cur}" data-act="${act}" data-t="${t.id}">${preview(t)}<span class="thx-n">${t.name}</span><span class="thx-d">${t.note}</span></button>`).join('')}</div>`).join('');
+};
+/* after a pick: move the tick without drawing the screen again */
+export function markTheme(root) {
+  const cur = themePref();
+  for (const b of $$('.thx-c', root)) { const on = b.dataset.t === cur; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }
+}
