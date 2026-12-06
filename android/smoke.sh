@@ -32,4 +32,11 @@ sleep 5
 adb shell am force-stop app.synergym.bundled
 open_app app.synergym web 35
 adb shell dumpsys activity activities | grep -E 'topResumedActivity|ResumedActivity' | head -3 | tee "$OUT/web-activity.txt"
+# what happened, in the job log (its artifacts aren't always reachable): Android's activity log and small screenshots
+for n in local local-offline web; do
+  echo "::group::$n: activities and errors"
+  grep -E 'ActivityTaskManager: (START|Displayed)|ActivityManager: (Start proc|Process .* has died)|TrustedWebActivity|TwaLauncher|LauncherActivity|Capacitor/Console|chromium.*CONSOLE|FATAL|AndroidRuntime' "$OUT/$n-logcat.txt" | cut -c1-300 | tail -80
+  echo "::endgroup::"
+  echo "SHOT $n $(convert "$OUT/$n.png" -resize 360x -quality 55 jpg:- | base64 -w0)"
+done
 exit $fail
