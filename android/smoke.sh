@@ -30,7 +30,7 @@ open_app app.synergym.bundled local-offline 15
 adb shell svc wifi enable; adb shell svc data enable
 sleep 5
 adb shell am force-stop app.synergym.bundled
-open_app app.synergym web 35
+open_app app.synergym web 40
 adb shell dumpsys activity activities | grep -E 'topResumedActivity|ResumedActivity' | head -3 | tee "$OUT/web-activity.txt"
 # what happened, in the job log (its artifacts aren't always reachable): Android's activity log and small screenshots
 for n in local local-offline web; do
