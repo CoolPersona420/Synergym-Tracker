@@ -2602,7 +2602,9 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 .h1,.ttl-c,.s-name,.sp-name,.auth-box h2,.ob h1,.co-tt,.auth-box h2 em,.ob h1 em,.fin-t,.fin-next .up b,.fin-nx b{
   font-family:var(--font-title);font-style:normal;font-weight:400;font-stretch:100%;font-synthesis:none;
   font-variation-settings:normal;letter-spacing:.01em;word-spacing:.05em;text-transform:uppercase}
-.h1,.ob h1,.auth-box h2,.sp-name{font-size:clamp(2.3rem,9.6vw,3rem);line-height:1}
+/* the face is wide: page titles are sized so the longest one, CONSISTENCY (8.25em), fits beside a close button on
+   any phone (the width less about 84px): 37px on a 393px phone, 33px at 360, 28.5px at 320, up to 48px */
+.h1,.ob h1,.auth-box h2,.sp-name{font-size:clamp(1.6rem,calc(12.1vw - 10.2px),3rem);line-height:1}
 .ttl-c,.co-tt{font-size:1.75rem;line-height:1.05}
 .s-name{font-size:2.15rem;line-height:1.05;height:auto;padding-left:8px}
 .display{font-size:clamp(2.7rem,11.5vw,var(--t4));line-height:1.06}

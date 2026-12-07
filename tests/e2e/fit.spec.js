@@ -13,7 +13,7 @@ const audit = () => {
 };
 const clean = { scroll: 0, over: [], small: [] };
 
-for (const [w, h] of [[320, 568], [390, 844], [844, 390]]) {
+for (const [w, h] of [[320, 568], [360, 780], [390, 844], [844, 390]]) {
   test(`phone ${w}×${h}: every screen fits`, async ({ browser }, info) => {
     test.skip(info.project.name !== 'phone', 'phone sizes');
     test.setTimeout(180000);
