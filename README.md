@@ -213,9 +213,10 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   press and slide along the dock, as on iPhone. It slides away while you scroll down a page and comes back when you
   scroll up or stop; tapping the tab you're on glides back to the top. Every switch in the app (Units, Week starts on, the Logbook's
   Calendar | List, the Coach tabs and more) slides the same way. On Settings the + steps aside and the dock stretches
-  into its place, all of it moving by transform so it stays smooth while the phone is busy. Pages change with a slide
-  between tabs and a rise for everything opened on top (a widget, the Coach, an exercise), whose sections then come in
-  one after another. It has a quick opening splash, and the page stretches and springs back at the top and bottom like
+  into its place, all of it moving by transform so it stays smooth while the phone is busy. Changing tab, the new page
+  slides in whole over the one you leave, which eases back and dims, so the two never overlap and the screen is never
+  empty (on a computer the sidebar holds still and only the page beside it moves). Everything opened on top (a widget,
+  the Coach, an exercise) rises in instead, its sections one after another. It has a quick opening splash, and the page stretches and springs back at the top and bottom like
   iOS (native on iPhone, recreated on Android). Installed on an iPhone, which has no browser back, you swipe
   in from the left edge to go back, as in other iPhone apps (`src/ui/edgeback.js`).
   - **Offline mode:** use it without an account, or take an account offline; going online merges and

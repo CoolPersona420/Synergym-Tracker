@@ -244,8 +244,9 @@ body.no-nav .app{grid-template-columns:minmax(0,1fr)}
 a:hover .roll>span,button:hover .roll>span{transform:translateY(-50%)}
 #view.enter .rv{animation:rise .9s var(--ease) both;animation-delay:calc(var(--i,0) * 62ms)}
 @keyframes rise{from{opacity:0;transform:translateY(1.2rem)}}
-/* when the page change is a view transition, the transition fades the page in: the parts only rise, never starting
-   invisible, or the old page's fade-out and theirs left the screen nearly empty for a moment on every switch */
+/* when the page change is a view transition, the transition brings the page in: its parts only rise, never starting
+   invisible, or the screen was left nearly empty for a moment between pages. Changing tab they don't rise at all: the
+   page slides in as one piece (see the tab transitions) */
 #view.enter.vt-in .rv{animation-name:rise-in}
 @keyframes rise-in{from{transform:translateY(1.2rem)}}
 .display .ln{display:block;overflow:hidden;padding:0 .08em .2em 0;margin-bottom:-.16em}
@@ -1129,6 +1130,7 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-rise-back}
     #dash > *{animation:card-focus linear both;animation-timeline:view(inline)}
     #view.enter #dash > .rv{animation:rise .9s var(--ease) both,card-focus linear both;animation-timeline:auto,view(inline);animation-delay:calc(var(--i,0) * 62ms),0s}
     #view.enter.vt-in #dash > .rv{animation-name:rise-in,card-focus}
+    html[data-nav^="tab-"] #view.enter.vt-in #dash > .rv{animation-name:none,card-focus}
     @keyframes card-focus{0%{scale:.9}38%,62%{scale:1}100%{scale:.9}}
   }
 }
@@ -1233,16 +1235,20 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-rise-back}
 .chip,.daysel button,.opt{transition:background .35s var(--ease),color .35s,border-color .35s,transform .45s var(--spring)}
 
 /* ---------- transitions: tabs slide sideways, widgets grow out of their card ---------- */
-/* the old page stays solid underneath while the new one fades in over it: fading both let the screen empty between
-   them, a blink on every tab change */
-html[data-nav="tab-fwd"]::view-transition-old(root){animation:tab-out-l .38s var(--ease) both}
-html[data-nav="tab-fwd"]::view-transition-new(root){animation:tab-in-r .4s var(--ease) both}
-html[data-nav="tab-back"]::view-transition-old(root){animation:tab-out-r .38s var(--ease) both}
-html[data-nav="tab-back"]::view-transition-new(root){animation:tab-in-l .4s var(--ease) both}
-@keyframes tab-out-l{to{transform:translateX(-4%)}}
-@keyframes tab-out-r{to{transform:translateX(4%)}}
-@keyframes tab-in-r{from{opacity:0;transform:translateX(5%)}}
-@keyframes tab-in-l{from{opacity:0;transform:translateX(-5%)}}
+/* changing tab, the new page slides in whole over the old one, which eases back a little and dims under its shadow:
+   the two never overlap and the screen is never empty (a crossfade did both, a ghost of one page on the other, then a
+   blink). Fast off the mark, then a long soft landing: settled to the eye in about a quarter of a second. The page
+   moves as one piece, so its parts don't also rise (below), or the motion would run two ways at once */
+:root{--ease-slide:cubic-bezier(.22,1,.36,1)}
+html[data-nav="tab-fwd"]::view-transition-old(root){animation:tab-out-l .46s var(--ease-slide) both}
+html[data-nav="tab-fwd"]::view-transition-new(root){animation:tab-in-r .46s var(--ease-slide) both;box-shadow:-18px 0 40px rgba(0,0,0,.14)}
+html[data-nav="tab-back"]::view-transition-old(root){animation:tab-out-r .46s var(--ease-slide) both}
+html[data-nav="tab-back"]::view-transition-new(root){animation:tab-in-l .46s var(--ease-slide) both;box-shadow:18px 0 40px rgba(0,0,0,.14)}
+@keyframes tab-out-l{to{transform:translateX(-24%);filter:brightness(.9)}}
+@keyframes tab-out-r{to{transform:translateX(24%);filter:brightness(.9)}}
+@keyframes tab-in-r{from{transform:translateX(100%)}}
+@keyframes tab-in-l{from{transform:translateX(-100%)}}
+html[data-nav^="tab-"] #view.enter.vt-in .rv{animation-name:none}
 .no-vt #view.enter{animation:fade .35s var(--ease) both}
 @media (prefers-reduced-motion:reduce){
   html[data-nav]::view-transition-old(root),html[data-nav]::view-transition-new(root){animation-duration:.01s!important}
@@ -2173,10 +2179,24 @@ html.lb-swap header.top{view-transition-name:lbbar}
 ::view-transition-group(lbhead),::view-transition-group(lbbar){animation:none}
 ::view-transition-old(lbhead),::view-transition-old(lbbar){display:none}
 ::view-transition-new(lbhead),::view-transition-new(lbbar){animation:none}
-html[data-nav="lb-fwd"]::view-transition-old(root){animation:tab-out-l .38s var(--ease) both}
-html[data-nav="lb-fwd"]::view-transition-new(root){animation:tab-in-r .55s var(--ease) both}
-html[data-nav="lb-back"]::view-transition-old(root){animation:tab-out-r .38s var(--ease) both}
-html[data-nav="lb-back"]::view-transition-new(root){animation:tab-in-l .55s var(--ease) both}
+html[data-nav="lb-fwd"]::view-transition-old(root){animation:tab-out-l .46s var(--ease-slide) both}
+html[data-nav="lb-fwd"]::view-transition-new(root){animation:tab-in-r .46s var(--ease-slide) both;box-shadow:-18px 0 40px rgba(0,0,0,.14)}
+html[data-nav="lb-back"]::view-transition-old(root){animation:tab-out-r .46s var(--ease-slide) both}
+html[data-nav="lb-back"]::view-transition-new(root){animation:tab-in-l .46s var(--ease-slide) both;box-shadow:18px 0 40px rgba(0,0,0,.14)}
+/* wide screens: the sidebar has no background of its own, so nothing may pass under it. The old page holds still (it
+   is what the sidebar sits on) and the new one slides over the content column only, cut at the sidebar's edge (.app's
+   15.5rem first column): the cut moves with the page, so on screen it stays put */
+@media (min-width:60rem){
+  html[data-nav]:is([data-nav^="tab-"],[data-nav^="lb-"])::view-transition-old(root){animation:none}
+  html[data-nav="tab-fwd"]::view-transition-new(root),html[data-nav="lb-fwd"]::view-transition-new(root){animation-name:tab-in-r-wide}
+  html[data-nav="tab-back"]::view-transition-new(root),html[data-nav="lb-back"]::view-transition-new(root){animation-name:tab-in-l-wide}
+  @keyframes tab-in-r-wide{
+    from{transform:translateX(100%);clip-path:polygon(calc(15.5rem - 100%) 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,calc(15.5rem - 100%) 100%)}
+    to{transform:none;clip-path:polygon(15.5rem 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,15.5rem 100%)}}
+  @keyframes tab-in-l-wide{
+    from{transform:translateX(-100%);clip-path:polygon(calc(15.5rem + 100%) 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,calc(15.5rem + 100%) 100%)}
+    to{transform:none;clip-path:polygon(15.5rem 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,15.5rem 100%)}}
+}
 
 /* ---------- fingertip-sized tap areas: small controls keep their look and get an invisible hit area of about
    44px (Apple's and Google's minimum) on touch screens ---------- */

@@ -12,14 +12,13 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ## 0.3.9-alpha · 7 December 2026
 
-**Steady page changes**
+**Smoother page changes**
 
-- **No more blink:** changing tabs or pages no longer makes the screen flicker. The page you leave stays put while
-  the new one slides in over it, instead of both fading at once and leaving the screen nearly empty for a moment.
-- **Quicker to settle:** a tab change now finishes in 0.4 seconds, and the new page's cards rise into place already
-  solid, so you can read them straight away.
-- **Same on every page:** the fix covers the tabs, pages opened from them, swiping back on iPhone and the Logbook's
-  Calendar and List switch.
+- **No more blink:** changing tabs no longer makes the screen flicker or shows one page ghosted over the other.
+- **Slides over:** the new page slides in whole over the one you leave, which eases back and dims. It's quick off the
+  mark and settles softly, in about a quarter of a second, and the page arrives in one piece, ready to read.
+- **Beside the sidebar:** on a computer the sidebar holds still and only the page beside it moves. The Logbook's
+  Calendar and List switch moves the same way; pages opened on top, like an exercise or the Coach, still rise in.
 
 Nothing changes in your data.
 
