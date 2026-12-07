@@ -1,10 +1,12 @@
 name: Android
 
-# Both Android apps, built from the same commit as the website:
-#   Synergym-<version>.apk        wraps the live site (Trusted Web Activity), updates with the site
-#   Synergym-Local-<version>.apk  the app bundled inside (Capacitor); asks for the next APK when one is out
+# The three Android apps, built from the same commit as the website:
+#   Synergym-<version>.apk          wraps the live site (Trusted Web Activity), updates with the site
+#   Synergym-Local-<version>.apk    the app bundled inside (Capacitor); asks for the next APK when one is out
+#   Synergym-Offline-<version>.apk  the same, with no account and no internet: everything stays in the app
+#                                   (the offline flavor of android/bundled; android/offline.mjs makes its front page)
 # Every push to dev or main builds them and opens them on an emulator. On main, a version with no release yet gets
-# one: tag v<version>, both APKs, and that version's notes from RELEASE_NOTES.md.
+# one: tag v<version>, the APKs, and that version's notes from RELEASE_NOTES.md.
 # Signing: secrets ANDROID_KEYSTORE_B64 (the keystore, base64) and ANDROID_KEYSTORE_PASSWORD. Without them the
 # APKs are signed with a throwaway key for the emulator only, and nothing is released.
 
@@ -63,17 +65,18 @@ jobs:
           echo "SG_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           echo "SG_KEY_ALIAS=synergym" >> "$GITHUB_ENV"
       - run: npm ci
-      - name: Build the web app into the bundled APK
-        run: npx vite build && npx cap sync android
+      - name: Build the web app into the bundled APKs
+        run: npx vite build && npx cap sync android && node android/offline.mjs
       - uses: gradle/actions/setup-gradle@v5
-      - name: Build both APKs
+      - name: Build the APKs
         run: |
-          (cd android/bundled && ./gradlew --no-daemon assembleRelease)
+          (cd android/bundled && ./gradlew --no-daemon assembleLocalRelease assembleOfflineRelease)
           (cd android/twa && ./gradlew --no-daemon assembleRelease)
           V=${{ steps.v.outputs.version }}
           mkdir -p out
           cp android/twa/app/build/outputs/apk/release/app-release.apk "out/Synergym-$V.apk"
-          cp android/bundled/app/build/outputs/apk/release/app-release.apk "out/Synergym-Local-$V.apk"
+          cp android/bundled/app/build/outputs/apk/local/release/app-local-release.apk "out/Synergym-Local-$V.apk"
+          cp android/bundled/app/build/outputs/apk/offline/release/app-offline-release.apk "out/Synergym-Offline-$V.apk"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           for f in out/*.apk; do echo "== $f"; "$BT/apksigner" verify --print-certs "$f" | grep -E 'SHA-256|Signer #1 certificate DN'; "$BT/aapt2" dump badging "$f" | head -1; done
           ls -la out
@@ -100,7 +103,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: ImageMagick, to shrink the screenshots for the log
         run: sudo apt-get install -y -qq imagemagick >/dev/null
-      - name: Open both apps on Android 14
+      - name: Open the apps on Android 14
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -143,8 +146,9 @@ jobs:
 
           - **Synergym-$V.apk**: the app most people want. Full screen, no address bar, and it updates itself with the website. Needs Chrome on the phone.
           - **Synergym-Local-$V.apk**: the app's files bundled inside, so it doesn't need Chrome. When a new version is out it asks you to download the next APK.
+          - **Synergym-Offline-$V.apk**: no account and no internet. Pick a username and everything you log stays in the app, on your phone. Back up from Settings now and then; it never checks for updates, so get new versions here.
 
-          Download one on your phone, open it and allow installing from your browser if Android asks. Both can be installed at once; they share your account, not your offline drafts.
+          Download one on your phone, open it and allow installing from your browser if Android asks. They can all be installed at once. Synergym and Synergym Local share your account; Synergym Offline keeps its own data.
           NOTES
           } | sed 's/^          //' > notes.md
           gh release create "v$V" apk/*.apk --title "Synergym $V" --notes-file notes.md --target "$GITHUB_SHA"

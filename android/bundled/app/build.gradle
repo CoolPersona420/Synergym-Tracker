@@ -20,6 +20,18 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // two apps from one project: Synergym Local (online with an account, or offline) and Synergym Offline, which
+    // never goes online: no account, no INTERNET permission, its own front page and fonts (android/offline.mjs)
+    flavorDimensions = ["app"]
+    productFlavors {
+        local {
+            dimension "app"
+        }
+        offline {
+            dimension "app"
+            applicationId "app.synergym.offline"
+        }
+    }
     // the release key comes from the environment (GitHub secrets); it is never in the repo
     signingConfigs {
         release {

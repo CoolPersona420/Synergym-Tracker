@@ -1,9 +1,11 @@
-/* Synergym on Android. There are two apps, both in each GitHub release:
+/* Synergym on Android. There are three apps, all in each GitHub release:
    - Synergym: a Trusted Web Activity, Chrome showing the live site full screen. To the page it is the website, so
      nothing here changes for it beyond knowing not to offer an install.
    - Synergym Local: the app's files bundled in the APK (Capacitor), served from https://localhost. Links it hands out
      must point at the live site, files are saved through Android's share sheet (the WebView can't download), and
-     updates come as a new APK instead of a page reload. */
+     updates come as a new APK instead of a page reload.
+   - Synergym Offline: the same bundled app with no account at all. Everything is kept in the app on the phone, and
+     the APK has no internet permission, so Android itself keeps it off the network (android/offline.mjs). */
 export const LIVE = 'https://synergym-tracker-log.vercel.app';
 export const RELEASES = 'https://github.com/CoolPersona420/Synergym-Tracker/releases/latest';
 
@@ -13,6 +15,10 @@ export function bundled() {
   if (native === undefined && globalThis.Capacitor) native = !!globalThis.Capacitor.isNativePlatform?.();
   return !!native;
 }
+
+/* Synergym Offline: its own copy of index.html sets the flag before any script runs (android/offline.mjs) */
+const OFFLINE_APP = globalThis.SYNERGYM_OFFLINE === true;
+export const offlineApp = () => OFFLINE_APP;
 
 /* opened from the Android app that wraps the site: its first page has an android-app:// referrer, kept for the visit */
 export function inTwa() {
@@ -33,12 +39,13 @@ export function newer(a, b) {
   return false;
 }
 
-/* save a file from the bundled app: write it to the app's cache, then open the share sheet to put it somewhere */
+/* save a file from the bundled app: write it to the app's cache, then open the share sheet to put it somewhere.
+   True once it went somewhere; false when the share sheet was closed without choosing. */
 export async function nativeSave(name, data, type) {
   const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
   const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache, encoding: Encoding.UTF8 });
-  try { await Share.share({ title: name, files: [uri], dialogTitle: type === 'text/calendar' ? 'Add to calendar' : 'Save or send' }); }
-  catch (e) { if (!/cancel/i.test(String(e && e.message))) throw e; }
+  try { await Share.share({ title: name, files: [uri], dialogTitle: type === 'text/calendar' ? 'Add to calendar' : 'Save or send' }); return true; }
+  catch (e) { if (!/cancel/i.test(String(e && e.message))) throw e; return false; }
 }
 
 /* set up the bundled app: the WebView has no Web Share, so the app's Share button uses the native sheet; and the

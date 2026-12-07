@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Synergym Offline never goes online: no INTERNET permission (the app's files are served from inside the APK),
+     and no Android backup to the cloud, so nothing leaves the phone. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+
+    <application
+        android:allowBackup="false"
+        tools:replace="android:allowBackup" />
+</manifest>

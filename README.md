@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.3.9 alpha" src="https://img.shields.io/badge/version-0.3.9_alpha-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.4.0 alpha" src="https://img.shields.io/badge/version-0.4.0_alpha-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.3.9, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.3.9-alpha`)
+> **Version 0.4.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.4.0-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -105,7 +105,8 @@ small preview of the app in its own colours, and a pick spreads over the app in 
 ## And more
 
 - **Install it.** On a phone it runs like an app and works offline; the login page shows how on each device. On
-  Android you can also install an APK from the [latest release](https://github.com/CoolPersona420/Synergym-Tracker/releases/latest).
+  Android you can also install an APK from the [latest release](https://github.com/CoolPersona420/Synergym-Tracker/releases/latest),
+  including **Synergym Offline**: no account and no internet, just a username, and everything stays in the app.
 - **Cardio, bodyweight and plates.** Runs, rides and rows with pace worked out, a bodyweight log, and a plate
   calculator.
 - **Your data.** Export JSON or CSV at any time, and import a backup.
@@ -201,11 +202,14 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   Liquid Glass tinted with the theme's own colours.
 - **Haptics:** a light tap under your finger on buttons, ticks and switches (**Settings › Feel**, on by default, kept
   on the device). Android vibrates; on iPhone (iOS 18 or later) Safari's own switch tap stands in, as the web can't vibrate there.
-- **Android apps:** each [release](https://github.com/CoolPersona420/Synergym-Tracker/releases/latest) has two APKs.
+- **Android apps:** each [release](https://github.com/CoolPersona420/Synergym-Tracker/releases/latest) has three APKs.
   **Synergym-<version>.apk** wraps the live site full screen (a Trusted Web Activity): no address bar, and it updates
   with the website; Synergym links (a shared split, a calendar event's workout) open in it. **Synergym-Local-<version>.apk**
   has the app's files inside (Capacitor), so it doesn't need Chrome; files you export go through Android's share sheet,
   and when a new version is out it asks you to download the next APK. Both sign in to the same account.
+  **Synergym-Offline-<version>.apk** is the same bundled app with no account at all: you pick a username and everything
+  stays in the app. It has no internet permission, so it never syncs, shares or checks for updates, and Android
+  doesn't back its data up to the cloud; **Settings › On this phone › Back up now** saves a full backup instead.
 - **Week start:** weeks start on Monday, Sunday or Saturday (**Settings › Training**), for the weekly
   target, streaks, charts and the today panel.
 - **Phone app:** install it to the Home Screen (the login page's **Install the app** shows how on each device, or opens the browser's own install prompt). It opens without a connection and never zooms. A floating icon dock
@@ -330,8 +334,8 @@ the installed app, and the wrapped app's full-screen mode depends on the key's f
 nothing. To build one yourself (needs the Android SDK and Java 21):
 
 ```bash
-npx vite build && npx cap sync android
-(cd android/bundled && ./gradlew assembleRelease)
+npx vite build && npx cap sync android && node android/offline.mjs
+(cd android/bundled && ./gradlew assembleLocalRelease assembleOfflineRelease)
 (cd android/twa && ./gradlew assembleRelease)
 ```
 
@@ -370,9 +374,10 @@ Every release is tested on **Dev** before it goes live.
 | `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock (`dockdrag.js`) and hiding it while you scroll (`dockhide.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and along switches (`segdrag.js`), swiping rows (`swiperow.js`), the iPhone edge-swipe back (`edgeback.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps (`glass.js`) |
 | `src/data/` | starter split templates |
 | `android/twa/` | the Android app that wraps the live site (Trusted Web Activity); `public/.well-known/assetlinks.json` vouches for its signing key |
-| `android/bundled/` | the Android app with the web app inside (Capacitor, `capacitor.config.json`); `src/lib/native.js` adapts the page to it |
-| `android/icons.sh`, `android/smoke.sh` | both apps' icons from `public/`, and the emulator check |
-| `.github/workflows/android.yml` | builds both APKs on every push to `dev` and `main`, opens them on an Android emulator, and on `main` publishes a release for a new version |
+| `android/bundled/` | the Android apps with the web app inside (Capacitor, `capacitor.config.json`), in two flavors: `local` (Synergym Local) and `offline` (Synergym Offline: its own package, name and manifest with no INTERNET permission, in `app/src/offline/`); `src/lib/native.js` adapts the page to them |
+| `android/offline.mjs` | Synergym Offline's front page at build time: `index.html` with `window.SYNERGYM_OFFLINE` set and the Latin subsets of the app's Google Fonts (OFL) copied inside, so it loads nothing from another host |
+| `android/icons.sh`, `android/smoke.sh` | the apps' icons from `public/`, and the emulator check (it also checks that Synergym Offline has no INTERNET permission) |
+| `.github/workflows/android.yml` | builds the three APKs on every push to `dev` and `main`, opens them on an Android emulator, and on `main` publishes a release for a new version |
 
 ### Offline mode (phone app)
 
@@ -386,6 +391,13 @@ rejected record or a closed app leaves it in place and the next attempt picks up
 to the installed phone app because browsers may clear a website's storage, but not a Home Screen app's.
 
 The service worker (`public/sw.js`) caches the app so it opens without a connection, for everyone.
+
+**Synergym Offline** is this mode with no way online. Its `index.html` sets `window.SYNERGYM_OFFLINE` (`offlineApp()` in
+`src/lib/native.js`), and the app then makes no Supabase client and never checks for updates or loads analytics. It
+opens straight on a username (3 to 20 letters, numbers or underscores, kept as the profile's `username` and `name`),
+and Settings has **On this phone** (username, Back up now and when it last ran) instead of Account. There is nothing
+to go online to, share or install. The data is the same as offline mode's, so a backup imports anywhere; importing
+one keeps the phone's username. `tests/e2e/offline-app.spec.js` runs it with every outside request blocked.
 
 ### User guide
 

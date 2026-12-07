@@ -9,7 +9,7 @@ import { planSync } from './lib/sync.js';
 import { DEFAULT_EXERCISES } from './data/exercises.js';
 import { reduced, LITE, isIOS } from './lib/env.js';
 import { installHow } from './lib/install.js';
-import { bundled, inTwa, site, newer, nativeSave, nativeBoot, RELEASES } from './lib/native.js';
+import { bundled, inTwa, site, newer, nativeSave, nativeBoot, offlineApp, RELEASES } from './lib/native.js';
 import { $, $$, esc, uuid, sid, pad, sleep, clone, fmtDate, fmtTime, mmss, dayKey, plural, weekStart, shiftWeek, setWeekStart, weekStartDay, roll, toast } from './lib/util.js';
 import { num, cleanSession, cleanDays, cleanKind } from './lib/sanitize.js';
 import { CARDIO, METRICS, howOf, defaultMetrics, parseTime, fmtDur, fmtMin, distUnit, fmtDist, parseDist, pace, fmtPace, effortInt, effortWord, scanCardio, CARDIO_LABEL } from './lib/cardio.js';
@@ -45,7 +45,9 @@ import { initGlass, glassRefresh } from './ui/glass.js';
 // VITE_SUPABASE_URL / VITE_SUPABASE_KEY in the environment override them, e.g. for a staging project.
 const SB_URL = (import.meta.env.VITE_SUPABASE_URL || 'https://dqpxqinejgovkhwvsqem.supabase.co').trim();
 const SB_KEY = (import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_jTBU_Y-1T3ouNej7YUsCIQ_E5ceELbu').trim();
-const sb = SB_URL && SB_KEY
+/* Synergym Offline (the Android app with no account) never makes a Supabase client: it has no server at all */
+const OFFLINE = offlineApp();
+const sb = !OFFLINE && SB_URL && SB_KEY
   ? makeClient(SB_URL, SB_KEY, { flowType: 'pkce' })
   : null;
 
@@ -57,7 +59,7 @@ const [VER_NUM, VER_PRE] = VERSION.split('-');
 const BUILD_ID = (document.querySelector('script[type="module"][src*="/assets/index-"]')?.getAttribute('src') || 'dev').replace(/^.*\/index-|\.js$/g, '');
 const BUILD = `${VERSION}+${BUILD_ID}`;
 const reportError = trackErrors(e => { if (sb && S.user && !S.local) sb.rpc('report_error', { p_message: e.message, p_stack: e.stack, p_path: e.path, p_build: BUILD, p_ua: navigator.userAgent.slice(0, 300) }).then(() => {}, () => {}); });
-if (import.meta.env.PROD && !bundled()) startAnalytics();
+if (import.meta.env.PROD && !bundled() && !OFFLINE) startAnalytics();
 
 /* ================= constants ================= */
 const DEFAULT_MUSCLES = ['Chest','Back','Shoulders','Biceps','Triceps','Quads','Hamstrings','Glutes','Calves','Core','Full body'];
@@ -747,7 +749,7 @@ function render(enter) {
   let html = '', app = false, bare = false;
   S.animate = !!enter; setWeekStart(S.profile.weekStart);
   try {
-    if (!sb) { html = vNoConfig(); bare = true; }
+    if (!sb && !OFFLINE) { html = vNoConfig(); bare = true; }
     else if (S.recover) { html = vRecover(); bare = true; }
     else if (S.syncFlow) { html = vAuth(); bare = true; }
     else if (S.view === 'public') { html = vPublic(); app = !!(S.user && S.loaded && S.profile.onboarded); }
@@ -801,7 +803,7 @@ function render(enter) {
   syncUI(); tick();
   wake(app && S.view === 'session' && cur() && !cur().endedAt);
   afterRender(enter);
-  const ready = !(sb && (!S.authReady || (S.user && !S.loaded && !S.loadError)));
+  const ready = !((sb || OFFLINE) && (!S.authReady || (S.user && !S.loaded && !S.loadError)));
   if (SPL.el && ready) splashOut();
   if (QS.el && ready) quickOut();
 }
@@ -957,10 +959,12 @@ function pageTop(title, extra = '', logo = false) {
 const vMissing = msg => `<header class="s-top rv"><button class="iconbtn" data-act="back" aria-label="Back">${ICON.back}</button></header><div class="empty rv"><b>${esc(msg)}</b>It may have been deleted on another device.</div>`;
 const shell = inner => `<div class="ob ob-plain"><div class="ob-main"><div class="ob-top">${brand()}</div><div class="ob-in">${inner}</div></div></div>`;
 const vNoConfig = () => shell(`<div class="msg err">This deployment is missing its Supabase settings. Set VITE_SUPABASE_URL and VITE_SUPABASE_KEY in Vercel, then redeploy.</div>`);
-const vLoadError = () => shell(`<h1>Couldn’t load <em>your log</em>.</h1><p class="lead">${esc(S.loadError)}</p><button class="btn lg" data-act="retry-load">Try again</button><button class="linkbtn" data-act="signout">Sign out</button>`);
+const vLoadError = () => shell(`<h1>Couldn’t load <em>your log</em>.</h1><p class="lead">${esc(S.loadError)}</p><button class="btn lg" data-act="retry-load">Try again</button>${OFFLINE ? '' : '<button class="linkbtn" data-act="signout">Sign out</button>'}`);
 
 /* ---------- auth ---------- */
-function obBar(step) { return `<div class="ob-bar" style="--n:${OB_N}" aria-label="Step ${step} of ${OB_N}">${OB_STEPS.map((_, i) => `<i class="${i < step ? 'on' : ''}"></i>`).join('')}</div>`; }
+/* Synergym Offline has no Account step: its steps are counted from You */
+const OB_K = OFFLINE ? 1 : 0;
+function obBar(step) { return `<div class="ob-bar" style="--n:${OB_N - OB_K}" aria-label="Step ${step - OB_K} of ${OB_N - OB_K}">${OB_STEPS.slice(OB_K).map((_, j) => `<i class="${j + OB_K < step ? 'on' : ''}"></i>`).join('')}</div>`; }
 function vAuth() {
   const m = S.authMode, msg = S.authMsg;
   const msgHTML = msg ? `<div class="msg${msg.err ? ' err' : ''}" role="alert">${esc(msg.text)}</div>` : '';
@@ -1010,16 +1014,20 @@ const LEVELS = [['beginner', 'Beginner', 'Under a year of lifting'], ['intermedi
 const OB_STEPS = ['Account', 'You', 'Body', 'Goal', 'Split', 'Look'], OB_N = OB_STEPS.length;
 function obRail(step) {
   return `<aside class="ob-rail" aria-hidden="true"><div class="ob-rail-in">${lockup()}
-    <ol class="ob-steps">${OB_STEPS.map((t, i) => `<li class="${i + 1 < step ? 'done' : i + 1 === step ? 'now' : ''}"><span class="n">${i + 1 < step ? ICON.check : i + 1}</span><span class="t">${i === 0 && S.local ? 'Offline' : t}</span></li>`).join('')}</ol>
+    <ol class="ob-steps">${OB_STEPS.map((t, i) => i < OB_K ? '' : `<li class="${i + 1 < step ? 'done' : i + 1 === step ? 'now' : ''}"><span class="n">${i + 1 < step ? ICON.check : i + 1 - OB_K}</span><span class="t">${i === 0 && S.local ? 'Offline' : t}</span></li>`).join('')}</ol>
     <p class="ob-rail-f">Every answer can be changed later in Settings.</p></div></aside>`;
 }
 function vWizard() {
   const o = S.ob, step = Math.min(Math.max(o.step, 2), OB_N), msg = S.authMsg ? `<div class="msg${S.authMsg.err ? ' err' : ''}" role="alert">${esc(S.authMsg.text)}</div>` : '';
-  const head = (t, lead) => `<div class="ob-head">${obBar(step)}<span class="lbl">Step ${step} of ${OB_N} · ${OB_STEPS[step - 1]}</span><h1>${t}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div>`;
+  const head = (t, lead) => `<div class="ob-head">${obBar(step)}<span class="lbl">Step ${step - OB_K} of ${OB_N - OB_K} · ${OB_STEPS[step - 1]}</span><h1>${t}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div>`;
   const nav = (next, label = 'Continue') => `<div class="ob-nav">${step > 2 ? `<button class="btn line lg" data-act="ob-back">Back</button>` : '<span></span>'}<button class="btn lg" ${next}>${label}</button></div>`;
   const card = (k, v, on, t, d, extra = '') => `<button class="opt${on ? ' on' : ''}" data-act="ob-pick" data-k="${k}" data-v="${v}" aria-pressed="${on}"><span class="opt-t"><b>${t}</b>${extra}</span><span>${d}</span><i class="opt-c" aria-hidden="true">${ICON.check}</i></button>`;
   let body = '';
-  if (step === 2) body = head('Who’s <em>lifting</em>?', S.local ? 'Your name is just for you. It’s used in your greeting.' : 'Your name is just for you. Your username is how other lifters share splits with you.') + `
+  if (step === 2 && OFFLINE) body = head('Pick a <em>username</em>.', 'That’s all it takes. No account and no sign-in: everything you log is saved in this app, on this phone.') + `
+    <form id="f-ob2" class="ob-form" novalidate>
+      <label>Username<input class="field" name="name" value="${esc(o.name)}" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. heavy_alex"><span class="hint">${UNAME_HINT}</span></label>
+      ${msg}<div class="ob-nav"><span></span><button class="btn lg" type="submit">Continue</button></div></form>`;
+  else if (step === 2) body = head('Who’s <em>lifting</em>?', S.local ? 'Your name is just for you. It’s used in your greeting.' : 'Your name is just for you. Your username is how other lifters share splits with you.') + `
     <form id="f-ob2" class="ob-form" novalidate>
       <label>Your name<input class="field" name="name" value="${esc(o.name)}" maxlength="40" autocomplete="given-name" placeholder="e.g. Alex"></label>
       ${S.local ? '' : `<label>Username<input class="field" name="username" value="${esc(o.username)}" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. heavy_alex"><span class="hint">Lowercase letters, numbers and underscores, 3 to 20 characters.</span></label>`}
@@ -1046,7 +1054,7 @@ function vWizard() {
   } else body = head('Make it <em>yours</em>.', 'Pick a look. It changes right away, and you can switch any time in Settings.') + `
     <div class="ob-themes">${themePicker('ob-theme')}</div>
     ${msg}${nav('data-act="ob-finish"', 'Finish setup')}`;
-  const exit = S.local ? `<button class="linkbtn" data-act="leave-local">Use an account instead</button>` : `<button class="linkbtn" data-act="signout">Sign out</button>`;
+  const exit = OFFLINE ? '' : S.local ? `<button class="linkbtn" data-act="leave-local">Use an account instead</button>` : `<button class="linkbtn" data-act="signout">Sign out</button>`;
   return `<div class="ob ob-step-${step}">${obRail(step)}<div class="ob-main"><div class="ob-top">${brand()}${exit}</div><div class="ob-in">${body}</div></div></div>`;
 }
 
@@ -1113,6 +1121,7 @@ document.addEventListener('submit', async e => {
     } else if (f.id === 'f-ob2') {
       const name = String(fd.get('name') || '').trim().slice(0, 40);
       S.ob.name = name; S.ob.username = String(fd.get('username') || '');
+      if (OFFLINE) { const bad = unameIssue(name); if (bad) return done(bad, true); S.profile.username = name; }
       if (!name) return done('Tell us what to call you.', true);
       if (!S.local && !(await setUsername(S.ob.username))) return;
       S.profile.name = name;
@@ -2474,7 +2483,7 @@ function vSplits() {
   const card = sp => { const tr = sp.days.filter(d => !isRestDay(d)), exn = tr.reduce((x, d) => x + d.exercises.length, 0), shared = (S.recipients.get(sp.id) || []).length;
     return `<div class="split-card rv"><button class="sc-main" data-act="open-split" data-id="${sp.id}"><div><h3>${esc(sp.name)}</h3><div class="muted" style="font-size:13px;margin-top:2px">${plural(sp.days.length, 'day')} · ${tr.length} training · ${plural(exn, 'exercise')}${sp.copiedFrom ? ` · from ${esc(sp.copiedFrom)}` : ''}${sp.shareToken || shared ? ` · shared` : ''}</div></div>
     ${dayBar(sp.days, nx && nx.sp.id === sp.id ? nx.i : -1)}</button>
-    <div class="sc-acts"><button class="btn ghost sm" data-act="open-split" data-id="${sp.id}">${ICON.pen}${roll('Edit')}</button><button class="btn ghost sm" data-act="dup-split" data-id="${sp.id}">${roll('Duplicate')}</button><button class="btn ghost sm" data-act="share-split" data-id="${sp.id}">${ICON.share}${roll('Share')}</button></div></div>`; };
+    <div class="sc-acts"><button class="btn ghost sm" data-act="open-split" data-id="${sp.id}">${ICON.pen}${roll('Edit')}</button><button class="btn ghost sm" data-act="dup-split" data-id="${sp.id}">${roll('Duplicate')}</button>${OFFLINE ? '' : `<button class="btn ghost sm" data-act="share-split" data-id="${sp.id}">${ICON.share}${roll('Share')}</button>`}</div></div>`; };
   const tcard = t => `<button class="split-card tpl rv" data-act="tpl-view" data-id="${t.id}"><div><h3>${esc(t.name)}</h3><div class="muted" style="font-size:13px;margin-top:2px">${esc(t.desc)}</div></div>${dayBar(t.plan.map(([ty, ex]) => ({ type: ty, rest: !ex, exercises: [] })))}<div class="lbl">preview & use ↗</div></button>`;
   const shcard = sp => `<div class="split-card inv rv"><button class="sc-main" data-act="open-shared" data-id="${sp.id}"><div><h3>${esc(sp.name)}</h3><div class="from" style="margin-top:4px">from @${esc(sp.from || 'someone')} · ${agoText(sp.sharedAt)} · ${plural(sp.days.filter(d => !isRestDay(d)).length, 'training day')}</div></div>${dayBar(sp.days)}</button>
     ${sp.message ? `<p class="inv-msg">“${esc(sp.message)}”</p>` : ''}<div class="inv-acts"><button class="btn line" data-act="inv-decline" data-id="${sp.id}">${roll('Decline')}</button><button class="btn" data-act="inv-accept" data-id="${sp.id}">${roll('Accept')}</button></div></div>`;
@@ -2492,7 +2501,7 @@ function vSplits() {
 function vSplit() {
   const sp = S.splits.get(S.arg), rec = S.recipients.get(sp.id), tr = sp.days.filter(d => !isRestDay(d)).length;
   return `<header class="s-top sp-top rv"><button class="iconbtn" data-act="back" aria-label="Back">${ICON.back}</button><span class="lbl" style="flex:1">Split</span>
-    ${trainDays(sp).length ? `<button class="btn ghost sm cal-btn" data-act="cal-split" data-id="${sp.id}" aria-label="Add to calendar">${CAL_ICON}<span class="cal-l">${roll('Calendar')}</span></button>` : ''}<button class="btn ghost sm" data-act="share-split" data-id="${sp.id}">${ICON.share}${roll('Share')}</button><button class="iconbtn" data-act="split-menu" data-id="${sp.id}" aria-label="Split options">${ICON.dots}</button></header>
+    ${trainDays(sp).length ? `<button class="btn ghost sm cal-btn" data-act="cal-split" data-id="${sp.id}" aria-label="Add to calendar">${CAL_ICON}<span class="cal-l">${roll('Calendar')}</span></button>` : ''}${OFFLINE ? '' : `<button class="btn ghost sm" data-act="share-split" data-id="${sp.id}">${ICON.share}${roll('Share')}</button>`}<button class="iconbtn" data-act="split-menu" data-id="${sp.id}" aria-label="Split options">${ICON.dots}</button></header>
   <div class="rv" style="margin-top:12px"><textarea class="sp-name autosize" data-f="spname" rows="1" maxlength="60" aria-label="Split name" placeholder="Split name">${esc(sp.name)}</textarea>
   <textarea class="sp-desc" data-f="spdesc" maxlength="1000" placeholder="Describe it: goal, who it suits, how to progress" aria-label="Description">${esc(sp.description)}</textarea></div>
   <div class="toolbar rv" style="justify-content:space-between"><div style="display:flex;align-items:center;gap:12px"><span class="lbl">Days</span><span class="stepper" style="background:var(--surface)"><button data-act="days-step" data-d="-1" aria-label="Remove last day">−</button><span>${sp.days.length}</span><button data-act="days-step" data-d="1" aria-label="Add a day">+</button></span></div>
@@ -2615,7 +2624,7 @@ async function loadRecipients(id) {
 /* ---------- User guide ---------- */
 const guideDevice = () => S.guideDev || (coarse.matches || innerWidth < 768 ? 'phone' : 'desktop');
 function vGuide() {
-  const dev = guideDevice(), secs = guideSections(dev);
+  const dev = guideDevice(), secs = guideSections(dev, { offline: OFFLINE });
   return `<header class="s-top rv"><button class="iconbtn" data-act="back" aria-label="Back">${ICON.back}</button></header>
   <div class="guide">
     <div class="guide-hero rv"><span class="lbl">Help</span><h1 class="h1">User guide</h1><p class="lead">Everything Synergym does, in a few short steps each.</p>
@@ -2628,7 +2637,7 @@ function vGuide() {
   </div>`;
 }
 function openTour() {
-  const slides = tourSlides(coarse.matches || innerWidth < 768 ? 'phone' : 'desktop');
+  const slides = tourSlides(coarse.matches || innerWidth < 768 ? 'phone' : 'desktop', { offline: OFFLINE });
   let i = 0;
   const draw = body => {
     const x = slides[i], last = i === slides.length - 1;
@@ -2652,9 +2661,9 @@ function vPrefs() {
   const who = d.name || S.profile.username || '?';
   return pageTop('Settings') + `<h1 class="h1 rv" style="margin:10px 0 4px">Settings</h1><p class="lbl autosave rv" id="autosave">${autosaveText()}</p>
   <div class="settings">
-  <section class="sg rv"><div class="sg-b me"><span class="avatar" aria-hidden="true">${esc(who.trim().charAt(0).toUpperCase())}</span><span class="me-t"><b>${esc(who)}</b><span>${S.local ? 'Offline · saved on this phone' : '@' + esc(S.profile.username) + (S.user.email ? ' · ' + esc(S.user.email) : '')}</span></span></div></section>
+  <section class="sg rv"><div class="sg-b me"><span class="avatar" aria-hidden="true">${esc(who.trim().charAt(0).toUpperCase())}</span><span class="me-t"><b>${esc(who)}</b><span>${OFFLINE ? '@' + esc(S.profile.username || who) + ' · saved in this app' : S.local ? 'Offline · saved on this phone' : '@' + esc(S.profile.username) + (S.user.email ? ' · ' + esc(S.user.email) : '')}</span></span></div></section>
   ${group('Profile',
-    row('Name', `<input class="field" data-f="d-name" value="${esc(d.name)}" maxlength="40" aria-label="Your name">`, 'Shown in your greeting') +
+    (OFFLINE ? '' : row('Name', `<input class="field" data-f="d-name" value="${esc(d.name)}" maxlength="40" aria-label="Your name">`, 'Shown in your greeting')) +
     row('Bodyweight', `<span class="unitin"><input class="field" data-f="d-bw" inputmode="decimal" value="${bwShown}" aria-label="Bodyweight"><span class="lbl">${du}</span></span>`, 'Used for bodyweight exercises'))}
   ${group('Training',
     row('Units', `<span class="seg"><button class="${du === 'kg' ? 'on' : ''}" data-act="d-set" data-k="unit" data-v="kg">kg</button><button class="${du === 'lb' ? 'on' : ''}" data-act="d-set" data-k="unit" data-v="lb">lb</button></span>`, 'Stored precisely; switch any time') +
@@ -2671,7 +2680,12 @@ function vPrefs() {
   ${group('Appearance', `<div class="srow"><span class="k">Theme</span></div><div class="sg-pad">${themePicker()}</div>` + link('Home widgets', 'data-act="edit-home"', plural(homeWidgets().length, 'widget')))}
   ${canHaptic() ? group('Feel', row('Haptics', `<button class="toggle${hapticsOn() ? ' on' : ''}" data-act="d-haptics" aria-pressed="${hapticsOn()}" aria-label="Haptics"></button>`, 'A light tap under your finger on buttons, ticks and switches'),
     'Kept on this phone. On iPhone it needs iOS 18 or later.') : ''}
-  ${S.local ? group('Account',
+  ${OFFLINE ? group('On this phone',
+    link('Username', 'data-act="change-username"', '@' + esc(S.profile.username || who)) +
+    `<div class="srow"><span class="k">Saved in this app<small class="keep">No account. Nothing leaves this phone</small></span><span class="off-dot" aria-hidden="true"></span></div>` +
+    `<button class="srow link" data-act="backup"><span class="k">Back up now<small class="keep">${backupText()}</small></span><span class="chev" aria-hidden="true"></span></button>`,
+    'Uninstalling the app deletes its data. Back up now and then, and to move to a new phone, import the backup there.')
+  : S.local ? group('Account',
     `<div class="srow"><span class="k">Offline<small class="keep">Everything is saved on this phone only</small></span><span class="off-dot" aria-hidden="true"></span></div>` +
     link('Go online', 'data-act="go-online"', 'Sync to an account'),
     'Going online asks you to log in or create an account, then uploads this phone’s workouts to it.')
@@ -3039,7 +3053,7 @@ function calSheet(spid) {
   const draw = () => {
     const P = weekPlan(tr, C.wd), n = P.rows.length;
     $('#sheet-body').innerHTML = `<div class="sh-h"><h3>Add to your calendar</h3>${xBtn()}</div>
-    <p class="muted sh-note">Your phone’s calendar reminds you before each training day, and the reminder’s link opens that workout in Synergym.</p>
+    <p class="muted sh-note">Your phone’s calendar reminds you before each training day, ${OFFLINE ? 'and says which workout is next.' : 'and the reminder’s link opens that workout in Synergym.'}</p>
     <div class="cal-sec"><span class="lbl" id="cal-dl">Training days</span>
       <div class="cal-days" role="group" aria-labelledby="cal-dl">${WD_SHORT.map((d, i) => `<button class="${C.wd.includes(i) ? 'on' : ''}" data-cal-wd="${i}" aria-pressed="${C.wd.includes(i)}" aria-label="${d}">${d[0]}</button>`).join('')}</div></div>
     <div class="cal-sec cal-two"><label class="cal-t"><span class="lbl">Time</span><input class="field" id="cal-time" type="time" value="${C.time}" step="900"></label>
@@ -3065,11 +3079,13 @@ function calAdd(sp, tr, C) {
   const P = weekPlan(tr, C.wd); if (!P.rows.length) return;
   const avg = Math.round(tr.reduce((x, t) => x + t.sets, 0) / tr.length), base = site() + '/go/' + sp.id;
   const how = '\n\nOn iPhone the link opens in Safari (sign in there once), or open Synergym from your Home Screen.';
+  /* the offline app has no website to link to: the event just says where to start it */
+  const start = u => OFFLINE ? '\n\nStart it in Synergym Offline.' : `\n\nStart it: ${u}${how}`;
   const events = P.rows.map(r => r.day
-    ? { wd: r.wd, title: `${r.day.title} · Synergym`, url: `${base}/${r.day.i}`, minutes: sessionMinutes(r.day.sets), uid: `${sp.id}-${r.wd}@synergym`,
-        notes: `${sp.name}: ${r.day.title}. ${r.day.names.join(', ')}.\n\nStart it: ${base}/${r.day.i}${how}` }
-    : { wd: r.wd, title: 'Training · Synergym', url: base, minutes: sessionMinutes(avg), uid: `${sp.id}-${r.wd}@synergym`,
-        notes: `${sp.name}: whatever is next in it.\n\nStart it: ${base}${how}` });
+    ? { wd: r.wd, title: `${r.day.title} · Synergym`, url: OFFLINE ? '' : `${base}/${r.day.i}`, minutes: sessionMinutes(r.day.sets), uid: `${sp.id}-${r.wd}@synergym`,
+        notes: `${sp.name}: ${r.day.title}. ${r.day.names.join(', ')}.${start(`${base}/${r.day.i}`)}` }
+    : { wd: r.wd, title: 'Training · Synergym', url: OFFLINE ? '' : base, minutes: sessionMinutes(avg), uid: `${sp.id}-${r.wd}@synergym`,
+        notes: `${sp.name}: whatever is next in it.${start(base)}` });
   const ics = buildIcs({ events, time: C.time, alarm: C.alarm });
   try { localStorage.setItem(calKey(sp.id), JSON.stringify(C)); } catch {}
   download(`${(sp.name || 'split').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'split'}-synergym.ics`, ics, 'text/calendar;charset=utf-8');
@@ -3926,6 +3942,7 @@ function dexMenu(di, xi) {
   menuSheet(x.name, items);
 }
 async function shareSheet(id) {
+  if (OFFLINE) return;
   if (S.local) return toast('Go online to share splits. Settings › Go online.');
   const sp = S.splits.get(id); if (!sp) return;
   const draw = () => {
@@ -3971,7 +3988,7 @@ function copySplit(src, from) {
 /* ================= export / import ================= */
 /* in the bundled Android app the WebView can't download: the file goes through the share sheet instead */
 function download(name, data, type) {
-  if (bundled()) return void nativeSave(name, data, type.replace(/;.*$/, '')).catch(() => toast('Couldn’t save the file. Try again.'));
+  if (bundled()) return nativeSave(name, data, type.replace(/;.*$/, '')).then(r => r !== false, () => { toast('Couldn’t save the file. Try again.'); return false; });
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
 function exportData(fmt) {
   /* local dates and times: the day you trained, as your clock showed it (toISOString would give UTC) */
@@ -4003,7 +4020,7 @@ function exportData(fmt) {
     return download(`synergym-${stamp}.csv`, csvText(rows), 'text/csv');
   }
   /* the full backup: everything Import restores (see src/lib/exporter.js) */
-  download(`synergym-${stamp}.json`, JSON.stringify(backupJSON({ profile: S.profile, library: S.library, sessions: sorted(), splits: [...S.splits.values()] }), null, 1), 'application/json');
+  return download(`synergym-${stamp}.json`, JSON.stringify(backupJSON({ profile: S.profile, library: S.library, sessions: sorted(), splits: [...S.splits.values()] }), null, 1), 'application/json');
 }
 $('#imp').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -4025,7 +4042,8 @@ $('#imp').addEventListener('change', async e => {
       if (S.local) {
         /* offline: replace what's on the phone, and remember every change so going online uploads it */
         const keys = [...S.sessions.keys()].map(k => 's:' + k).concat(S.library.map(e => 'x:' + e.id), [...S.splits.keys()].map(k => 'sp:' + k), d.sessions.map(x => 's:' + x.id), d.library.map(x => 'x:' + x.id), d.splits.map(x => 'sp:' + x.id), ['p']);
-        const prof = d.profile ? { ...d.profile, username: S.profile.username, onboarded: true, name: d.profile.name || S.profile.name } : S.profile;
+        /* the phone keeps its username; in Synergym Offline that is also the name in the greeting */
+        const prof = d.profile ? { ...d.profile, username: S.profile.username, onboarded: true, name: OFFLINE ? S.profile.username || S.profile.name : d.profile.name || S.profile.name } : S.profile;
         try { await ldb.replaceAll({ profile: clone(prof), exercises: clone(d.library), sessions: clone(d.sessions), splits: clone(d.splits), dirty: [...new Set([...LDIRTY, ...keys])] }); }
         catch { btn.disabled = false; btn.textContent = 'Replace my data'; return toast('Import failed. Nothing was changed.'); }
         closeSheet(); await loadLocal(); if (S.profile.theme) applyTheme(S.profile.theme);
@@ -4065,7 +4083,31 @@ function deleteAccount() {
     };
   });
 }
+/* Synergym Offline: the username is the one name the app knows you by (it is also the greeting's), kept on the phone */
+const UNAME_HINT = '3 to 20 letters, numbers and underscores. You can change it later in Settings.';
+const unameIssue = v => !v ? 'Pick a username to start.' : /^[A-Za-z0-9_]{3,20}$/.test(v) ? '' : 'Use 3 to 20 letters, numbers or underscores, with no spaces.';
+function localUsername() {
+  openSheet(`<div class="sh-h"><h3>Change username</h3>${xBtn()}</div>
+  <div class="form"><label>Username<input class="field" id="un" value="${esc(S.profile.username || S.profile.name || '')}" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"></label><p class="muted" style="font-size:12px">3 to 20 letters, numbers and underscores. It’s the name in your greeting too.</p></div>
+  <div class="btns"><button class="btn" id="un-save">Save</button></div>`, r => {
+    r.querySelector('#un-save').onclick = () => {
+      const v = r.querySelector('#un').value.trim(), bad = unameIssue(v); if (bad) return toast(bad);
+      S.profile.username = v; S.profile.name = v; queue('p', 0); closeSheet(); render(false); toast('Username saved');
+    };
+  });
+}
+/* Back up now: the full JSON export, and the day it was last saved (kept on this phone, not in the data) */
+const BACKUP_KEY = 'sg-backup-at';
+const lastBackup = () => { try { return +localStorage.getItem(BACKUP_KEY) || 0; } catch { return 0; } };
+const backupWhen = t => { if (!t) return 'never'; const d = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return d === 0 ? 'today' : d === 1 ? 'yesterday' : fmtDate(t); };
+const backupText = () => `Last backup: ${backupWhen(lastBackup())}. Saves a file you can keep anywhere`;
+async function backupNow() {
+  if ((await exportData('json')) === false) return;
+  try { localStorage.setItem(BACKUP_KEY, String(Date.now())); } catch {}
+  render(false);
+}
 function changeUsername(intro = false) {
+  if (OFFLINE) return localUsername();
   if (S.local) return toast('Go online to pick a username');
   openSheet(`<div class="sh-h"><h3>${intro ? 'Pick a username' : 'Change username'}</h3>${xBtn()}</div>${intro ? '<p class="muted" style="margin-bottom:12px">You’re online. A username lets other lifters share splits with you. You can do this later in Settings.</p>' : ''}
   <div class="form"><label>New username<input class="field" id="un" value="${esc(S.profile.username)}" autocapitalize="none" spellcheck="false" maxlength="20"></label><p class="muted" style="font-size:12px">Splits already shared with you stay. People will need the new name to share with you.</p></div>
@@ -4094,13 +4136,14 @@ const ACT = {
   'goal-menu': el => goalMenu(el.dataset.id),
   'auth-mode': el => { S.authMode = el.dataset.m; S.authMsg = null; S.authSwap = true; render(false); },
   signout: signOut,
-  'retry-load': () => S.local ? startLocal() : startApp(),
+  'retry-load': () => OFFLINE && !readMode() ? startOfflineNew() : S.local ? startLocal() : startApp(),
   tour: () => openTour(),
   'guide-dev': el => { S.guideDev = el.dataset.v; render(false); },
   'guide-jump': el => { const d = $('#g-' + el.dataset.id); if (!d) return; d.open = true; d.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); },
   'go-local-new': () => startOfflineNew(),
   'go-offline': () => goOfflineSheet(),
   'go-online': () => goOnline(),
+  'backup': () => backupNow(),
   'sync-cancel': () => { S.syncFlow = false; S.authMsg = null; try { sb.auth.stopAutoRefresh(); } catch {} render(true); },
   'leave-local': () => confirmSheet('Use an account instead?', 'This removes the offline profile on this phone. You can create an account or log in next.', 'Continue', () => leaveLocal()),
   'delete-local': () => deleteLocalSheet(),
@@ -4494,6 +4537,7 @@ setInterval(() => { if (document.visibilityState === 'visible') checkDevice(); }
 let updT = 0;
 const UPD = { ready: false, info: null };
 async function checkUpdate() {
+  if (OFFLINE) return;
   if (UPD.ready) return updMaybe();
   if (Date.now() - updT < 60000) return; updT = Date.now();
   if (bundled()) return checkApk();
@@ -4627,12 +4671,20 @@ async function startLocal() {
 }
 /* a brand-new offline account: the starter exercise list, then onboarding */
 async function startOfflineNew() {
-  if (!canGoLocal()) return toast('Offline use needs the app on your Home Screen');
-  if (!(await ldb.localSupported())) return toast('This phone won’t let the app keep data. Create an account instead.');
+  if (!OFFLINE && !canGoLocal()) return toast('Offline use needs the app on your Home Screen');
+  if (!(await ldb.localSupported())) {
+    if (!OFFLINE) return toast('This phone won’t let the app keep data. Create an account instead.');
+    Object.assign(S, { local: true, user: LOCAL_USER, authReady: true, loadError: 'This phone won’t let the app keep data, so Synergym Offline can’t start. Check that the phone has free space, then try again.' });
+    return render(true);
+  }
   try { await navigator.storage?.persist?.(); } catch {}
   const exercises = DEFAULT_EXERCISES.map(([name, muscle, kind]) => ({ id: uuid(), name, muscle, kind, archived: false, isDefault: true, oneRm: null, oneRmAt: null }));
   try { await ldb.replaceAll({ profile: { ...DEFAULT_PROFILE, theme: themePref() === 'auto' ? null : themePref() }, exercises, sessions: [], splits: [], dirty: [] }); }
-  catch { return toast('Couldn’t set up storage on this phone. Try again.'); }
+  catch {
+    if (!OFFLINE) return toast('Couldn’t set up storage on this phone. Try again.');
+    Object.assign(S, { local: true, user: LOCAL_USER, authReady: true, loadError: 'Couldn’t set up storage on this phone. Try again.' });
+    return render(true);
+  }
   writeMode({ mode: 'local', linked: null, since: Date.now() });
   S.authMsg = null; await startLocal(); buzz();
 }
@@ -4753,9 +4805,9 @@ function restoreDefaultsLocal() {
 }
 function deleteLocalSheet() {
   openSheet(`<div class="sh-h"><h3>Delete the data on this phone?</h3>${xBtn()}</div>
-  <p class="muted">This permanently deletes every session, exercise, split and setting stored on this phone. ${readMode()?.linked ? 'Your online account keeps what it had before you went offline.' : 'You have no online account, so nothing else has a copy.'} Export first if you want one. Type DELETE to confirm.</p>
+  <p class="muted">This permanently deletes every session, exercise, split and setting stored on this phone. ${readMode()?.linked ? 'Your online account keeps what it had before you went offline.' : OFFLINE ? 'Nothing else has a copy, except a backup you saved.' : 'You have no online account, so nothing else has a copy.'} Export first if you want one. Type DELETE to confirm.</p>
   <div class="form" style="margin-top:14px"><input class="field" id="del-c" autocomplete="off" placeholder="DELETE"></div>
-  <div class="btns"><button class="btn line" data-act="export" data-f="json" style="margin-right:auto">Export first</button><button class="btn danger" id="del-go">Delete</button></div>`, r => {
+  <div class="btns">${OFFLINE ? '<button class="btn line" data-act="backup" style="margin-right:auto">Back up first</button>' : '<button class="btn line" data-act="export" data-f="json" style="margin-right:auto">Export first</button>'}<button class="btn danger" id="del-go">Delete</button></div>`, r => {
     r.querySelector('#del-go').onclick = async () => {
       if (r.querySelector('#del-c').value.trim() !== 'DELETE') return toast('Type DELETE to confirm');
       await leaveLocal(); toast('Deleted from this phone');
@@ -4769,6 +4821,7 @@ async function leaveLocal() {
   try { await ldb.clearLocal(); } catch {}
   writeMode(null); LDIRTY.clear(); closeSheet();
   resetState(); S.local = false; S.syncFlow = false; S.authMode = 'signin'; S.authMsg = null;
+  if (OFFLINE) { S.view = 'today'; S.arg = null; try { history.replaceState(history.state, '', '/'); } catch {} return startOfflineNew(); }
   try { sb && sb.auth.startAutoRefresh(); } catch {}
   go('today', null, { replace: true });
 }
@@ -4849,7 +4902,7 @@ function boot() {
   const mode = readMode();
   /* phones get a quick splash each time the app opens */
   if (coarse.matches && !reduced) quickIn();
-  if (mode && mode.mode === 'local') startLocal(); else route(true);
+  if (mode && mode.mode === 'local') startLocal(); else if (OFFLINE) startOfflineNew(); else route(true);
   if (mode && mode.mode === 'syncing') S.pendingSync = mode;
   if (!sb) return;
   sb.auth.onAuthStateChange((event, session) => {

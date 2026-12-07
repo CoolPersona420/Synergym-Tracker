@@ -10,6 +10,23 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.4.0-alpha · 7 December 2026
+
+**Synergym Offline**
+
+- **A third Android app:** Synergym Offline keeps everything in the app, on your phone. No account and no sign-in:
+  pick a username and start training.
+- **Never online:** it has no permission to use the internet, so nothing you log leaves the phone, and it never
+  checks for updates. Its fonts are inside it, so it looks the same as the others.
+- **Back up now:** Settings › On this phone saves a full backup through the share sheet and shows when you last did.
+  To move to a new phone, install it there and import the backup.
+- Change your username any time in Settings. Deleting the data on the phone starts again at the username.
+- Calendar reminders from Synergym Offline say which workout is next, with no link to the website, and Android
+  doesn't copy its data to the cloud.
+- The user guide and the tour have a part for it, and each release now has three APKs.
+
+---
+
 ## 0.3.9-alpha · 7 December 2026
 
 **Smoother page changes**
