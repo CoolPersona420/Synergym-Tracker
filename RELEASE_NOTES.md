@@ -16,6 +16,8 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 - **New titles:** page titles, session and split names, the login and onboarding headings, the Coach title, the finish
   card and your name on Home are set in **Synergym Electro**, a bold, wide face made for Synergym.
+- **Painted in:** when Home opens, one stroke of a brush paints your name into the greeting. It's on Home only, and
+  with Reduce Motion on, your name simply appears.
 - **Works offline:** the face comes with the app, so titles look the same with no signal and in both Android apps.
 
 Synergym Electro is Electroharmonix by Ray Larabie, which he released into the public domain (CC0), thickened and

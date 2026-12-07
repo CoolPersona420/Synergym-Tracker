@@ -169,7 +169,7 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   starting again that day asks first, unless the split plans a second session. Two sessions a day at most.
 - **Rest days:** mark today as a rest day on Home; the start button turns into a moon and stars, and no
   session can be started until the rest day is undone.
-- **Home:** a greeting (after training it names a new PR, a finished week or what's next), the next session (once you've trained, today's session with its sets and volume), and widgets you choose and size: the coach, this week's summary, this month against last
+- **Home:** a greeting, your name painted in with one brush stroke as Home opens (after training it names a new PR, a finished week or what's next), the next session (once you've trained, today's session with its sets and volume), and widgets you choose and size: the coach, this week's summary, this month against last
   (how much stronger by each lift's best estimated 1RM, with sessions and volume against the same days; in a month's
   first five days it looks back at the month just gone),
   bodyweight trend, intensity, consistency (a year of it on a phone in two rows of half a year), volume, muscle focus, records, top lifts and your week's plan.
@@ -261,7 +261,9 @@ progression, more set types, warm-ups, muscle balance and more.
   **Synergym Electro**, the app's own face, in capitals (`public/fonts/SynergymElectro.woff2`, self-hosted so it
   works offline). It is Electroharmonix by Ray Larabie (Typodermic), which he
   released into the public domain (CC0), with its outlines thickened and drawn 1.2 times wider; Synergym Electro is
-  CC0 too. Home's greeting is Teko like the app's headings; the rest is Zen Kaku Gothic New, numbers Teko, labels
+  CC0 too. On Home the name is painted in as the page opens: a dry-brush mask (`--brush-edge` in `src/style.css`)
+  sweeps across it with a faint blur, never on a refresh and not with Reduce Motion. Home's greeting is Teko like the
+  app's headings; the rest is Zen Kaku Gothic New, numbers Teko, labels
   Geist Mono.
 
 ## Run your own copy
