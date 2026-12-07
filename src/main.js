@@ -816,7 +816,10 @@ function playEnter(v) {
   let i = 0;
   rvs.forEach((el, k) => { if (io && rvTop[k] > vh * .9) { el.classList.add('rv-wait'); late.push(el); } else el.style.setProperty('--i', Math.min(i++, LITE ? 5 : 10)); });
   rows.forEach((el, k) => { if (rowTop[k] > vh && !el.closest('.rv-wait')) { el.classList.add('rv-wait'); late.push(el); } });
-  v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); countUp(v);
+  /* a page change that runs as a view transition fades the whole page in already (html.vt): its parts then only rise,
+     at full strength (style.css: #view.vt-in), so the two fades don't stack and empty the screen between pages */
+  v.classList.remove('enter'); v.classList.toggle('vt-in', document.documentElement.classList.contains('vt'));
+  void v.offsetWidth; v.classList.add('enter'); countUp(v);
   if (!late.length) return;
   rvObs = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { e.target.classList.replace('rv-wait', 'rv-in'); rvObs.unobserve(e.target); } }, { rootMargin: '0px 0px -6% 0px' });
   late.forEach(el => rvObs.observe(el));

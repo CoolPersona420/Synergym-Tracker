@@ -10,6 +10,21 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.3.9-alpha · 7 December 2026
+
+**Steady page changes**
+
+- **No more blink:** changing tabs or pages no longer makes the screen flicker. The page you leave stays put while
+  the new one slides in over it, instead of both fading at once and leaving the screen nearly empty for a moment.
+- **Quicker to settle:** a tab change now finishes in 0.4 seconds, and the new page's cards rise into place already
+  solid, so you can read them straight away.
+- **Same on every page:** the fix covers the tabs, pages opened from them, swiping back on iPhone and the Logbook's
+  Calendar and List switch.
+
+Nothing changes in your data.
+
+---
+
 ## 0.3.8-alpha · 7 December 2026
 
 **A title face of our own**

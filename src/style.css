@@ -244,6 +244,10 @@ body.no-nav .app{grid-template-columns:minmax(0,1fr)}
 a:hover .roll>span,button:hover .roll>span{transform:translateY(-50%)}
 #view.enter .rv{animation:rise .9s var(--ease) both;animation-delay:calc(var(--i,0) * 62ms)}
 @keyframes rise{from{opacity:0;transform:translateY(1.2rem)}}
+/* when the page change is a view transition, the transition fades the page in: the parts only rise, never starting
+   invisible, or the old page's fade-out and theirs left the screen nearly empty for a moment on every switch */
+#view.enter.vt-in .rv{animation-name:rise-in}
+@keyframes rise-in{from{transform:translateY(1.2rem)}}
 .display .ln{display:block;overflow:hidden;padding:0 .08em .2em 0;margin-bottom:-.16em}
 .display .ln>span{display:inline-block}
 #view.enter .display .ln>span{animation:lineup 1s var(--ease) both;transform:skewX(-8deg);animation-delay:calc(var(--k,0) * 110ms + 80ms)}
@@ -1124,6 +1128,7 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-rise-back}
   @media (max-width:47.99rem){
     #dash > *{animation:card-focus linear both;animation-timeline:view(inline)}
     #view.enter #dash > .rv{animation:rise .9s var(--ease) both,card-focus linear both;animation-timeline:auto,view(inline);animation-delay:calc(var(--i,0) * 62ms),0s}
+    #view.enter.vt-in #dash > .rv{animation-name:rise-in,card-focus}
     @keyframes card-focus{0%{scale:.9}38%,62%{scale:1}100%{scale:.9}}
   }
 }
@@ -1228,12 +1233,14 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-rise-back}
 .chip,.daysel button,.opt{transition:background .35s var(--ease),color .35s,border-color .35s,transform .45s var(--spring)}
 
 /* ---------- transitions: tabs slide sideways, widgets grow out of their card ---------- */
+/* the old page stays solid underneath while the new one fades in over it: fading both let the screen empty between
+   them, a blink on every tab change */
 html[data-nav="tab-fwd"]::view-transition-old(root){animation:tab-out-l .38s var(--ease) both}
-html[data-nav="tab-fwd"]::view-transition-new(root){animation:tab-in-r .55s var(--ease) both}
+html[data-nav="tab-fwd"]::view-transition-new(root){animation:tab-in-r .4s var(--ease) both}
 html[data-nav="tab-back"]::view-transition-old(root){animation:tab-out-r .38s var(--ease) both}
-html[data-nav="tab-back"]::view-transition-new(root){animation:tab-in-l .55s var(--ease) both}
-@keyframes tab-out-l{to{opacity:0;transform:translateX(-4%)}}
-@keyframes tab-out-r{to{opacity:0;transform:translateX(4%)}}
+html[data-nav="tab-back"]::view-transition-new(root){animation:tab-in-l .4s var(--ease) both}
+@keyframes tab-out-l{to{transform:translateX(-4%)}}
+@keyframes tab-out-r{to{transform:translateX(4%)}}
 @keyframes tab-in-r{from{opacity:0;transform:translateX(5%)}}
 @keyframes tab-in-l{from{opacity:0;transform:translateX(-5%)}}
 .no-vt #view.enter{animation:fade .35s var(--ease) both}
