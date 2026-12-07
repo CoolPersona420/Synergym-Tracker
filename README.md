@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.3.7 alpha" src="https://img.shields.io/badge/version-0.3.7_alpha-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.3.8 alpha" src="https://img.shields.io/badge/version-0.3.8_alpha-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.3.7, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.3.7-alpha`)
+> **Version 0.3.8, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.3.8-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -257,8 +257,11 @@ progression, more set types, warm-ups, muscle balance and more.
   theme tokens are at the top of `src/style.css`, and the glass at the end: the card finish (light only) and Liquid Glass (its `--lg-*` tokens; the
   rim-bending maps are drawn in `src/ui/glass.js`).
   The wolf mascot is the logo, the splash and the app icon
-  (`public/icon.svg` and the PNG icons). The wordmark is Teko Bold, slanted 12°. Titles are Saira Black, semi-condensed,
-  in capitals; Home's greeting is Teko like the app's headings; the rest is Zen Kaku Gothic New, numbers Teko, labels
+  (`public/icon.svg` and the PNG icons). The wordmark is Teko Bold, slanted 12°. Titles, and your name on Home, are
+  **Synergym Electro**, the app's own face, in capitals (`public/fonts/SynergymElectro.woff2`, self-hosted so it
+  works offline). It is Electroharmonix by Ray Larabie (Typodermic), which he
+  released into the public domain (CC0), with its outlines thickened and drawn 1.2 times wider; Synergym Electro is
+  CC0 too. Home's greeting is Teko like the app's headings; the rest is Zen Kaku Gothic New, numbers Teko, labels
   Geist Mono.
 
 ## Run your own copy

@@ -10,6 +10,19 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.3.8-alpha · 7 December 2026
+
+**A title face of our own**
+
+- **New titles:** page titles, session and split names, the login and onboarding headings, the Coach title, the finish
+  card and your name on Home are set in **Synergym Electro**, a bold, wide face made for Synergym.
+- **Works offline:** the face comes with the app, so titles look the same with no signal and in both Android apps.
+
+Synergym Electro is Electroharmonix by Ray Larabie, which he released into the public domain (CC0), thickened and
+drawn wider. Nothing changes in your data.
+
+---
+
 ## 0.3.7-alpha · 6 December 2026
 
 **Synergym for Android**
