@@ -2171,7 +2171,33 @@ html[data-nav="swipe"]::view-transition-new(root){animation:vt-swipe-in .36s cub
 @keyframes bd-wake{from{opacity:0;transform:scale(.84)}to{opacity:1;transform:none}}
 @keyframes bd-sun{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:none}}
 @keyframes bd-stamp{from{opacity:0;transform:scale(1.9) rotate(8deg)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.badge-art.draw .bd-draw{stroke-dashoffset:0;animation:none}.badge-art.draw .bd-wolf,.badge-art.draw .bd-sun,.badge-art.draw .bd-seal{animation:none}}
+/* alive (badge.js: live), on Home, the Consistency page and a new tier's sheet: the higher the tier, the more it moves,
+   each tier adding to the last. I breathes in its sleep; II blinks; III's red eyes flare as they open; IV's glow
+   pulses; V's closed circle turns, slowly, and its seal beats; VI's sun throbs and sends out rings. Transforms and
+   opacity only; low-power phones keep the wolf and drop the turning and the rings; Reduce Motion keeps it still */
+.bd-halo{opacity:0}
+.badge-art.live .bd-breath,.badge-art.live .bd-eyes,.badge-art.live .bd-beat{transform-box:fill-box;transform-origin:center}
+.badge-art.live .bd-turn,.badge-art.live .bd-halo,.badge-art.live .bd-pulse{transform-box:view-box;transform-origin:200px 200px}
+.badge-art.live .bd-breath{animation:bd-breathe 4.2s ease-in-out infinite}
+.badge-art.live:not(.t1) .bd-eyes{animation:bd-blink 5.6s ease-in-out 1.2s infinite}
+.badge-art.live:is(.t3,.t4,.t5,.t6) .bd-eyes{animation-name:bd-flare}
+.badge-art.live:is(.t4,.t5,.t6) .bd-glow{animation:bd-glow 2.6s ease-in-out infinite}
+.badge-art.live:is(.t5,.t6) .bd-turn{animation:bd-turn 48s linear infinite}
+.badge-art.live:is(.t5,.t6) .bd-beat{animation:bd-beat 3.2s ease-out .6s infinite}
+.badge-art.live.t6 .bd-pulse{animation:bd-throb 2.8s ease-in-out infinite}
+.badge-art.live.t6 .bd-halo{animation:bd-ring 2.8s cubic-bezier(.2,.6,.3,1) infinite}
+.badge-art.live.t6 .bd-halo.b{animation-delay:1.4s}
+@keyframes bd-breathe{0%,100%{transform:none}50%{transform:scale(1.035)}}
+@keyframes bd-blink{0%,90%,100%{transform:none}93%{transform:scaleY(.08)}96%{transform:none}}
+@keyframes bd-flare{0%,88%,100%{transform:none}91%{transform:scaleY(.08)}94.5%{transform:scale(1.28)}98%{transform:none}}
+@keyframes bd-glow{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes bd-turn{to{transform:rotate(360deg)}}
+@keyframes bd-beat{0%,64%,100%{transform:none}72%{transform:scale(1.16)}80%{transform:scale(.96)}88%{transform:scale(1.04)}}
+@keyframes bd-throb{0%,100%{transform:none}50%{transform:scale(1.04)}}
+@keyframes bd-ring{from{opacity:.6;transform:none}to{opacity:0;transform:scale(1.4)}}
+html.lite .badge-art.live .bd-turn,html.lite .badge-art.live .bd-halo{animation:none}
+@media (prefers-reduced-motion:reduce){.badge-art.draw .bd-draw{stroke-dashoffset:0;animation:none}.badge-art.draw .bd-wolf,.badge-art.draw .bd-sun,.badge-art.draw .bd-seal{animation:none}
+  .badge-art.live *{animation:none!important}}
 
 /* ---------- the Consistency map: a year on a phone in two rows; with a mouse a day opens in the Logbook ---------- */
 .heat-rows{display:grid;gap:var(--s0)}

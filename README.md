@@ -170,10 +170,15 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   starting again that day asks first, unless the split plans a second session. Two sessions a day at most.
 - **Rest days:** mark today as a rest day on Home; the start button turns into a moon and stars, and no
   session can be started until the rest day is undone.
-- **Home:** a greeting, your name painted in with one brush stroke as Home opens (after training it names a new PR, a finished week or what's next), the next session (once you've trained, today's session with its sets and volume), and widgets you choose and size: the coach, this week's summary, this month against last
+- **Home:** a greeting with your name, which comes in a different way each time Home opens (a brush stroke, neon, a katana cut or a decode, in a shuffled order), and a second line that pushes you on, made from your own numbers: last time's set to beat on today's first lift, your place in the week, your streak, a tier close at hand, your goal and experience (after training it names a new PR, a finished week or what's next); your consistency badge, top right; the next session (once you've trained, today's session with its sets and volume), and widgets you choose and size: the coach, this week's summary, this month against last
   (how much stronger by each lift's best estimated 1RM, with sessions and volume against the same days; in a month's
   first five days it looks back at the month just gone),
   bodyweight trend, intensity, consistency (a year of it on a phone in two rows of half a year), volume, muscle focus, records, top lifts and your week's plan.
+- **Consistency badge:** six tiers, I to VI, from your consistency score (your weekly target met over your last 8
+  full weeks): an ensō, the brush circle, closes tier by tier while the wolf inside wakes. II at a score of 40, III at
+  60 over 3 weeks, IV at 75 over 6, V at 85 over 8 (signed with a red seal), VI for holding V 26 weeks (a red sun).
+  It follows the score both ways, keeps your best tier on record, and marks each new tier with the badge drawing
+  itself. Worked out from your sessions and target, so it stores nothing new (`src/lib/tier.js`, `src/ui/badge.js`).
   Each opens full screen with more detail.
 - **Logbook:** one tab for every session, in History's old place on the dock and in the sidebar (and on the **L**
   key on a computer). A **Calendar | List** switch flips between a month calendar and the list of every session, and it
@@ -266,8 +271,9 @@ progression, more set types, warm-ups, muscle balance and more.
   **Synergym Electro**, the app's own face, in capitals (`public/fonts/SynergymElectro.woff2`, self-hosted so it
   works offline). It is Electroharmonix by Ray Larabie (Typodermic), which he
   released into the public domain (CC0), with its outlines thickened and drawn 1.2 times wider; Synergym Electro is
-  CC0 too. On Home the name is painted in as the page opens: a dry-brush mask (`--brush-edge` in `src/style.css`)
-  sweeps across it with a faint blur, never on a refresh and not with Reduce Motion. Home's greeting is Teko like the
+  CC0 too. On Home the name comes in as the page opens, a different way each time from a shuffled deck
+  (`src/lib/titlefx.js`): a dry-brush stroke, a neon flicker, a katana cut or a decode, never on a refresh and not with
+  Reduce Motion. Home's greeting is Teko like the
   app's headings; the rest is Zen Kaku Gothic New, numbers Teko, labels
   Geist Mono.
 

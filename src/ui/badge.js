@@ -62,29 +62,34 @@ const SHUT = 'M214 214 L272 198 M186 214 L128 198';
 function wolf(t) {
   const body = (fill, op = 1) => `<path d="${WOLF_BODY_D}" fill="${fill}" stroke="${fill}" stroke-width="16" stroke-linejoin="miter"${op < 1 ? ` opacity="${op}"` : ''}/>`;
   const nose = c => `<path d="${WOLF_NOSE_D}" fill="${c}"/>`;
-  const glow = c => `<path d="${WOLF_EYES_D}" fill="none" stroke="${c}" stroke-width="26" stroke-linejoin="round" opacity=".16"/><path d="${WOLF_EYES_D}" fill="none" stroke="${c}" stroke-width="12" stroke-linejoin="round" opacity=".32"/>`;
-  const eyes = c => `<path d="${WOLF_EYES_D}" fill="${c}"/>`;
+  const glow = c => `<g class="bd-glow"><path d="${WOLF_EYES_D}" fill="none" stroke="${c}" stroke-width="26" stroke-linejoin="round" opacity=".16"/><path d="${WOLF_EYES_D}" fill="none" stroke="${c}" stroke-width="12" stroke-linejoin="round" opacity=".32"/></g>`;
+  /* the eyes, with their glow, in a group of their own so they can blink */
+  const eyes = (c, gl = '') => `<g class="bd-eyes">${gl}<path d="${WOLF_EYES_D}" fill="${c}"/></g>`;
   let g;
   if (t === 0) g = `<path d="${WOLF_BODY_D}" fill="none" stroke="currentColor" stroke-width="11" stroke-linejoin="miter" opacity=".5"/><path d="${SHUT}" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" opacity=".5"/>`;
   else if (t === 1) g = body('currentColor', 0.55) + eyes('var(--surface,#fff)') + nose('var(--surface,#fff)');
   else if (t === 2) g = body('currentColor') + eyes('var(--seal,#D9261C)') + nose('var(--surface,#fff)');
-  else if (t < 5) g = body('currentColor') + glow('var(--seal,#D9261C)') + eyes('var(--seal,#D9261C)') + nose('var(--surface,#fff)');
+  else if (t < 5) g = body('currentColor') + eyes('var(--seal,#D9261C)', glow('var(--seal,#D9261C)')) + nose('var(--surface,#fff)');
   /* on the red sun the wolf is black in every theme, so its gold eyes show on a dark theme too */
-  else g = body('#0B0B0B') + glow('#FFE7A8') + eyes('#FFE7A8') + nose('var(--seal,#D9261C)');
-  return `<g class="bd-wolf"><g transform="${wolfAt}">${g}</g></g>`;
+  else g = body('#0B0B0B') + eyes('#FFE7A8', glow('#FFE7A8')) + nose('var(--seal,#D9261C)');
+  /* .bd-wolf wakes it on a new tier, .bd-breath moves it while it's alive (style.css) */
+  return `<g class="bd-wolf"><g class="bd-breath"><g transform="${wolfAt}">${g}</g></g></g>`;
 }
 /* the red seal that signs a finished circle, the wolf's head cut into it */
-const SEAL = `<g class="bd-seal"><g transform="rotate(-5 338 338)"><rect x="306" y="306" width="64" height="64" rx="7" fill="var(--seal,#D9261C)"/><g transform="translate(338 340) scale(.13) translate(-200 -207)"><path d="${WOLF_BODY_D}" fill="var(--surface,#fff)" stroke="var(--surface,#fff)" stroke-width="16" stroke-linejoin="miter"/><path d="${WOLF_EYES_D}" fill="var(--seal,#D9261C)"/></g></g></g>`;
+const SEAL = `<g class="bd-seal"><g class="bd-beat"><g transform="rotate(-5 338 338)"><rect x="306" y="306" width="64" height="64" rx="7" fill="var(--seal,#D9261C)"/><g transform="translate(338 340) scale(.13) translate(-200 -207)"><path d="${WOLF_BODY_D}" fill="var(--surface,#fff)" stroke="var(--surface,#fff)" stroke-width="16" stroke-linejoin="miter"/><path d="${WOLF_EYES_D}" fill="var(--seal,#D9261C)"/></g></g></g></g>`;
 
 /* the badge for tier t (0-5, I-VI) as an <svg>; cls adds classes, label is what screen readers hear (none hides it).
    draw: the brush draws the circle as it appears (a mask uncovering it round from where the stroke starts; style.css
-   times it), for the one badge on screen that celebrates a new tier, so its id can't clash */
-export function badgeSVG(t, { cls = '', label = '', draw = false } = {}) {
+   times it), for the one badge on screen that celebrates a new tier, so its id can't clash.
+   live: the badge moves, more with each tier (style.css): I breathes in its sleep; II blinks; III's red eyes flare;
+   IV's glow pulses; V's closed circle turns slowly and its seal beats; VI's sun throbs and sends out rings */
+export function badgeSVG(t, { cls = '', label = '', draw = false, live = false } = {}) {
   t = Math.max(0, Math.min(5, t | 0));
   const a11y = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"';
   const mask = draw ? `<defs><mask id="bd-draw" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400"><circle class="bd-draw" cx="${C}" cy="${C}" r="${R}" fill="none" stroke="#fff" stroke-width="96" pathLength="100" transform="rotate(${Math.round(A0 * 180 / Math.PI) - 14} ${C} ${C})"/></mask></defs>` : '';
-  return `<svg class="badge-art t${t + 1}${cls ? ' ' + cls : ''}${draw ? ' draw' : ''}" viewBox="0 0 400 400" ${a11y}>${mask}`
-    + (t === 5 ? `<circle class="bd-sun" cx="${C}" cy="${C}" r="128" fill="var(--seal,#D9261C)"/>` : '')
-    + `<path class="bd-enso" d="${ensoPath(REACH[t])}" fill="currentColor" fill-rule="evenodd"${draw ? ' mask="url(#bd-draw)"' : ''}/>`
+  return `<svg class="badge-art t${t + 1}${cls ? ' ' + cls : ''}${draw ? ' draw' : ''}${live ? ' live' : ''}" viewBox="0 0 400 400" ${a11y}>${mask}`
+    + (t === 5 ? `<circle class="bd-halo" cx="${C}" cy="${C}" r="132" fill="none" stroke="var(--seal,#D9261C)" stroke-width="7"/><circle class="bd-halo b" cx="${C}" cy="${C}" r="132" fill="none" stroke="var(--seal,#D9261C)" stroke-width="7"/>`
+      + `<g class="bd-sun"><circle class="bd-pulse" cx="${C}" cy="${C}" r="128" fill="var(--seal,#D9261C)"/></g>` : '')
+    + `<g class="bd-turn"><path class="bd-enso" d="${ensoPath(REACH[t])}" fill="currentColor" fill-rule="evenodd"${draw ? ' mask="url(#bd-draw)"' : ''}/></g>`
     + wolf(t) + (t >= 4 ? SEAL : '') + '</svg>';
 }

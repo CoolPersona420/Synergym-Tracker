@@ -40,6 +40,7 @@ import { trackErrors, startAnalytics } from './lib/telemetry.js';
 import { nextFx } from './lib/titlefx.js';
 import { tierOf, TIERS, RULES, HOLD } from './lib/tier.js';
 import { badgeSVG } from './ui/badge.js';
+import { linePool, pickLine } from './lib/greeting.js';
 import { initGlass, glassRefresh } from './ui/glass.js';
 
 /* ================= config ================= */
@@ -1199,7 +1200,29 @@ function doneLines(done, nx, hi) {
     return [good, say(`Week done: ${tgt} of ${tgt}.`)];
   }
   if (nx && !nx.second) return [`${esc(sessName(done[0]))} is done.`, say(`${esc(nx.sp.days[nx.i].type || 'Training')} is next.`)];
-  return [good, say(pick(['Workout done.', 'That’s a wrap.'], 7))];
+  return [good, say(esc(cheer('done')))];
+}
+/* the greeting's second line made for you (src/lib/greeting.js): this gathers what it works from. The line changes
+   each time Home opens (HOME_N) and holds while Home is redrawn; never the same one twice running */
+const GL = { n: -1, line: '', prev: '' };
+function cheer(state, o = {}) {
+  const p = S.profile, last = sorted().find(x => x.items.length);
+  const pool = linePool({ state, goal: p.goal, exp: p.exp, week: { done: weekCount(), target: p.target || 3 }, streak: consistency().streak, tier: tierNow(),
+    gapDays: last ? Math.floor((Date.now() - last.startedAt) / 864e5) : null, ...o });
+  if (GL.n === HOME_N && pool.includes(GL.line)) return GL.line;
+  if (GL.n !== HOME_N) GL.prev = GL.line;
+  GL.n = HOME_N; GL.line = pickLine(pool, HOME_N, SEED, GL.prev);
+  return GL.line;
+}
+/* today's first lift and its best set last time, for "Beat 80×8." */
+function liftToBeat(d) {
+  for (const x of d.exercises) {
+    const ex = exOf(x.exId); if (!ex || (ex.kind !== 'w' && ex.kind !== 'bw')) continue;
+    const sets = lastSetsFor(x.exId); if (!sets || !sets.length) return null;
+    const top = sets.reduce((b, st) => (+st.w || 0) > (+b.w || 0) || ((+st.w || 0) === (+b.w || 0) && +st.r > +b.r) ? st : b);
+    return { name: ex.name, w: +top.w > 0 ? fmtW(+top.w) : '', r: +top.r };
+  }
+  return null;
 }
 
 /* the session's intensity meter: a row of segments rising left to right, lit up to the score. The lit part goes from
@@ -1230,9 +1253,10 @@ const nameHTML = (raw, fx) => { const cs = [...raw];
 /* which animation brings the name in: the next of a shuffled deck (src/lib/titlefx.js) each time Home opens, kept on
    this device; a refresh of Home keeps the one it has */
 const FX_KEY = 'sg-title-fx';
-let TFX = null;
+let TFX = null, HOME_N = 0;
 function titleFx(advance) {
   if (TFX && !advance) return TFX;
+  HOME_N++;
   let st = null; try { st = JSON.parse(localStorage.getItem(FX_KEY) || 'null'); } catch {}
   const r = nextFx(st); TFX = r.fx;
   try { localStorage.setItem(FX_KEY, JSON.stringify(r.state)); } catch {}
@@ -1243,16 +1267,16 @@ function vToday() {
   const nx = !a && nextSplitDay(), done = a ? [] : doneToday(), raw = ((S.profile.name || '').trim().split(/\s+/)[0] || S.profile.username || '').slice(0, 24), hi = esc(raw);
   /* the name is set apart in the greeting: in the titles' face and the accent colour, and it comes in a different way
      each time Home opens */
-  const nm = raw && nameHTML(raw, titleFx(S.animate));
+  const fx = titleFx(S.animate), nm = raw && nameHTML(raw, fx);
   let lines, cta;
   if (a) {
     const sa = S.A.sess.get(a.id);
-    lines = [greet(nm), say(pick(['Back to it.', 'Finish strong.'], 2))];
+    lines = [greet(nm), say(esc(cheer('session', { setsLeft: a.items.reduce((n, it) => n + it.sets.filter(st => !setLogged(st)).length, 0) })))];
     cta = `${pickBtn(`In progress · ${plural(sa.sets, 'set')} logged`, esc(sessName(a)), '', { cls: 'live', attrs: `data-act="resume" data-id="${a.id}"`, aria: 'Resume session', icon: ICON.play, deskIcon: false })}<button class="fab magnet" data-act="resume" data-id="${a.id}" aria-label="Resume session"><span class="fab-l" aria-hidden="true">Resume session</span>${ICON.play}</button>`;
   } else if (nx && nx.second) {
     /* the split plans a second session today and the first is done */
     const d = nx.sp.days[nx.i], first = done.find(s => s.splitId === nx.sp.id && s.splitDay === nx.i - 1);
-    lines = [greet(nm), say(pick(['Round two today.', 'One down, one to go.'], 8))];
+    lines = [greet(nm), say(esc(cheer('second')))];
     cta = `${pickBtn(`${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}`, esc(d.type || 'Training'), '')}
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${first ? `<button class="btn line sm dt-done" data-act="open" data-id="${first.id}">${ICON.check}${ord(dayNum(nx.sp.days, nx.i - 1)[1])} session done</button>` : ''}<button class="btn line sm" data-act="start" data-force="1">Empty</button><button class="fab magnet" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}" aria-label="Start ${dayLabel(nx.sp.days, nx.i)}"><span class="fab-l" aria-hidden="true">Start ${ord(dayNum(nx.sp.days, nx.i)[1])} session</span>${ICON.plus}</button></div>`;
   } else if (done.length) {
@@ -1262,7 +1286,7 @@ function vToday() {
     cta = `<div class="what done-today"><span class="dt-field"><span class="dt-t"><i>Completed today${done.length > 1 ? ` · ${done.length} sessions` : ''}</i><b>${done.slice().reverse().map(x => esc(sessName(x))).join(' + ')}</b><span class="dt-s">${plural(tot.sets, 'set')} · ${fmtVol(tot.vol)}${nx ? ` · next: ${esc(nx.sp.days[nx.i].type || 'Training')}, ${dayLabel(nx.sp.days, nx.i)}` : ''}</span></span><span class="dt-c" aria-hidden="true">${ICON.check}</span></span></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${done.length > 1 ? `<button class="btn line sm" data-act="today-sessions">View sessions</button>` : `<button class="btn line sm" data-act="open" data-id="${last.id}">View session</button><button class="btn line sm" data-act="second">${ICON.plus}Second session</button>`}</div>`;
   } else if (isRestToday()) {
-    lines = [hi ? `Rest day, ${nm}.` : 'Rest day.', say(pick(['Recover well.', 'Rest is training too.'], 6))];
+    lines = [hi ? `Rest day, ${nm}.` : 'Rest day.', say(esc(cheer('rest')))];
     cta = nx ? `${pickBtn(`Rest day · up next${nx.picked ? ' · your pick' : ''}`, `${esc(nx.sp.days[nx.i].type || 'Training')}`, `${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)} · waits for tomorrow`)}`
       : `<div class="what"><span>Rest day</span><b>Recovery counts</b><span>Logged for today</span></div>`;
     cta += `
@@ -1271,14 +1295,15 @@ function vToday() {
     const d = nx.sp.days[nx.i];
     /* the greeting agrees with the coach: no "is calling" when a week off or a rest day is the call */
     const co = coachOn() && coach().next, cc = co && co.when === 'today' && callOf(co);
-    const tt = d.type ? esc(d.type) : 'Training';
+    /* the line pushes you on, made from your numbers; the day itself is named in the card below */
     lines = cc === 'rest' ? [greet(nm), say(co.brk === 'off' ? 'Time for a week off.' : 'Rest is the call today.')]
-      : cc === 'easy' ? [greet(nm), say(`${tt}, light today.`)]
-      : [greet(nm), say(`${tt} today.`)];
+      : cc === 'easy' ? [greet(nm), say(esc(cheer('easy', { day: d.type || 'Training' })))]
+      : coachOn() && coach().deload.status === 'now' ? [greet(nm), say(esc(cheer('deload')))]
+      : [greet(nm), say(esc(cheer('train', { lift: liftToBeat(d) })))];
     cta = `${pickBtn(`${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}${nx.picked ? ' · your pick' : ''}`, `${esc(d.type || 'Training')}`, `${d.exercises.slice(0, 3).map(x => esc(x.name)).join(' · ') || 'No exercises planned yet'}${d.exercises.length > 3 ? ` +${d.exercises.length - 3}` : ''}`)}
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn line sm" data-act="rest-today">${ICON.moon}Rest day</button><button class="btn line sm" data-act="start">Empty</button><button class="fab magnet" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}" aria-label="Start session"><span class="fab-l" aria-hidden="true">Start session</span>${ICON.plus}</button></div>`;
   } else {
-    lines = [greet(nm), say(list.length ? pick(['Ready to lift?', 'Let’s train.'], 4) : 'Log your first workout.')];
+    lines = [greet(nm), say(esc(cheer(list.length ? 'free' : 'first')))];
     cta = `<div class="what"></div>
       <div style="display:flex;gap:8px;align-items:center"><button class="btn line sm" data-act="rest-today">${ICON.moon}Rest day</button><button class="fab magnet" data-act="start-menu" aria-label="Start session"><span class="fab-l" aria-hidden="true">Start session</span>${ICON.plus}</button></div>`;
   }
@@ -1286,7 +1311,7 @@ function vToday() {
   return pageTop('Home', '', false) + `
   <section class="hero rv">
     <div class="hero-top"><div><button class="lbl eyebrow ts-open" data-act="today-sum" aria-label="Today’s summary" aria-haspopup="dialog">${DAYS[now.getDay()].toLowerCase()} · ${fmtDate(now)} · <span data-now="t">${fmtTime(now)}</span>${ICON.down}</button>${disp(lines)}</div>
-    ${T ? `<button class="hero-tier" data-act="w-open" data-id="consistency" aria-label="Consistency badge: ${tierName(T.tier)}. Open Consistency">${badgeSVG(T.tier)}<span aria-hidden="true">${TIERS[T.tier]}</span></button>` : ''}</div>
+    ${T ? `<button class="hero-tier" data-act="w-open" data-id="consistency" aria-label="Consistency badge: ${tierName(T.tier)}. Open Consistency">${badgeSVG(T.tier, { live: true })}<span aria-hidden="true">${TIERS[T.tier]}</span></button>` : ''}</div>
     <div class="hero-cta">${cta}</div>
   </section>
   ${ws.length ? `<div class="dash" id="dash">${ents.map((e, i) => wCard(e.id, phoneDash() ? 'm' : e.size, spans[i])).join('')}</div>
@@ -1601,7 +1626,7 @@ function tierCard() {
   const T = tierNow();
   if (!T) return `<section class="card tier-card"><div class="tier-hero"><span class="tier-art off">${badgeSVG(0)}</span><div class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">No tier yet</b><span class="tier-s">Log your first session to start the circle.</span></div></div></section>`;
   const row = t => `<li class="${t === T.tier ? 'now' : t > T.tier ? 'ahead' : ''}">${badgeSVG(t)}<b>${tierName(t)}</b><span>${tierRule(t)}</span>${t === T.tier ? '<i class="badge acc">now</i>' : t === T.best && T.best > T.tier ? '<i class="badge">best</i>' : ''}</li>`;
-  return `<section class="card tier-card"><div class="tier-hero"><span class="tier-art">${badgeSVG(T.tier, { label: `Consistency badge: ${tierName(T.tier)}` })}</span>
+  return `<section class="card tier-card"><div class="tier-hero"><span class="tier-art">${badgeSVG(T.tier, { label: `Consistency badge: ${tierName(T.tier)}`, live: true })}</span>
     <div class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">${tierName(T.tier)}</b><span class="tier-s">Score ${Math.round(T.score)}${T.weeks ? ` over ${plural(T.weeks, 'week')}` : ' this week'}${T.tier === 4 && T.held ? ` · held ${plural(T.held, 'week')}` : ''}</span>
     <span class="tier-x">${tierNext(T)}</span>${T.best > T.tier ? `<span class="tier-s">Best: ${tierName(T.best)}. A missed week costs about 12 points; it leaves the score after 8 weeks.</span>` : ''}</div></div>
     <ol class="tier-list" aria-label="The six tiers">${[0, 1, 2, 3, 4, 5].map(row).join('')}</ol></section>`;
@@ -1610,14 +1635,18 @@ function tierCard() {
    only remembers the tier; a tier lost is remembered quietly */
 const TIER_KEY = () => 'sg-tier:' + (S.user?.id || 'local');
 const TIER_LINE = ['The first stroke.', 'The circle has begun.', 'Half the circle. The wolf is awake.', 'Three quarters round. Eyes lit.', 'The circle is closed, and signed.', 'Half a year at Tier V. The red sun.'];
+let TIER_UP = 0;
 function tierCheck() {
-  const T = tierNow(); if (!T) return;
+  const T = tierNow(); if (!T || TIER_UP) return;
   let was = null; try { const v = localStorage.getItem(TIER_KEY()); was = v == null ? null : +v; } catch { return; }
+  const keep = t => { try { localStorage.setItem(TIER_KEY(), String(t)); } catch {} };
   if (was === T.tier) return;
-  try { localStorage.setItem(TIER_KEY(), String(T.tier)); } catch {}
-  if (was == null || T.tier < was) return;
-  setTimeout(() => { if (S.view !== 'today' || !$('#sheet').hidden || SPL.el) return;
-    openSheet(`<div class="tier-up">${xBtn()}<span class="tu-art">${badgeSVG(T.tier, { draw: true, label: tierName(T.tier) })}</span><span class="lbl">Consistency badge</span>
+  if (was == null || T.tier < was) return keep(T.tier);
+  /* remembered only once it has been shown: if Home is covered when the moment comes, the next visit tries again */
+  TIER_UP = setTimeout(() => { TIER_UP = 0;
+    if (S.view !== 'today' || !$('#sheet').hidden || SPL.el) return;
+    keep(T.tier);
+    openSheet(`<div class="tier-up">${xBtn()}<span class="tu-art">${badgeSVG(T.tier, { draw: true, live: true, label: tierName(T.tier) })}</span><span class="lbl">Consistency badge</span>
       <h2 class="tu-t">${tierName(T.tier)}</h2><p class="tu-s">${TIER_LINE[T.tier]}</p><p class="tu-m">Score ${Math.round(T.score)}${T.weeks ? ` over ${plural(T.weeks, 'week')}` : ''}.${T.next ? ` ${tierNext(T)}.` : ''}</p>
       <button class="btn solid" data-act="close">Keep going</button></div>`);
     buzz(); }, SPL.el ? 2600 : 700);
