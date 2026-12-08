@@ -1,6 +1,6 @@
 // @ts-check
 /* The consistency badge (src/lib/tier.js, src/ui/badge.js) on Home, the Consistency tile and its page; the sheet
-   that marks a new tier; and Home's greeting line, made from the user's own numbers (src/lib/greeting.js) */
+   that marks a change of tier; and Home's greeting line, made from the user's own numbers (src/lib/greeting.js) */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login } from './fake-supabase.js';
 
@@ -23,7 +23,7 @@ test('the badge shows the tier on Home, the Consistency tile and its page', asyn
   const hb = page.locator('.hero-tier');
   await expect(hb).toHaveAttribute('aria-label', /Tier V\b/);
   await expect(hb.locator('svg.badge-art')).toHaveClass(/\bt5\b/);
-  await expect(hb.locator('.bd-seal')).toHaveCount(1);
+  await expect(hb.locator('.bd-sun')).toHaveCount(1);
   await expect(page.locator('[data-w="consistency"] .badge-art')).toHaveCount(1);
   /* the badge opens Consistency, where the tier, what's next and all six tiers are shown */
   await hb.click();
@@ -57,30 +57,47 @@ test('nothing logged: no badge on Home, and the page says how to start', async (
   await expect(page.locator('.tier-card')).toContainText('No tier yet');
 });
 
-test('a new tier is marked once, with the badge drawing itself; a first look or a lost tier is not', async ({ page }) => {
+test('a new tier is marked once, the old badge turning into the new; a drop is marked too, quietly', async ({ page }) => {
   const fake = new FakeSupabase({ exercises: [ex], sessions: history(10), profile: { display_name: 'Alex' } });
+  const seen = () => page.evaluate(uid => localStorage.getItem('sg-tier:' + uid), fake.uid);
   /* last seen here at Tier III */
   await page.addInitScript(uid => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('sg-tier:' + uid, '2'); sessionStorage.setItem('seeded', '1'); } }, fake.uid);
   await login(page, fake, 'A');
   const sheet = page.locator('#sheet .tier-up');
   await expect(sheet).toBeVisible({ timeout: 8000 });
   await expect(sheet.locator('.tu-t')).toHaveText(/Tier V/i);
-  await expect(sheet.locator('svg.badge-art.draw')).toHaveCount(1);
-  expect(await sheet.locator('.bd-draw').evaluate(el => getComputedStyle(el).animationName)).toBe('bd-draw');
+  await expect(sheet.locator('.tu-t .sr')).toHaveText(/Up to/);
+  await expect(sheet.locator('.tu-art.up.to5')).toHaveCount(1);
+  await expect(sheet.locator('svg.badge-art.tu-old.t3')).toHaveCount(1);
+  await expect(sheet.locator('svg.badge-art.draw.live.t5')).toHaveCount(1);
+  await expect(sheet.locator('.tu-dir.up')).toBeVisible();
+  await expect(sheet.locator('.tu-s')).toHaveText('A medal, ringed in red.');
+  /* the eyes blink open, then blink on their own */
+  expect(await sheet.locator('.draw .bd-eyes').evaluate(el => getComputedStyle(el).animationName)).toBe('bd-wake, bd-blink');
   await sheet.locator('[data-act="close"]').last().click();
   await expect(sheet).toBeHidden();
-  expect(await page.evaluate(uid => localStorage.getItem('sg-tier:' + uid), fake.uid)).toBe('4');
+  expect(await seen()).toBe('4');
   /* once only */
   await openHome(page); await page.waitForTimeout(1200);
   await expect(page.locator('#sheet .tier-up')).toHaveCount(0);
-  /* a tier lost is remembered quietly */
+  /* down: from VI to V, with a red arrow and no fuss */
   await page.evaluate(uid => localStorage.setItem('sg-tier:' + uid, '5'), fake.uid);
+  await openHome(page);
+  await expect(sheet).toBeVisible({ timeout: 8000 });
+  await expect(sheet).toHaveClass(/\bdown\b/);
+  await expect(sheet.locator('.tu-t .sr')).toHaveText(/Down to/);
+  await expect(sheet.locator('.tu-art.down.to5 .tu-p')).toHaveCount(0);
+  await expect(sheet.locator('.tu-dir.down')).toBeVisible();
+  await expect(sheet.locator('.tu-s')).toHaveText('Down from Tier VI. It comes back the way it came.');
+  await expect(sheet.locator('button.solid')).toHaveText('Back to it');
+  await sheet.locator('[data-act="close"]').last().click();
+  await expect(sheet).toBeHidden();
+  expect(await seen()).toBe('4');
   await openHome(page); await page.waitForTimeout(1200);
   await expect(page.locator('#sheet .tier-up')).toHaveCount(0);
-  expect(await page.evaluate(uid => localStorage.getItem('sg-tier:' + uid), fake.uid)).toBe('4');
 });
 
-test('on a first look the tier is only remembered; with Reduce Motion the badge is drawn whole', async ({ page }) => {
+test('on a first look the tier is only remembered; with Reduce Motion the new badge is shown still', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const fake = new FakeSupabase({ exercises: [ex], sessions: history(10), profile: { display_name: 'Alex' } });
   await login(page, fake, 'A');
@@ -91,8 +108,12 @@ test('on a first look the tier is only remembered; with Reduce Motion the badge 
   await openHome(page);
   const sheet = page.locator('#sheet .tier-up');
   await expect(sheet).toBeVisible({ timeout: 8000 });
-  expect(await sheet.locator('.bd-draw').evaluate(el => getComputedStyle(el).animationName)).toBe('none');
-  expect(await sheet.locator('.bd-draw').evaluate(el => getComputedStyle(el).strokeDashoffset)).toMatch(/^0(px)?$/);
+  /* no old badge, no light; the new one whole, eyes open, nothing moving */
+  await expect(sheet.locator('.tu-old')).toBeHidden();
+  await expect(sheet.locator('.tu-fx')).toBeHidden();
+  const draw = sheet.locator('svg.badge-art.draw');
+  for (const sel of ['.bd-frame', '.bd-sun', '.bd-wolf', '.bd-eyes', '.bd-turn']) expect(await draw.locator(sel).first().evaluate(el => getComputedStyle(el).animationName), sel).toBe('none');
+  expect(await draw.locator('.bd-eyes').evaluate(el => getComputedStyle(el).transform)).toBe('none');
 });
 
 test('Home’s second line is made for you, fits one line, and changes as Home opens', async ({ page }) => {

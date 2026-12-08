@@ -36,7 +36,7 @@ function wolf(t) {
   /* the eyes, with their glow, in a group of their own so they can blink (style.css) */
   const eyes = (c, gl = '', op = 1) => `<g class="bd-eyes">${gl}<path d="${WOLF_EYES_D}" fill="${c}"${op < 1 ? ` opacity="${op}"` : ''}/></g>`;
   const [s, g] = [
-    [0.62, `<path d="${WOLF_BODY_D}" fill="none" stroke="currentColor" stroke-width="10" stroke-linejoin="miter" opacity=".45"/><path d="${SHUT}" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" opacity=".45"/>`],
+    [0.62, `<g class="bd-sleep" opacity=".45"><path d="${WOLF_BODY_D}" fill="none" stroke="currentColor" stroke-width="10" stroke-linejoin="miter"/><path d="${SHUT}" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/></g>`],
     [0.62, body('currentColor', 0.62) + eyes(PAPER, '', 0.9) + nose(PAPER)],
     [0.64, body('currentColor') + eyes(RED) + nose(PAPER)],
     [0.6, body('currentColor') + eyes(RED, glow(RED)) + nose(PAPER)],

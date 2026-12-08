@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.4.0 alpha" src="https://img.shields.io/badge/version-0.4.0_alpha-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.5.0 alpha" src="https://img.shields.io/badge/version-0.5.0_alpha-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -26,11 +26,11 @@
 </p>
 
 <p align="center">
-  <img alt="Synergym on four phones: Home, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
+  <img alt="Synergym on four phones: Home with the consistency badge, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.4.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.4.0-alpha`)
+> **Version 0.5.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.5.0-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -96,7 +96,7 @@ frosted without the bending. Low-end devices, and anyone who turns on Reduce Tra
 
 ## 19 themes
 
-<img src="docs/readme/themes.webp" alt="Home's greeting in eighteen of the themes, each with the name in its own colour" width="100%">
+<img src="docs/readme/themes.webp" alt="Home's greeting in eighteen of the themes, each with the name in its own colour and the consistency badge top right" width="100%">
 
 Auto follows your device. Then Mono, eight classics, six from Sanzo Wada's *Dictionary of Color Combinations* and two
 from Hokusai's *Great Wave*. Titles take each theme's own colour. **Settings › Theme** opens them full screen, each as a
@@ -174,12 +174,16 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   (how much stronger by each lift's best estimated 1RM, with sessions and volume against the same days; in a month's
   first five days it looks back at the month just gone),
   bodyweight trend, intensity, consistency (a year of it on a phone in two rows of half a year), volume, muscle focus, records, top lifts and your week's plan.
-- **Consistency badge:** six tiers, I to VI, from your consistency score (your weekly target met over your last 8
-  full weeks): an ensō, the brush circle, closes tier by tier while the wolf inside wakes. II at a score of 40, III at
-  60 over 3 weeks, IV at 75 over 6, V at 85 over 8 (signed with a red seal), VI for holding V 26 weeks (a red sun).
-  It follows the score both ways, keeps your best tier on record, and marks each new tier with the badge drawing
-  itself. Worked out from your sessions and target, so it stores nothing new (`src/lib/tier.js`, `src/ui/badge.js`).
   Each opens full screen with more detail.
+- **Consistency badge:** a wolf in a medal, six tiers from I to VI, from your consistency score (your weekly target met
+  over your last 8 full weeks). The wolf wakes as you climb: asleep in a dotted ring at I, eyes open at II, red eyes at
+  III, a bezel of weeks at IV, a black medal ringed in red points at V, gold points on a red sun at VI. II comes at a
+  score of 40, III at 60 over 3 weeks, IV at 75 over 6, V at 85 over 8, and VI for holding V 26 weeks. Each tier moves
+  on a 6-second loop (the wolf breathes and blinks, light goes round, IV's bezel counts round in red, the points turn
+  and light crosses the medal). When the tier changes, the old badge turns into the new one on Home, bigger the
+  higher it goes, with a green arrow up; a drop is quiet, with a red arrow, and the best tier stays on record. With
+  Reduce Motion it stays still. Worked out from your sessions and target, so the account stores nothing new; each
+  device remembers the last tier it showed (`src/lib/tier.js`, `src/ui/badge.js`).
 - **Logbook:** one tab for every session, in History's old place on the dock and in the sidebar (and on the **L**
   key on a computer). A **Calendar | List** switch flips between a month calendar and the list of every session, and it
   opens on the one used last. Open a past session from either and Edit it (save as today's or update it); in

@@ -2132,6 +2132,12 @@ html[data-nav="swipe"]::view-transition-new(root){animation:vt-swipe-in .36s cub
 .hero-tier{position:absolute;top:-2px;right:0;display:inline-flex;align-items:center;gap:6px;color:var(--hero-ink);--surface:var(--hero-bg);
   font-family:var(--font-title);font-size:1rem;line-height:1;padding:2px;border-radius:999px;pointer-events:auto}
 .hero-tier .badge-art{width:2.1rem;height:2.1rem;color:var(--hero-ink)}
+/* Tier I is drawn faint, asleep; on a dark ground (dark themes, and Home's header in every theme) it gets more ink */
+:is(html.is-dark,.hero-tier) .bd-sleep{opacity:.7}
+:is(html.is-dark,.hero-tier) .bd-dots{opacity:.55}
+/* Sage's terracotta header is close to VI's gold and red: an outline in the header's deep tone keeps its points */
+html[data-theme="sage"] .hero-tier .badge-art.t6{overflow:visible}
+html[data-theme="sage"] .hero-tier .badge-art.t6 .bd-turn path{stroke:var(--hero-deep);stroke-width:12;stroke-linejoin:round;paint-order:stroke}
 @media (min-width:48rem){.hero-tier{top:0;gap:10px;font-size:1.35rem}.hero-tier .badge-art{width:3.6rem;height:3.6rem}}
 /* the Consistency tile and card */
 .tile-tr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-width:0}
