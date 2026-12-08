@@ -2187,9 +2187,10 @@ html[data-nav="swipe"]::view-transition-new(root){animation:vt-swipe-in .36s cub
 @keyframes bd-burst{from{opacity:.8;transform:scale(.9)}to{opacity:0;transform:scale(1.3)}}
 /* alive (badge.js: live), on Home, the Consistency page and a new tier's sheet: the higher the tier, the more it moves,
    each tier adding to the last. Everything runs on one 6-second cycle and ends each cycle as it began, so it loops
-   without a seam. I breathes in its sleep and its dotted ring drifts by two dots; II blinks and a light goes round its
-   ring, resting at the top; III's red eyes narrow and a glint goes round; IV's eyes glow and its bezel counts round in
-   red, then lets go; V's red points turn by one point and light crosses the medal; VI adds a gold sparkle.
+   without a seam. I breathes in its sleep and its dotted ring drifts by two dots; from II the wolf blinks, its eyes
+   shut all the way for a moment; II's light goes round its ring, resting at the top; III's glint goes round; IV's
+   eyes glow and its bezel counts round in red, then lets go; V's red points turn by one point and light crosses the
+   medal; VI adds a gold sparkle.
    Transforms and opacity only (and the count's sweep); low-power phones drop the turning and the light; Reduce Motion
    keeps it still */
 .bd-run,.bd-spark,.bd-count{opacity:0}
@@ -2198,7 +2199,6 @@ html[data-nav="swipe"]::view-transition-new(root){animation:vt-swipe-in .36s cub
 .badge-art.live .bd-breath{animation:bd-breathe 3s ease-in-out infinite}
 .badge-art.live.t1 .bd-turn{animation:bd-drift 6s linear infinite}
 .badge-art.live:not(.t1) .bd-eyes{animation:bd-blink 6s ease-in-out infinite}
-.badge-art.live:is(.t3,.t4,.t5,.t6) .bd-eyes{animation-name:bd-squint}
 .badge-art.live:is(.t2,.t3) .bd-run{opacity:1;animation:bd-turn 6s cubic-bezier(.45,0,.55,1) infinite}
 .badge-art.live:is(.t4,.t5,.t6) .bd-glow{animation:bd-glow 3s ease-in-out infinite}
 .badge-art.live.t4 .bd-count{animation:bd-count 6s linear infinite}
@@ -2209,8 +2209,7 @@ html[data-nav="swipe"]::view-transition-new(root){animation:vt-swipe-in .36s cub
 .badge-art.live.t6 .bd-spark{animation:bd-spark 6s ease-in-out infinite}
 @keyframes bd-breathe{0%,100%{transform:none}50%{transform:scale(1.03)}}
 @keyframes bd-drift{to{transform:rotate(13.846deg)}}
-@keyframes bd-blink{0%,74%,82%,100%{transform:none}78%{transform:scaleY(.1)}}
-@keyframes bd-squint{0%,66%,92%,100%{transform:none}72%,84%{transform:scaleY(.4)}}
+@keyframes bd-blink{0%,73%,85%,100%{transform:none}77.5%,80.5%{transform:scaleY(0)}}
 @keyframes bd-glow{0%,100%{opacity:.4}50%{opacity:1}}
 @keyframes bd-turn{to{transform:rotate(360deg)}}
 @keyframes bd-turn5{to{transform:rotate(20deg)}}

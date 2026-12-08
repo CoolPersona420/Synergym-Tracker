@@ -76,9 +76,9 @@ function medal(t) {
    draw: the badge morphs in over the one before it, laid on top of it (main.js tierCheck, style.css): its rings and
    medal grow out of the old ones while the wolf changes colour where it stands.
    live: the badge moves, more with each tier, on one 6-second cycle so it loops without a seam (style.css): I breathes
-   in its sleep and its dotted ring drifts; II blinks and a light goes round its ring; III's red eyes narrow and a
-   glint goes round; IV's eyes glow and its bezel counts round in red; V's red points turn and light crosses the
-   medal; VI adds a gold sparkle */
+   in its sleep and its dotted ring drifts; from II it blinks, its eyes shut all the way; II's light goes round its
+   ring; III's glint goes round; IV's eyes glow and its bezel counts round in red; V's red points turn and light
+   crosses the medal; VI adds a gold sparkle */
 export function badgeSVG(t, { cls = '', label = '', draw = false, live = false } = {}) {
   t = Math.max(0, Math.min(5, t | 0));
   const a11y = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"', m = medal(t);
