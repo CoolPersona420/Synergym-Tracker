@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.5.1 alpha" src="https://img.shields.io/badge/version-0.5.1_alpha-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.5.2 alpha" src="https://img.shields.io/badge/version-0.5.2_alpha-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with the consistency badge, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.5.1, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.5.1-alpha`)
+> **Version 0.5.2, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.5.2-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -182,7 +182,8 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   on a 6-second loop (the wolf breathes and blinks, light goes round, IV's compass points swing a quarter turn, the points turn
   and light crosses the medal). When the tier changes, the old badge turns into the new one on Home, bigger the
   higher it goes, with a green arrow up; a drop is quiet, with a red arrow, and the best tier stays on record. Tap
-  the badge for its page: how it works, and the six tiers in two groups, rings (I to IV, building the habit) and
+  the badge for its page, where it puts itself together as its tier arrived (IV's compass spins in, V's medal turns
+  in, VI's sun rises): how it works, and the six tiers in two groups, rings (I to IV, building the habit) and
   medals (V and VI, keeping it), each with what it takes. With Reduce Motion it stays still. Worked out from your sessions and target, so the account stores nothing new; each
   device remembers the last tier it showed (`src/lib/tier.js`, `src/ui/badge.js`).
 - **Logbook:** one tab for every session, in History's old place on the dock and in the sidebar (and on the **L**
