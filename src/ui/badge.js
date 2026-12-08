@@ -27,17 +27,14 @@ export function teeth(n, r1, r2) {
 const ticks = (n, r, len) => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI - Math.PI / 2; return `M${pt(r, a)}L${pt(r - len, a)}`; }).join('');
 
 const SHUT = 'M214 214 L270 200 M186 214 L130 200';
-const STAR = 'M0 -34L6 -6L34 0L6 6L0 34L-6 6L-34 0L-6 -6Z';
 /* the wolf, waking tier by tier; s is its size in the medal */
 function wolf(t) {
   const at = s => `translate(200 212) scale(${s}) translate(-200 -207)`;
   const body = (fill, op = 1) => `<path d="${WOLF_BODY_D}" fill="${fill}" stroke="${fill}" stroke-width="16" stroke-linejoin="miter"${op < 1 ? ` opacity="${op}"` : ''}/>`;
   const nose = c => `<path d="${WOLF_NOSE_D}" fill="${c}"/>`;
   const glow = c => `<g class="bd-glow"><path d="${WOLF_EYES_D}" fill="none" stroke="${c}" stroke-width="26" stroke-linejoin="round" opacity=".16"/><path d="${WOLF_EYES_D}" fill="none" stroke="${c}" stroke-width="12" stroke-linejoin="round" opacity=".32"/></g>`;
-  /* the eyes, with their glow, in a group of their own so they can blink; .bd-hot is the white heat they open with
-     when the tier changes, and .bd-glint the sparks at their outer corners (style.css, the tier's sheet) */
-  const eyes = (c, gl = '', op = 1) => `<g class="bd-eyes">${gl}<path d="${WOLF_EYES_D}" fill="${c}"${op < 1 ? ` opacity="${op}"` : ''}/><path class="bd-hot" d="${WOLF_EYES_D}" fill="#FFF8E6" opacity="0"/></g>`
-    + `<g class="bd-glint">${[120, 280].map(x => `<g transform="translate(${x} 188)"><path d="${STAR}" fill="#FFF8E6"/></g>`).join('')}</g>`;
+  /* the eyes, with their glow, in a group of their own so they can blink (style.css) */
+  const eyes = (c, gl = '', op = 1) => `<g class="bd-eyes">${gl}<path d="${WOLF_EYES_D}" fill="${c}"${op < 1 ? ` opacity="${op}"` : ''}/></g>`;
   const [s, g] = [
     [0.62, `<path d="${WOLF_BODY_D}" fill="none" stroke="currentColor" stroke-width="10" stroke-linejoin="miter" opacity=".45"/><path d="${SHUT}" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" opacity=".45"/>`],
     [0.62, body('currentColor', 0.62) + eyes(PAPER, '', 0.9) + nose(PAPER)],
