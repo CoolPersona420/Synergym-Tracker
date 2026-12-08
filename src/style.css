@@ -1356,6 +1356,15 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   body:not(.bare):not(.in-session) #view{padding-top:var(--s1)}
   html::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);background-image:var(--page);background-size:100vw 120vh;background-position:0 -10vh;background-repeat:no-repeat;z-index:30;pointer-events:none}
 }
+/* phones: Home scrolls all the way up. Its cards are a screen tall (main.js sizeDash) and the page snaps either to the
+   top or to the cards, a card then filling the screen from just under the status bar. The greeting scrolls away
+   whole: no fading half-way, which left a ghost of it under the clock */
+@media (max-width:47.99rem){
+  html:has(#view #dash){scroll-snap-type:y proximity}
+  body{scroll-snap-align:start;scroll-margin-top:env(safe-area-inset-top,0px)}
+  #view #dash{scroll-snap-align:start;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 12px)}
+  .hero .display{animation:none!important}
+}
 .daybar span{display:block;line-height:2.1rem;text-align:center;padding:0 3px}
 
 /* Home: the up-next dropdown */

@@ -854,8 +854,10 @@ function wireCarousel() {
     dots.forEach((b, i) => { b.classList.toggle('on', i === best); b.setAttribute('aria-selected', i === best); });
   }); }, { passive: true });
 }
-/* phones: the widget carousel is one card size, tall enough to fill the screen down to the dock */
+/* phones: the widget carousel is one card size, a screen tall: scrolled all the way up (the page snaps there,
+   style.css), a card fills the screen from just under the status bar down to the dots, Edit home and the dock */
 const phoneDash = () => matchMedia('(max-width:47.99rem)').matches;
+const DASH_TOP = 12;
 function sizeDash() {
   const d = $('#dash'); if (!d) return;
   if (!phoneDash()) return d.style.removeProperty('--dash-h');
@@ -865,7 +867,13 @@ function sizeDash() {
      never ends up under the button */
   const top = nav && !nav.hidden ? nav.getBoundingClientRect().top + Math.min(0, fab && fab.offsetParent === nav ? fab.offsetTop : 0) : innerHeight;
   const dock = nav && !nav.hidden ? innerHeight - top + 12 : 24;
-  d.style.setProperty('--dash-h', Math.max(15 * 16, Math.floor(innerHeight - (d.getBoundingClientRect().top + scrollY) - below - dock)) + 'px');
+  const safe = parseFloat(getComputedStyle(document.documentElement).paddingTop) || 0, min = 15 * 16;
+  d.style.setProperty('--dash-h', Math.max(min, Math.floor(innerHeight - safe - DASH_TOP - below - dock)) + 'px');
+  /* then exactly: the page ends where a card, scrolled up to just under the status bar, leaves room for everything
+     under it (the dots, Edit home and the page's own space for the dock), so the end of the page is where it snaps */
+  const card = d.firstElementChild; if (!card) return;
+  const dTop = d.getBoundingClientRect().top + scrollY, rest = document.documentElement.scrollHeight - dTop - d.offsetHeight;
+  d.style.setProperty('--dash-h', Math.max(min, Math.floor(innerHeight - safe - DASH_TOP - rest - (d.offsetHeight - card.offsetHeight))) + 'px');
 }
 addEventListener('resize', () => { if (S.view === 'today') sizeDash(); });
 /* the greeting can change height after it's drawn (its font arriving), so the widgets refit with it */
