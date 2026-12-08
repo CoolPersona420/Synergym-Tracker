@@ -17,7 +17,8 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 - **A badge for turning up, Tier I to VI:** a wolf in a medal, worked out from your consistency score. It wakes as you
   climb: asleep in a dotted ring at I, eyes open at II, red eyes at III, a bezel of weeks at IV, a black medal ringed
   in red points at V, and gold points on a red sun at VI. It sits top right on Home and on the Consistency widget; tap
-  it for all six tiers and what's next.
+  it for how it works and all six tiers, in two groups: rings (I to IV) for building the habit, medals (V and VI) for
+  keeping it.
 - **It changes in front of you:** when your tier goes up, the old badge turns into the new one, bigger the higher you
   go (a slam at III, a spin at IV, a flash, rays and shockwaves at V and VI), and the wolf blinks its eyes open. A
   green arrow marks the climb. Going down is quiet, with a red arrow, and your best tier stays on record.

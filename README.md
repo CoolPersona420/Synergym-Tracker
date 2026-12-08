@@ -181,8 +181,9 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   score of 40, III at 60 over 3 weeks, IV at 75 over 6, V at 85 over 8, and VI for holding V 26 weeks. Each tier moves
   on a 6-second loop (the wolf breathes and blinks, light goes round, IV's bezel counts round in red, the points turn
   and light crosses the medal). When the tier changes, the old badge turns into the new one on Home, bigger the
-  higher it goes, with a green arrow up; a drop is quiet, with a red arrow, and the best tier stays on record. With
-  Reduce Motion it stays still. Worked out from your sessions and target, so the account stores nothing new; each
+  higher it goes, with a green arrow up; a drop is quiet, with a red arrow, and the best tier stays on record. Tap
+  the badge for its page: how it works, and the six tiers in two groups, rings (I to IV, building the habit) and
+  medals (V and VI, keeping it), each with what it looks like and what it takes. With Reduce Motion it stays still. Worked out from your sessions and target, so the account stores nothing new; each
   device remembers the last tier it showed (`src/lib/tier.js`, `src/ui/badge.js`).
 - **Logbook:** one tab for every session, in History's old place on the dock and in the sidebar (and on the **L**
   key on a computer). A **Calendar | List** switch flips between a month calendar and the list of every session, and it

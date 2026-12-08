@@ -32,7 +32,14 @@ test('the badge shows the tier on Home, the Consistency tile and its page', asyn
   await expect(card.locator('.tier-n')).toHaveText(/Tier V$/i);
   await expect(card.locator('.tier-s').first()).toContainText('Score 100 over 8 weeks');
   await expect(card.locator('.tier-x')).toContainText(/Tier VI in \d+ weeks on target/);
+  /* how it works, and the six tiers in their two groups */
+  await expect(card.locator('.tier-how')).toContainText('How it works');
+  await expect(card.locator('.tier-how')).toContainText('target of 3 sessions');
+  await expect(card.locator('.tier-g')).toHaveText([/^Rings/, /^Medals/]);
+  await expect(card.locator('.tier-list')).toHaveCount(2);
   await expect(card.locator('.tier-list li')).toHaveCount(6);
+  await expect(card.locator('.tier-list').last().locator('li')).toHaveCount(2);
+  await expect(card.locator('.tier-list li em').first()).toHaveText('Asleep, in a dotted ring');
   await expect(card.locator('.tier-list li.now')).toContainText('Tier V');
   await expect(card.locator('.tier-list li.ahead')).toHaveCount(1);
   await expect(card.locator('.tier-art svg')).toHaveAttribute('aria-label', 'Consistency badge: Tier V');
@@ -55,6 +62,9 @@ test('nothing logged: no badge on Home, and the page says how to start', async (
   await expect(page.locator('.hero-tier')).toHaveCount(0);
   await page.goto('/w/consistency');
   await expect(page.locator('.tier-card')).toContainText('No tier yet');
+  /* the note and the tiers are there before the first session too, none of them reached */
+  await expect(page.locator('.tier-card .tier-how')).toBeVisible();
+  await expect(page.locator('.tier-card .tier-list li.ahead')).toHaveCount(6);
 });
 
 test('a new tier is marked once, the old badge turning into the new; a drop is marked too, quietly', async ({ page }) => {

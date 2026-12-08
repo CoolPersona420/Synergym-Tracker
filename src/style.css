@@ -2152,14 +2152,22 @@ html[data-theme="sage"] .hero-tier .badge-art.t6 .bd-turn path{stroke:var(--hero
 .tier-n{font-family:var(--font-title);font-weight:400;font-size:2.1rem;line-height:1;color:var(--title-ink)}
 .tier-s{color:var(--muted);font-size:.88rem;line-height:1.35}
 .tier-x{font-weight:600;font-size:.95rem;line-height:1.3}
-.tier-list{list-style:none;margin:var(--s1) 0 0;padding:0;display:grid;gap:2px}
-.tier-list li{display:grid;grid-template-columns:2.25rem auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:var(--r-sm)}
+/* how it works, in a panel under the tier; then the tiers in their two groups, rings and medals */
+.tier-how{margin-top:var(--s1);padding:12px 14px 13px;border-radius:var(--r-sm);background:var(--surface-2)}
+.tier-how p{margin:7px 0 0;font-size:.86rem;line-height:1.45;color:var(--ink-2)}
+.tier-how b{color:var(--ink);font-weight:600}
+.tier-g{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:var(--s1) 0 4px;padding:0 6px;font-family:var(--font-title);font-weight:400;font-size:1.3rem;line-height:1;color:var(--title-ink)}
+.tier-g span{font-family:var(--font-mono);font-size:var(--t-xs);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.tier-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.tier-list li{display:grid;grid-template-columns:2.25rem minmax(0,1.15fr) minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:var(--r-sm)}
+.tier-nm{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tier-nm em{font-style:normal;font-size:.76rem;line-height:1.25;color:var(--muted)}
 .tier-list li .badge-art{width:2.25rem;height:2.25rem}
 .tier-list li b{font-family:var(--font-title);font-weight:400;font-size:1.05rem;white-space:nowrap}
 .tier-list li span{color:var(--muted);font-size:.82rem;text-align:right;line-height:1.3}
 .tier-list li.now{background:var(--surface-2)}
 .tier-list li.now span{color:var(--ink-2)}
-.tier-list li.ahead .badge-art,.tier-list li.ahead b{opacity:.4}
+.tier-list li.ahead .badge-art,.tier-list li.ahead .tier-nm{opacity:.4}
 .tier-list .badge{margin:0}
 /* the tier changes (main.js tierCheck, badge.js tierShift): the old badge turns into the new one where it stands, the
    new laid on the old (the grid), with light behind (.tu-back) and over them (.tu-fx). --b is the moment it changes.

@@ -1622,14 +1622,24 @@ function wCard(id, size = 'm', span = WSPAN[size]) {
   return `<section class="card w w-${size} rv" data-w="${id}"${open ? ` data-act="${W.link ? 'nav' : 'w-open'}" ${W.link ? `data-v="${W.link}"` : `data-id="${id}"`} role="button" tabindex="0" aria-label="Open ${esc(W.title)}"` : ''} style="--span:${span}">${W.card(open, size)}</section>`;
 }
 /* the consistency badge on its page: the tier now, what the next one takes, and the six tiers with what each asks */
+/* the six tiers in two groups, each with what it looks like (badge.js draws them) */
+const TIER_GROUPS = [['Rings', 'I to IV · building the habit', [0, 1, 2, 3]], ['Medals', 'V and VI · keeping it', [4, 5]]];
+const TIER_LOOK = ['Asleep, in a dotted ring', 'Eyes open, a ring of its own', 'Red eyes, a heavier ring', 'A bezel of weeks, eyes lit', 'A black medal, red points', 'Gold points on a red sun'];
+/* the badge's page (Consistency, opened from the badge): the tier now, how it works, and the tiers by group */
 function tierCard() {
-  const T = tierNow();
-  if (!T) return `<section class="card tier-card"><div class="tier-hero"><span class="tier-art off">${badgeSVG(0)}</span><div class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">No tier yet</b><span class="tier-s">Log your first session to start the circle.</span></div></div></section>`;
-  const row = t => `<li class="${t === T.tier ? 'now' : t > T.tier ? 'ahead' : ''}">${badgeSVG(t)}<b>${tierName(t)}</b><span>${tierRule(t)}</span>${t === T.tier ? '<i class="badge acc">now</i>' : t === T.best && T.best > T.tier ? '<i class="badge">best</i>' : ''}</li>`;
-  return `<section class="card tier-card"><div class="tier-hero"><span class="tier-art">${badgeSVG(T.tier, { label: `Consistency badge: ${tierName(T.tier)}`, live: true })}</span>
+  const T = tierNow(), now = T ? T.tier : -1, target = S.profile.target || 3;
+  const hero = !T
+    ? `<div class="tier-hero"><span class="tier-art off">${badgeSVG(0)}</span><div class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">No tier yet</b><span class="tier-s">Log your first session to wake the wolf.</span></div></div>`
+    : `<div class="tier-hero"><span class="tier-art">${badgeSVG(T.tier, { label: `Consistency badge: ${tierName(T.tier)}`, live: true })}</span>
     <div class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">${tierName(T.tier)}</b><span class="tier-s">Score ${Math.round(T.score)}${T.weeks ? ` over ${plural(T.weeks, 'week')}` : ' this week'}${T.tier === 4 && T.held ? ` · held ${plural(T.held, 'week')}` : ''}</span>
-    <span class="tier-x">${tierNext(T)}</span>${T.best > T.tier ? `<span class="tier-s">Best: ${tierName(T.best)}. A missed week costs about 12 points; it leaves the score after 8 weeks.</span>` : ''}</div></div>
-    <ol class="tier-list" aria-label="The six tiers">${[0, 1, 2, 3, 4, 5].map(row).join('')}</ol></section>`;
+    <span class="tier-x">${tierNext(T)}</span>${T.best > T.tier ? `<span class="tier-s">Best: ${tierName(T.best)}. A missed week costs about 12 points; it leaves the score after 8 weeks.</span>` : ''}</div></div>`;
+  const how = `<div class="tier-how"><span class="lbl">How it works</span>
+    <p><b>The score.</b> Your last 8 full weeks, each worth an eighth. Reach your target of ${plural(target, 'session')} and the week counts in full; fall short and it counts in part. This week counts once it ends.</p>
+    <p><b>The tiers.</b> A score opens a tier, and the higher ones also need weeks behind them, so one great week is not Tier V. Tier VI is Tier V held for ${HOLD} weeks in a row.</p>
+    <p><b>Both ways.</b> A missed week costs about 12 points and leaves the score after 8 weeks, so the badge can step down and earn its way back. Your best tier stays on record, and Home shows each change, with an arrow up or down.</p></div>`;
+  const row = t => `<li class="${t === now ? 'now' : t > now ? 'ahead' : ''}">${badgeSVG(t)}<div class="tier-nm"><b>${tierName(t)}</b><em>${TIER_LOOK[t]}</em></div><span>${tierRule(t)}</span>${t === now ? '<i class="badge acc">now</i>' : T && t === T.best && T.best > T.tier ? '<i class="badge">best</i>' : ''}</li>`;
+  const groups = TIER_GROUPS.map(([name, sub, ts]) => `<h3 class="tier-g">${name}<span>${sub}</span></h3><ol class="tier-list" aria-label="${name}: Tiers ${TIERS[ts[0]]} to ${TIERS[ts[ts.length - 1]]}">${ts.map(row).join('')}</ol>`).join('');
+  return `<section class="card tier-card">${hero}${how}${groups}</section>`;
 }
 /* the tier changes: in a sheet, the old badge turns into the new one (badge.js tierShift), bigger with every tier on
    the way up, quiet on the way down; once per change, on this device. The first look on a device only remembers the
@@ -2811,6 +2821,7 @@ const HOW = `<div class="sh-h"><h3>How the numbers work</h3>${xBtn()}</div><div 
     <p><b>Coach: goals.</b> Your current max is the best estimate from your last three sessions of the lift (sets of 1–12 reps), or a one-rep max you saved in the last 6 weeks, eased off after 3+ weeks away. A realistic pace blends your own 12-week trend with typical gains for your level (about 1%, 0.5% or 0.2% a week for beginner, intermediate and advanced), at most twice the typical rate, slowing as the months go on. The likely date uses that pace; the range uses 1.5× and 0.6× of it. The plan runs 4-week blocks of three building weeks and a deload: Build (4×6 at 72.5–77.5% of your max) while the goal is over 10% away, Strength (5×3–4 at 80–85%) within 10%, Peak (heavy doubles and singles, then a test) within 3%.</p>
     <p><b>Linked sets.</b> Link two or more sets and Synergym names the structure: two exercises make a superset, three or more a giant set. On one exercise, falling weight is a drop set, the same weight a rest-pause set, anything else a pyramid. Rest starts after the last set of a group.</p>
     <p><b>Consistency.</b> Sessions per week against your weekly target, averaged over the last 8 full weeks (or since your first session). A week at or above target scores 100. The streak counts consecutive weeks on target. Rest days you mark on Home show on the heat map; on a rest day no session can be started until you undo it.</p>
+    <p><b>Consistency badge.</b> Six tiers from your consistency score, in two groups: rings (I to IV) for building the habit, medals (V and VI) for keeping it. I for any session; II at a score of 40; III at 60 over 3 full weeks; IV at 75 over 6; V at 85 over 8; VI for holding V ${HOLD} weeks in a row. It follows the score both ways and keeps your best tier on record. Tap the badge on Home for how it works.</p>
     <p><b>This week.</b> Sessions since your week started (Monday unless you change it in Settings › Training), volume (weight × reps) against last week, and the lifts whose heaviest set beats your best from the four weeks before.</p>
     <p><b>Bodyweight.</b> One entry per day, from Settings or the Bodyweight widget. The change is your latest entry minus the first one in the range you’re viewing.</p>
     <p><b>Splits.</b> Home suggests the next training day of the split you used last, skipping rest days. Pick a different day from the Up next menu and the split carries on from there. A day marked “Same day as” the day before is a second session: it comes up next only on the day you trained the first, otherwise the split moves on to the next day.</p>
