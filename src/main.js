@@ -1631,8 +1631,8 @@ function tierCard() {
     <span class="tier-x">${tierNext(T)}</span>${T.best > T.tier ? `<span class="tier-s">Best: ${tierName(T.best)}. A missed week costs about 12 points; it leaves the score after 8 weeks.</span>` : ''}</div></div>
     <ol class="tier-list" aria-label="The six tiers">${[0, 1, 2, 3, 4, 5].map(row).join('')}</ol></section>`;
 }
-/* a new tier: in a sheet, the old badge turns away like a coin, light rings out and the new one builds itself; once
-   per tier reached, on this device. The first look on a device only remembers the tier; a tier lost is remembered
+/* a new tier: in a sheet, the old badge morphs into the new one and light rings out from it; once per tier
+   reached, on this device. The first look on a device only remembers the tier; a tier lost is remembered
    quietly */
 const TIER_KEY = () => 'sg-tier:' + (S.user?.id || 'local');
 const TIER_LINE = ['The wolf is asleep. Wake it.', 'Eyes open. A ring of its own.', 'Red eyes. The hunt is on.', 'A bezel of weeks. Eyes lit.', 'A medal, ringed in red.', 'Half a year at Tier V. Gold.'];
@@ -1647,7 +1647,7 @@ function tierCheck() {
   TIER_UP = setTimeout(() => { TIER_UP = 0;
     if (S.view !== 'today' || !$('#sheet').hidden || SPL.el) return;
     keep(T.tier);
-    openSheet(`<div class="tier-up">${xBtn()}<span class="tu-art${T.tier === 5 ? ' gold' : ''}">${badgeSVG(was, { cls: 'tu-old', live: true })}<i class="tu-burst"></i><i class="tu-burst b"></i>${badgeSVG(T.tier, { draw: true, live: true, label: tierName(T.tier) })}</span><span class="lbl">Consistency badge</span>
+    openSheet(`<div class="tier-up">${xBtn()}<span class="tu-art${T.tier === 5 ? ' gold' : ''}">${badgeSVG(was, { cls: 'tu-old' })}<i class="tu-burst"></i>${badgeSVG(T.tier, { draw: true, live: true, label: tierName(T.tier) })}</span><span class="lbl">Consistency badge</span>
       <h2 class="tu-t">${tierName(T.tier)}</h2><p class="tu-s">${TIER_LINE[T.tier]}</p><p class="tu-m">Score ${Math.round(T.score)}${T.weeks ? ` over ${plural(T.weeks, 'week')}` : ''}.${T.next ? ` ${tierNext(T)}.` : ''}</p>
       <button class="btn solid" data-act="close">Keep going</button></div>`);
     buzz(); }, SPL.el ? 2600 : 700);

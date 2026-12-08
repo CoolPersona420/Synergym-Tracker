@@ -90,15 +90,15 @@ test('the badge draws each tier, in the theme\'s ink, and nothing from outside',
     assert.match(svg, /role="img" aria-label="Tier [IV]+"/);
     assert.doesNotMatch(svg, /https?:|<script|filter=/);
     assert.equal(svg.includes('bd-sun'), t >= 4, 'a medal from V');
-    assert.equal(svg.includes('stroke-dasharray="4 18"'), t === 0, 'a dotted ring at I');
-    assert.equal(svg.includes('bd-tick'), t === 3, 'a bezel of ticks at IV');
+    assert.equal(svg.includes('bd-dots'), t === 0, 'a dotted ring at I');
+    assert.equal(svg.includes('bd-count'), t === 3, 'a bezel that counts at IV');
     assert.equal(svg.includes('bd-spark'), t === 5, 'gold at VI');
   }
   assert.match(badgeSVG(2), /aria-hidden="true"/);
-  /* the medal points: n of them, the same every time; the drawn badge masks its ring in */
+  /* the medal points: n of them, the same every time; the badge that morphs in is marked */
   assert.equal(teeth(18, 168, 196).match(/M/g).length, 18);
   assert.equal(teeth(24, 172, 198), teeth(24, 172, 198));
-  assert.match(badgeSVG(3, { draw: true }), /mask="url\(#bd-draw\)"/);
+  assert.match(badgeSVG(3, { draw: true }), /class="badge-art t4 draw"/);
   /* two medals on one page each keep their gleam inside their own disc */
   const ids = [badgeSVG(4), badgeSVG(5)].map(x => x.match(/clipPath id="([^"]+)"/)[1]);
   assert.notEqual(ids[0], ids[1]);

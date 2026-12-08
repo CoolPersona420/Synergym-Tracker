@@ -47,20 +47,25 @@ function wolf(t) {
   return `<g class="bd-wolf"><g class="bd-breath"><g transform="${at(s)}">${g}</g></g></g>`;
 }
 
-/* each tier's medal: .bd-frame is the ring the sheet draws round; .bd-sun the medal that grows in behind it;
-   .bd-turn turns; .bd-run, .bd-tick and .bd-shine are the light that moves over it while it's alive */
+/* each tier's medal: .bd-frame holds its rings, .bd-sun the medal disc and its points; .bd-turn turns; .bd-run,
+   .bd-count, .bd-shine and .bd-spark are the light that moves over it while it's alive */
 let uid = 0;
 function medal(t) {
   const ring = (r, w, c = 'currentColor', op = 1, extra = '') => `<circle cx="${C}" cy="${C}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}"${op < 1 ? ` opacity="${op}"` : ''}${extra}/>`;
-  /* a short arc of light that runs once round a ring, then rests */
-  const run = (r, w, c, op) => `<g class="bd-run">${ring(r, w, c, op, ' pathLength="100" stroke-dasharray="6 94" stroke-linecap="round" transform="rotate(-90 200 200)"')}</g>`;
+  const arc = (dash, off = 0) => ` pathLength="100" stroke-dasharray="${dash}"${off ? ` stroke-dashoffset="${off}"` : ''} stroke-linecap="round" transform="rotate(-90 200 200)"`;
+  /* a light that goes round a ring once a cycle, resting at the top: a bright head and a faint tail behind it */
+  const run = (r, w, c, op) => `<g class="bd-run">${ring(r, w, c, op * 0.35, arc('18 82', 14))}${ring(r, w, c, op, arc('6 94'))}</g>`;
   /* a band of light that crosses the medal, kept inside its disc */
   const shine = r => { const id = `bd-c${++uid}`; return `<clipPath id="${id}"><circle cx="${C}" cy="${C}" r="${r}"/></clipPath><g clip-path="url(#${id})"><g transform="rotate(24 200 200)"><g class="bd-shine"><rect x="-150" y="-40" width="70" height="480" fill="#fff" opacity=".1"/><rect x="-120" y="-40" width="16" height="480" fill="#fff" opacity=".16"/></g></g></g>`; };
-  if (t === 0) return { back: '', frame: `<g class="bd-turn">${ring(182, 8, 'currentColor', 0.32, ' stroke-dasharray="4 18" stroke-linecap="round"')}</g>`, front: '' };
+  /* 52 dots exactly, so turning by one dot's spacing looks like no turn at all and the loop has no seam */
+  if (t === 0) return { back: '', frame: `<g class="bd-turn">${ring(182, 8, 'currentColor', 0.32, ' class="bd-dots" pathLength="520" stroke-dasharray="1.8 8.2" stroke-linecap="round"')}</g>`, front: '' };
   if (t === 1) return { back: '', frame: ring(182, 8, 'currentColor', 0.42) + run(182, 8, 'currentColor', 0.9), front: '' };
   if (t === 2) return { back: '', frame: ring(182, 12) + run(182, 6, PAPER, 0.7), front: '' };
-  if (t === 3) return { back: '', frame: ring(186, 10) + ring(164, 4) + `<path d="${ticks(24, 186, 18)}" stroke="currentColor" stroke-width="5"/>`
-    + `<g class="bd-tick"><path d="${ticks(1, 186, 18)}" stroke="${RED}" stroke-width="7" stroke-linecap="round"/></g>`, front: '' };
+  /* the bezel counts: its ticks turn red one after another round from the top (a copy in red, uncovered by a sweep) */
+  if (t === 3) { const id = `bd-m${++uid}`;
+    return { back: '', frame: ring(186, 10) + ring(164, 4) + `<path d="${ticks(24, 186, 18)}" stroke="currentColor" stroke-width="5"/>`
+      + `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400"><circle class="bd-sweep" cx="${C}" cy="${C}" r="177" fill="none" stroke="#fff" stroke-width="34" pathLength="100" stroke-dasharray="100 100" transform="rotate(-93 200 200)"/></mask>`
+      + `<g class="bd-count" mask="url(#${id})"><path d="${ticks(24, 186, 18)}" stroke="${RED}" stroke-width="7"/></g>`, front: '' }; }
   if (t === 4) return { back: `<g class="bd-sun"><g class="bd-turn"><path d="${teeth(18, 168, 196)}" fill="${RED}"/></g><circle cx="${C}" cy="${C}" r="170" fill="#111"/></g>`,
     frame: ring(156, 5, RED), front: shine(170) };
   return { back: `<g class="bd-sun"><g class="bd-turn"><path d="${teeth(24, 172, 198)}" fill="${GOLD}"/></g><circle cx="${C}" cy="${C}" r="174" fill="#D9261C"/></g>`,
@@ -68,15 +73,15 @@ function medal(t) {
 }
 
 /* the badge for tier t (0-5, I-VI) as an <svg>; cls adds classes, label is what screen readers hear (none hides it).
-   draw: the medal grows in, its ring is drawn round from the top and the wolf wakes (style.css times it), for the one
-   badge on screen that celebrates a new tier, so its mask id can't clash.
-   live: the badge moves, more with each tier (style.css): I breathes in its sleep and its dotted ring drifts; II
-   blinks, and a light runs round its ring; III's red eyes narrow, and a glint runs round; IV's eyes glow and a red
-   tick walks its bezel like a second hand; V's red points turn and light crosses the medal; VI adds a gold sparkle */
+   draw: the badge morphs in over the one before it, laid on top of it (main.js tierCheck, style.css): its rings and
+   medal grow out of the old ones while the wolf changes colour where it stands.
+   live: the badge moves, more with each tier, on one 6-second cycle so it loops without a seam (style.css): I breathes
+   in its sleep and its dotted ring drifts; II blinks and a light goes round its ring; III's red eyes narrow and a
+   glint goes round; IV's eyes glow and its bezel counts round in red; V's red points turn and light crosses the
+   medal; VI adds a gold sparkle */
 export function badgeSVG(t, { cls = '', label = '', draw = false, live = false } = {}) {
   t = Math.max(0, Math.min(5, t | 0));
   const a11y = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"', m = medal(t);
-  const mask = draw ? `<defs><mask id="bd-draw" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400"><circle class="bd-draw" cx="${C}" cy="${C}" r="172" fill="none" stroke="#fff" stroke-width="72" pathLength="100" transform="rotate(-92 ${C} ${C})"/></mask></defs>` : '';
-  return `<svg class="badge-art t${t + 1}${cls ? ' ' + cls : ''}${draw ? ' draw' : ''}${live ? ' live' : ''}" viewBox="0 0 400 400" ${a11y}>${mask}`
-    + m.back + `<g class="bd-frame"${draw ? ' mask="url(#bd-draw)"' : ''}>${m.frame}</g>` + wolf(t) + m.front + '</svg>';
+  return `<svg class="badge-art t${t + 1}${cls ? ' ' + cls : ''}${draw ? ' draw' : ''}${live ? ' live' : ''}" viewBox="0 0 400 400" ${a11y}>`
+    + m.back + `<g class="bd-frame">${m.frame}</g>` + wolf(t) + m.front + '</svg>';
 }
