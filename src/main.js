@@ -37,6 +37,7 @@ import { logBw, unlogBw, bwSeries, bwChange, weekSummary } from './lib/body.js';
 import { monthSummary, monthStart } from './lib/month.js';
 import { buildIcs, weekPlan, sessionMinutes, DEFAULT_DAYS } from './lib/ics.js';
 import { trackErrors, startAnalytics } from './lib/telemetry.js';
+import { nextFx } from './lib/titlefx.js';
 import { initGlass, glassRefresh } from './ui/glass.js';
 
 /* ================= config ================= */
@@ -1206,11 +1207,27 @@ function setMeter(v) {
 }
 
 /* ---------- Home ---------- */
+/* Home's name, one span per letter so the opening animations can move each one; screen readers read the hidden copy.
+   data-t is the whole name, for the animations that draw it as one piece */
+const nameHTML = (raw, fx) => { const cs = [...raw];
+  return `<span class="g-name${cs.length > 12 ? ' long' : ''}" data-fx="${fx}" data-t="${esc(raw)}"><span class="sr">${esc(raw)}</span><span aria-hidden="true">${cs.map((c, i) => `<span class="gc" style="--i:${i}">${esc(c)}</span>`).join('')}</span></span>`; };
+/* which animation brings the name in: the next of a shuffled deck (src/lib/titlefx.js) each time Home opens, kept on
+   this device; a refresh of Home keeps the one it has */
+const FX_KEY = 'sg-title-fx';
+let TFX = null;
+function titleFx(advance) {
+  if (TFX && !advance) return TFX;
+  let st = null; try { st = JSON.parse(localStorage.getItem(FX_KEY) || 'null'); } catch {}
+  const r = nextFx(st); TFX = r.fx;
+  try { localStorage.setItem(FX_KEY, JSON.stringify(r.state)); } catch {}
+  return TFX;
+}
 function vToday() {
   const now = new Date(), a = activeSession(), list = sorted();
-  const nx = !a && nextSplitDay(), done = a ? [] : doneToday(), hi = esc(((S.profile.name || '').trim().split(/\s+/)[0] || S.profile.username || '').slice(0, 24));
-  /* the name is set apart in the greeting: heavier, wider and in the accent colour */
-  const nm = hi && `<span class="g-name">${hi}</span>`;
+  const nx = !a && nextSplitDay(), done = a ? [] : doneToday(), raw = ((S.profile.name || '').trim().split(/\s+/)[0] || S.profile.username || '').slice(0, 24), hi = esc(raw);
+  /* the name is set apart in the greeting: in the titles' face and the accent colour, and it comes in a different way
+     each time Home opens */
+  const nm = raw && nameHTML(raw, titleFx(S.animate));
   let lines, cta;
   if (a) {
     const sa = S.A.sess.get(a.id);

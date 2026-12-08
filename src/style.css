@@ -2643,20 +2643,67 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 .display .ln>span{font-size:1.3em;line-height:.95}
 .display .g-name{font-family:var(--font-title);font-weight:400;font-synthesis:none;font-size:1em;line-height:.95;
   letter-spacing:.01em;word-spacing:.05em}
-/* the name is painted in as Home opens: one stroke of a dry brush crosses it while the greeting rises, its bristles
-   reaching ahead in thinner ink, and a faint blur settles like ink taking to paper. The mask is the name's own width
-   times 2.6: painted (0-100), the brush (100-160), bare (160-260), so the stroke starts bare and ends fully painted.
-   Home only, and only when the page opens (#view.enter), never on a refresh. Low-power phones skip the blur; Reduce
-   Motion shows the name as it is */
+/* Home's name comes in a different way each time Home opens (main.js: titleFx; the order is a shuffled deck,
+   src/lib/titlefx.js): brush, neon, katana or decode. Each letter is its own span (.gc, --i its place) and a hidden
+   copy (.sr) is what screen readers read. Home only, and only when the page opens (#view.enter), never on a refresh.
+   A name of up to 12 letters stays on one line; a longer one may break, as any long word does. Low-power phones skip
+   glows and blurs; Reduce Motion shows the name as it is */
+.display .g-name{white-space:nowrap}
+.display .g-name.long{white-space:normal}
+.display .g-name .w{display:inline}
+/* Brush: one stroke of a dry brush crosses the name while the greeting rises, its bristles reaching ahead in thinner
+   ink, and a faint blur settles like ink taking to paper. The mask is the name's own width times 2.6: painted (0-100),
+   the brush (100-160), bare (160-260), so the stroke starts bare and ends fully painted */
 :root{--brush-edge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 100' preserveAspectRatio='none'%3E%3Cfilter id='s' filterUnits='userSpaceOnUse' x='-40' y='-20' width='320' height='140'%3E%3CfeGaussianBlur stdDeviation='1.3 1'/%3E%3C/filter%3E%3Cg fill='%23fff' filter='url(%23s)'%3E%3Cpath d='M-30 -12h150v3h-150zM-30 -9.4h149.5v7.6h-149.5zM-30 -2.2h146.2v5.6h-146.2zM-30 3h144.4v3.8h-144.4zM-30 6.4h134v5.1h-134zM109.3 6.4h5.2v5.1h-5.2zM-30 11h147v5.6h-147zM-30 16.2h134v3.1h-134zM110.6 16.2h8.8v3.1h-8.8zM-30 18.9h150.6v7.8h-150.6zM-30 26.3h148.6v8.2h-148.6zM-30 34h149v6.9h-149zM-30 40.5h151.3v3.9h-151.3zM-30 44h152.2v8.4h-152.2zM-30 52h134v6.3h-134zM105.7 52h12.5v6.3h-12.5zM-30 57.9h145.2v3h-145.2zM-30 60.5h143.6v6.7h-143.6zM-30 66.8h144.1v8h-144.1zM-30 74.4h142.8v5.7h-142.8zM-30 79.8h138.6v7.5h-138.6zM-30 86.8h136.3v3.6h-136.3zM-30 90h137v6h-137zM-30 95.6h140.5v8.4h-140.5zM-30 103.5h140.9v7.7h-140.9zM-30 110.8h139.3v5.9h-139.3z'/%3E%3Cpath fill-opacity='0.5' d='M119.5 -11.6h5.7v1.8h-5.7zM118.9 16.6h2v1.9h-2zM118.1 27.4h22.3v5.4h-22.3zM118.5 35h24.1v4.5h-24.1zM121.7 45.2h8.3v5.6h-8.3zM112.3 75.2h2.2v3.7h-2.2zM110 96.8h11.6v5.6h-11.6zM110.4 104.6h10v5.1h-10z'/%3E%3Cpath fill-opacity='0.75' d='M119 -8.3h10.4v5.1h-10.4zM115.7 -1.4h4.1v3.6h-4.1zM113.9 3.5h12.3v2.4h-12.3zM114 7.1h12.4v3.3h-12.4zM116.5 11.8h5.6v3.6h-5.6zM120.1 20h2.6v5.2h-2.6zM120.8 41h24v2.5h-24zM117.7 52.9h6.5v4.1h-6.5zM114.7 58.3h24.2v1.8h-24.2zM113.1 61.5h20.6v4.4h-20.6zM113.6 68h8.1v5.3h-8.1zM108.1 80.8h7v4.9h-7zM105.8 87.3h3.5v2.2h-3.5zM108.8 111.6h24.6v3.8h-24.6z'/%3E%3Cpath fill-opacity='1.0' d='M106.5 90.8h2.6v3.9h-2.6z'/%3E%3C/g%3E%3C/svg%3E")}
-#view.enter .display .g-name{-webkit-mask-image:var(--brush-edge);mask-image:var(--brush-edge);-webkit-mask-size:260% 100%;
+#view.enter .display .g-name[data-fx="brush"]{-webkit-mask-image:var(--brush-edge);mask-image:var(--brush-edge);-webkit-mask-size:260% 100%;
   mask-size:260% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
   animation:g-brush .9s cubic-bezier(.4,.15,.2,1) both;animation-delay:calc(var(--k,0) * 110ms + 260ms)}
-html.lite #view.enter .display .g-name{animation-name:g-brush-dry}
+html.lite #view.enter .display .g-name[data-fx="brush"]{animation-name:g-brush-dry}
 @keyframes g-brush{from{-webkit-mask-position:100% 0;mask-position:100% 0;filter:blur(.03em)}
   55%{filter:none}to{-webkit-mask-position:0 0;mask-position:0 0;filter:none}}
 @keyframes g-brush-dry{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
-@media (prefers-reduced-motion:reduce){#view.enter .display .g-name{-webkit-mask-image:none;mask-image:none;animation:none}}
+/* Neon: the letters switch on one after another like a neon tube, unlit, flickering twice, then lit with a glow that
+   settles to the flat colour */
+#view.enter .display .g-name[data-fx="neon"] .gc{animation:g-neon 1.15s linear both;animation-delay:calc(var(--k,0) * 110ms + 260ms + var(--i) * 65ms)}
+@keyframes g-neon{
+  0%{opacity:.12;text-shadow:0 0 0 transparent,0 0 0 transparent}
+  6%{opacity:1;text-shadow:0 0 .04em currentColor,0 0 .2em color-mix(in srgb,currentColor 70%,transparent)}
+  10%{opacity:.14;text-shadow:0 0 0 transparent,0 0 0 transparent}
+  17%{opacity:1;text-shadow:0 0 .04em currentColor,0 0 .2em color-mix(in srgb,currentColor 70%,transparent)}
+  21%{opacity:.4;text-shadow:0 0 0 transparent,0 0 0 transparent}
+  29%{opacity:1;text-shadow:0 0 .04em currentColor,0 0 .24em color-mix(in srgb,currentColor 75%,transparent)}
+  to{opacity:1;text-shadow:0 0 0 transparent,0 0 0 transparent}}
+/* Katana: the name arrives cut in two along a diagonal, the pieces sliding in from opposite sides until they meet.
+   The pieces are copies of the name (data-t) drawn over it; the name itself shows again as they land */
+#view.enter .display .g-name[data-fx="katana"]{display:inline-block;position:relative;
+  animation:g-kat-hide .8s steps(1,end) both;animation-delay:calc(var(--k,0) * 110ms + 220ms)}
+#view.enter .display .g-name[data-fx="katana"]::before,#view.enter .display .g-name[data-fx="katana"]::after{content:attr(data-t);
+  position:absolute;inset:0;color:var(--title-ink);pointer-events:none;
+  animation:g-kat-top .8s cubic-bezier(.16,.84,.3,1.06) both;animation-delay:calc(var(--k,0) * 110ms + 220ms)}
+#view.enter .display .g-name[data-fx="katana"]::before{clip-path:polygon(-5% -20%,105% -20%,105% 14%,-5% 92%)}
+#view.enter .display .g-name[data-fx="katana"]::after{clip-path:polygon(-5% 92%,105% 14%,105% 120%,-5% 120%);animation-name:g-kat-bot}
+@keyframes g-kat-hide{from{color:transparent}to{color:var(--title-ink)}}
+@keyframes g-kat-top{from{transform:translate(-2.2em,-.1em);opacity:0}25%{opacity:1}99%{opacity:1}to{transform:none;opacity:0}}
+@keyframes g-kat-bot{from{transform:translate(2.2em,.1em);opacity:0}25%{opacity:1}99%{opacity:1}to{transform:none;opacity:0}}
+/* Decode: each letter flickers through other letters and numbers of the face, then locks in with a brief glow, left
+   to right. The stand-ins are drawn in each letter's place (::before), faded; three runs of them take turns */
+#view.enter .display .g-name[data-fx="decode"] .gc{position:relative;display:inline-block;
+  animation:g-dec-lock calc(400ms + var(--i) * 75ms) linear both,g-dec-glow .45s ease-out both;
+  animation-delay:calc(var(--k,0) * 110ms + 220ms),calc(var(--k,0) * 110ms + 620ms + var(--i) * 75ms)}
+#view.enter .display .g-name[data-fx="decode"] .gc::before{position:absolute;inset:0;overflow:hidden;text-align:center;color:var(--title-ink);opacity:.5;content:"";
+  animation:g-dec-0 calc(400ms + var(--i) * 112ms) steps(1,end) both;animation-delay:calc(var(--k,0) * 110ms + 220ms - var(--i) * 37ms)}
+#view.enter .display .g-name[data-fx="decode"] .gc:nth-child(3n+1)::before{animation-name:g-dec-1}
+#view.enter .display .g-name[data-fx="decode"] .gc:nth-child(3n+2)::before{animation-name:g-dec-2}
+@keyframes g-dec-lock{from{color:transparent}99.9%{color:transparent}}
+@keyframes g-dec-glow{from{text-shadow:0 0 .22em currentColor}to{text-shadow:0 0 0 transparent}}
+@keyframes g-dec-0{0%{content:"R"}6.25%{content:"V"}12.5%{content:"G"}18.75%{content:"1"}25%{content:"6"}31.25%{content:"K"}37.5%{content:"F"}43.75%{content:"E"}50%{content:"B"}56.25%{content:"1"}62.5%{content:"U"}68.75%{content:"D"}75%{content:"Q"}81.25%{content:"9"}87.5%{content:"Z"}93.75%{content:"T"}to{content:""}}
+@keyframes g-dec-1{0%{content:"M"}6.25%{content:"G"}12.5%{content:"S"}18.75%{content:"P"}25%{content:"B"}31.25%{content:"S"}37.5%{content:"T"}43.75%{content:"N"}50%{content:"L"}56.25%{content:"V"}62.5%{content:"U"}68.75%{content:"Z"}75%{content:"F"}81.25%{content:"X"}87.5%{content:"0"}93.75%{content:"8"}to{content:""}}
+@keyframes g-dec-2{0%{content:"R"}6.25%{content:"M"}12.5%{content:"R"}18.75%{content:"6"}25%{content:"T"}31.25%{content:"F"}37.5%{content:"V"}43.75%{content:"A"}50%{content:"U"}56.25%{content:"V"}62.5%{content:"8"}68.75%{content:"N"}75%{content:"2"}81.25%{content:"3"}87.5%{content:"U"}93.75%{content:"3"}to{content:""}}
+html.lite #view.enter .display .g-name .gc{text-shadow:none!important}
+@media (prefers-reduced-motion:reduce){
+  /* !important: each animation's own rules name it ([data-fx]) and so outrank a plain .g-name here */
+  #view.enter .display .g-name,#view.enter .display .g-name .gc,#view.enter .display .g-name .gc::before{-webkit-mask-image:none!important;mask-image:none!important;animation:none!important}
+  #view.enter .display .g-name::before,#view.enter .display .g-name::after,#view.enter .display .g-name .gc::before{content:none!important}}
 .display .ln:has(.g-name){overflow:visible}
 /* the greeting's enlarged words reach above their lines; it has nothing to tap, so taps pass through it to the date
    above (which opens Today's plan) instead of landing on a word */
