@@ -38,6 +38,8 @@ import { monthSummary, monthStart } from './lib/month.js';
 import { buildIcs, weekPlan, sessionMinutes, DEFAULT_DAYS } from './lib/ics.js';
 import { trackErrors, startAnalytics } from './lib/telemetry.js';
 import { nextFx } from './lib/titlefx.js';
+import { tierOf, TIERS, RULES, HOLD } from './lib/tier.js';
+import { badgeSVG } from './ui/badge.js';
 import { initGlass, glassRefresh } from './ui/glass.js';
 
 /* ================= config ================= */
@@ -510,6 +512,20 @@ function consistency() {
   let streak = thisWeek >= target ? 1 : 0; for (let i = 1; i < 520; i++) { if ((counts.get(shiftWeek(cw, -i)) || 0) >= target) streak++; else break; }
   return { score, thisWeek, target, streak };
 }
+/* the consistency badge (src/lib/tier.js, src/ui/badge.js): worked out again only when the data, the target or the
+   week changes; null until a session is logged */
+const TC = { k: null, v: null };
+function tierNow() {
+  const now = Date.now(), target = S.profile.target || 3, k = [DATA_REV, target, weekStart(now), weekStartDay()].join('|');
+  if (TC.k === k && TC.s === S.sessions) return TC.v;
+  const v = tierOf(sorted().filter(s => s.items.length).map(s => s.startedAt), target, now);
+  Object.assign(TC, { k, s: S.sessions, v });
+  return v;
+}
+const tierName = t => `Tier ${TIERS[t]}`;
+/* what each tier asks, in words */
+const tierRule = t => t === 0 ? 'Log a session' : t === 5 ? `Tier V for ${HOLD} weeks in a row` : `Score ${RULES[t][0]}+${RULES[t][1] ? ` over ${RULES[t][1]} weeks` : ''}`;
+const tierNext = T => !T ? '' : T.next ? `${tierName(T.next.tier)} in ${plural(T.next.weeks, 'week')} on target` : T.tier === 5 ? 'The top tier. Keep it.' : '';
 function dayIntensity() { const m = new Map(); for (const s of S.sessions.values()) { if (!s.items.length) continue; const k = dayKey(s.startedAt), v = S.A.sess.get(s.id)?.int || 0; m.set(k, Math.max(m.get(k) ?? 0, v)); } return m; }
 function lastSetsFor(exId, excludeId) {
   for (const s of sorted()) { if (s.id === excludeId) continue; const it = s.items.find(i => i.exId === exId && i.sets.some(counted)); if (it) return it.sets.filter(counted); }
@@ -884,7 +900,7 @@ function afterRender(entered) {
   markNew(entered);
   if (S.justDone) { const c = $(`#view .chk[data-set="${S.justDone}"]`); S.justDone = null; if (c && !calm()) c.classList.add('a-pop'); }
   { const n = S.view === 'session' && $('#sint .n'); if (n) rollTo(n, +n.textContent || 0, 'sint:' + S.arg); }
-  if (S.view === 'today') { sizeDash(); wireCarousel(); }
+  if (S.view === 'today') { sizeDash(); wireCarousel(); if (S.loaded && S.profile.onboarded) tierCheck(); }
   if (S.view === 'logbook') wireLogbook();
   { const sv = S.view === 'session' ? cur() : null, v = $('#view'); v.classList.toggle('s-locked', locked(sv)); v.classList.toggle('s-editing', editing(sv));
     v.classList.toggle('fin-pre', !!sv && S.fin === sv.id && locked(sv) && !$('#sheet').hidden); }
@@ -1266,11 +1282,11 @@ function vToday() {
     cta = `<div class="what"></div>
       <div style="display:flex;gap:8px;align-items:center"><button class="btn line sm" data-act="rest-today">${ICON.moon}Rest day</button><button class="fab magnet" data-act="start-menu" aria-label="Start session"><span class="fab-l" aria-hidden="true">Start session</span>${ICON.plus}</button></div>`;
   }
-  const ents = homeEntries(), spans = packSpans(ents.map(e => WSPAN[e.size])), ws = ents.map(e => e.id);
+  const ents = homeEntries(), spans = packSpans(ents.map(e => WSPAN[e.size])), ws = ents.map(e => e.id), T = tierNow();
   return pageTop('Home', '', false) + `
   <section class="hero rv">
     <div class="hero-top"><div><button class="lbl eyebrow ts-open" data-act="today-sum" aria-label="Today’s summary" aria-haspopup="dialog">${DAYS[now.getDay()].toLowerCase()} · ${fmtDate(now)} · <span data-now="t">${fmtTime(now)}</span>${ICON.down}</button>${disp(lines)}</div>
-</div>
+    ${T ? `<button class="hero-tier" data-act="w-open" data-id="consistency" aria-label="Consistency badge: ${tierName(T.tier)}. Open Consistency">${badgeSVG(T.tier)}<span aria-hidden="true">${TIERS[T.tier]}</span></button>` : ''}</div>
     <div class="hero-cta">${cta}</div>
   </section>
   ${ws.length ? `<div class="dash" id="dash">${ents.map((e, i) => wCard(e.id, phoneDash() ? 'm' : e.size, spans[i])).join('')}</div>
@@ -1580,6 +1596,33 @@ function wCard(id, size = 'm', span = WSPAN[size]) {
   const W = WIDGETS[id], open = !!(W.full || W.link);
   return `<section class="card w w-${size} rv" data-w="${id}"${open ? ` data-act="${W.link ? 'nav' : 'w-open'}" ${W.link ? `data-v="${W.link}"` : `data-id="${id}"`} role="button" tabindex="0" aria-label="Open ${esc(W.title)}"` : ''} style="--span:${span}">${W.card(open, size)}</section>`;
 }
+/* the consistency badge on its page: the tier now, what the next one takes, and the six tiers with what each asks */
+function tierCard() {
+  const T = tierNow();
+  if (!T) return `<section class="card tier-card"><div class="tier-hero"><span class="tier-art off">${badgeSVG(0)}</span><div class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">No tier yet</b><span class="tier-s">Log your first session to start the circle.</span></div></div></section>`;
+  const row = t => `<li class="${t === T.tier ? 'now' : t > T.tier ? 'ahead' : ''}">${badgeSVG(t)}<b>${tierName(t)}</b><span>${tierRule(t)}</span>${t === T.tier ? '<i class="badge acc">now</i>' : t === T.best && T.best > T.tier ? '<i class="badge">best</i>' : ''}</li>`;
+  return `<section class="card tier-card"><div class="tier-hero"><span class="tier-art">${badgeSVG(T.tier, { label: `Consistency badge: ${tierName(T.tier)}` })}</span>
+    <div class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">${tierName(T.tier)}</b><span class="tier-s">Score ${Math.round(T.score)}${T.weeks ? ` over ${plural(T.weeks, 'week')}` : ' this week'}${T.tier === 4 && T.held ? ` · held ${plural(T.held, 'week')}` : ''}</span>
+    <span class="tier-x">${tierNext(T)}</span>${T.best > T.tier ? `<span class="tier-s">Best: ${tierName(T.best)}. A missed week costs about 12 points; it leaves the score after 8 weeks.</span>` : ''}</div></div>
+    <ol class="tier-list" aria-label="The six tiers">${[0, 1, 2, 3, 4, 5].map(row).join('')}</ol></section>`;
+}
+/* a new tier: the badge draws itself in a sheet, once per tier reached, on this device. The first look on a device
+   only remembers the tier; a tier lost is remembered quietly */
+const TIER_KEY = () => 'sg-tier:' + (S.user?.id || 'local');
+const TIER_LINE = ['The first stroke.', 'The circle has begun.', 'Half the circle. The wolf is awake.', 'Three quarters round. Eyes lit.', 'The circle is closed, and signed.', 'Half a year at Tier V. The red sun.'];
+function tierCheck() {
+  const T = tierNow(); if (!T) return;
+  let was = null; try { const v = localStorage.getItem(TIER_KEY()); was = v == null ? null : +v; } catch { return; }
+  if (was === T.tier) return;
+  try { localStorage.setItem(TIER_KEY(), String(T.tier)); } catch {}
+  if (was == null || T.tier < was) return;
+  setTimeout(() => { if (S.view !== 'today' || !$('#sheet').hidden || SPL.el) return;
+    openSheet(`<div class="tier-up">${xBtn()}<span class="tu-art">${badgeSVG(T.tier, { draw: true, label: tierName(T.tier) })}</span><span class="lbl">Consistency badge</span>
+      <h2 class="tu-t">${tierName(T.tier)}</h2><p class="tu-s">${TIER_LINE[T.tier]}</p><p class="tu-m">Score ${Math.round(T.score)}${T.weeks ? ` over ${plural(T.weeks, 'week')}` : ''}.${T.next ? ` ${tierNext(T)}.` : ''}</p>
+      <button class="btn solid" data-act="close">Keep going</button></div>`);
+    buzz(); }, SPL.el ? 2600 : 700);
+}
+
 function vWidget() {
   const id = S.arg, W = WIDGETS[id]; if (!W || !W.full) return vMissing('That widget doesn’t exist.');
   const o = wopt(id), ent = homeEntries().find(e => e.id === id);
@@ -1756,9 +1799,9 @@ const WIDGETS = {
   },
   consistency: {
     title: 'Consistency', desc: 'Training days against your weekly target', opts: [[18, '18w'], [52, '52w']],
-    card: (open, z) => { const C = consistency();
-      if (z === 's') return wTile('Consistency', C.score == null ? '–' : Math.round(C.score), `${plural(C.streak, 'week')} streak`, open);
-      const wk = z === 'l' ? 26 : 18, base = wHead(`Consistency · ${wk}w`, `${C.target}/wk target`, open) + heatWeeks(wk) + heatKey;
+    card: (open, z) => { const C = consistency(), T = tierNow();
+      if (z === 's') return `<div class="card-h"><span class="lbl">Consistency</span>${open ? `<span class="w-ex" aria-hidden="true">${ICON.expand}</span>` : ''}</div><div class="tile"><span class="tile-tr"><span class="tile-n">${C.score == null ? '–' : Math.round(C.score)}</span>${T ? badgeSVG(T.tier, { cls: 'tile-badge' }) : ''}</span><span class="tile-c">${T ? `${tierName(T.tier)} · ` : ''}${plural(C.streak, 'wk')} streak</span></div>`;
+      const wk = z === 'l' ? 26 : 18, base = wHead(`Consistency · ${wk}w`, T ? `<span class="w-tier">${badgeSVG(T.tier)}${tierName(T.tier)}</span>` : `${C.target}/wk target`, open) + heatWeeks(wk) + heatKey;
       return z === 'l' ? base + mkv([['this week', `${C.thisWeek}/${C.target}`], ['streak', plural(C.streak, 'wk')], ['best streak', plural(bestStreak(), 'wk')]]) : base; },
     /* the map ends this week, or in a month picked with Ending (S.cEnd): then what's counted is those weeks, and
        the score and streak, which are about now, say so */
@@ -1768,7 +1811,7 @@ const WIDGETS = {
       let hit = 0, run = 0, best = 0;
       for (let i = w - 1; i >= 0; i--) { if ((m.get(shiftWeek(cw, -i)) || 0) >= C.target) { hit++; run++; best = Math.max(best, run); } else run = 0; }
       const span = `<div class="card-h"><span class="lbl">${monYr(t0)} – ${S.cEnd ? monYr(endT) : 'now'}</span></div>`;
-      if (!S.cEnd) return `<section class="card">${span}${heatWeeks(w)}${heatKey}</section>`
+      if (!S.cEnd) return tierCard() + `<section class="card">${span}${heatWeeks(w)}${heatKey}</section>`
         + kvs([['Score', C.score == null ? '–' : Math.round(C.score)], ['This week', `${C.thisWeek}/${C.target}`], ['Streak', plural(C.streak, 'wk')], ['Best streak', plural(bestStreak(), 'wk')], ['Weeks on target', `${hit}/${w}`], ['Rest days', restIn(w * 7)]])
         + `<p class="muted wf-note">Your weekly target is in Settings. A week at or above target scores 100; the score averages your last 8 full weeks.</p>`;
       const t1 = Math.min(shiftWeek(cw, 1), nextMonth(S.cEnd)), n = sorted().filter(s => s.items.length && s.startedAt >= t0 && s.startedAt < t1).length;

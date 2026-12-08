@@ -2122,6 +2122,57 @@ html[data-nav="swipe"]::view-transition-new(root){animation:vt-swipe-in .36s cub
 /* the session button's gloss; its shadows (--gloss) are added where each size sets them */
 .nav-train .ring{background-image:linear-gradient(180deg,rgba(255,255,255,.16),transparent 55%)}
 
+/* ---------- the consistency badge (src/ui/badge.js, tiers in src/lib/tier.js): the brush circle and the wolf in the
+   theme's ink, the seal and the sun in red; the wolf's eyes and nose are cut from the paper it sits on (--surface) */
+:root{--seal:#D9261C}
+.badge-art{display:block;color:var(--ink);overflow:visible;flex:none}
+/* Home: beside the date, small; it opens Consistency */
+.hero-top{position:relative}
+.hero-tier{position:absolute;top:-2px;right:0;display:inline-flex;align-items:center;gap:6px;color:var(--hero-ink);--surface:var(--hero-bg);
+  font-family:var(--font-title);font-size:1rem;line-height:1;padding:2px;border-radius:999px;pointer-events:auto}
+.hero-tier .badge-art{width:2.1rem;height:2.1rem;color:var(--hero-ink)}
+@media (min-width:48rem){.hero-tier{top:0;gap:10px;font-size:1.35rem}.hero-tier .badge-art{width:3.6rem;height:3.6rem}}
+/* the Consistency tile and card */
+.tile-tr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-width:0}
+.tile-badge{width:2.75rem;height:2.75rem;margin-bottom:-2px}
+.w-tier{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.w-tier .badge-art{width:1.5rem;height:1.5rem}
+/* its page: the tier now and the six, with what each asks */
+.tier-hero{display:flex;align-items:center;gap:var(--s1)}
+.tier-art .badge-art{width:7.5rem;height:7.5rem}
+.tier-art.off{opacity:.3}
+.tier-txt{display:flex;flex-direction:column;gap:5px;min-width:0}
+.tier-n{font-family:var(--font-title);font-weight:400;font-size:2.1rem;line-height:1;color:var(--title-ink)}
+.tier-s{color:var(--muted);font-size:.88rem;line-height:1.35}
+.tier-x{font-weight:600;font-size:.95rem;line-height:1.3}
+.tier-list{list-style:none;margin:var(--s1) 0 0;padding:0;display:grid;gap:2px}
+.tier-list li{display:grid;grid-template-columns:2.25rem auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:var(--r-sm)}
+.tier-list li .badge-art{width:2.25rem;height:2.25rem}
+.tier-list li b{font-family:var(--font-title);font-weight:400;font-size:1.05rem;white-space:nowrap}
+.tier-list li span{color:var(--muted);font-size:.82rem;text-align:right;line-height:1.3}
+.tier-list li.now{background:var(--surface-2)}
+.tier-list li.now span{color:var(--ink-2)}
+.tier-list li.ahead .badge-art,.tier-list li.ahead b{opacity:.4}
+.tier-list .badge{margin:0}
+/* a new tier: the brush draws the circle, the wolf wakes, then the seal is stamped and the sun rises */
+.tier-up{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:var(--s1) 0 var(--s-1)}
+.tier-up .xbtn{position:absolute;top:0;right:0}
+.tu-art .badge-art{width:11rem;height:11rem;margin-bottom:var(--s-1)}
+.tu-t{font-family:var(--font-title);font-weight:400;font-size:2.6rem;line-height:1;margin:2px 0;color:var(--title-ink)}
+.tu-s{font-size:1.08rem;font-weight:600;margin:0}
+.tu-m{color:var(--muted);margin:0 0 var(--s0);max-width:22rem}
+.tier-up .btn{min-width:12rem}
+.badge-art.draw .bd-draw{stroke-dasharray:100 100;stroke-dashoffset:100;animation:bd-draw 1.25s cubic-bezier(.5,.05,.25,1) .35s forwards}
+.badge-art.draw .bd-wolf,.badge-art.draw .bd-sun,.badge-art.draw .bd-seal{transform-box:view-box}
+.badge-art.draw .bd-wolf{transform-origin:200px 206px;animation:bd-wake .7s var(--ease) 1.15s both}
+.badge-art.draw .bd-sun{transform-origin:200px 200px;animation:bd-sun .9s cubic-bezier(.2,.7,.2,1) 1.45s both}
+.badge-art.draw .bd-seal{transform-origin:338px 338px;animation:bd-stamp .45s cubic-bezier(.3,1.4,.5,1) 1.75s both}
+@keyframes bd-draw{to{stroke-dashoffset:0}}
+@keyframes bd-wake{from{opacity:0;transform:scale(.84)}to{opacity:1;transform:none}}
+@keyframes bd-sun{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:none}}
+@keyframes bd-stamp{from{opacity:0;transform:scale(1.9) rotate(8deg)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.badge-art.draw .bd-draw{stroke-dashoffset:0;animation:none}.badge-art.draw .bd-wolf,.badge-art.draw .bd-sun,.badge-art.draw .bd-seal{animation:none}}
+
 /* ---------- the Consistency map: a year on a phone in two rows; with a mouse a day opens in the Logbook ---------- */
 .heat-rows{display:grid;gap:var(--s0)}
 .heat-rows .lbl{display:block;margin-bottom:6px}

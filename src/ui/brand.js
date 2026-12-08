@@ -1,6 +1,7 @@
 /* Icons, the wolf mark, the wordmark lockup and the big display type. */
 import { $$, esc } from '../lib/util.js';
 import { reduced } from '../lib/env.js';
+import { WOLF_BODY_D, WOLF_EYES_D, WOLF_NOSE_D } from './wolfmark.js';
 
 export const ICON={
  pulse:'<svg class="ico" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>',
@@ -32,7 +33,7 @@ export const ICON={
 };
 
 /* brand, contour lines, big numerals */
-export const WOLF = '<path class="w-body" d="M200 142 L258 128 L292 56 L312 162 L340 196 L318 204 L330 232 L252 304 L200 358 L148 304 L70 232 L82 204 L60 196 L88 162 L108 56 L142 128 Z" stroke-width="16" stroke-linejoin="miter"/><path class="w-eyes" d="M212 220 L280 188 L268 212 Z M188 220 L120 188 L132 212 Z"/><path class="w-nose" d="M186 290 L214 290 L200 304 Z"/>';
+export const WOLF = `<path class="w-body" d="${WOLF_BODY_D}" stroke-width="16" stroke-linejoin="miter"/><path class="w-eyes" d="${WOLF_EYES_D}"/><path class="w-nose" d="${WOLF_NOSE_D}"/>`;
 export const MARK = `<svg class="mark wolf-t" viewBox="44 40 312 330" aria-hidden="true">${WOLF}</svg>`;
 export const brand = (cls = '') => `<span class="brand ${cls}" aria-label="Synergym">${MARK}<span class="wordmark" aria-hidden="true">SYNERGYM</span></span>`;
 export const lockup = () => `<div class="lockup" aria-label="Synergym"><svg class="wolf wolf-t" viewBox="44 40 312 330" aria-hidden="true">${WOLF}</svg><span class="wordmark">SYNERGYM</span></div>`;
