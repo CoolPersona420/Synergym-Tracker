@@ -43,6 +43,12 @@ test('the badge shows the tier on Home, the Consistency tile and its page', asyn
   await expect(card.locator('.tier-list li.now')).toContainText('Tier V');
   await expect(card.locator('.tier-list li.ahead')).toHaveCount(1);
   await expect(card.locator('.tier-art svg')).toHaveAttribute('aria-label', 'Consistency badge: Tier V');
+  /* opening the page, the badge puts itself together: V's medal turns in, its ring slams on, the wolf pops in and its
+     eyes open with a blink before blinking on their own */
+  const parts = () => card.locator('.tier-art svg').evaluate(s => ['.bd-sun', '.bd-frame', '.bd-wolf', '.bd-eyes'].map(q => getComputedStyle(s.querySelector(q)).animationName).join(' | '));
+  expect(await parts()).toBe('bd-medal | bd-slam | bd-pop | bd-wake, bd-blink');
+  /* Tier V's row on the page is still: only the badge at the top moves */
+  expect(await card.locator('.tier-list li.now .bd-frame').evaluate(el => getComputedStyle(el).animationName)).toBe('none');
 });
 
 test('missed weeks bring the badge down, and the best tier stays on record', async ({ page }) => {
@@ -124,6 +130,11 @@ test('on a first look the tier is only remembered; with Reduce Motion the new ba
   const draw = sheet.locator('svg.badge-art.draw');
   for (const sel of ['.bd-frame', '.bd-sun', '.bd-wolf', '.bd-eyes', '.bd-turn']) expect(await draw.locator(sel).first().evaluate(el => getComputedStyle(el).animationName), sel).toBe('none');
   expect(await draw.locator('.bd-eyes').evaluate(el => getComputedStyle(el).transform)).toBe('none');
+  /* nor does it put itself together when its page opens */
+  await page.locator('#sheet .tier-up .btn').first().click();
+  await page.locator('.hero-tier').click();
+  const art = page.locator('.tier-card .tier-art svg');
+  for (const sel of ['.bd-frame', '.bd-sun', '.bd-wolf', '.bd-eyes']) expect(await art.locator(sel).evaluate(el => getComputedStyle(el).animationName), sel).toBe('none');
 });
 
 test('Home’s second line is made for you, fits one line, and changes as Home opens', async ({ page }) => {

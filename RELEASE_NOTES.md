@@ -10,6 +10,21 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.5.2-alpha · 8 December 2026
+
+**The badge, opening, and Home all the way up**
+
+- **The badge puts itself together as you open it:** tap the badge and, as its page lands, it builds itself the way
+  its tier arrived. I fades in asleep, II's ring comes in, III's ring slams down, IV's compass spins in and locks, V's
+  medal turns in and VI's gold sun rises. Then the wolf's eyes open with a blink and it moves as it does on Home.
+- **Home goes all the way up on a phone:** the widgets are a screen tall, so scrolling up takes a widget right up under
+  the clock, filling the screen down to the dock. Home settles on your greeting or on the widgets, never half-way,
+  and the greeting scrolls away whole instead of fading into a ghost under the clock.
+- The badge plays when the page opens, not when it redraws, and it's quieter than reaching a new tier: no sparks or
+  rays. With Reduce Motion it stays still. Nothing new is stored.
+
+---
+
 ## 0.5.1-alpha · 8 December 2026
 
 **Tier IV, redrawn**

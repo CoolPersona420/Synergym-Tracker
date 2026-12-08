@@ -20,7 +20,8 @@ test('Home shows the coach; its page gives today’s call and targets inside the
   await login(page, fake, 'A');
   const card = page.locator('[data-w="coach"]');
   await expect(card).toContainText('Train');
-  await card.click();
+  /* the card's call (its rows open their own parts) */
+  await card.locator('.card-h').click();
   await expect(page).toHaveURL(/\/coach$/);
   await expect(page.locator('.co-hero')).toContainText('Train');
   /* on a phone the plan is the first tab; a computer shows the plan, goals and recovery all at once */
