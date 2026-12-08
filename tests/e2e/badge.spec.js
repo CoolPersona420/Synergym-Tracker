@@ -34,12 +34,12 @@ test('the badge shows the tier on Home, the Consistency tile and its page', asyn
   await expect(card.locator('.tier-x')).toContainText(/Tier VI in \d+ weeks on target/);
   /* how it works, and the six tiers in their two groups */
   await expect(card.locator('.tier-how')).toContainText('How it works');
-  await expect(card.locator('.tier-how')).toContainText('target of 3 sessions');
+  await expect(card.locator('.tier-how li')).toHaveCount(3);
+  await expect(card.locator('.tier-how')).toContainText('3 sessions a week');
   await expect(card.locator('.tier-g')).toHaveText([/^Rings/, /^Medals/]);
   await expect(card.locator('.tier-list')).toHaveCount(2);
   await expect(card.locator('.tier-list li')).toHaveCount(6);
   await expect(card.locator('.tier-list').last().locator('li')).toHaveCount(2);
-  await expect(card.locator('.tier-list li em').first()).toHaveText('Asleep, in a dotted ring');
   await expect(card.locator('.tier-list li.now')).toContainText('Tier V');
   await expect(card.locator('.tier-list li.ahead')).toHaveCount(1);
   await expect(card.locator('.tier-art svg')).toHaveAttribute('aria-label', 'Consistency badge: Tier V');

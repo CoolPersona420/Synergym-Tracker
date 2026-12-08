@@ -1622,9 +1622,8 @@ function wCard(id, size = 'm', span = WSPAN[size]) {
   return `<section class="card w w-${size} rv" data-w="${id}"${open ? ` data-act="${W.link ? 'nav' : 'w-open'}" ${W.link ? `data-v="${W.link}"` : `data-id="${id}"`} role="button" tabindex="0" aria-label="Open ${esc(W.title)}"` : ''} style="--span:${span}">${W.card(open, size)}</section>`;
 }
 /* the consistency badge on its page: the tier now, what the next one takes, and the six tiers with what each asks */
-/* the six tiers in two groups, each with what it looks like (badge.js draws them) */
-const TIER_GROUPS = [['Rings', 'I to IV · building the habit', [0, 1, 2, 3]], ['Medals', 'V and VI · keeping it', [4, 5]]];
-const TIER_LOOK = ['Asleep, in a dotted ring', 'Eyes open, a ring of its own', 'Red eyes, a heavier ring', 'A bezel of weeks, eyes lit', 'A black medal, red points', 'Gold points on a red sun'];
+/* the six tiers in two groups */
+const TIER_GROUPS = [['Rings', 'Building the habit', [0, 1, 2, 3]], ['Medals', 'Keeping it', [4, 5]]];
 /* the badge's page (Consistency, opened from the badge): the tier now, how it works, and the tiers by group */
 function tierCard() {
   const T = tierNow(), now = T ? T.tier : -1, target = S.profile.target || 3;
@@ -1632,12 +1631,12 @@ function tierCard() {
     ? `<div class="tier-hero"><span class="tier-art off">${badgeSVG(0)}</span><div class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">No tier yet</b><span class="tier-s">Log your first session to wake the wolf.</span></div></div>`
     : `<div class="tier-hero"><span class="tier-art">${badgeSVG(T.tier, { label: `Consistency badge: ${tierName(T.tier)}`, live: true })}</span>
     <div class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">${tierName(T.tier)}</b><span class="tier-s">Score ${Math.round(T.score)}${T.weeks ? ` over ${plural(T.weeks, 'week')}` : ' this week'}${T.tier === 4 && T.held ? ` · held ${plural(T.held, 'week')}` : ''}</span>
-    <span class="tier-x">${tierNext(T)}</span>${T.best > T.tier ? `<span class="tier-s">Best: ${tierName(T.best)}. A missed week costs about 12 points; it leaves the score after 8 weeks.</span>` : ''}</div></div>`;
-  const how = `<div class="tier-how"><span class="lbl">How it works</span>
-    <p><b>The score.</b> Your last 8 full weeks, each worth an eighth. Reach your target of ${plural(target, 'session')} and the week counts in full; fall short and it counts in part. This week counts once it ends.</p>
-    <p><b>The tiers.</b> A score opens a tier, and the higher ones also need weeks behind them, so one great week is not Tier V. Tier VI is Tier V held for ${HOLD} weeks in a row.</p>
-    <p><b>Both ways.</b> A missed week costs about 12 points and leaves the score after 8 weeks, so the badge can step down and earn its way back. Your best tier stays on record, and Home shows each change, with an arrow up or down.</p></div>`;
-  const row = t => `<li class="${t === now ? 'now' : t > now ? 'ahead' : ''}">${badgeSVG(t)}<div class="tier-nm"><b>${tierName(t)}</b><em>${TIER_LOOK[t]}</em></div><span>${tierRule(t)}</span>${t === now ? '<i class="badge acc">now</i>' : T && t === T.best && T.best > T.tier ? '<i class="badge">best</i>' : ''}</li>`;
+    <span class="tier-x">${tierNext(T)}</span>${T.best > T.tier ? `<span class="tier-s">Best: ${tierName(T.best)}</span>` : ''}</div></div>`;
+  const how = `<div class="tier-how"><span class="lbl">How it works</span><ul>
+    <li>Hit your target, ${plural(target, 'session')} a week. Your score is your last 8 weeks.</li>
+    <li>A higher score unlocks a higher tier. The top tiers also take weeks to earn.</li>
+    <li>Miss weeks and it drops. Your best tier is kept.</li></ul></div>`;
+  const row = t => `<li class="${t === now ? 'now' : t > now ? 'ahead' : ''}">${badgeSVG(t)}<b>${tierName(t)}</b><span>${tierRule(t)}</span>${t === now ? '<i class="badge acc">now</i>' : T && t === T.best && T.best > T.tier ? '<i class="badge">best</i>' : ''}</li>`;
   const groups = TIER_GROUPS.map(([name, sub, ts]) => `<h3 class="tier-g">${name}<span>${sub}</span></h3><ol class="tier-list" aria-label="${name}: Tiers ${TIERS[ts[0]]} to ${TIERS[ts[ts.length - 1]]}">${ts.map(row).join('')}</ol>`).join('');
   return `<section class="card tier-card">${hero}${how}${groups}</section>`;
 }
