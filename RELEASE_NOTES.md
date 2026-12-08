@@ -10,6 +10,31 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.5.0-alpha · 8 December 2026
+
+**The consistency badge**
+
+- **A badge for turning up, Tier I to VI:** a wolf in a medal, worked out from your consistency score. It wakes as you
+  climb: asleep in a dotted ring at I, eyes open at II, red eyes at III, a bezel of weeks at IV, a black medal ringed
+  in red points at V, and gold points on a red sun at VI. It sits top right on Home and on the Consistency widget; tap
+  it for how it works and all six tiers, in two groups: rings (I to IV) for building the habit, medals (V and VI) for
+  keeping it.
+- **It changes in front of you:** when your tier goes up, the old badge turns into the new one, bigger the higher you
+  go (a slam at III, a spin at IV, a flash, rays and shockwaves at V and VI), and the wolf blinks its eyes open. A
+  green arrow marks the climb. Going down is quiet, with a red arrow, and your best tier stays on record.
+- **Your name, a different way each time:** Home's greeting brings your name in with a brush stroke, neon, a katana
+  cut or a decode, in a shuffled order, and its second line is made from your own numbers: last time's set to beat,
+  your place in the week, your streak, a tier close at hand.
+- Each tier moves in its own way on a slow loop: the wolf breathes and blinks, light goes round the ring, IV's bezel
+  counts round in red, the medal's points turn and light crosses it. With Reduce Motion the badge stays still and
+  the name simply appears.
+- The wolf's eyes now shut all the way when it blinks, on the sign-in screen too.
+- The badge reads in every theme, including the dark ones and Sage's terracotta Home.
+- Nothing new is stored in your account: the badge is worked out from your sessions and weekly target, and each
+  device only remembers the last tier it showed. Export, import and sync are unchanged.
+
+---
+
 ## 0.4.0-alpha · 7 December 2026
 
 **Synergym Offline**

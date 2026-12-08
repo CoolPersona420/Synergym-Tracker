@@ -37,6 +37,10 @@ import { logBw, unlogBw, bwSeries, bwChange, weekSummary } from './lib/body.js';
 import { monthSummary, monthStart } from './lib/month.js';
 import { buildIcs, weekPlan, sessionMinutes, DEFAULT_DAYS } from './lib/ics.js';
 import { trackErrors, startAnalytics } from './lib/telemetry.js';
+import { nextFx } from './lib/titlefx.js';
+import { tierOf, TIERS, RULES, HOLD } from './lib/tier.js';
+import { badgeSVG, tierShift } from './ui/badge.js';
+import { linePool, pickLine } from './lib/greeting.js';
 import { initGlass, glassRefresh } from './ui/glass.js';
 
 /* ================= config ================= */
@@ -509,6 +513,20 @@ function consistency() {
   let streak = thisWeek >= target ? 1 : 0; for (let i = 1; i < 520; i++) { if ((counts.get(shiftWeek(cw, -i)) || 0) >= target) streak++; else break; }
   return { score, thisWeek, target, streak };
 }
+/* the consistency badge (src/lib/tier.js, src/ui/badge.js): worked out again only when the data, the target or the
+   week changes; null until a session is logged */
+const TC = { k: null, v: null };
+function tierNow() {
+  const now = Date.now(), target = S.profile.target || 3, k = [DATA_REV, target, weekStart(now), weekStartDay()].join('|');
+  if (TC.k === k && TC.s === S.sessions) return TC.v;
+  const v = tierOf(sorted().filter(s => s.items.length).map(s => s.startedAt), target, now);
+  Object.assign(TC, { k, s: S.sessions, v });
+  return v;
+}
+const tierName = t => `Tier ${TIERS[t]}`;
+/* what each tier asks, in words */
+const tierRule = t => t === 0 ? 'Log a session' : t === 5 ? `Tier V for ${HOLD} weeks in a row` : `Score ${RULES[t][0]}+${RULES[t][1] ? ` over ${RULES[t][1]} weeks` : ''}`;
+const tierNext = T => !T ? '' : T.next ? `${tierName(T.next.tier)} in ${plural(T.next.weeks, 'week')} on target` : T.tier === 5 ? 'The top tier. Keep it.' : '';
 function dayIntensity() { const m = new Map(); for (const s of S.sessions.values()) { if (!s.items.length) continue; const k = dayKey(s.startedAt), v = S.A.sess.get(s.id)?.int || 0; m.set(k, Math.max(m.get(k) ?? 0, v)); } return m; }
 function lastSetsFor(exId, excludeId) {
   for (const s of sorted()) { if (s.id === excludeId) continue; const it = s.items.find(i => i.exId === exId && i.sets.some(counted)); if (it) return it.sets.filter(counted); }
@@ -883,7 +901,7 @@ function afterRender(entered) {
   markNew(entered);
   if (S.justDone) { const c = $(`#view .chk[data-set="${S.justDone}"]`); S.justDone = null; if (c && !calm()) c.classList.add('a-pop'); }
   { const n = S.view === 'session' && $('#sint .n'); if (n) rollTo(n, +n.textContent || 0, 'sint:' + S.arg); }
-  if (S.view === 'today') { sizeDash(); wireCarousel(); }
+  if (S.view === 'today') { sizeDash(); wireCarousel(); if (S.loaded && S.profile.onboarded) tierCheck(); }
   if (S.view === 'logbook') wireLogbook();
   { const sv = S.view === 'session' ? cur() : null, v = $('#view'); v.classList.toggle('s-locked', locked(sv)); v.classList.toggle('s-editing', editing(sv));
     v.classList.toggle('fin-pre', !!sv && S.fin === sv.id && locked(sv) && !$('#sheet').hidden); }
@@ -1182,7 +1200,29 @@ function doneLines(done, nx, hi) {
     return [good, say(`Week done: ${tgt} of ${tgt}.`)];
   }
   if (nx && !nx.second) return [`${esc(sessName(done[0]))} is done.`, say(`${esc(nx.sp.days[nx.i].type || 'Training')} is next.`)];
-  return [good, say(pick(['Workout done.', 'That’s a wrap.'], 7))];
+  return [good, say(esc(cheer('done')))];
+}
+/* the greeting's second line made for you (src/lib/greeting.js): this gathers what it works from. The line changes
+   each time Home opens (HOME_N) and holds while Home is redrawn; never the same one twice running */
+const GL = { n: -1, line: '', prev: '' };
+function cheer(state, o = {}) {
+  const p = S.profile, last = sorted().find(x => x.items.length);
+  const pool = linePool({ state, goal: p.goal, exp: p.exp, week: { done: weekCount(), target: p.target || 3 }, streak: consistency().streak, tier: tierNow(),
+    gapDays: last ? Math.floor((Date.now() - last.startedAt) / 864e5) : null, ...o });
+  if (GL.n === HOME_N && pool.includes(GL.line)) return GL.line;
+  if (GL.n !== HOME_N) GL.prev = GL.line;
+  GL.n = HOME_N; GL.line = pickLine(pool, HOME_N, SEED, GL.prev);
+  return GL.line;
+}
+/* today's first lift and its best set last time, for "Beat 80×8." */
+function liftToBeat(d) {
+  for (const x of d.exercises) {
+    const ex = exOf(x.exId); if (!ex || (ex.kind !== 'w' && ex.kind !== 'bw')) continue;
+    const sets = lastSetsFor(x.exId); if (!sets || !sets.length) return null;
+    const top = sets.reduce((b, st) => (+st.w || 0) > (+b.w || 0) || ((+st.w || 0) === (+b.w || 0) && +st.r > +b.r) ? st : b);
+    return { name: ex.name, w: +top.w > 0 ? fmtW(+top.w) : '', r: +top.r };
+  }
+  return null;
 }
 
 /* the session's intensity meter: a row of segments rising left to right, lit up to the score. The lit part goes from
@@ -1206,20 +1246,37 @@ function setMeter(v) {
 }
 
 /* ---------- Home ---------- */
+/* Home's name, one span per letter so the opening animations can move each one; screen readers read the hidden copy.
+   data-t is the whole name, for the animations that draw it as one piece */
+const nameHTML = (raw, fx) => { const cs = [...raw];
+  return `<span class="g-name${cs.length > 12 ? ' long' : ''}" data-fx="${fx}" data-t="${esc(raw)}"><span class="sr">${esc(raw)}</span><span aria-hidden="true">${cs.map((c, i) => `<span class="gc" style="--i:${i}">${esc(c)}</span>`).join('')}</span></span>`; };
+/* which animation brings the name in: the next of a shuffled deck (src/lib/titlefx.js) each time Home opens, kept on
+   this device; a refresh of Home keeps the one it has */
+const FX_KEY = 'sg-title-fx';
+let TFX = null, HOME_N = 0;
+function titleFx(advance) {
+  if (TFX && !advance) return TFX;
+  HOME_N++;
+  let st = null; try { st = JSON.parse(localStorage.getItem(FX_KEY) || 'null'); } catch {}
+  const r = nextFx(st); TFX = r.fx;
+  try { localStorage.setItem(FX_KEY, JSON.stringify(r.state)); } catch {}
+  return TFX;
+}
 function vToday() {
   const now = new Date(), a = activeSession(), list = sorted();
-  const nx = !a && nextSplitDay(), done = a ? [] : doneToday(), hi = esc(((S.profile.name || '').trim().split(/\s+/)[0] || S.profile.username || '').slice(0, 24));
-  /* the name is set apart in the greeting: heavier, wider and in the accent colour */
-  const nm = hi && `<span class="g-name">${hi}</span>`;
+  const nx = !a && nextSplitDay(), done = a ? [] : doneToday(), raw = ((S.profile.name || '').trim().split(/\s+/)[0] || S.profile.username || '').slice(0, 24), hi = esc(raw);
+  /* the name is set apart in the greeting: in the titles' face and the accent colour, and it comes in a different way
+     each time Home opens */
+  const fx = titleFx(S.animate), nm = raw && nameHTML(raw, fx);
   let lines, cta;
   if (a) {
     const sa = S.A.sess.get(a.id);
-    lines = [greet(nm), say(pick(['Back to it.', 'Finish strong.'], 2))];
+    lines = [greet(nm), say(esc(cheer('session', { setsLeft: a.items.reduce((n, it) => n + it.sets.filter(st => !setLogged(st)).length, 0) })))];
     cta = `${pickBtn(`In progress · ${plural(sa.sets, 'set')} logged`, esc(sessName(a)), '', { cls: 'live', attrs: `data-act="resume" data-id="${a.id}"`, aria: 'Resume session', icon: ICON.play, deskIcon: false })}<button class="fab magnet" data-act="resume" data-id="${a.id}" aria-label="Resume session"><span class="fab-l" aria-hidden="true">Resume session</span>${ICON.play}</button>`;
   } else if (nx && nx.second) {
     /* the split plans a second session today and the first is done */
     const d = nx.sp.days[nx.i], first = done.find(s => s.splitId === nx.sp.id && s.splitDay === nx.i - 1);
-    lines = [greet(nm), say(pick(['Round two today.', 'One down, one to go.'], 8))];
+    lines = [greet(nm), say(esc(cheer('second')))];
     cta = `${pickBtn(`${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}`, esc(d.type || 'Training'), '')}
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${first ? `<button class="btn line sm dt-done" data-act="open" data-id="${first.id}">${ICON.check}${ord(dayNum(nx.sp.days, nx.i - 1)[1])} session done</button>` : ''}<button class="btn line sm" data-act="start" data-force="1">Empty</button><button class="fab magnet" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}" aria-label="Start ${dayLabel(nx.sp.days, nx.i)}"><span class="fab-l" aria-hidden="true">Start ${ord(dayNum(nx.sp.days, nx.i)[1])} session</span>${ICON.plus}</button></div>`;
   } else if (done.length) {
@@ -1229,7 +1286,7 @@ function vToday() {
     cta = `<div class="what done-today"><span class="dt-field"><span class="dt-t"><i>Completed today${done.length > 1 ? ` · ${done.length} sessions` : ''}</i><b>${done.slice().reverse().map(x => esc(sessName(x))).join(' + ')}</b><span class="dt-s">${plural(tot.sets, 'set')} · ${fmtVol(tot.vol)}${nx ? ` · next: ${esc(nx.sp.days[nx.i].type || 'Training')}, ${dayLabel(nx.sp.days, nx.i)}` : ''}</span></span><span class="dt-c" aria-hidden="true">${ICON.check}</span></span></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${done.length > 1 ? `<button class="btn line sm" data-act="today-sessions">View sessions</button>` : `<button class="btn line sm" data-act="open" data-id="${last.id}">View session</button><button class="btn line sm" data-act="second">${ICON.plus}Second session</button>`}</div>`;
   } else if (isRestToday()) {
-    lines = [hi ? `Rest day, ${nm}.` : 'Rest day.', say(pick(['Recover well.', 'Rest is training too.'], 6))];
+    lines = [hi ? `Rest day, ${nm}.` : 'Rest day.', say(esc(cheer('rest')))];
     cta = nx ? `${pickBtn(`Rest day · up next${nx.picked ? ' · your pick' : ''}`, `${esc(nx.sp.days[nx.i].type || 'Training')}`, `${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)} · waits for tomorrow`)}`
       : `<div class="what"><span>Rest day</span><b>Recovery counts</b><span>Logged for today</span></div>`;
     cta += `
@@ -1238,22 +1295,23 @@ function vToday() {
     const d = nx.sp.days[nx.i];
     /* the greeting agrees with the coach: no "is calling" when a week off or a rest day is the call */
     const co = coachOn() && coach().next, cc = co && co.when === 'today' && callOf(co);
-    const tt = d.type ? esc(d.type) : 'Training';
+    /* the line pushes you on, made from your numbers; the day itself is named in the card below */
     lines = cc === 'rest' ? [greet(nm), say(co.brk === 'off' ? 'Time for a week off.' : 'Rest is the call today.')]
-      : cc === 'easy' ? [greet(nm), say(`${tt}, light today.`)]
-      : [greet(nm), say(`${tt} today.`)];
+      : cc === 'easy' ? [greet(nm), say(esc(cheer('easy', { day: d.type || 'Training' })))]
+      : coachOn() && coach().deload.status === 'now' ? [greet(nm), say(esc(cheer('deload')))]
+      : [greet(nm), say(esc(cheer('train', { lift: liftToBeat(d) })))];
     cta = `${pickBtn(`${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}${nx.picked ? ' · your pick' : ''}`, `${esc(d.type || 'Training')}`, `${d.exercises.slice(0, 3).map(x => esc(x.name)).join(' · ') || 'No exercises planned yet'}${d.exercises.length > 3 ? ` +${d.exercises.length - 3}` : ''}`)}
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn line sm" data-act="rest-today">${ICON.moon}Rest day</button><button class="btn line sm" data-act="start">Empty</button><button class="fab magnet" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}" aria-label="Start session"><span class="fab-l" aria-hidden="true">Start session</span>${ICON.plus}</button></div>`;
   } else {
-    lines = [greet(nm), say(list.length ? pick(['Ready to lift?', 'Let’s train.'], 4) : 'Log your first workout.')];
+    lines = [greet(nm), say(esc(cheer(list.length ? 'free' : 'first')))];
     cta = `<div class="what"></div>
       <div style="display:flex;gap:8px;align-items:center"><button class="btn line sm" data-act="rest-today">${ICON.moon}Rest day</button><button class="fab magnet" data-act="start-menu" aria-label="Start session"><span class="fab-l" aria-hidden="true">Start session</span>${ICON.plus}</button></div>`;
   }
-  const ents = homeEntries(), spans = packSpans(ents.map(e => WSPAN[e.size])), ws = ents.map(e => e.id);
+  const ents = homeEntries(), spans = packSpans(ents.map(e => WSPAN[e.size])), ws = ents.map(e => e.id), T = tierNow();
   return pageTop('Home', '', false) + `
   <section class="hero rv">
     <div class="hero-top"><div><button class="lbl eyebrow ts-open" data-act="today-sum" aria-label="Today’s summary" aria-haspopup="dialog">${DAYS[now.getDay()].toLowerCase()} · ${fmtDate(now)} · <span data-now="t">${fmtTime(now)}</span>${ICON.down}</button>${disp(lines)}</div>
-</div>
+    ${T ? `<button class="hero-tier" data-act="w-open" data-id="consistency" aria-label="Consistency badge: ${tierName(T.tier)}. Open Consistency">${badgeSVG(T.tier, { live: true })}<span aria-hidden="true">${TIERS[T.tier]}</span></button>` : ''}</div>
     <div class="hero-cta">${cta}</div>
   </section>
   ${ws.length ? `<div class="dash" id="dash">${ents.map((e, i) => wCard(e.id, phoneDash() ? 'm' : e.size, spans[i])).join('')}</div>
@@ -1563,6 +1621,52 @@ function wCard(id, size = 'm', span = WSPAN[size]) {
   const W = WIDGETS[id], open = !!(W.full || W.link);
   return `<section class="card w w-${size} rv" data-w="${id}"${open ? ` data-act="${W.link ? 'nav' : 'w-open'}" ${W.link ? `data-v="${W.link}"` : `data-id="${id}"`} role="button" tabindex="0" aria-label="Open ${esc(W.title)}"` : ''} style="--span:${span}">${W.card(open, size)}</section>`;
 }
+/* the consistency badge on its page: the tier now, what the next one takes, and the six tiers with what each asks */
+/* the six tiers in two groups */
+const TIER_GROUPS = [['Rings', 'Building the habit', [0, 1, 2, 3]], ['Medals', 'Keeping it', [4, 5]]];
+/* the badge's page (Consistency, opened from the badge): the tier now, how it works, and the tiers by group */
+function tierCard() {
+  const T = tierNow(), now = T ? T.tier : -1, target = S.profile.target || 3;
+  const hero = !T
+    ? `<div class="tier-hero"><span class="tier-art off">${badgeSVG(0)}</span><div class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">No tier yet</b><span class="tier-s">Log your first session to wake the wolf.</span></div></div>`
+    : `<div class="tier-hero"><span class="tier-art">${badgeSVG(T.tier, { label: `Consistency badge: ${tierName(T.tier)}`, live: true })}</span>
+    <div class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">${tierName(T.tier)}</b><span class="tier-s">Score ${Math.round(T.score)}${T.weeks ? ` over ${plural(T.weeks, 'week')}` : ' this week'}${T.tier === 4 && T.held ? ` · held ${plural(T.held, 'week')}` : ''}</span>
+    <span class="tier-x">${tierNext(T)}</span>${T.best > T.tier ? `<span class="tier-s">Best: ${tierName(T.best)}</span>` : ''}</div></div>`;
+  const how = `<div class="tier-how"><span class="lbl">How it works</span><ul>
+    <li>Hit your target, ${plural(target, 'session')} a week. Your score is your last 8 weeks.</li>
+    <li>A higher score unlocks a higher tier. The top tiers also take weeks to earn.</li>
+    <li>Miss weeks and it drops. Your best tier is kept.</li></ul></div>`;
+  const row = t => `<li class="${t === now ? 'now' : t > now ? 'ahead' : ''}">${badgeSVG(t)}<b>${tierName(t)}</b><span>${tierRule(t)}</span>${t === now ? '<i class="badge acc">now</i>' : T && t === T.best && T.best > T.tier ? '<i class="badge">best</i>' : ''}</li>`;
+  const groups = TIER_GROUPS.map(([name, sub, ts]) => `<h3 class="tier-g">${name}<span>${sub}</span></h3><ol class="tier-list" aria-label="${name}: Tiers ${TIERS[ts[0]]} to ${TIERS[ts[ts.length - 1]]}">${ts.map(row).join('')}</ol>`).join('');
+  return `<section class="card tier-card">${hero}${how}${groups}</section>`;
+}
+/* the tier changes: in a sheet, the old badge turns into the new one (badge.js tierShift), bigger with every tier on
+   the way up, quiet on the way down; once per change, on this device. The first look on a device only remembers the
+   tier */
+const TIER_KEY = () => 'sg-tier:' + (S.user?.id || 'local');
+const TIER_LINE = ['The wolf is asleep. Wake it.', 'Eyes open. A ring of its own.', 'Red eyes. The hunt is on.', 'A bezel of weeks. Eyes lit.', 'A medal, ringed in red.', 'Half a year at Tier V. Gold.'];
+/* beside the tier's name: up in green, down in red */
+const TIER_ARROW = { up: '<svg class="tu-dir up" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21.5 12.5H15.5V21.5H8.5V12.5H2.5Z"/></svg>', down: '<svg class="tu-dir down" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5 21.5 11.5H15.5V2.5H8.5V11.5H2.5Z"/></svg>' };
+let TIER_UP = 0;
+function tierCheck() {
+  const T = tierNow(); if (!T || TIER_UP) return;
+  let was = null; try { const v = localStorage.getItem(TIER_KEY()); was = v == null ? null : +v; } catch { return; }
+  const keep = t => { try { localStorage.setItem(TIER_KEY(), String(t)); } catch {} };
+  if (was === T.tier) return;
+  if (was == null) return keep(T.tier);
+  const up = T.tier > was;
+  /* remembered only once it has been shown: if Home is covered when the moment comes, the next visit tries again */
+  TIER_UP = setTimeout(() => { TIER_UP = 0;
+    if (S.view !== 'today' || !$('#sheet').hidden || SPL.el) return;
+    keep(T.tier);
+    const line = up ? TIER_LINE[T.tier] : `Down from ${tierName(was)}. It comes back the way it came.`;
+    const best = !up && T.best > T.tier ? ` Your best, ${tierName(T.best)}, stays on record.` : '';
+    openSheet(`<div class="tier-up${up ? '' : ' down'}">${xBtn()}${tierShift(was, T.tier, tierName(T.tier))}<span class="lbl">Consistency badge</span>
+      <h2 class="tu-t">${up ? TIER_ARROW.up : TIER_ARROW.down}<span class="sr">${up ? 'Up to' : 'Down to'} </span>${tierName(T.tier)}</h2><p class="tu-s">${line}</p><p class="tu-m">Score ${Math.round(T.score)}${T.weeks ? ` over ${plural(T.weeks, 'week')}` : ''}.${T.next ? ` ${tierNext(T)}.` : ''}${best}</p>
+      <button class="btn solid" data-act="close">${up ? 'Keep going' : 'Back to it'}</button></div>`);
+    buzz(); }, SPL.el ? 2600 : 700);
+}
+
 function vWidget() {
   const id = S.arg, W = WIDGETS[id]; if (!W || !W.full) return vMissing('That widget doesn’t exist.');
   const o = wopt(id), ent = homeEntries().find(e => e.id === id);
@@ -1739,9 +1843,9 @@ const WIDGETS = {
   },
   consistency: {
     title: 'Consistency', desc: 'Training days against your weekly target', opts: [[18, '18w'], [52, '52w']],
-    card: (open, z) => { const C = consistency();
-      if (z === 's') return wTile('Consistency', C.score == null ? '–' : Math.round(C.score), `${plural(C.streak, 'week')} streak`, open);
-      const wk = z === 'l' ? 26 : 18, base = wHead(`Consistency · ${wk}w`, `${C.target}/wk target`, open) + heatWeeks(wk) + heatKey;
+    card: (open, z) => { const C = consistency(), T = tierNow();
+      if (z === 's') return `<div class="card-h"><span class="lbl">Consistency</span>${open ? `<span class="w-ex" aria-hidden="true">${ICON.expand}</span>` : ''}</div><div class="tile"><span class="tile-tr"><span class="tile-n">${C.score == null ? '–' : Math.round(C.score)}</span>${T ? badgeSVG(T.tier, { cls: 'tile-badge' }) : ''}</span><span class="tile-c">${T ? `${tierName(T.tier)} · ` : ''}${plural(C.streak, 'wk')} streak</span></div>`;
+      const wk = z === 'l' ? 26 : 18, base = wHead(`Consistency · ${wk}w`, T ? `<span class="w-tier">${badgeSVG(T.tier)}${tierName(T.tier)}</span>` : `${C.target}/wk target`, open) + heatWeeks(wk) + heatKey;
       return z === 'l' ? base + mkv([['this week', `${C.thisWeek}/${C.target}`], ['streak', plural(C.streak, 'wk')], ['best streak', plural(bestStreak(), 'wk')]]) : base; },
     /* the map ends this week, or in a month picked with Ending (S.cEnd): then what's counted is those weeks, and
        the score and streak, which are about now, say so */
@@ -1751,7 +1855,7 @@ const WIDGETS = {
       let hit = 0, run = 0, best = 0;
       for (let i = w - 1; i >= 0; i--) { if ((m.get(shiftWeek(cw, -i)) || 0) >= C.target) { hit++; run++; best = Math.max(best, run); } else run = 0; }
       const span = `<div class="card-h"><span class="lbl">${monYr(t0)} – ${S.cEnd ? monYr(endT) : 'now'}</span></div>`;
-      if (!S.cEnd) return `<section class="card">${span}${heatWeeks(w)}${heatKey}</section>`
+      if (!S.cEnd) return tierCard() + `<section class="card">${span}${heatWeeks(w)}${heatKey}</section>`
         + kvs([['Score', C.score == null ? '–' : Math.round(C.score)], ['This week', `${C.thisWeek}/${C.target}`], ['Streak', plural(C.streak, 'wk')], ['Best streak', plural(bestStreak(), 'wk')], ['Weeks on target', `${hit}/${w}`], ['Rest days', restIn(w * 7)]])
         + `<p class="muted wf-note">Your weekly target is in Settings. A week at or above target scores 100; the score averages your last 8 full weeks.</p>`;
       const t1 = Math.min(shiftWeek(cw, 1), nextMonth(S.cEnd)), n = sorted().filter(s => s.items.length && s.startedAt >= t0 && s.startedAt < t1).length;
@@ -2716,6 +2820,7 @@ const HOW = `<div class="sh-h"><h3>How the numbers work</h3>${xBtn()}</div><div 
     <p><b>Coach: goals.</b> Your current max is the best estimate from your last three sessions of the lift (sets of 1–12 reps), or a one-rep max you saved in the last 6 weeks, eased off after 3+ weeks away. A realistic pace blends your own 12-week trend with typical gains for your level (about 1%, 0.5% or 0.2% a week for beginner, intermediate and advanced), at most twice the typical rate, slowing as the months go on. The likely date uses that pace; the range uses 1.5× and 0.6× of it. The plan runs 4-week blocks of three building weeks and a deload: Build (4×6 at 72.5–77.5% of your max) while the goal is over 10% away, Strength (5×3–4 at 80–85%) within 10%, Peak (heavy doubles and singles, then a test) within 3%.</p>
     <p><b>Linked sets.</b> Link two or more sets and Synergym names the structure: two exercises make a superset, three or more a giant set. On one exercise, falling weight is a drop set, the same weight a rest-pause set, anything else a pyramid. Rest starts after the last set of a group.</p>
     <p><b>Consistency.</b> Sessions per week against your weekly target, averaged over the last 8 full weeks (or since your first session). A week at or above target scores 100. The streak counts consecutive weeks on target. Rest days you mark on Home show on the heat map; on a rest day no session can be started until you undo it.</p>
+    <p><b>Consistency badge.</b> Six tiers from your consistency score, in two groups: rings (I to IV) for building the habit, medals (V and VI) for keeping it. I for any session; II at a score of 40; III at 60 over 3 full weeks; IV at 75 over 6; V at 85 over 8; VI for holding V ${HOLD} weeks in a row. It follows the score both ways and keeps your best tier on record. Tap the badge on Home for how it works.</p>
     <p><b>This week.</b> Sessions since your week started (Monday unless you change it in Settings › Training), volume (weight × reps) against last week, and the lifts whose heaviest set beats your best from the four weeks before.</p>
     <p><b>Bodyweight.</b> One entry per day, from Settings or the Bodyweight widget. The change is your latest entry minus the first one in the range you’re viewing.</p>
     <p><b>Splits.</b> Home suggests the next training day of the split you used last, skipping rest days. Pick a different day from the Up next menu and the split carries on from there. A day marked “Same day as” the day before is a second session: it comes up next only on the day you trained the first, otherwise the split moves on to the next day.</p>

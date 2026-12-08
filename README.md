@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.4.0 alpha" src="https://img.shields.io/badge/version-0.4.0_alpha-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.5.0 alpha" src="https://img.shields.io/badge/version-0.5.0_alpha-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -26,11 +26,11 @@
 </p>
 
 <p align="center">
-  <img alt="Synergym on four phones: Home, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
+  <img alt="Synergym on four phones: Home with the consistency badge, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.4.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.4.0-alpha`)
+> **Version 0.5.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.5.0-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -96,7 +96,7 @@ frosted without the bending. Low-end devices, and anyone who turns on Reduce Tra
 
 ## 19 themes
 
-<img src="docs/readme/themes.webp" alt="Home's greeting in eighteen of the themes, each with the name in its own colour" width="100%">
+<img src="docs/readme/themes.webp" alt="Home's greeting in eighteen of the themes, each with the name in its own colour and the consistency badge top right" width="100%">
 
 Auto follows your device. Then Mono, eight classics, six from Sanzo Wada's *Dictionary of Color Combinations* and two
 from Hokusai's *Great Wave*. Titles take each theme's own colour. **Settings › Theme** opens them full screen, each as a
@@ -170,11 +170,21 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   starting again that day asks first, unless the split plans a second session. Two sessions a day at most.
 - **Rest days:** mark today as a rest day on Home; the start button turns into a moon and stars, and no
   session can be started until the rest day is undone.
-- **Home:** a greeting, your name painted in with one brush stroke as Home opens (after training it names a new PR, a finished week or what's next), the next session (once you've trained, today's session with its sets and volume), and widgets you choose and size: the coach, this week's summary, this month against last
+- **Home:** a greeting with your name, which comes in a different way each time Home opens (a brush stroke, neon, a katana cut or a decode, in a shuffled order), and a second line that pushes you on, made from your own numbers: last time's set to beat on today's first lift, your place in the week, your streak, a tier close at hand, your goal and experience (after training it names a new PR, a finished week or what's next); your consistency badge, top right; the next session (once you've trained, today's session with its sets and volume), and widgets you choose and size: the coach, this week's summary, this month against last
   (how much stronger by each lift's best estimated 1RM, with sessions and volume against the same days; in a month's
   first five days it looks back at the month just gone),
   bodyweight trend, intensity, consistency (a year of it on a phone in two rows of half a year), volume, muscle focus, records, top lifts and your week's plan.
   Each opens full screen with more detail.
+- **Consistency badge:** a wolf in a medal, six tiers from I to VI, from your consistency score (your weekly target met
+  over your last 8 full weeks). The wolf wakes as you climb: asleep in a dotted ring at I, eyes open at II, red eyes at
+  III, a bezel of weeks at IV, a black medal ringed in red points at V, gold points on a red sun at VI. II comes at a
+  score of 40, III at 60 over 3 weeks, IV at 75 over 6, V at 85 over 8, and VI for holding V 26 weeks. Each tier moves
+  on a 6-second loop (the wolf breathes and blinks, light goes round, IV's bezel counts round in red, the points turn
+  and light crosses the medal). When the tier changes, the old badge turns into the new one on Home, bigger the
+  higher it goes, with a green arrow up; a drop is quiet, with a red arrow, and the best tier stays on record. Tap
+  the badge for its page: how it works, and the six tiers in two groups, rings (I to IV, building the habit) and
+  medals (V and VI, keeping it), each with what it takes. With Reduce Motion it stays still. Worked out from your sessions and target, so the account stores nothing new; each
+  device remembers the last tier it showed (`src/lib/tier.js`, `src/ui/badge.js`).
 - **Logbook:** one tab for every session, in History's old place on the dock and in the sidebar (and on the **L**
   key on a computer). A **Calendar | List** switch flips between a month calendar and the list of every session, and it
   opens on the one used last. Open a past session from either and Edit it (save as today's or update it); in
@@ -266,8 +276,9 @@ progression, more set types, warm-ups, muscle balance and more.
   **Synergym Electro**, the app's own face, in capitals (`public/fonts/SynergymElectro.woff2`, self-hosted so it
   works offline). It is Electroharmonix by Ray Larabie (Typodermic), which he
   released into the public domain (CC0), with its outlines thickened and drawn 1.2 times wider; Synergym Electro is
-  CC0 too. On Home the name is painted in as the page opens: a dry-brush mask (`--brush-edge` in `src/style.css`)
-  sweeps across it with a faint blur, never on a refresh and not with Reduce Motion. Home's greeting is Teko like the
+  CC0 too. On Home the name comes in as the page opens, a different way each time from a shuffled deck
+  (`src/lib/titlefx.js`): a dry-brush stroke, a neon flicker, a katana cut or a decode, never on a refresh and not with
+  Reduce Motion. Home's greeting is Teko like the
   app's headings; the rest is Zen Kaku Gothic New, numbers Teko, labels
   Geist Mono.
 
