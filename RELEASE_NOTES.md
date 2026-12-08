@@ -10,6 +10,16 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.5.1-alpha · 8 December 2026
+
+**Tier IV, redrawn**
+
+- **Tier IV has compass points:** a heavy ring with four red points, north, east, south and west, and four small ones
+  between them. Every few seconds they swing a quarter turn and settle. Reaching Tier IV spins the compass in.
+- Nothing else changes: the same tiers, the same score, and nothing new stored.
+
+---
+
 ## 0.5.0-alpha · 8 December 2026
 
 **The consistency badge**

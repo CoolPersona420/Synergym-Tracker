@@ -2170,7 +2170,7 @@ html[data-theme="sage"] .hero-tier .badge-art.t6 .bd-turn path{stroke:var(--hero
 /* the tier changes (main.js tierCheck, badge.js tierShift): the old badge turns into the new one where it stands, the
    new laid on the old (the grid), with light behind (.tu-back) and over them (.tu-fx). --b is the moment it changes.
    Up, it gets bigger with every tier: II stirs (its dots run into a ring, its eyes open); III's ring slams down, the
-   badge jolts and throws red sparks; IV's bezel spins in and locks; V charges, shaking, then flashes,
+   badge jolts and throws red sparks; IV's compass spins in and locks; V charges, shaking, then flashes,
    bursts out in red rays and shockwaves and the black medal slams in; VI charges longer while light is pulled in, then
    bursts in gold, the red sun rising and the points spinning into place. Down, it is quiet: the eyes close, the
    medal draws in, the lower badge settles and a dim ring closes in. A green arrow up or a red one down by the name */
@@ -2209,7 +2209,7 @@ html[data-theme="sage"] .hero-tier .badge-art.t6 .bd-turn path{stroke:var(--hero
    blink, open), then blinks on its own as on Home */
 .up .tu-old .bd-eyes{transform-box:fill-box;transform-origin:center;animation:bd-close .14s ease-in calc(var(--b) - .3s) forwards}
 .tu-art .badge-art.draw.live .bd-eyes{animation:bd-wake .8s ease-in-out calc(var(--b) + .4s) both,bd-blink 6s ease-in-out calc(var(--b) + 1.2s) infinite}
-.tu-art .badge-art.draw.live:is(.t5,.t6) .bd-shine,.tu-art .badge-art.draw.live.t6 .bd-spark{animation-delay:calc(var(--b) + .9s)}
+.tu-art .badge-art.draw.live:is(.t5,.t6) .bd-shine,.tu-art .badge-art.draw.live.t6 .bd-spark,.tu-art .badge-art.draw.live.t4 .bd-turn{animation-delay:calc(var(--b) + .9s)}
 .up:is(.to3,.to4,.to5,.to6){animation:bd-shake .4s ease-out calc(var(--b) + .04s)}
 .up .tu-ring{animation:bd-ring-out 1s cubic-bezier(.15,.7,.25,1) calc(var(--b) + var(--k) * .13s) forwards}
 .up.to6 .tu-ring{animation-name:bd-ring-big;animation-duration:1.3s}
@@ -2265,11 +2265,10 @@ html.lite .tu-p,html.lite .tu-back{display:none}
    each tier adding to the last. Everything runs on one 6-second cycle and ends each cycle as it began, so it loops
    without a seam. I breathes in its sleep and its dotted ring drifts by two dots; from II the wolf blinks, its eyes
    shut all the way for a moment; II's light goes round its ring, resting at the top; III's glint goes round; IV's
-   eyes glow and its bezel counts round in red, then lets go; V's red points turn by one point and light crosses the
-   medal; VI adds a gold sparkle.
-   Transforms and opacity only (and the count's sweep); low-power phones drop the turning and the light; Reduce Motion
-   keeps it still */
-.bd-run,.bd-spark,.bd-count{opacity:0}
+   eyes glow and its compass points swing a quarter turn and settle; V's red points turn by one point and light
+   crosses the medal; VI adds a gold sparkle.
+   Transforms and opacity only; low-power phones drop the turning and the light; Reduce Motion keeps it still */
+.bd-run,.bd-spark{opacity:0}
 .badge-art.live .bd-breath,.badge-art.live .bd-eyes,.badge-art.live .bd-spark{transform-box:fill-box;transform-origin:center}
 .badge-art.live .bd-turn,.badge-art.live .bd-run,.badge-art.live .bd-shine{transform-box:view-box;transform-origin:200px 200px}
 .badge-art.live .bd-breath{animation:bd-breathe 3s ease-in-out infinite}
@@ -2277,8 +2276,7 @@ html.lite .tu-p,html.lite .tu-back{display:none}
 .badge-art.live:not(.t1) .bd-eyes{animation:bd-blink 6s ease-in-out infinite}
 .badge-art.live:is(.t2,.t3) .bd-run{opacity:1;animation:bd-turn 6s cubic-bezier(.45,0,.55,1) infinite}
 .badge-art.live:is(.t4,.t5,.t6) .bd-glow{animation:bd-glow 3s ease-in-out infinite}
-.badge-art.live.t4 .bd-count{animation:bd-count 6s linear infinite}
-.badge-art.live.t4 .bd-sweep{animation:bd-sweep 6s cubic-bezier(.3,0,.5,1) infinite}
+.badge-art.live.t4 .bd-turn{animation:bd-quarter 6s ease-in-out infinite}
 .badge-art.live.t5 .bd-turn{animation:bd-turn5 6s linear infinite}
 .badge-art.live.t6 .bd-turn{animation:bd-turn6 6s linear infinite}
 .badge-art.live:is(.t5,.t6) .bd-shine{animation:bd-shine 6s cubic-bezier(.45,0,.3,1) infinite}
@@ -2290,8 +2288,7 @@ html.lite .tu-p,html.lite .tu-back{display:none}
 @keyframes bd-turn{to{transform:rotate(360deg)}}
 @keyframes bd-turn5{to{transform:rotate(20deg)}}
 @keyframes bd-turn6{to{transform:rotate(15deg)}}
-@keyframes bd-sweep{0%{stroke-dashoffset:100}45%,100%{stroke-dashoffset:0}}
-@keyframes bd-count{0%,62%{opacity:1}78%,100%{opacity:0}}
+@keyframes bd-quarter{0%,30%{transform:none}46%{transform:rotate(97deg)}56%{transform:rotate(88.5deg)}64%,100%{transform:rotate(90deg)}}
 @keyframes bd-shine{0%{transform:none}30%,100%{transform:translateX(560px)}}
 @keyframes bd-spark{0%,34%,50%,100%{opacity:0;transform:scale(0)}42%{opacity:1;transform:scale(1) rotate(45deg)}}
 html.lite .badge-art.live :is(.bd-turn,.bd-shine,.bd-run){animation:none}

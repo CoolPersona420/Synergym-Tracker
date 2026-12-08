@@ -91,7 +91,7 @@ test('the badge draws each tier, in the theme\'s ink, and nothing from outside',
     assert.doesNotMatch(svg, /https?:|<script|filter=/);
     assert.equal(svg.includes('bd-sun'), t >= 4, 'a medal from V');
     assert.equal(svg.includes('bd-dots'), t === 0, 'a dotted ring at I');
-    assert.equal(svg.includes('bd-count'), t === 3, 'a bezel that counts at IV');
+    assert.equal(svg.includes('bd-compass'), t === 3, 'compass points at IV');
     assert.equal(svg.includes('bd-spark'), t === 5, 'gold at VI');
     assert.equal(svg.includes('bd-sleep'), t === 0, 'asleep at I');
     assert.equal(svg.includes('bd-eyes'), t > 0, 'eyes that blink from II');

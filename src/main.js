@@ -1644,7 +1644,7 @@ function tierCard() {
    the way up, quiet on the way down; once per change, on this device. The first look on a device only remembers the
    tier */
 const TIER_KEY = () => 'sg-tier:' + (S.user?.id || 'local');
-const TIER_LINE = ['The wolf is asleep. Wake it.', 'Eyes open. A ring of its own.', 'Red eyes. The hunt is on.', 'A bezel of weeks. Eyes lit.', 'A medal, ringed in red.', 'Half a year at Tier V. Gold.'];
+const TIER_LINE = ['The wolf is asleep. Wake it.', 'Eyes open. A ring of its own.', 'Red eyes. The hunt is on.', 'Compass points, in red. Eyes lit.', 'A medal, ringed in red.', 'Half a year at Tier V. Gold.'];
 /* beside the tier's name: up in green, down in red */
 const TIER_ARROW = { up: '<svg class="tu-dir up" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21.5 12.5H15.5V21.5H8.5V12.5H2.5Z"/></svg>', down: '<svg class="tu-dir down" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5 21.5 11.5H15.5V2.5H8.5V11.5H2.5Z"/></svg>' };
 let TIER_UP = 0;

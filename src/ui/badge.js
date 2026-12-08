@@ -2,7 +2,7 @@
    I    asleep, in outline, inside a dotted ring
    II   awake, in grey, inside a grey ring
    III  in ink with red eyes, inside a solid ring
-   IV   its eyes glow, inside a bezel of ticks
+   IV   its eyes glow, inside a heavy ring with red compass points
    V    white on a black medal ringed with red points
    VI   black on a red medal ringed with gold points, gold eyes
    Ink is currentColor (the theme's ink) up to IV and the wolf's eyes and nose are cut from the paper it sits on
@@ -23,8 +23,12 @@ export function teeth(n, r1, r2) {
   }
   return d;
 }
-/* a bezel's ticks, n of them from radius r inward by len */
-const ticks = (n, r, len) => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI - Math.PI / 2; return `M${pt(r, a)}L${pt(r - len, a)}`; }).join('');
+/* compass points: n of them from radius r1 out to r2, each half degrees either side, the first straight up (turned by
+   off degrees) */
+const spikes = (n, r1, r2, half, off = 0) => Array.from({ length: n }, (_, i) => {
+  const b = (i / n * 360 - 90 + off) * Math.PI / 180, h = half * Math.PI / 180;
+  return `M${pt(r1, b - h)}L${pt(r2, b)}L${pt(r1, b + h)}Z`;
+}).join('');
 
 const SHUT = 'M214 214 L270 200 M186 214 L130 200';
 /* the wolf, waking tier by tier; s is its size in the medal */
@@ -48,7 +52,7 @@ function wolf(t) {
 }
 
 /* each tier's medal: .bd-frame holds its rings, .bd-sun the medal disc and its points; .bd-turn turns; .bd-run,
-   .bd-count, .bd-shine and .bd-spark are the light that moves over it while it's alive */
+   .bd-shine and .bd-spark are the light that moves over it while it's alive */
 let uid = 0;
 function medal(t) {
   const ring = (r, w, c = 'currentColor', op = 1, extra = '') => `<circle cx="${C}" cy="${C}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}"${op < 1 ? ` opacity="${op}"` : ''}${extra}/>`;
@@ -61,11 +65,10 @@ function medal(t) {
   if (t === 0) return { back: '', frame: `<g class="bd-turn">${ring(182, 8, 'currentColor', 0.32, ' class="bd-dots" pathLength="520" stroke-dasharray="1.8 8.2" stroke-linecap="round"')}</g>`, front: '' };
   if (t === 1) return { back: '', frame: ring(182, 8, 'currentColor', 0.42) + run(182, 8, 'currentColor', 0.9), front: '' };
   if (t === 2) return { back: '', frame: ring(182, 12) + run(182, 6, PAPER, 0.7), front: '' };
-  /* the bezel counts: its ticks turn red one after another round from the top (a copy in red, uncovered by a sweep) */
-  if (t === 3) { const id = `bd-m${++uid}`;
-    return { back: '', frame: ring(186, 10) + ring(164, 4) + `<path d="${ticks(24, 186, 18)}" stroke="currentColor" stroke-width="5"/>`
-      + `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400"><circle class="bd-sweep" cx="${C}" cy="${C}" r="177" fill="none" stroke="#fff" stroke-width="34" pathLength="100" stroke-dasharray="100 100" transform="rotate(-93 200 200)"/></mask>`
-      + `<g class="bd-count" mask="url(#${id})"><path d="${ticks(24, 186, 18)}" stroke="${RED}" stroke-width="7"/></g>`, front: '' }; }
+  /* a heavy ring with compass points in red: four north, east, south and west, four small ones between (a quarter turn
+     looks like no turn at all, so their swing loops without a seam) */
+  if (t === 3) return { back: '', frame: ring(176, 13) + ring(158, 3, 'currentColor', 0.45)
+    + `<g class="bd-turn bd-compass"><path d="${spikes(4, 182, 200, 9)}" fill="${RED}"/><path d="${spikes(4, 182, 194, 6, 45)}" fill="${RED}"/></g>`, front: '' };
   if (t === 4) return { back: `<g class="bd-sun"><g class="bd-turn"><path d="${teeth(18, 168, 196)}" fill="${RED}"/></g><circle cx="${C}" cy="${C}" r="170" fill="#111"/></g>`,
     frame: ring(156, 5, RED), front: shine(170) };
   return { back: `<g class="bd-sun"><g class="bd-turn"><path d="${teeth(24, 172, 198)}" fill="${GOLD}"/></g><circle cx="${C}" cy="${C}" r="174" fill="#D9261C"/></g>`,
@@ -77,7 +80,7 @@ function medal(t) {
    medal grow out of the old ones while the wolf changes colour where it stands.
    live: the badge moves, more with each tier, on one 6-second cycle so it loops without a seam (style.css): I breathes
    in its sleep and its dotted ring drifts; from II it blinks, its eyes shut all the way; II's light goes round its
-   ring; III's glint goes round; IV's eyes glow and its bezel counts round in red; V's red points turn and light
+   ring; III's glint goes round; IV's eyes glow and its compass points swing a quarter turn; V's red points turn and light
    crosses the medal; VI adds a gold sparkle */
 export function badgeSVG(t, { cls = '', label = '', draw = false, live = false } = {}) {
   t = Math.max(0, Math.min(5, t | 0));
@@ -88,7 +91,7 @@ export function badgeSVG(t, { cls = '', label = '', draw = false, live = false }
 
 /* the moment the tier changes, for the sheet that marks it (main.js tierCheck): the old badge, the new one laid over it
    and the light around them, as a .tu-art; style.css plays it. Going up it gets bigger with every tier: II stirs; III
-   slams its ring down and throws sparks; IV spins its bezel in; V charges, flashes and bursts out in red rays; VI
+   slams its ring down and throws sparks; IV spins its compass in; V charges, flashes and bursts out in red rays; VI
    charges longer, pulls the light in, and bursts in gold. Going down it is quiet: the eyes close, the medal draws in
    and the lower badge settles, with a dim ring closing in */
 export function tierShift(from, to, label = '') {
