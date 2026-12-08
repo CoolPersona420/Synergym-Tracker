@@ -2122,8 +2122,8 @@ html[data-nav="swipe"]::view-transition-new(root){animation:vt-swipe-in .36s cub
 /* the session button's gloss; its shadows (--gloss) are added where each size sets them */
 .nav-train .ring{background-image:linear-gradient(180deg,rgba(255,255,255,.16),transparent 55%)}
 
-/* ---------- the consistency badge (src/ui/badge.js, tiers in src/lib/tier.js): the brush circle and the wolf in the
-   theme's ink, the seal and the sun in red; the wolf's eyes and nose are cut from the paper it sits on (--surface) */
+/* ---------- the consistency badge (src/ui/badge.js, tiers in src/lib/tier.js): the wolf and its rings in the theme's
+   ink up to IV, the two medals in their own colours; the wolf's eyes and nose are cut from the paper it sits on (--surface) */
 :root{--seal:#D9261C}
 .badge-art{display:block;color:var(--ink);overflow:visible;flex:none}
 /* Home: beside the date, small; it opens Consistency */
@@ -2154,49 +2154,63 @@ html[data-nav="swipe"]::view-transition-new(root){animation:vt-swipe-in .36s cub
 .tier-list li.now span{color:var(--ink-2)}
 .tier-list li.ahead .badge-art,.tier-list li.ahead b{opacity:.4}
 .tier-list .badge{margin:0}
-/* a new tier: the brush draws the circle, the wolf wakes, then the seal is stamped and the sun rises */
+/* a new tier (main.js tierCheck): the old badge gathers itself and turns away like a coin; light rings out from its
+   edge; the new medal grows in where it was, its ring is drawn round from the top, the wolf wakes, and a gleam
+   crosses the medal. The two badges share one spot (the grid) */
 .tier-up{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:var(--s1) 0 var(--s-1)}
 .tier-up .xbtn{position:absolute;top:0;right:0}
-.tu-art .badge-art{width:11rem;height:11rem;margin-bottom:var(--s-1)}
+.tu-art{position:relative;display:grid;place-items:center;margin-bottom:var(--s-1);perspective:700px}
+.tu-art>*{grid-area:1/1}
+.tu-art .badge-art{width:11rem;height:11rem}
+.tu-art .tu-old{animation:bd-leave 1s cubic-bezier(.55,0,.75,.3) .4s forwards}
+.tu-burst{position:absolute;inset:4%;border-radius:50%;border:3px solid var(--seal);opacity:0;pointer-events:none;animation:bd-burst .95s cubic-bezier(.15,.7,.25,1) 1.32s forwards}
+.tu-burst.b{border-width:1.5px;animation-delay:1.47s}
+.tu-art.gold .tu-burst{border-color:#B8892E}
 .tu-t{font-family:var(--font-title);font-weight:400;font-size:2.6rem;line-height:1;margin:2px 0;color:var(--title-ink)}
 .tu-s{font-size:1.08rem;font-weight:600;margin:0}
 .tu-m{color:var(--muted);margin:0 0 var(--s0);max-width:22rem}
 .tier-up .btn{min-width:12rem}
-.badge-art.draw .bd-draw{stroke-dasharray:100 100;stroke-dashoffset:100;animation:bd-draw 1.25s cubic-bezier(.5,.05,.25,1) .35s forwards}
-.badge-art.draw .bd-wolf,.badge-art.draw .bd-sun,.badge-art.draw .bd-seal{transform-box:view-box}
-.badge-art.draw .bd-wolf{transform-origin:200px 206px;animation:bd-wake .7s var(--ease) 1.15s both}
-.badge-art.draw .bd-sun{transform-origin:200px 200px;animation:bd-sun .9s cubic-bezier(.2,.7,.2,1) 1.45s both}
-.badge-art.draw .bd-seal{transform-origin:338px 338px;animation:bd-stamp .45s cubic-bezier(.3,1.4,.5,1) 1.75s both}
+.badge-art.draw .bd-draw{stroke-dasharray:100 100;stroke-dashoffset:100;animation:bd-draw 1.1s cubic-bezier(.5,.05,.25,1) 1.55s forwards}
+.badge-art.draw .bd-wolf,.badge-art.draw .bd-sun{transform-box:view-box}
+.badge-art.draw .bd-sun{transform-origin:200px 200px;animation:bd-sun .8s cubic-bezier(.2,.7,.2,1) 1.35s both}
+.badge-art.draw .bd-wolf{transform-origin:200px 212px;animation:bd-wake .7s var(--ease) 2.1s both}
+/* the gleam comes once the wolf is awake */
+.badge-art.draw.live:is(.t5,.t6) .bd-shine{animation-delay:2.9s}
+.badge-art.draw.live.t6 .bd-spark{animation-delay:4.6s}
 @keyframes bd-draw{to{stroke-dashoffset:0}}
 @keyframes bd-wake{from{opacity:0;transform:scale(.84)}to{opacity:1;transform:none}}
 @keyframes bd-sun{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:none}}
-@keyframes bd-stamp{from{opacity:0;transform:scale(1.9) rotate(8deg)}to{opacity:1;transform:none}}
+@keyframes bd-leave{0%{transform:none}40%{transform:scale(.9)}99%{opacity:1}100%{transform:scale(.9) rotateY(90deg);opacity:0}}
+@keyframes bd-burst{from{opacity:.9;transform:scale(.72)}to{opacity:0;transform:scale(1.4)}}
 /* alive (badge.js: live), on Home, the Consistency page and a new tier's sheet: the higher the tier, the more it moves,
-   each tier adding to the last. I breathes in its sleep; II blinks; III's red eyes flare as they open; IV's glow
-   pulses; V's closed circle turns, slowly, and its seal beats; VI's sun throbs and sends out rings. Transforms and
-   opacity only; low-power phones keep the wolf and drop the turning and the rings; Reduce Motion keeps it still */
-.bd-halo{opacity:0}
-.badge-art.live .bd-breath,.badge-art.live .bd-eyes,.badge-art.live .bd-beat{transform-box:fill-box;transform-origin:center}
-.badge-art.live .bd-turn,.badge-art.live .bd-halo,.badge-art.live .bd-pulse{transform-box:view-box;transform-origin:200px 200px}
+   each tier adding to the last, with long rests between. I breathes in its sleep and its dotted ring drifts; II blinks
+   and a light runs once round its ring; III's red eyes narrow and a glint runs round; IV's eyes glow and a red tick
+   walks the bezel like a second hand; V's red points turn and light crosses the medal; VI adds a gold sparkle.
+   Transforms and opacity only; low-power phones drop the turning and the light; Reduce Motion keeps it still */
+.bd-run,.bd-spark{opacity:0}
+.badge-art.live .bd-breath,.badge-art.live .bd-eyes,.badge-art.live .bd-spark{transform-box:fill-box;transform-origin:center}
+.badge-art.live .bd-turn,.badge-art.live .bd-run,.badge-art.live .bd-tick,.badge-art.live .bd-shine{transform-box:view-box;transform-origin:200px 200px}
 .badge-art.live .bd-breath{animation:bd-breathe 4.2s ease-in-out infinite}
-.badge-art.live:not(.t1) .bd-eyes{animation:bd-blink 5.6s ease-in-out 1.2s infinite}
-.badge-art.live:is(.t3,.t4,.t5,.t6) .bd-eyes{animation-name:bd-flare}
-.badge-art.live:is(.t4,.t5,.t6) .bd-glow{animation:bd-glow 2.6s ease-in-out infinite}
-.badge-art.live:is(.t5,.t6) .bd-turn{animation:bd-turn 48s linear infinite}
-.badge-art.live:is(.t5,.t6) .bd-beat{animation:bd-beat 3.2s ease-out .6s infinite}
-.badge-art.live.t6 .bd-pulse{animation:bd-throb 2.8s ease-in-out infinite}
-.badge-art.live.t6 .bd-halo{animation:bd-ring 2.8s cubic-bezier(.2,.6,.3,1) infinite}
-.badge-art.live.t6 .bd-halo.b{animation-delay:1.4s}
+.badge-art.live.t1 .bd-turn{animation:bd-turn 90s linear infinite}
+.badge-art.live:not(.t1) .bd-eyes{animation:bd-blink 6s ease-in-out 1.2s infinite}
+.badge-art.live:is(.t3,.t4,.t5,.t6) .bd-eyes{animation-name:bd-squint}
+.badge-art.live:is(.t2,.t3) .bd-run{animation:bd-run 7s cubic-bezier(.45,0,.25,1) .4s infinite}
+.badge-art.live:is(.t4,.t5,.t6) .bd-glow{animation:bd-glow 2.8s ease-in-out infinite}
+.badge-art.live.t4 .bd-tick{animation:bd-turn 24s steps(24) infinite}
+.badge-art.live:is(.t5,.t6) .bd-turn{animation:bd-turn 60s linear infinite}
+.badge-art.live:is(.t5,.t6) .bd-shine{animation:bd-shine 7s cubic-bezier(.45,0,.3,1) 1s infinite}
+.badge-art.live.t6 .bd-spark{animation:bd-spark 7s ease-in-out 2.7s infinite}
 @keyframes bd-breathe{0%,100%{transform:none}50%{transform:scale(1.035)}}
-@keyframes bd-blink{0%,90%,100%{transform:none}93%{transform:scaleY(.08)}96%{transform:none}}
-@keyframes bd-flare{0%,88%,100%{transform:none}91%{transform:scaleY(.08)}94.5%{transform:scale(1.28)}98%{transform:none}}
-@keyframes bd-glow{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes bd-blink{0%,88%,100%{transform:none}92%{transform:scaleY(.1)}96%{transform:none}}
+@keyframes bd-squint{0%,82%,100%{transform:none}86%,93%{transform:scaleY(.4)}97%{transform:none}}
+@keyframes bd-glow{0%,100%{opacity:.4}50%{opacity:1}}
 @keyframes bd-turn{to{transform:rotate(360deg)}}
-@keyframes bd-beat{0%,64%,100%{transform:none}72%{transform:scale(1.16)}80%{transform:scale(.96)}88%{transform:scale(1.04)}}
-@keyframes bd-throb{0%,100%{transform:none}50%{transform:scale(1.04)}}
-@keyframes bd-ring{from{opacity:.6;transform:none}to{opacity:0;transform:scale(1.4)}}
-html.lite .badge-art.live .bd-turn,html.lite .badge-art.live .bd-halo{animation:none}
-@media (prefers-reduced-motion:reduce){.badge-art.draw .bd-draw{stroke-dashoffset:0;animation:none}.badge-art.draw .bd-wolf,.badge-art.draw .bd-sun,.badge-art.draw .bd-seal{animation:none}
+@keyframes bd-run{0%{opacity:0;transform:none}6%,38%{opacity:1}46%,100%{opacity:0;transform:rotate(360deg)}}
+@keyframes bd-shine{0%{transform:none}28%,100%{transform:translateX(560px)}}
+@keyframes bd-spark{0%,16%,100%{opacity:0;transform:scale(0) rotate(0)}8%{opacity:1;transform:scale(1) rotate(45deg)}}
+html.lite .badge-art.live :is(.bd-turn,.bd-shine,.bd-run){animation:none}
+@media (prefers-reduced-motion:reduce){.badge-art.draw .bd-draw{stroke-dashoffset:0;animation:none}.badge-art.draw .bd-wolf,.badge-art.draw .bd-sun{animation:none}
+  .tu-art .tu-old,.tu-burst{display:none}
   .badge-art.live *{animation:none!important}}
 
 /* ---------- the Consistency map: a year on a phone in two rows; with a mouse a day opens in the Logbook ---------- */

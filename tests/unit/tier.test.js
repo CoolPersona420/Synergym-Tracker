@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tierOf, scoreAt, baseTier, TIERS, HOLD } from '../../src/lib/tier.js';
-import { badgeSVG, ensoPath, REACH } from '../../src/ui/badge.js';
+import { badgeSVG, teeth } from '../../src/ui/badge.js';
 import { weekStart, shiftWeek } from '../../src/lib/util.js';
 
 const NOW = new Date(2026, 11, 9, 12).getTime(), CW = weekStart(NOW);
@@ -89,13 +89,17 @@ test('the badge draws each tier, in the theme\'s ink, and nothing from outside',
     assert.match(svg, /^<svg class="badge-art t\d/);
     assert.match(svg, /role="img" aria-label="Tier [IV]+"/);
     assert.doesNotMatch(svg, /https?:|<script|filter=/);
-    assert.equal(svg.includes('bd-seal'), t >= 4, 'the seal from V');
-    assert.equal(svg.includes('bd-sun'), t === 5, 'the sun at VI');
+    assert.equal(svg.includes('bd-sun'), t >= 4, 'a medal from V');
+    assert.equal(svg.includes('stroke-dasharray="4 18"'), t === 0, 'a dotted ring at I');
+    assert.equal(svg.includes('bd-tick'), t === 3, 'a bezel of ticks at IV');
+    assert.equal(svg.includes('bd-spark'), t === 5, 'gold at VI');
   }
   assert.match(badgeSVG(2), /aria-hidden="true"/);
-  /* the circle goes further round with each tier, and the drawn one masks itself in */
-  const len = REACH.map(r => ensoPath(r).length);
-  for (let i = 1; i < 5; i++) assert.ok(len[i] > len[i - 1]);
+  /* the medal points: n of them, the same every time; the drawn badge masks its ring in */
+  assert.equal(teeth(18, 168, 196).match(/M/g).length, 18);
+  assert.equal(teeth(24, 172, 198), teeth(24, 172, 198));
   assert.match(badgeSVG(3, { draw: true }), /mask="url\(#bd-draw\)"/);
-  assert.equal(ensoPath(0.5), ensoPath(0.5), 'the same stroke every time');
+  /* two medals on one page each keep their gleam inside their own disc */
+  const ids = [badgeSVG(4), badgeSVG(5)].map(x => x.match(/clipPath id="([^"]+)"/)[1]);
+  assert.notEqual(ids[0], ids[1]);
 });
