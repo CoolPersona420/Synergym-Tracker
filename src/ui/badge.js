@@ -85,3 +85,39 @@ export function badgeSVG(t, { cls = '', label = '', draw = false, live = false }
   return `<svg class="badge-art t${t + 1}${cls ? ' ' + cls : ''}${draw ? ' draw' : ''}${live ? ' live' : ''}" viewBox="0 0 400 400" ${a11y}>`
     + m.back + `<g class="bd-frame">${m.frame}</g>` + wolf(t) + m.front + '</svg>';
 }
+
+/* the moment the tier changes, for the sheet that marks it (main.js tierCheck): the old badge, the new one laid over it
+   and the light around them, as a .tu-art; style.css plays it. Going up it gets bigger with every tier: II stirs; III
+   slams its ring down and throws sparks; IV spins its bezel in; V charges, flashes and bursts out in red rays; VI
+   charges longer, pulls the light in, and bursts in gold. Going down it is quiet: the eyes close, the medal draws in
+   and the lower badge settles, with a dim ring closing in */
+export function tierShift(from, to, label = '') {
+  from = Math.max(0, Math.min(5, from | 0)); to = Math.max(0, Math.min(5, to | 0));
+  const up = to > from, col = !up || to < 2 ? 'currentColor' : to === 5 ? GOLD : RED;
+  const svg = (cls, body) => `<svg class="${cls}" viewBox="0 0 400 400" aria-hidden="true">${body}</svg>`;
+  let back = '', fx = '';
+  /* rays behind the new medal, V and VI */
+  if (up && to >= 4) {
+    const n = to === 5 ? 16 : 12, w = 0.045;
+    let d = '';
+    for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI - Math.PI / 2, r = i % 2 ? 250 : 300; d += `M${C} ${C}L${pt(r, a - w)}L${pt(r, a + w)}Z`; }
+    back = svg('tu-back', `<g class="tu-rays"><path d="${d}" fill="${col}" opacity="${to === 5 ? 0.55 : 0.4}"/></g>`);
+    /* the flash: hot white at the centre, the tier's colour at the edge */
+    fx += `<defs><radialGradient id="tu-glow"><stop offset="0" stop-color="#FFF8E6"/><stop offset=".5" stop-color="${to === 5 ? '#F2C96B' : '#FF8A6E'}" stop-opacity=".7"/><stop offset="1" stop-color="${to === 5 ? '#F2C96B' : '#FF8A6E'}" stop-opacity="0"/></radialGradient></defs>`
+      + `<circle class="tu-flash" cx="${C}" cy="${C}" r="230" fill="url(#tu-glow)"/>`;
+  }
+  /* VI pulls the light in before it bursts */
+  if (up && to === 5) fx += `<circle class="tu-in" cx="${C}" cy="${C}" r="190" fill="none" stroke="${GOLD}" stroke-width="6"/>`;
+  /* rings of light out from the edge (one closing in, going down) */
+  const rings = up ? [1, 1, 2, 2, 3, 4][to] : 1;
+  for (let k = 0; k < rings; k++) fx += `<circle class="tu-ring" style="--k:${k}" cx="${C}" cy="${C}" r="190" fill="none" stroke="${col}" stroke-width="${up ? 5 - k : 4}"${col === 'currentColor' ? ' opacity=".45"' : ''}/>`;
+  /* sparks thrown out from the medal's edge, III and up */
+  const sparks = up ? [0, 0, 8, 12, 18, 28][to] : 0;
+  for (let i = 0; i < sparks; i++) {
+    const a = (i / sparks * 360 + (i % 3) * 7).toFixed(1), d = 240 + (i * 37 % 5) * (to >= 4 ? 22 : 12), s = to >= 4 ? 7 + (i % 3) * 2 : 6;
+    const c = to === 5 && i % 3 === 2 ? '#FFF3C4' : col;
+    fx += `<g class="tu-p" style="--a:${a}deg;--d:${d}px;--k:${i % 4}"><path d="M${C} ${C - s}L${C + s * 0.5} ${C}L${C} ${C + s}L${C - s * 0.5} ${C}Z" fill="${c}"/></g>`;
+  }
+  return `<span class="tu-art ${up ? 'up' : 'down'} to${to + 1}">${back}${badgeSVG(from, { cls: 'tu-old' })}`
+    + `${badgeSVG(to, { draw: true, live: true, label })}${svg('tu-fx', fx)}</span>`;
+}

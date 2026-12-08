@@ -39,7 +39,7 @@ import { buildIcs, weekPlan, sessionMinutes, DEFAULT_DAYS } from './lib/ics.js';
 import { trackErrors, startAnalytics } from './lib/telemetry.js';
 import { nextFx } from './lib/titlefx.js';
 import { tierOf, TIERS, RULES, HOLD } from './lib/tier.js';
-import { badgeSVG } from './ui/badge.js';
+import { badgeSVG, tierShift } from './ui/badge.js';
 import { linePool, pickLine } from './lib/greeting.js';
 import { initGlass, glassRefresh } from './ui/glass.js';
 
@@ -1631,25 +1631,30 @@ function tierCard() {
     <span class="tier-x">${tierNext(T)}</span>${T.best > T.tier ? `<span class="tier-s">Best: ${tierName(T.best)}. A missed week costs about 12 points; it leaves the score after 8 weeks.</span>` : ''}</div></div>
     <ol class="tier-list" aria-label="The six tiers">${[0, 1, 2, 3, 4, 5].map(row).join('')}</ol></section>`;
 }
-/* a new tier: in a sheet, the old badge morphs into the new one and light rings out from it; once per tier
-   reached, on this device. The first look on a device only remembers the tier; a tier lost is remembered
-   quietly */
+/* the tier changes: in a sheet, the old badge turns into the new one (badge.js tierShift), bigger with every tier on
+   the way up, quiet on the way down; once per change, on this device. The first look on a device only remembers the
+   tier */
 const TIER_KEY = () => 'sg-tier:' + (S.user?.id || 'local');
 const TIER_LINE = ['The wolf is asleep. Wake it.', 'Eyes open. A ring of its own.', 'Red eyes. The hunt is on.', 'A bezel of weeks. Eyes lit.', 'A medal, ringed in red.', 'Half a year at Tier V. Gold.'];
+/* beside the tier's name: up in green, down in red */
+const TIER_ARROW = { up: '<svg class="tu-dir up" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21.5 12.5H15.5V21.5H8.5V12.5H2.5Z"/></svg>', down: '<svg class="tu-dir down" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5 21.5 11.5H15.5V2.5H8.5V11.5H2.5Z"/></svg>' };
 let TIER_UP = 0;
 function tierCheck() {
   const T = tierNow(); if (!T || TIER_UP) return;
   let was = null; try { const v = localStorage.getItem(TIER_KEY()); was = v == null ? null : +v; } catch { return; }
   const keep = t => { try { localStorage.setItem(TIER_KEY(), String(t)); } catch {} };
   if (was === T.tier) return;
-  if (was == null || T.tier < was) return keep(T.tier);
+  if (was == null) return keep(T.tier);
+  const up = T.tier > was;
   /* remembered only once it has been shown: if Home is covered when the moment comes, the next visit tries again */
   TIER_UP = setTimeout(() => { TIER_UP = 0;
     if (S.view !== 'today' || !$('#sheet').hidden || SPL.el) return;
     keep(T.tier);
-    openSheet(`<div class="tier-up">${xBtn()}<span class="tu-art${T.tier === 5 ? ' gold' : ''}">${badgeSVG(was, { cls: 'tu-old' })}<i class="tu-burst"></i>${badgeSVG(T.tier, { draw: true, live: true, label: tierName(T.tier) })}</span><span class="lbl">Consistency badge</span>
-      <h2 class="tu-t">${tierName(T.tier)}</h2><p class="tu-s">${TIER_LINE[T.tier]}</p><p class="tu-m">Score ${Math.round(T.score)}${T.weeks ? ` over ${plural(T.weeks, 'week')}` : ''}.${T.next ? ` ${tierNext(T)}.` : ''}</p>
-      <button class="btn solid" data-act="close">Keep going</button></div>`);
+    const line = up ? TIER_LINE[T.tier] : `Down from ${tierName(was)}. It comes back the way it came.`;
+    const best = !up && T.best > T.tier ? ` Your best, ${tierName(T.best)}, stays on record.` : '';
+    openSheet(`<div class="tier-up${up ? '' : ' down'}">${xBtn()}${tierShift(was, T.tier, tierName(T.tier))}<span class="lbl">Consistency badge</span>
+      <h2 class="tu-t">${up ? TIER_ARROW.up : TIER_ARROW.down}<span class="sr">${up ? 'Up to' : 'Down to'} </span>${tierName(T.tier)}</h2><p class="tu-s">${line}</p><p class="tu-m">Score ${Math.round(T.score)}${T.weeks ? ` over ${plural(T.weeks, 'week')}` : ''}.${T.next ? ` ${tierNext(T)}.` : ''}${best}</p>
+      <button class="btn solid" data-act="close">${up ? 'Keep going' : 'Back to it'}</button></div>`);
     buzz(); }, SPL.el ? 2600 : 700);
 }
 
