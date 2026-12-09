@@ -3202,3 +3202,54 @@ html.th-vt::view-transition-old(root){z-index:0}html.th-vt::view-transition-new(
 .wf-end .ico{width:16px;height:16px}.wf-end .ico:last-child{color:var(--muted)}
 .wf-end b{font-weight:700}
 .wf-end.on{background:var(--solid);color:var(--solid-ink)}.wf-end.on .ico:last-child{color:inherit}
+
+/* ---------- feel: dials, the rest knob, switches you can drag, steppers you can hold ---------- */
+/* a set's weight and reps: tap to type, slide sideways to dial (ui/dial.js). Sideways moves stay with the field;
+   up and down is still the page's scroll */
+#view .set input[data-f="w"],#view .set input[data-f="r"]{touch-action:pan-y}
+#view .set input.dialing{border-color:var(--accent);background:var(--surface);transform:translateY(-1px) scale(1.04);box-shadow:0 8px 18px -10px rgba(0,0,0,.45);caret-color:transparent;transition:transform .3s var(--spring),box-shadow .2s var(--ease)}
+/* the ruler that rises over the row while dialling, the number on it */
+.dial-tape{position:fixed;z-index:80;height:92px;padding-top:30px;border-radius:18px;background:var(--surface);color:var(--ink);pointer-events:none;
+  box-shadow:inset 0 0 0 1px var(--line),0 14px 36px -12px rgba(0,0,0,.4);opacity:0;transform:translateY(6px) scale(.98);transition:opacity .16s ease-out,transform .22s var(--ease)}
+.dial-tape.below{transform:translateY(-6px) scale(.98)}
+.dial-tape.on{opacity:1;transform:none}
+.dial-tape.out{transition-duration:.22s}
+.dial-tape canvas{display:block;width:100%;height:46px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent)}
+.dial-tape .dt-v{position:absolute;top:7px;left:var(--nx);transform:translateX(-50%);font-weight:800;font-size:1.05rem;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dial-tape .dt-n{position:absolute;top:28px;left:var(--nx);width:3px;height:26px;margin-left:-1.5px;border-radius:2px;background:var(--accent)}
+.dial-tape .dt-m{position:absolute;width:0;height:0;overflow:hidden;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.dial-tape,#view .set input.dialing{transition:none}}
+/* a tick drawn the moment it's tapped fills at once (main.js, tickNow): its pop is the movement */
+.set .chk.now{transition:none}
+/* on/off switches dragged across (ui/switchdrag.js): the thumb is a rounded bar, held wide, following the finger */
+.toggle{touch-action:pan-y}
+.toggle::after{border-radius:.775rem}
+.toggle.tg-drag::after,.toggle.tg-from::after{width:1.95rem;transform:translateX(var(--tx))!important}
+.toggle.tg-drag::after{transition:width .2s var(--ease),background .25s!important}
+.toggle.tg-drag{transition:background .2s var(--ease)}
+/* steppers held down (ui/hold.js): the button under the finger stays pressed while the page is drawn again */
+.stepper button.held{transform:scale(.88);background:var(--line)}
+.transport .tb.held{transform:scale(.86)}
+/* the rest knob (ui/knob.js): a kitchen-timer dial, in a sheet from the session bar or Settings */
+.rk{display:grid;place-items:center;margin:0 auto var(--s-1)}
+.knob{width:min(76vw,19rem);height:auto;aspect-ratio:1;display:block;touch-action:none;cursor:grab;outline:none;-webkit-user-select:none;user-select:none}
+.knob.held{cursor:grabbing}
+.knob:focus-visible{border-radius:50%;box-shadow:0 0 0 3px var(--surface-2)}
+.knob .kn-track{fill:none;stroke:var(--surface-2);stroke-width:8;stroke-linecap:round}
+.knob .kn-fill{fill:none;stroke:var(--accent);stroke-width:8;stroke-linecap:round}
+.knob .kn-mn{stroke:var(--muted);stroke-width:1.3;stroke-linecap:round;opacity:.7}
+.knob .kn-mj{stroke:var(--ink);stroke-width:2.2;stroke-linecap:round}
+.knob .kn-l{fill:var(--muted);font:500 12px var(--font-mono);text-anchor:middle;dominant-baseline:central}
+.knob .kn-hi{stop-color:var(--surface)}
+.knob .kn-lo{stop-color:var(--surface-2)}
+.knob .kn-cap{transform-box:view-box;transform-origin:130px 130px;transition:transform .09s ease-out}
+.knob.held .kn-cap{transition-duration:.06s}
+.knob .kn-face{fill:url(#kn-cap);stroke:var(--line)}
+.knob .kn-knurl{stroke:var(--line);stroke-width:1.2}
+.knob .kn-dot{fill:var(--accent)}
+.knob .kn-v{fill:var(--ink);font:600 46px var(--font-display);text-anchor:middle;dominant-baseline:central;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.knob .kn-s{fill:var(--muted);font:500 10px var(--font-mono);text-anchor:middle;letter-spacing:.12em;text-transform:uppercase}
+@media (prefers-reduced-motion:reduce){.knob .kn-cap{transition:none}}
+.rk-note{text-align:center;max-width:30ch;margin:0 auto var(--s0);font-size:var(--t-sm)}
+.rk-acts{display:flex;gap:var(--s-1);justify-content:center;flex-wrap:wrap}
+.rk-acts .btn{min-width:8rem}

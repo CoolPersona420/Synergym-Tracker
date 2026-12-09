@@ -18,6 +18,11 @@ import { parseImport, SPLIT_MAX } from './lib/importer.js';
 import { ICON, brand, lockup, big, disp, countUp } from './ui/brand.js';
 import { THEMES, themePref, isDark, applyTheme, markDark, themePicker, themeCards, markTheme } from './ui/themes.js';
 import { haptic, hapticsOn, setHaptics, canHaptic } from './ui/haptics.js';
+import { sound, soundsOn, setSounds, prepareSound } from './ui/sound.js';
+import { knobSVG, knob } from './ui/knob.js';
+import { numberDial } from './ui/dial.js';
+import { switchDrag } from './ui/switchdrag.js';
+import { holdRepeat } from './ui/hold.js';
 import { SPL, QS, setSplashHooks, splashIn, splashOut, quickIn, quickOut } from './ui/splash.js';
 import { TEMPLATES, recommendTemplate } from './data/templates.js';
 import { guideSections, tourSlides } from './ui/guide.js';
@@ -727,7 +732,8 @@ function fluidCapture(root) {
   return {
     /* a switch let go mid-drag (segdrag.js) starts its pill from where the finger left it */
     seg: $$('.seg, .auth-tabs', root).map(s => { if (s.dataset.dragAt) return s.dataset.dragAt.split(',').map(Number); const b = s.querySelector('button.on'); return b ? [b.offsetLeft, b.offsetWidth] : null; }),
-    tog: $$('.toggle', root).map(t => t.classList.contains('on')),
+    /* a switch let go mid-drag (switchdrag.js) starts its thumb from where the finger left it */
+    tog: $$('.toggle', root).map(t => t.dataset.dragX != null ? { x: +t.dataset.dragX, on: t.classList.contains('on') } : t.classList.contains('on')),
     pop: $$(POPSEL, root).map(e => e.classList.contains('on'))
   };
 }
@@ -752,7 +758,12 @@ function fluidApply(root, prev) {
   });
   if (!prev) return;
   $$('.toggle', root).forEach((t, i) => {
-    const was = prev.tog[i], now = t.classList.contains('on'); if (was == null || was === now) return;
+    const p = prev.tog[i], now = t.classList.contains('on');
+    if (p && typeof p === 'object') {
+      t.classList.add('nt', 'tg-from'); t.style.setProperty('--tx', p.x + 'px'); void t.offsetWidth;
+      t.classList.remove('nt', 'tg-from'); t.style.removeProperty('--tx'); return;
+    }
+    const was = p; if (was == null || was === now) return;
     t.classList.add('nt'); t.classList.toggle('on', was); void t.offsetWidth; t.classList.remove('nt'); t.classList.toggle('on', now);
   });
   $$(POPSEL, root).forEach((e, i) => { if (prev.pop[i] === false && e.classList.contains('on')) e.classList.add('pop-on'); });
@@ -906,11 +917,21 @@ function foldOut(el, then) {
   const h = el.offsetHeight; el.style.overflow = 'hidden'; el.style.pointerEvents = 'none';
   el.animate([{ opacity: 1, height: h + 'px' }, { opacity: 0, height: '0px', marginTop: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }], { duration: 200, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(then, then);
 }
+/* the end of a range: what was pressed nudges that way and back */
+function nudgeX(sel, dir) {
+  let el = null; try { el = document.querySelector(sel); } catch { /* an older browser without :has */ }
+  if (!el || calm() || !el.animate) return;
+  el.animate([{ transform: 'none' }, { transform: `translateX(${dir > 0 ? 4 : -4}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+}
 function afterRender(entered) {
   glassRefresh();
   if (S.loaded && S.user && S.profile.onboarded) goPending();
   markNew(entered);
-  if (S.justDone) { const c = $(`#view .chk[data-set="${S.justDone}"]`); S.justDone = null; if (c && !calm()) c.classList.add('a-pop'); }
+  /* a ticked set's check pops; it began in the frame before this drawing (tickNow), so it carries on from there */
+  if (S.justDone) {
+    const c = $(`#view .chk[data-set="${S.justDone}"]`), t = S.popAt ? performance.now() - S.popAt : 0; S.justDone = null;
+    if (c && !calm() && t < 480) { if (t > 0) c.style.animationDelay = `-${Math.round(t)}ms`; c.classList.add('a-pop'); }
+  }
   { const n = S.view === 'session' && $('#sint .n'); if (n) rollTo(n, +n.textContent || 0, 'sint:' + S.arg); }
   if (S.view === 'today') { sizeDash(); wireCarousel(); if (S.loaded && S.profile.onboarded) tierCheck(); }
   if (S.view === 'logbook') wireLogbook();
@@ -2294,7 +2315,7 @@ function transport(s) {
   <button class="tfin" data-act="edit-save">Save</button></div>`;
   return `<div class="transport">${locked(s) ? '' : `<button class="tb" data-act="link-toggle" aria-label="Link sets into a superset, giant set or drop set" title="Link sets">${ICON.link}</button><span class="tdiv"></span>`}
   <div class="tsum" id="tsum" data-act="rest-tap"></div>
-  <span id="trest" hidden style="display:flex;gap:2px"><button class="tb" data-act="rest-add" data-d="-15" aria-label="15 seconds less">−15</button><button class="tb" data-act="rest-add" data-d="15" aria-label="15 seconds more">+15</button></span>
+  <span id="trest" hidden style="display:flex;gap:2px"><button class="tb" data-act="rest-add" data-d="-15" data-hold aria-label="15 seconds less">−15</button><button class="tb" data-act="rest-add" data-d="15" data-hold aria-label="15 seconds more">+15</button></span>
   ${live ? `<button class="tfin" data-act="finish"><i></i>Finish</button>` : `<button class="tfin" data-act="back">Done</button>`}${live ? '<i class="tprog" aria-hidden="true"></i>' : ''}</div>`;
 }
 function previewGroup(s, ids) { const m = []; s.items.forEach((it, ii) => it.sets.forEach((st, si) => { if (ids.includes(st.id)) m.push({ it, st, ii, si }); })); m.sort((a, b) => a.ii - b.ii || a.si - b.si); return classify(m); }
@@ -2783,18 +2804,19 @@ function vPrefs() {
   ${group('Training',
     row('Units', `<span class="seg"><button class="${du === 'kg' ? 'on' : ''}" data-act="d-set" data-k="unit" data-v="kg">kg</button><button class="${du === 'lb' ? 'on' : ''}" data-act="d-set" data-k="unit" data-v="lb">lb</button></span>`, 'Stored precisely; switch any time') +
     row('Week starts on', `<span class="seg">${[[1, 'Mon'], [0, 'Sun'], [6, 'Sat']].map(([n, t]) => `<button class="${weekStartDay() === n ? 'on' : ''}" data-act="d-week" data-v="${n}" aria-pressed="${weekStartDay() === n}">${t}</button>`).join('')}</span>`, 'For your weekly target, streaks and charts') +
-    row('Weekly target', `<span class="stepper"><button data-act="d-step" data-k="target" data-d="-1" aria-label="Fewer">−</button><span>${d.target}</span><button data-act="d-step" data-k="target" data-d="1" aria-label="More">+</button></span>`, 'Sessions per week for consistency') +
+    row('Weekly target', `<span class="stepper"><button data-act="d-step" data-k="target" data-d="-1" data-hold aria-label="Fewer">−</button><span>${d.target}</span><button data-act="d-step" data-k="target" data-d="1" data-hold aria-label="More">+</button></span>`, 'Sessions per week for consistency') +
     row('Rest timer', `<button class="toggle${d.restOn ? ' on' : ''}" data-act="d-toggle" data-k="restOn" aria-pressed="${d.restOn}" aria-label="Rest timer"></button>`, 'Counts down after you tick a set') +
-    (d.restOn ? row('Rest length', `<span class="stepper"><button data-act="d-step" data-k="rest" data-d="-15" aria-label="Shorter">−</button><span>${mmss(d.rest * 1000)}</span><button data-act="d-step" data-k="rest" data-d="15" aria-label="Longer">+</button></span>`) +
-      row('Rest sound', `<button class="toggle${d.sound ? ' on' : ''}" data-act="d-toggle" data-k="sound" aria-pressed="${d.sound}" aria-label="Rest sound"></button>`, 'A short beep when rest ends') : ''),
+    (d.restOn ? link('Rest length', 'data-act="rest-len"', mmss(d.rest * 1000)) +
+      row('Rest sound', `<button class="toggle${d.sound ? ' on' : ''}" data-act="d-toggle" data-k="sound" aria-pressed="${d.sound}" aria-label="Rest sound"></button>`, 'Counts down the last three seconds and chimes when rest ends') : ''),
     'Your weekly target drives the consistency score and streak.')}
   ${group('Coach',
     row('Coach', `<button class="toggle${coachOn() ? ' on' : ''}" data-act="coach-switch" aria-pressed="${coachOn()}" aria-label="Coach"></button>`, 'Targets, today’s call, deloads, your split and goals') +
     (coachOn() ? link('Open the coach', 'data-act="nav" data-v="coach"') : ''),
     coachOn() ? 'On: the Coach card is on Home and the coach sets your targets.' : 'Off: the Coach card is hidden and sessions show plain next-set suggestions. Your goals are kept.')}
   ${group('Appearance', `<div class="srow"><span class="k">Theme</span></div><div class="sg-pad">${themePicker()}</div>` + link('Home widgets', 'data-act="edit-home"', plural(homeWidgets().length, 'widget')))}
-  ${canHaptic() ? group('Feel', row('Haptics', `<button class="toggle${hapticsOn() ? ' on' : ''}" data-act="d-haptics" aria-pressed="${hapticsOn()}" aria-label="Haptics"></button>`, 'A light tap under your finger on buttons, ticks and switches'),
-    'Kept on this phone. On iPhone it needs iOS 18 or later.') : ''}
+  ${group('Feel', (canHaptic() ? row('Haptics', `<button class="toggle${hapticsOn() ? ' on' : ''}" data-act="d-haptics" aria-pressed="${hapticsOn()}" aria-label="Haptics"></button>`, 'A light tap under your finger on buttons, ticks, dials and switches') : '') +
+    row('Sounds', `<button class="toggle${soundsOn() ? ' on' : ''}" data-act="d-sounds" aria-pressed="${soundsOn()}" aria-label="Sounds"></button>`, 'A soft click as you tap, and a tick for each step of a dial or switch'),
+    canHaptic() ? `Kept on ${coarse.matches ? 'this phone' : 'this device'}. Haptics on iPhone need iOS 18 or later; sounds follow its silent switch.` : 'Kept on this device.')}
   ${OFFLINE ? group('On this phone',
     link('Username', 'data-act="change-username"', '@' + esc(S.profile.username || who)) +
     `<div class="srow"><span class="k">Saved in this app<small class="keep">No account. Nothing leaves this phone</small></span><span class="off-dot" aria-hidden="true"></span></div>` +
@@ -2867,7 +2889,7 @@ function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.rem
 /* drag a sheet down from its top to dismiss it, like a native bottom sheet */
 (() => {
   const sp = $('#sheet .sp'); let y0 = null, dy = 0, t0 = 0;
-  sp.addEventListener('touchstart', e => { if (sp.scrollTop > 0 || e.touches.length > 1 || e.target.closest('input,textarea,select,.range')) return; y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); }, { passive: true });
+  sp.addEventListener('touchstart', e => { if (sp.scrollTop > 0 || e.touches.length > 1 || e.target.closest('input,textarea,select,.range,.knob')) return; y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); }, { passive: true });
   sp.addEventListener('touchmove', e => {
     if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0);
     if (sp.scrollTop > 0) { y0 = null; dy = 0; sp.style.transform = ''; return; }
@@ -3324,39 +3346,96 @@ function addDrop(setId) {
   f.it.sets.splice(f.i + 1, 0, { id: sid(), w: null, r: null, pw: roundStep(w * 0.8), pr: p.r ?? p.pr ?? null, done: false, g: p.g });
   queue('s:' + s.id, 300); render(false); toast('Drop set added at 80%');
 }
+/* a tick shows the moment the finger lifts: the set's row is marked, its check pops and it's felt in this frame, and
+   the page is drawn again (the session's numbers, the reps-in-reserve question, the rest timer) in the next one,
+   once the tick is on screen. Drawing a whole session takes most of a frame on a phone, and the tick used to wait. */
+function tickNow(setId, on, then) {
+  const c = $(`#view .chk[data-set="${setId}"]`), row = c && c.closest('.set');
+  if (row) { row.classList.toggle('done', on); c.setAttribute('aria-pressed', String(on)); c.classList.add('now'); if (on && !calm()) c.classList.add('a-pop'); }
+  S.popAt = performance.now();
+  requestAnimationFrame(() => setTimeout(() => { render(false); if (then) then(); }, 0));
+}
 function toggleDone(setId) {
   const s = cur(), f = s && findSet(s, setId); if (!f) return; const st = f.st;
-  if (st.done) { st.done = false; if (S.rirAsk === st.id) S.rirAsk = null; if (S.rirTip === st.id) S.rirTip = null; queue('s:' + s.id, 300); render(false); return; }
+  if (st.done) { st.done = false; if (S.rirAsk === st.id) S.rirAsk = null; if (S.rirTip === st.id) S.rirTip = null; queue('s:' + s.id, 300); buzz(8); tickNow(st.id, false); return; }
   const ex = exOf(f.it.exId);
   if (f.wu) {
     if (st.w == null && st.pw != null) st.w = st.pw;
     if (st.r == null && st.pr != null) st.r = st.pr;
-    if (!(+st.r > 0)) { render(false); return toast('Add reps first'); }
-    st.done = true; S.justDone = st.id; queue('s:' + s.id, 300); buzz(8); render(false); return;
+    if (!(+st.r > 0)) { buzz([12, 40, 12]); render(false); return toast('Add reps first'); }
+    st.done = true; S.justDone = st.id; queue('s:' + s.id, 300); buzz(10, 'done'); tickNow(st.id, true); return;
   }
   if (isCardio(ex)) {
     /* a bout takes the time (and distance) it was hinted with; no rest timer after cardio */
     if (st.t == null && st.pt != null) st.t = st.pt;
     if (st.d == null && st.pd != null && itemMetrics(f.it).includes('d')) st.d = st.pd;
-    if (!(+st.t > 0)) { render(false); return toast('Add the time first'); }
-    st.done = true; queue('s:' + s.id, 300); buzz(12); render(false);
-    const evs = S.A.cr.bySet.get(st.id); if (evs && !s.endedAt) toast(`${evs.map(e => CARDIO_LABEL[e.kind]).join(' + ')} ${ex.name.toLowerCase()} yet`);
+    if (!(+st.t > 0)) { buzz([12, 40, 12]); render(false); return toast('Add the time first'); }
+    st.done = true; queue('s:' + s.id, 300); buzz(12, 'done');
+    tickNow(st.id, true, () => { const evs = S.A.cr.bySet.get(st.id); if (evs && !s.endedAt) toast(`${evs.map(e => CARDIO_LABEL[e.kind]).join(' + ')} ${ex.name.toLowerCase()} yet`); });
     return;
   }
   if (st.w == null && st.pw != null) st.w = st.pw;
   if (st.r == null && st.pr != null) st.r = st.pr;
-  if (!(+st.r > 0)) { render(false); return toast('Add reps first'); }
-  st.done = true; S.justDone = st.id; S.rirAsk = st.id; S.rirTip = null; queue('s:' + s.id, 300); buzz(12);
+  if (!(+st.r > 0)) { buzz([12, 40, 12]); render(false); return toast('Add reps first'); }
+  st.done = true; S.justDone = st.id; S.rirAsk = st.id; S.rirTip = null; queue('s:' + s.id, 300); buzz(12, 'done');
   let nextName = null;
   if (st.g && !s.endedAt) { const g = groupsOf(s).find(x => x.g === st.g); if (g) { const idx = g.m.findIndex(x => x.st.id === st.id); const nxt = g.m.slice(idx + 1).find(x => !x.st.done); if (nxt) nextName = exOf(nxt.it.exId)?.name; } }
-  render(false);
-  if (s.endedAt) return;
-  if (nextName) { toast('Next in group: ' + nextName); S.rest = null; tick(); } else if (S.profile.restOn) startRest();
-  oneRmNote(s, f.it, st);
+  tickNow(st.id, true, () => {
+    if (s.endedAt || !st.done) return;
+    if (nextName) { toast('Next in group: ' + nextName); restOff(); tick(); } else if (S.profile.restOn) startRest(s);
+    oneRmNote(s, f.it, st);
+  });
 }
-let AC = null;
-function startRest() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume && AC.resume(); } catch {} S.rest = { end: Date.now() + S.profile.rest * 1000, len: S.profile.rest * 1000, beeped: false }; tick(); }
-function beep() { if (!S.profile.sound || !AC) return; try { const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.frequency.value = 880; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.25, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .4); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .45); } catch {} }
+/* ---------- the rest timer ----------
+   Ticking a working set starts it (Settings: on or off, and how long). It counts down in the session bar, where a line
+   along the bar empties with it and −15 and +15 (hold them to keep going) change it. Tap the time and it opens as a
+   kitchen-timer knob that unwinds as the rest runs down: turn it to change this rest, 15 seconds a click. The last
+   three seconds count down out loud and in the hand, and the end chimes and buzzes (Settings › Rest sound).
+   It's kept on this device while it runs, so reopening the app mid-rest carries on where it was. */
+const REST_KEY = 'sg-rest';
+function saveRest() { try { if (S.rest) localStorage.setItem(REST_KEY, JSON.stringify({ sid: S.rest.sid, end: S.rest.end, len: S.rest.len })); else localStorage.removeItem(REST_KEY); } catch { /* private mode */ } }
+function restOff() { S.rest = null; saveRest(); }
+function loadRest() {
+  try {
+    const r = JSON.parse(localStorage.getItem(REST_KEY) || 'null'), s = r && S.sessions.get(r.sid);
+    if (s && !s.endedAt && r.end > Date.now() && r.len > 0) S.rest = { sid: r.sid, end: r.end, len: r.len, beeped: false };
+    else localStorage.removeItem(REST_KEY);
+  } catch { /* private mode, or something else kept there */ }
+}
+function startRest(s) { S.rest = { sid: s ? s.id : cur()?.id, end: Date.now() + S.profile.rest * 1000, len: S.profile.rest * 1000, beeped: false }; saveRest(); tick(); }
+/* change the rest that's running: what's left (seconds), from the knob or −15 / +15 */
+function restLeft(sec) {
+  const r = S.rest; if (!r) return;
+  const left = Math.max(0, sec) * 1000; r.end = Date.now() + left; r.len = Math.max(r.len || 0, left);
+  if (left > 0) { r.beeped = false; r.cd = null; }
+  saveRest(); tick();
+}
+let restKnob = null;
+function restSheet() {
+  if (!S.rest) return;
+  openSheet(`<div class="sh-h"><h3>Rest</h3>${xBtn()}</div><div class="rk">${knobSVG('Rest left', 'left')}</div>
+  <p class="muted rk-note">Turn it to change this rest, 15 seconds a click. Your usual rest is ${mmss(S.profile.rest * 1000)}; change it in Settings.</p>
+  <div class="rk-acts"><button class="btn line" data-act="rest-skip">Skip rest</button><button class="btn" data-act="close">Done</button></div>`, root => {
+    const left = Math.max(0, (S.rest.end - Date.now()) / 1000);
+    /* turned down to nothing, it ends the rest when the finger lets go */
+    restKnob = knob(root.querySelector('.knob'), { value: left, min: 0, max: 600, buzz, reduced, onChange: v => restLeft(v), onLet: () => tick() });
+  });
+  sheetAfter = () => { restKnob = null; };
+}
+function restLengthSheet() {
+  const was = S.profile.rest;
+  openSheet(`<div class="sh-h"><h3>Rest length</h3>${xBtn()}</div><div class="rk">${knobSVG('Rest length', 'rest')}</div>
+  <p class="muted rk-note">How long the rest timer counts down after you tick a set. Turn it, 15 seconds a click.</p>
+  <div class="rk-acts"><button class="btn" data-act="close">Done</button></div>`, root => {
+    knob(root.querySelector('.knob'), { value: S.profile.rest, min: 15, max: 600, buzz, reduced, onChange: v => { S.profile.rest = v; queue('p', 600); } });
+  });
+  sheetAfter = () => { if (S.profile.rest !== was && S.view === 'prefs') render(false); };
+}
+/* the end of a rest, and the three seconds before it: heard (if Rest sound is on) and felt */
+function restCue(kind) {
+  if (S.profile.sound) sound(kind, { force: true });
+  try { if (hapticsOn() && navigator.vibrate) navigator.vibrate(kind === 'go' ? [120, 60, 120] : 25); } catch { /* not allowed */ }
+}
 /* a set counts once it has reps; a ticked set takes the numbers it was hinted with */
 const logged = s => s.items.some(it => it.sets.some(st => setLogged(st) || (st.done && (+st.pr > 0 || +st.pt > 0))));
 function tidySets(s) {
@@ -3373,7 +3452,7 @@ function finish() {
   if (!any) return confirmSheet('Nothing logged', 'This session has no sets with reps and no cardio with a time. Delete it instead?', 'Delete session', () => delSession(s.id), 'Keep logging');
   /* as it was, for Undo finish: unticked hints and empty sets come back too */
   const was = clone(s.items), rest = isRestToday();
-  tidySets(s); s.endedAt = Date.now(); S.rest = null; S.link = null;
+  tidySets(s); s.endedAt = Date.now(); restOff(); S.link = null;
   if (rest) { S.profile.restDays = (S.profile.restDays || []).filter(k => k !== dayKey(Date.now())); queue('p', 300); }
   queue('s:' + s.id, 0); compute();
   /* the page under the summary keeps its logging look until Done, then settles (finSettle) */
@@ -3515,7 +3594,7 @@ function delSession(id) {
   const saved = S.edit && S.edit.id === id ? S.edit.orig : s, here = S.view === 'session' && S.arg === id;
   if (S.edit && S.edit.id === id) S.edit = null;
   if (S.lbCtx === id) S.lbCtx = null;
-  S.sessions.delete(id); queue('s:' + id, 0); if (!s.endedAt) { S.rest = null; S.link = null; }
+  S.sessions.delete(id); queue('s:' + id, 0); if (!s.endedAt) { restOff(); S.link = null; }
   /* from the session itself, back to where it was opened from; from a list, the list without it, after its row
      has folded away */
   const redraw = () => { if (S.view === 'logbook') lbRefresh(); else render(false); };
@@ -4354,7 +4433,13 @@ const ACT = {
   'link-do': () => { const s = cur(); if (!s || !S.link || S.link.size < 2) return; const g = sid(); for (const it of s.items) for (const st of it.sets) if (S.link.has(st.id)) st.g = g; cleanGroups(s);
     const t = previewGroup(s, [...S.link]).type; S.link = null; queue('s:' + s.id, 0); render(false); toast(t + ' linked'); },
   unlink: el => { const s = cur(); if (!s) return; for (const it of s.items) for (const st of it.sets) if (st.g === el.dataset.g) st.g = null; queue('s:' + s.id, 300); render(false); },
-  'rest-add': el => { if (S.rest) { S.rest.end += (+el.dataset.d) * 1000; S.rest.len = Math.max(1000, (S.rest.len || 0) + (+el.dataset.d) * 1000); tick(); } },
+  /* −15 and +15 in the session bar (hold to keep going): down to nothing, which ends the rest, up to 10 minutes */
+  'rest-add': (el, e) => {
+    const r = S.rest; if (!r) return false;
+    const d = +el.dataset.d, left = Math.max(0, (r.end - Date.now()) / 1000), n = Math.min(600, Math.max(0, left + d));
+    if (n === left) { buzz([12, 40, 12]); return false; }
+    buzz(e ? 8 : 6); restLeft(n); return n > 0 && n < 600;
+  },
   /* the theme popup: every theme with its colours, the one in use in view */
   'th-pop': el => openThemes(el),
   'thx-close': () => closeThemes(),
@@ -4362,7 +4447,9 @@ const ACT = {
   'deload-tog': el => { const s = S.sessions.get(el.dataset.id); if (!s) return; if (s.deload) delete s.deload; else s.deload = true;
     queue('s:' + s.id, 0); buzz(); render(false); toast(s.deload ? 'Deload session: targets about 10% lighter, half the sets' : 'Back to full targets'); },
   'band-dismiss': el => { BAND_OFF.add(el.dataset.id); render(false); },
-  'rest-tap': () => { if (S.rest) { S.rest = null; tick(); toast('Rest skipped'); } },
+  'rest-tap': () => { if (S.rest) { buzz(8); restSheet(); } },
+  'rest-skip': () => { closeSheet(); if (S.rest) { restOff(); tick(); toast('Rest skipped'); } },
+  'rest-len': () => restLengthSheet(),
   'new-split': () => splitRoom() && menuSheet('New split', [{ label: 'Blank split', hint: '3 empty days', fn: newSplit }, ...TEMPLATES.map(t => ({ label: t.name, hint: plural(t.days, 'day') + ' a week', fn: () => { const sp = splitFromTemplate(t); go('split', sp.id); toast('Template added. Make it yours.'); } }))]),
   'open-split': el => go('split', el.dataset.id),
   'open-shared': el => go('shared', el.dataset.id),
@@ -4424,9 +4511,17 @@ const ACT = {
   'theme-flip': flipTheme,
   'd-theme': (el, e) => pickTheme(el, e, t => { S.profile.theme = t; queue('p', 300); }),
   'd-haptics': () => { setHaptics(!hapticsOn()); render(false); haptic(); },
+  /* turned on, it says so with its own click (the tap that turned it on was still quiet) */
+  'd-sounds': () => { const on = !soundsOn(); setSounds(on); render(false); if (on) sound('on'); },
   'd-set': el => { S.profile[el.dataset.k] = el.dataset.v; queue('p', 300); render(false); },
   'd-week': el => { S.profile.weekStart = +el.dataset.v; setWeekStart(S.profile.weekStart); queue('p', 300); render(false); },
-  'd-step': el => { const k = el.dataset.k, d = +el.dataset.d, p = S.profile; p[k] = k === 'target' ? Math.min(7, Math.max(1, p.target + d)) : Math.min(600, Math.max(15, p.rest + d)); queue('p', 600); render(false); },
+  /* a stepper: felt at each step (held down, it repeats: ui/hold.js); at the end of its range it bumps and stops */
+  'd-step': (el, e) => {
+    const k = el.dataset.k, d = +el.dataset.d, p = S.profile, was = p[k];
+    const n = k === 'target' ? Math.min(7, Math.max(1, p.target + d)) : Math.min(600, Math.max(15, p.rest + d));
+    if (n === was) { buzz([12, 40, 12]); nudgeX(`.stepper:has([data-act="d-step"][data-k="${k}"])`, d); return false; }
+    p[k] = n; buzz(e ? 8 : 6); queue('p', 600); render(false); return true;
+  },
   'd-toggle': el => { const k = el.dataset.k; S.profile[k] = !S.profile[k]; queue('p', 300); render(false); },
   resend: async () => { if (!S.pendingEmail) return; const { error } = await sb.auth.resend({ type: 'signup', email: S.pendingEmail, options: { emailRedirectTo: site() } }); S.authMsg = error ? { text: authErr(error), err: true } : { text: 'Sent again. It can take a minute to arrive.', err: false }; render(false); },
   'ob-unit': el => { S.ob.unit = S.profile.unit = el.dataset.u; render(false); },
@@ -4452,12 +4547,34 @@ const ACT = {
     toast(`Welcome to Synergym${p.name ? ', ' + p.name : ''}`);
   }
 };
-/* app feel on phones: a light haptic tap on key taps (ui/haptics.js; Settings › Haptics) */
+/* app feel: every tap is felt (a light haptic tap, ui/haptics.js; Settings › Haptics) and heard (a soft click,
+   ui/sound.js; Settings › Sounds), at the moment the finger lifts. A dial, knob or switch ticks at each step, a round
+   number ticks harder, and the end of a range bumps. buzz(ms) is how the rest of the app asks: up to 6 ms is a step's
+   tick, up to 9 a tap, 10 or more a firm click, and a pattern (an array) a bump. One tap is felt once: what its own
+   handler asks for while the tap is being handled is already covered (FELT), unless the tap is one that says for
+   itself how it should feel (OWN_FEEL: ticking a set, a stepper at the end of its range). */
 const coarse = matchMedia('(pointer:coarse)');
-const BUZZ = new Set(['day-move', 'w-open', 'w-close', 'coach-close', 'nav', 'start', 'start-menu', 'start-day', 'resume', 'dash-go', 'unit', 'install',
-  'done', 'add-set', 'add-drop', 'add-ex', 'pk-pick', 'finish', 'd-toggle', 'coach-switch', 'd-set', 'd-week', 'd-step', 'th-pop', 'thx-close', 'd-theme', 'ob-theme',
-  'close', 'tag', 'lb-mode', 'sus-fix', 'sus-keep']);
-const buzz = (ms = 8) => haptic(ms);
+const feelKind = ms => Array.isArray(ms) ? 'bump' : ms <= 6 ? 'tick' : ms < 10 ? 'tap' : 'firm';
+let FELT = null;
+function buzz(ms = 8, kind) {
+  if (FELT && window.event === FELT) return;
+  haptic(ms); sound(kind || feelKind(ms));
+}
+const OWN_FEEL = new Set(['done', 'd-step', 'rest-add', 'rest-tap']);
+const TAPPABLE = 'button, a[href], [data-act], [role="button"], [role="switch"], summary';
+/* listens after the slides (switches, dials, steppers held down), so the click a slide ends with, which they
+   swallow, isn't felt as a tap */
+function feelTaps() {
+  document.addEventListener('click', e => {
+    if (!e.isTrusted || !(e.target instanceof Element)) return;
+    const el = e.target.closest(TAPPABLE); if (!el || el.disabled || el.closest('head')) return;
+    if (el.dataset.act && OWN_FEEL.has(el.dataset.act)) return;
+    /* a switch says which way it went */
+    const kind = el.classList.contains('toggle') ? (el.classList.contains('on') ? 'off' : 'on') : 'tap';
+    haptic(kind === 'tap' ? 8 : 10); sound(kind);
+    FELT = e;
+  }, true);
+}
 /* ---------- the full-screen theme picker ----------
    It grows out of the button that opened it to fill the screen, and shrinks back into it on closing. A pick changes
    the whole app's colours in a circle spreading from the finger (a view transition), and the picker stays open to try
@@ -4518,7 +4635,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (S.view === 'session' && locked(cur()) && (e.target.closest('#view [readonly]') || (el && LOCKED_ACTS.has(el.dataset.act)))) { e.preventDefault(); return nudgeEdit(); }
   if (!el || el.disabled) return;
-  const fn = ACT[el.dataset.act]; if (!fn) return; e.preventDefault(); if (BUZZ.has(el.dataset.act)) buzz();
+  const fn = ACT[el.dataset.act]; if (!fn) return; e.preventDefault();
   const oops = err => { console.error(err); reportError(err && err.message || String(err), err && err.stack); toast('Something went wrong. Try that again.'); };
   try { const r = fn(el, e); if (r && r.catch) r.catch(oops); } catch (err) { oops(err); }
 });
@@ -4567,11 +4684,19 @@ function tick() {
   const nd = $('[data-now="t"]'); if (nd) { const t = fmtTime(now); if (nd.textContent !== t) nd.textContent = t; }
   const s = cur(), ts = $('#tsum'); if (!s || !ts || S.view !== 'session') return;
   const tr = $('#trest'), pg = $('.tprog');
-  if (S.rest && !s.endedAt) {
-    const left = S.rest.end - now;
-    /* the "go" shows for a moment, then clears, unless a new rest has started in the meantime */
-    if (left <= 0 && !S.rest.beeped) { const r = S.rest; r.beeped = true; beep(); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch {} setTimeout(() => { if (S.rest === r) { S.rest = null; tick(); } }, 2200); }
-    ts._mode = 'rest'; ts.className = 'tsum rest'; ts.title = 'Tap to skip rest'; ts.innerHTML = `<small>${left > 0 ? 'rest' : 'go'}</small>${mmss(left)}`; if (tr) tr.hidden = false;
+  if (S.rest && !s.endedAt && (!S.rest.sid || S.rest.sid === s.id)) {
+    const left = S.rest.end - now, r = S.rest;
+    /* the last three seconds, once each; then the "go" shows for a moment and clears, unless the rest was made
+       longer or a new one started in the meantime */
+    const sec = Math.ceil(left / 1000);
+    if (left > 0 && sec <= 3 && r.cd !== sec) { r.cd = sec; restCue('count'); }
+    if (left <= 0 && !r.beeped && !(restKnob && restKnob.el.isConnected && restKnob.held())) {
+      /* back in the app long after it ended (a phone in a pocket): it just clears, without a late chime */
+      r.beeped = true; if (left > -5000) restCue('go');
+      setTimeout(() => { if (S.rest === r && r.beeped) { restOff(); tick(); if (restKnob && restKnob.el.isConnected) closeSheet(); } }, 2200);
+    }
+    if (restKnob && restKnob.el.isConnected) restKnob.set(Math.max(0, left / 1000));
+    ts._mode = 'rest'; ts.className = 'tsum rest'; ts.title = 'Tap for the rest timer'; ts.innerHTML = `<small>${left > 0 ? 'rest' : 'go'}</small>${mmss(left)}`; if (tr) tr.hidden = false;
     /* the line along the bar empties with the rest, a second at a time, gliding between seconds */
     if (pg) {
       const sc = `scaleX(${Math.max(0, Math.min(1, left / (S.rest.len || S.profile.rest * 1000))).toFixed(4)})`;
@@ -4771,6 +4896,7 @@ function offerNewWidgets() {
 function applyProfile() { if (S.profile.theme) applyTheme(S.profile.theme); setWeekStart(S.profile.weekStart); }
 function afterLoad() {
   S.loaded = true; flushAll();
+  if (!S.rest) loadRest();
   applyProfile();
   const p = S.profile;
   S.ob = { step: (S.local ? p.name : p.username) ? 3 : 2, name: p.name, username: p.username || '', unit: p.unit, bw: p.bw, exp: p.exp, goal: p.goal, days: p.target || 3, tpl: null, theme: themePref() };
@@ -5009,8 +5135,16 @@ function boot() {
   /* the dock steps aside while you scroll down a page; buttons press like keys and leave a drop of ink */
   DOCK = dockAutoHide({ enabled: () => matchMedia('(max-width:59.99rem)').matches && S.loaded && $('#sheet').hidden && !S.link && !$('.transport.ed-bar') });
   tactile({ reduced });
-  /* every switch can be slid along too */
+  /* every switch can be slid along too, and an on/off one dragged across */
   segDrag({ buzz });
+  switchDrag({ buzz });
+  /* weight and reps: slide them to dial them (tap still types) */
+  numberDial({ enabled: () => S.view === 'session' && $('#sheet').hidden && !S.link, unit, buzz, reduced });
+  /* steppers repeat while held */
+  holdRepeat({ run: el => { const fn = ACT[el.dataset.act]; if (!fn) return false; try { return fn(el, null) !== false; } catch (err) { console.error(err); return false; } } });
+  /* every tap is felt and heard (after the slides above, which swallow the click a slide ends with) */
+  feelTaps();
+  prepareSound({ awake: () => !!S.rest });
   reorderDrag({ onMove: moveIn, enabled: () => !S.link && !S.spLink, buzz, reduced });
   if (coarse.matches) rubberBand($('#view'), { ios: isIOS(), reduced, held: () => TP.dragging() });
   /* the app installed on an iPhone has no browser back: swipe in from the left edge instead */
