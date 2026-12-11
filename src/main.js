@@ -33,7 +33,7 @@ import { swipeRows } from './ui/swiperow.js';
 import { dockDrag } from './ui/dockdrag.js';
 import { dockAutoHide } from './ui/dockhide.js';
 import { tactile } from './ui/tactile.js';
-import { liquidInit, liquid, pour, drain, stop as lqStop, pillFlow, knobFlow } from './ui/liquid.js';
+import { liquidInit, liquid, pour, drain, stop as lqStop, unhide, undye, paintOf, pillFlow, knobFlow } from './ui/liquid.js';
 import { segDrag } from './ui/segdrag.js';
 import { reorderDrag } from './ui/reorder.js';
 import { PLATES, BARS, platesFor, sideText } from './lib/plates.js';
@@ -2349,7 +2349,14 @@ function openRestPick(b) {
   if (liquid()) { p.style.animation = 'none'; pour(p, { from: b, kids: [...p.children] }); }
   (p.querySelector('.on') || p.querySelector('button')).focus({ preventScroll: true });
 }
-function closeRestPick() { if (RP) { drain(RP, { dur: 480 }); RP.remove(); RP = null; } }
+function closeRestPick() {
+  if (!RP) return;
+  /* it drains back into the rest button: a copy goes, so the picker itself is gone at once */
+  if (liquid() && RP._lqFrom) { const c = RP.cloneNode(true); c.className = 'rp-ghost'; c.removeAttribute('role'); c.setAttribute('aria-hidden', 'true'); c.inert = true;
+    for (const e of c.querySelectorAll('[data-act]')) e.removeAttribute('data-act');
+    document.body.append(c); drain(c, { src: RP._lqFrom, dur: 520, clear: true, done: () => c.remove() }); }
+  RP.remove(); RP = null;
+}
 /* it closes on a tap anywhere else, Escape, a scroll, or leaving the page */
 document.addEventListener('pointerdown', e => { if (RP && e.target instanceof Element && !RP.contains(e.target) && !e.target.closest('.rest-fab')) closeRestPick(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && RP) { e.stopPropagation(); closeRestPick(); $('.rest-fab')?.focus(); } }, true);
@@ -3015,18 +3022,48 @@ const HOW = `<div class="sh-h"><h3>How the numbers work</h3>${xBtn()}</div><div 
 
 /* ================= sheets ================= */
 let sheetGen = 0;
+/* the button the next sheet opens at: Add exercise opens where its + button is, Start a session where the + is */
+let sheetAt = null;
+const atButton = (el, open) => { sheetAt = el; try { return open(); } finally { sheetAt = null; } };
+/* the sheet's corner on the button's: it hangs down from a button in the top half of the screen and stands up from
+   one in the bottom half, as wide as a sheet always is and kept on the screen */
+function placeSheet(sh, sp, at) {
+  sh.classList.remove('at'); for (const v of ['--at-x', '--at-t', '--at-b', '--at-h']) sh.style.removeProperty(v);
+  const r = at && at.isConnected ? (paintOf(at) || { r: at.getBoundingClientRect() }).r : null;
+  if (!r || !r.width || r.bottom < 0 || r.top > innerHeight) return;
+  sh.classList.add('at');
+  const w = sp.offsetWidth, x = Math.max(8, Math.min(r.left + r.width - w, innerWidth - 8 - w));
+  sh.style.setProperty('--at-x', Math.round(x) + 'px');
+  if (r.top + r.height / 2 < innerHeight / 2) { sh.style.setProperty('--at-t', Math.round(r.top) + 'px'); sh.style.setProperty('--at-h', Math.round(innerHeight - r.top - 8) + 'px'); }
+  else { sh.style.setProperty('--at-b', Math.round(innerHeight - r.top - r.height) + 'px'); sh.style.setProperty('--at-h', Math.round(r.top + r.height - 8) + 'px'); }
+}
 /* the button a sheet was opened from gets the keyboard back when it closes */
 let sheetFrom = null;
 /* run once when the sheet open now closes, however it closes (Done, ✕, the scrim, Escape, a swipe down) */
 let sheetAfter = null;
-function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden; if (was) sheetFrom = document.activeElement; const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
-  /* it pours out of the button that opened it (liquid.js); a sheet already open just changes what's in it */
-  if (was && liquid()) { sp0.style.animation = 'none'; pour(sp0, { kids: [...$('#sheet-body').children] }); }
+function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden, at = sheetAt; sheetAt = null; if (was) sheetFrom = document.activeElement; const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
+  /* a new sheet opens where its button is, if it has one (sheetAt), and pours out of what was tapped, in its colour
+     (liquid.js); a sheet already open just changes what's in it */
+  if (was) {
+    placeSheet(sh, sp0, at);
+    /* after whatever fills it in the same moment (a day picker draws its days right after opening), before it's drawn */
+    if (liquid()) { sp0.style.animation = 'none'; sp0.style.visibility = 'hidden'; const g = sheetGen;
+      queueMicrotask(() => { sp0.style.visibility = ''; if (g === sheetGen && !sh.hidden) { placeSheet(sh, sp0, at); pour(sp0, { from: at || undefined, kids: [$('#sheet .grab'), ...$('#sheet-body').children] }); } }); }
+  }
   const f = $('#sheet-body').querySelector('input:not([type=hidden]),button'); if (f && matchMedia('(pointer:fine)').matches) f.focus(); }
 function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.remove('open'); w.setAttribute('aria-expanded', 'false'); }
-  /* it drains back into the button it came from, unless a swipe has already taken it away */
-  { const sp = $('#sheet .sp'); if (!$('#sheet').hidden && !sp.style.transform) drain(sp, { scrim: $('#sheet .scrim') }); else lqStop(sp); }
-  $('#sheet').hidden = true; $('#sheet-body').innerHTML = ''; document.body.style.overflow = ''; const sp = $('#sheet .sp'); sp.style.transform = sp.style.transition = sp.style.animation = ''; const sc = $('#sheet .scrim'); sc.style.opacity = sc.style.transition = '';
+  /* it drains back into the button it came from and turns back into it, unless a swipe has already taken it away. The
+     sheet itself goes at once; what drains is a copy with nothing in it that can be pressed or found (liquid.js) */
+  { const sh = $('#sheet'), sp = $('#sheet .sp'), src = sp._lqFrom; sp._lqFrom = null; lqStop(sp);
+    if (!sh.hidden && !sp.style.transform && liquid() && src) {
+      const w = document.createElement('div'), sc = sh.querySelector('.scrim').cloneNode(false), c = sp.cloneNode(true);
+      w.className = sh.className + ' lq-sheet'; w.style.cssText = sh.style.cssText; w.setAttribute('aria-hidden', 'true'); w.inert = true;
+      for (const e of [sc, c, ...c.querySelectorAll('[id],[data-act],[name],[for],[role]')]) for (const a of ['id', 'data-act', 'name', 'for', 'role', 'aria-modal']) e.removeAttribute(a);
+      c.style.animation = 'none'; w.append(sc, c); document.body.append(w); c.scrollTop = sp.scrollTop;
+      drain(c, { src, scrim: sc, clear: true, done: () => w.remove() });
+    } else if (src) unhide({ _lqFrom: src });
+    undye(sp); }
+  $('#sheet').hidden = true; $('#sheet').classList.remove('at'); $('#sheet-body').innerHTML = ''; document.body.style.overflow = ''; const sp = $('#sheet .sp'); sp.style.transform = sp.style.transition = sp.style.animation = ''; const sc = $('#sheet .scrim'); sc.style.opacity = sc.style.transition = '';
   const after = sheetAfter; sheetAfter = null; if (after) after();
   const from = sheetFrom; sheetFrom = null; if (from && from.isConnected && from !== document.body && matchMedia('(pointer:fine)').matches) try { from.focus({ preventScroll: true }); } catch {}
   if (UPD.ready) setTimeout(updMaybe, 400); }
@@ -4480,7 +4517,7 @@ const ACT = {
   'leave-local': () => confirmSheet('Use an account instead?', 'This removes the offline profile on this phone. You can create an account or log in next.', 'Continue', () => leaveLocal()),
   'delete-local': () => deleteLocalSheet(),
   start: el => startSession(!!el && el.dataset.force === '1'),
-  'start-menu': () => startMenu(),
+  'start-menu': el => atButton(el, () => startMenu()),
   second: () => startMenu(true),
   'today-sum': () => TP.open(),
   'top-close': () => TP.close(),
@@ -4501,7 +4538,7 @@ const ACT = {
   back,
   repeat: el => repeatSession(el.dataset.id),
   'day-same': el => { const sp = curSplit(), i = +el.dataset.day, d = sp && sp.days[i]; if (!d || i === 0) return; d.same = !d.same; touchSplit(sp, 300); render(false); toast(d.same ? `Now the ${dayLabel(sp.days, i).replace(/^Day \d+ · /, '')} of ${dayLabel(sp.days, i - 1).replace(/ · .*$/, '')}` : 'Now its own day'); },
-  'add-ex': () => { if (!S.link) openPicker('session'); },
+  'add-ex': el => { if (!S.link) atButton(el, () => openPicker('session')); },
   'new-ex': () => newExercise({ name: S.exq.trim() }),
   'edit-ex': el => editExercise(el.dataset.id),
   'edit-orm': el => editOneRm(el.dataset.id),
@@ -4749,7 +4786,7 @@ function closeThemes() {
   for (const c of $$('.thx-c', el)) c.removeAttribute('data-act');
   el.querySelector('.thx-in').animate([{ opacity: 1 }, { opacity: 0 }], thxTiming(.26));
   const done = () => { el.remove(); if (!thx) { document.documentElement.classList.remove('thx-open'); if (from) from.focus({ preventScroll: true }); } };
-  if (liquid() && from) { drain(el, { to: from, ghost: false, dur: 600, done }); return; }
+  if (liquid() && from && el._lqFrom) { drain(el, { dur: 620, done }); return; }
   const k = el.animate(thxFrames(from).reverse(), thxTiming(.42));
   k.onfinish = done; k.oncancel = done;
 }

@@ -2,7 +2,8 @@
    - a button gives under your finger like a drop of water (a little wider, a little shorter) and wobbles back when
      you let go;
    - a panel (a sheet, the rest-length picker, the theme picker) pours out of what you tapped: the drop squashes,
-     streams to where the panel sits, spreads out to fill it and settles with a wobble; then its contents rise in;
+     streams to where the panel sits, spreads out to fill it and settles with a wobble; then its contents rise in. It
+     keeps the button's colour while it's open;
    - when it goes, it drains back the same way into the button it came from (or down, if that's gone);
    - a section opens and closes with a little give, as if it were full of water.
    Everything is drawn with clip-path and scale, so the page under it never moves. With Reduce motion or on a slow
@@ -36,7 +37,6 @@ function mark(el) {
 }
 /* the element tapped in the last moment, and where it was */
 export function tapped(ms = 900) { return last && T() - last.t < ms ? last : null; }
-const boxOf = el => { const r = el.getBoundingClientRect(); return { el, r: { left: r.left, top: r.top, width: r.width, height: r.height } }; };
 
 /* ---------- buttons ---------- */
 const PRESS = '.btn,.chip,.opt,.fab,.iconbtn,.xbtn,.row,.ss-set,.lb-d,.st-day,.stepper button,.rir-bar button,.cal-days button,.transport .tb,.tfin,.dl-tog,.th-cur,.thx-c,.lb-jump,.mp-m,.guide-toc a,.rc-min,.toast-act';
@@ -72,118 +72,253 @@ function letGo(b, st) {
     { scale: '1 1' }], { duration: 520 });
 }
 
-/* ---------- a shape between two boxes ----------
-   A panel is clipped to a rounded shape that starts as the button and grows to the panel; while the shape is away
-   from where the panel sits, the panel is moved so the shape stays under it (only the shape shows). Along is the way
-   it mostly travels and grows, across the other way. */
-function geo(R, s) {
-  const sw = clamp(s.width, 14, R.width), sh = clamp(s.height, 14, R.height);
-  const sc = [s.left + s.width / 2, s.top + s.height / 2], fc = [R.left + R.width / 2, R.top + R.height / 2];
-  /* where in the panel the drop starts: as near the button as the panel reaches */
-  const p0 = [clamp(sc[0] - R.left, sw / 2, R.width - sw / 2), clamp(sc[1] - R.top, sh / 2, R.height - sh / 2)];
-  const vert = Math.abs(fc[1] - sc[1]) + R.height - sh >= Math.abs(fc[0] - sc[0]) + R.width - sw;
-  return { R, sw, sh, sc, fc, p0, pf: [R.width / 2, R.height / 2], vert };
+/* ---------- what a panel pours out of ----------
+   The painted part of what was tapped (a button's coloured circle, not the space around it): its box, colour, corner
+   radius and icon. A panel starts as exactly that, in its colour with its icon, and turns into the panel; while the
+   panel is open that part of the button is hidden, as if it had become the panel, and it comes back when the panel
+   has drained back into it and turned back into the button. */
+const alphaOf = c => {
+  if (!c || c === 'transparent') return 0;
+  const m = c.match(/^rgba?\(([^)]+)\)$/); if (m) { const p = m[1].split(/[\s,/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; }
+  const a = c.match(/\/\s*([\d.]+)(%?)\s*\)$/); return a ? parseFloat(a[1]) / (a[2] ? 100 : 1) : 1;
+};
+const rectOf = r => ({ left: r.left, top: r.top, width: r.width, height: r.height });
+export function paintOf(el) {
+  if (!el || !el.isConnected) return null;
+  for (const c of [el, ...el.querySelectorAll(':scope > *, :scope > * > *')].slice(0, 14)) {
+    const cs = getComputedStyle(c); if (alphaOf(cs.backgroundColor) < .6) continue;
+    const r = c.getBoundingClientRect(); if (r.width < 20 || r.height < 20) continue;
+    return { el: c, r: rectOf(r), color: cs.backgroundColor, ink: cs.color, rad: Math.min(parseFloat(cs.borderTopLeftRadius) || 0, Math.min(r.width, r.height) / 2) };
+  }
+  return null;
 }
-/* one keyframe: m is how far from the button to the panel (0 the button, 1 the panel), w and h the shape's size */
-function frame(g, m, w, h, rad, extra) {
-  const { R } = g, px = lerp(g.p0[0], g.pf[0], m), py = lerp(g.p0[1], g.pf[1], m);
-  const tx = lerp(g.sc[0], g.fc[0], m) - (R.left + px), ty = lerp(g.sc[1], g.fc[1], m) - (R.top + py);
-  const r = rad == null ? Math.min(w, h) / 2 : rad, f = n => Math.round(n * 10) / 10 + 'px';
-  return { transform: `translate(${f(tx)},${f(ty)})`, clipPath: `inset(${f(py - h / 2)} ${f(R.width - px - w / 2)} ${f(R.height - py - h / 2)} ${f(px - w / 2)} round ${f(r)})`, ...extra };
+function sourceOf(from) {
+  const t = from === undefined ? tapped() : from; if (!t) return null;
+  const el = t.getBoundingClientRect ? t : t.el || null, p = el && paintOf(el);
+  const r = p ? p.r : el && el.isConnected ? rectOf(el.getBoundingClientRect()) : t.r;
+  if (!r || !inView(r)) return null;
+  const s = { el, r, paint: p && p.el, color: p && p.color, ink: p && p.ink, rad: p ? p.rad : Math.min(r.width, r.height) / 2 };
+  const svg = p && p.el.querySelector('svg'), ir = svg && svg.getBoundingClientRect();
+  if (ir && ir.width > 4) s.icon = { html: svg.outerHTML, w: ir.width, h: ir.height, color: getComputedStyle(svg).color, dx: ir.left + ir.width / 2 - (r.left + r.width / 2), dy: ir.top + ir.height / 2 - (r.top + r.height / 2) };
+  return s;
 }
-/* sizes given along and across the way it travels */
-const sz = (g, a, c) => g.vert ? [c, a] : [a, c];
+/* ---------- the panel in the button's colour ----------
+   A panel poured out of a coloured button stays that colour while it's open (a red sheet from the red +, a black one
+   from the black +): its background is the button's, its text the button's text colour, and everything in it reads
+   the same tokens mixed from those two (style.css, .lq-dye). A see-through button gives the colour it shows over the
+   page. */
+const rgbaOf = c => {
+  let m = c && c.match(/^rgba?\(([^)]+)\)$/);
+  if (m) { const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
+  m = c && c.match(/^color\(srgb\s+([^)]+)\)$/);
+  if (m) { const p = m[1].split(/[\s/]+/).filter(Boolean).map(parseFloat); return [p[0] * 255, p[1] * 255, p[2] * 255, p.length > 3 ? p[3] : 1]; }
+  return null;
+};
+const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+const css = ([r, g, b]) => `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+function under() {
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;width:0;height:0;background:var(--bg)';
+  document.body.append(d); const c = rgbaOf(getComputedStyle(d).backgroundColor); d.remove(); return c && c[3] > .5 ? c : [237, 237, 237, 1];
+}
+function dye(el, s) {
+  undye(el);
+  const c = s && rgbaOf(s.color); if (!c) return;
+  const u = c[3] < .98 ? under() : null, bg = u ? [0, 1, 2].map(i => c[i] * c[3] + u[i] * (1 - c[3])) : c;
+  /* its text colour, or black or white, whichever reads on it */
+  let ink = rgbaOf(s.ink);
+  if (!ink || ink[3] < .6 || contrast(ink, bg) < 3) ink = contrast([255, 255, 255], bg) >= contrast([0, 0, 0], bg) ? [255, 255, 255] : [14, 14, 14];
+  el.style.setProperty('--dye', css(bg)); el.style.setProperty('--dye-ink', css(ink));
+  el.classList.add('lq-dye'); el.classList.toggle('lq-dark', lum(bg) < .3);
+}
+/* back to its own colours (a sheet that closed, or opens again from something else) */
+export function undye(el) {
+  if (!el || !el.classList.contains('lq-dye')) return;
+  el.classList.remove('lq-dye', 'lq-dark'); el.style.removeProperty('--dye'); el.style.removeProperty('--dye-ink');
+}
+const hide = s => { if (s && s.paint && s.color) s.paint.classList.add('lq-hide'); };
+const show = s => { if (s && s.paint) s.paint.classList.remove('lq-hide'); };
+/* whatever a panel was poured from comes back (a panel that went without draining) */
+export function unhide(el) { if (el && el._lqFrom) show(el._lqFrom); else for (const e of document.querySelectorAll('.lq-hide')) e.classList.remove('lq-hide'); }
+const inView = r => r && r.width > 0 && r.left < innerWidth && r.left + r.width > 0 && r.top < innerHeight && r.top + r.height > 0;
 
-/* pour a panel out of what was just tapped (or `from`: an element or a box). kids rise in once it has filled. */
-export function pour(el, opts) { try { return pour1(el, opts || {}); } catch { stop(el); return null; } }
-function pour1(el, { from, dur = 680, jelly = true, kids = [] }) {
+/* ---------- a shape between two boxes ----------
+   A panel is clipped to a rounded shape that starts as the button and grows to the panel. When the button is inside
+   the panel's box (a panel that opens where its button is), the shape grows out of it in place: it streams out the
+   long way, then floods across. When the button is elsewhere, the panel is moved so the shape stays under it while it
+   flows over (only the shape shows). Along is the way it mostly grows or travels, across the other way. */
+const px = n => Math.round(n * 10) / 10 + 'px';
+function geo(R, s) {
+  const W = R.width, H = R.height, sw = clamp(s.width, 14, W), sh = clamp(s.height, 14, H);
+  const sc = [s.left + s.width / 2, s.top + s.height / 2], fc = [R.left + W / 2, R.top + H / 2];
+  const inside = sc[0] >= R.left && sc[0] <= R.left + W && sc[1] >= R.top && sc[1] <= R.top + H;
+  const S = [clamp(s.left - R.left, 0, W), clamp(s.top - R.top, 0, H), clamp(s.left + s.width - R.left, 0, W), clamp(s.top + s.height - R.top, 0, H)];
+  /* where in the panel the drop starts: as near the button as the panel reaches */
+  const p0 = inside ? [(S[0] + S[2]) / 2, (S[1] + S[3]) / 2] : [clamp(sc[0] - R.left, sw / 2, W - sw / 2), clamp(sc[1] - R.top, sh / 2, H - sh / 2)];
+  const vert = inside ? H - sh >= W - sw : Math.abs(fc[1] - sc[1]) + H - sh >= Math.abs(fc[0] - sc[0]) + W - sw;
+  return { R, W, H, S, sw, sh, sc, fc, p0, pf: [W / 2, H / 2], vert, inside };
+}
+/* a keyframe from a box [left, top, right, bottom] in the panel */
+function box(g, [l, t, r, b], rad, extra) {
+  const rr = rad == null ? Math.min(r - l, b - t) / 2 : rad;
+  return { transform: 'translate(0px,0px)', clipPath: `inset(${px(t)} ${px(g.W - r)} ${px(g.H - b)} ${px(l)} round ${px(rr)})`, ...extra };
+}
+/* the button's box squashed about its centre (ka along, kc across), kept in the panel */
+function about(g, ka, kc) {
+  const [l, t, r, b] = g.S, cx = (l + r) / 2, cy = (t + b) / 2, [kx, ky] = g.vert ? [kc, ka] : [ka, kc], hw = (r - l) * kx / 2, hh = (b - t) * ky / 2;
+  return [clamp(cx - hw, 0, g.W), clamp(cy - hh, 0, g.H), clamp(cx + hw, 0, g.W), clamp(cy + hh, 0, g.H)];
+}
+/* the button's box spread toward the panel's: pa of the way along, pc across, first narrowed across by thin */
+function spread(g, pa, pc, thin = 1) {
+  const [l, t, r, b] = g.S, [qx, qy, tx, ty] = g.vert ? [pc, pa, thin, 1] : [pa, pc, 1, thin];
+  const cx = (l + r) / 2, cy = (t + b) / 2, hw = (r - l) * tx / 2, hh = (b - t) * ty / 2;
+  return [lerp(cx - hw, 0, qx), lerp(cy - hh, 0, qy), lerp(cx + hw, g.W, qx), lerp(cy + hh, g.H, qy)];
+}
+/* a keyframe for a shape on its way between the button and the panel: m is how far (0 the button, 1 the panel),
+   w and h its size */
+function frame(g, m, w, h, rad, extra) {
+  const { R } = g, qx = lerp(g.p0[0], g.pf[0], m), qy = lerp(g.p0[1], g.pf[1], m);
+  const tx = lerp(g.sc[0], g.fc[0], m) - (R.left + qx), ty = lerp(g.sc[1], g.fc[1], m) - (R.top + qy);
+  const r = rad == null ? Math.min(w, h) / 2 : rad;
+  return { transform: `translate(${px(tx)},${px(ty)})`, clipPath: `inset(${px(qy - h / 2)} ${px(R.width - qx - w / 2)} ${px(R.height - qy - h / 2)} ${px(qx - w / 2)} round ${px(r)})`, ...extra };
+}
+/* sizes given along and across */
+const sz = (g, a, c) => g.vert ? [c, a] : [a, c];
+const sizes = g => ({ A: g.vert ? g.H : g.W, C: g.vert ? g.W : g.H, sA: g.vert ? g.sh : g.sw, sC: g.vert ? g.sw : g.sh });
+/* the button's icon over the panel, where the shape starts: it melts as the panel pours and wells back as it drains.
+   A panel in its own colours (not the button's) gets the button's colour over it too, fading the same way. */
+function skin(el, s, g) {
+  if (!s || !s.color) return null;
+  const t = document.createElement('div'); t.className = 'lq-tint'; t.setAttribute('aria-hidden', 'true');
+  Object.assign(t.style, { background: el.classList.contains('lq-dye') ? 'transparent' : s.color, top: el.scrollTop + 'px', height: el.clientHeight + 'px' });
+  let i = null;
+  if (s.icon) {
+    i = document.createElement('div'); i.className = 'lq-ico'; i.innerHTML = s.icon.html;
+    Object.assign(i.style, { width: s.icon.w + 'px', height: s.icon.h + 'px', left: g.p0[0] + s.icon.dx - s.icon.w / 2 + 'px', top: g.p0[1] + s.icon.dy - s.icon.h / 2 + 'px', color: s.icon.color });
+    t.append(i);
+  }
+  el.append(t); return { t, i };
+}
+
+/* pour a panel out of what was just tapped (or `from`: an element). kids rise in once it has filled. */
+export function pour(el, opts) { try { return pour1(el, opts || {}); } catch { stop(el); unhide(el); return null; } }
+function pour1(el, { from, dur = 700, jelly = true, kids = [] }) {
   if (!liquid() || !el || !el.isConnected) return null;
   stop(el);
   const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return null;
-  const R = { left: b.left, top: b.top, width: b.width, height: b.height };
-  const src = from === undefined ? tapped() : from && (from.r ? from : from.getBoundingClientRect ? boxOf(from) : { r: from });
-  const s = src && inView(src.r) ? src.r : { left: R.left + R.width / 2 - 26, top: R.top + R.height - 52, width: 52, height: 52 };
-  el._lqFrom = src && src.el ? { el: src.el, r: s } : { r: s };
-  const g = geo(R, s), rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
-  const A = g.vert ? R.height : R.width, C = g.vert ? R.width : R.height, sA = g.vert ? g.sh : g.sw, sC = g.vert ? g.sw : g.sh;
+  const R = rectOf(b), src = sourceOf(from);
+  const s = src ? src.r : { left: R.left + R.width / 2 - 26, top: R.top + R.height - 52, width: 52, height: 52 };
+  el._lqFrom = src || { r: s }; dye(el, src);
+  const g = geo(R, s), rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, srad = src ? src.rad : 26;
+  const { A, C, sA, sC } = sizes(g), end = { transform: 'translate(0px,0px)', clipPath: `inset(-48px round ${rad + 48}px)`, offset: 1 };
   const k = (m, a, c, o, e, r) => ({ ...frame(g, m, ...sz(g, a, c), r), offset: o, easing: e });
-  const ks = [
-    k(0, sA, sC, 0, E_SQ),
-    k(0, sA * .84, sC * 1.14, .08, E_SQ),
-    k(0, sA * 1.08, sC * .94, .16, E_GO),
-    k(.62, lerp(sA, A, .62), Math.max(sC * .8, lerp(sC, C, .2) * .82), .4, E_FLOW),
-    k(1, A, Math.max(sC, C * .9), .54, E_IN),
-    k(1, A, C, .68, 'ease-out', rad),
-    { transform: 'translate(0px,0px)', clipPath: `inset(-48px round ${rad + 48}px)`, offset: 1 }];
+  const ks = g.inside ? [
+    box(g, g.S, srad, { offset: 0, easing: E_SQ }),
+    box(g, about(g, .86, 1.12), null, { offset: .08, easing: E_SQ }),
+    box(g, about(g, 1.08, .94), null, { offset: .16, easing: E_GO }),
+    box(g, spread(g, .6, 0, .86), null, { offset: .4, easing: E_FLOW }),
+    box(g, spread(g, 1, 0, .9), null, { offset: .54, easing: E_IN }),
+    box(g, [0, 0, g.W, g.H], rad, { offset: .68, easing: 'ease-out' }), end]
+    : [
+      k(0, sA, sC, 0, E_SQ, srad),
+      k(0, sA * .84, sC * 1.14, .08, E_SQ),
+      k(0, sA * 1.08, sC * .94, .16, E_GO),
+      k(.62, lerp(sA, A, .62), Math.max(sC * .8, lerp(sC, C, .2) * .82), .4, E_FLOW),
+      k(1, A, Math.max(sC, C * .9), .54, E_IN),
+      k(1, A, C, .68, 'ease-out', rad), end];
   const a = el.animate(ks, { duration: dur, fill: 'backwards' });
   const anims = [a]; let jel = null;
-  /* it lands: the far side holds, the near side wobbles, a few pixels whatever the size */
+  /* the button turns into the panel: its icon melts (and a panel not in its colour takes over from it) */
+  const sk = skin(el, src, g);
+  if (sk) {
+    hide(src);
+    anims.push(sk.t.animate([{ opacity: 1 }, { opacity: 1, offset: .14, easing: 'cubic-bezier(.4,0,.5,1)' }, { opacity: 0, offset: .52 }, { opacity: 0 }], { duration: dur, fill: 'forwards' }));
+    if (sk.i) anims.push(sk.i.animate([{ opacity: 1, scale: 1, easing: 'cubic-bezier(.4,0,.7,.5)' }, { opacity: 0, scale: .5, offset: .24 }, { opacity: 0, scale: .5 }], { duration: dur, fill: 'forwards' }));
+  }
+  /* it lands: the side it came from holds, the rest wobbles, a few pixels whatever the size */
   if (jelly) {
     const j = Math.min(12, A * .035) / A, jc = Math.min(8, C * .02) / C;
     const sc = (x, y) => (g.vert ? `${1 + y} ${1 + x}` : `${1 + x} ${1 + y}`);
-    const hold = g.vert ? (g.sc[1] < g.fc[1] ? '50% 100%' : '50% 0%') : (g.sc[0] < g.fc[0] ? '100% 50%' : '0% 50%');
-    el.style.transformOrigin = hold;
+    const hx = g.sc[0] < g.fc[0] ? '0%' : '100%', hy = g.sc[1] < g.fc[1] ? '0%' : '100%';
+    el.style.transformOrigin = g.inside ? `${hx} ${hy}` : g.vert ? (g.sc[1] < g.fc[1] ? '50% 100%' : '50% 0%') : (g.sc[0] < g.fc[0] ? '100% 50%' : '0% 50%');
     anims.push(jel = el.animate([
       { scale: '1 1', offset: 0 }, { scale: '1 1', offset: .58, easing: E_JEL }, { scale: sc(j, -jc), offset: .7, easing: E_JEL },
       { scale: sc(-.45 * j, .5 * jc), offset: .81, easing: E_JEL }, { scale: sc(.15 * j, -.15 * jc), offset: .91, easing: E_JEL }, { scale: '1 1' }], { duration: dur + 80 }));
   }
   kids.slice(0, 10).forEach((c, i) => anims.push(c.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
-    { duration: 340, delay: dur * .5 + i * 40, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' })));
+    { duration: 360, delay: dur * .6 + i * 40, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' })));
   el._lq = anims;
-  (jel || a).onfinish = () => { if (el._lq === anims) el.style.transformOrigin = ''; };
+  (jel || a).onfinish = () => { if (el._lq !== anims) return; el.style.transformOrigin = ''; sk && sk.t.remove(); };
   return a;
 }
 /* stop a pour or drain still running on el */
-export function stop(el) { if (el && el._lq) { for (const a of el._lq) a.cancel(); el._lq = null; el.style.transformOrigin = ''; } }
-const inView = r => r && r.width > 0 && r.left < innerWidth && r.left + r.width > 0 && r.top < innerHeight && r.top + r.height > 0;
+export function stop(el) {
+  if (!el) return;
+  if (el._lq) { for (const a of el._lq) a.cancel(); el._lq = null; el.style.transformOrigin = ''; }
+  for (const t of el.querySelectorAll(':scope > .lq-tint')) t.remove();
+}
 
-/* drain a panel back into the button it came from. With ghost (the default) the panel goes at once and an empty copy
-   of its glass drains in its place, so nothing in it can be pressed or found while it does; scrim fades out with it. */
-export function drain(el, opts = {}) { let ok = false; const o = { ...opts, done: () => { ok = true; opts.done && opts.done(); } }; try { return drain1(el, o); } catch { for (const g of document.querySelectorAll('.lq-ghost')) g.remove(); if (!ok) o.done(); return null; } }
-function drain1(el, { to, ghost = true, dur = 600, scrim, done }) {
-  const fin = () => { done && done(); };
-  if (!liquid() || !el || !el.isConnected) return fin();
-  stop(el);
-  const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return fin();
-  const R = { left: b.left, top: b.top, width: b.width, height: b.height };
-  const back = to !== undefined ? (to && (to.r ? to : boxOf(to))) : el._lqFrom;
+/* drain a panel back into what it was poured from (src, or el's own), then call done. el is animated itself: pass a
+   copy of a panel that has to go at once (main.js copies a closing sheet without anything that can be pressed or
+   found in it). Its contents fade first; scrim fades out alongside. */
+export function drain(el, opts = {}) {
+  let ok = false; const o = { ...opts, done: () => { if (ok) return; ok = true; show(opts.src || el && el._lqFrom); opts.done && opts.done(); } };
+  try { return drain1(el, o); } catch { o.done(); return null; }
+}
+function drain1(el, { src, dur = 640, scrim, done, clear }) {
+  if (!liquid() || !el || !el.isConnected) return done();
+  src = src || el._lqFrom; stop(el);
+  const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return done();
+  const R = rectOf(b);
   let s = null;
-  if (back) { if (back.el && back.el.isConnected) { const r = back.el.getBoundingClientRect(); if (inView(r)) s = r; } if (!s && back.r && inView(back.r)) s = back.r; }
-  const away = !s; if (away) s = { left: R.left + R.width / 2 - 26, top: R.top + R.height - 52, width: 52, height: 52 };
-  const cs = getComputedStyle(el), rad = parseFloat(cs.borderTopLeftRadius) || 0;
-  let g0 = el, sg = null;
-  if (ghost) {
-    g0 = document.createElement('div'); g0.className = 'lq-ghost'; g0.setAttribute('aria-hidden', 'true');
-    Object.assign(g0.style, { left: R.left + 'px', top: R.top + 'px', width: R.width + 'px', height: R.height + 'px', borderRadius: cs.borderRadius,
-      backgroundColor: cs.backgroundColor, backgroundImage: cs.backgroundImage, boxShadow: cs.boxShadow, backdropFilter: cs.backdropFilter, webkitBackdropFilter: cs.backdropFilter });
-    if (scrim && scrim.isConnected) {
-      const ss = getComputedStyle(scrim), sr = scrim.getBoundingClientRect();
-      sg = document.createElement('div'); sg.className = 'lq-ghost'; sg.setAttribute('aria-hidden', 'true');
-      Object.assign(sg.style, { left: sr.left + 'px', top: sr.top + 'px', width: sr.width + 'px', height: sr.height + 'px', background: ss.backgroundColor, opacity: ss.opacity });
-      document.body.append(sg);
-      sg.animate([{ opacity: ss.opacity }, { opacity: 0 }], { duration: dur * .85, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
-    }
-    document.body.append(g0);
+  if (src) {
+    const p = src.paint && src.paint.isConnected ? src.paint : src.el && src.el.isConnected ? src.el : null;
+    if (p) { const r = p.getBoundingClientRect(); if (inView(r)) s = rectOf(r); }
+    if (!s && src.r && inView(src.r)) s = src.r;
   }
-  const g = geo(R, s), A = g.vert ? R.height : R.width, C = g.vert ? R.width : R.height, sA = g.vert ? g.sh : g.sw, sC = g.vert ? g.sw : g.sh;
+  const away = !s; if (away) s = { left: R.left + R.width / 2 - 26, top: R.top + R.height - 52, width: 52, height: 52 };
+  const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, srad = src && src.rad != null ? Math.min(src.rad, Math.min(s.width, s.height) / 2) : null;
+  const g = geo(R, s), { A, C, sA, sC } = sizes(g), sk = away ? null : skin(el, src, g);
+  const fade = sk ? {} : { opacity: 1 }, gone = sk ? {} : { opacity: 0 };
+  const start = { transform: 'translate(0px,0px)', clipPath: `inset(-48px round ${rad + 48}px)`, offset: 0, easing: E_SQ };
   const k = (m, a, c, o, e, r, x) => ({ ...frame(g, 1 - m, ...sz(g, a, c), r, x), offset: o, ...(e ? { easing: e } : {}) });
   const ks = away
     /* nothing to go back to: it gathers into a drop and sinks away */
-    ? [k(0, A, C, 0, E_SQ, rad, { opacity: 1 }), k(.2, A * .97, C * .985, .14, E_GO, rad), k(.55, lerp(A, sA, .7), lerp(C, sC, .8), .5, E_FLOW),
+    ? [{ ...start, opacity: 1 }, k(.2, A * .97, C * .985, .14, E_GO, rad), k(.55, lerp(A, sA, .7), lerp(C, sC, .8), .5, E_FLOW),
       k(1, sA * 1.1, sC * .9, .78, E_SQ, null, { opacity: 1 }), k(1, sA * .6, sC * .6, 1, null, null, { opacity: 0 })]
+    : g.inside ? [
+      { ...start, ...fade },
+      box(g, spread(g, .985, .97), rad, { offset: .14, easing: E_GO }),
+      box(g, spread(g, .92, 0, .86), null, { offset: .36, easing: E_FLOW }),
+      box(g, spread(g, .3, 0, .8), null, { offset: .58, easing: E_IN }),
+      box(g, about(g, .84, 1.16), null, { offset: .72, easing: E_SQ, ...fade }),
+      box(g, about(g, 1.07, .93), null, { offset: .83, easing: E_SQ }),
+      box(g, about(g, .98, 1.03), null, { offset: .92, easing: E_SQ }),
+      box(g, g.S, srad, { offset: 1, ...gone })]
     : [
-      { ...frame(g, 1, ...sz(g, A, C), rad), clipPath: `inset(-48px round ${rad + 48}px)`, offset: 0, easing: E_SQ, opacity: 1 },
+      { ...start, ...fade },
       k(0, A * .97, C * .985, .12, E_GO, rad),
       k(.25, lerp(A, sA, .12), sC * .86, .36, E_FLOW),
       k(.7, lerp(A, sA, .74), sC * .78, .58, E_IN),
-      k(1, sA * .84, sC * 1.16, .72, E_SQ, null, { opacity: 1 }),
+      k(1, sA * .84, sC * 1.16, .72, E_SQ, null, fade),
       k(1, sA * 1.07, sC * .93, .83, E_SQ),
       k(1, sA * .98, sC * 1.03, .92, E_SQ),
-      k(1, sA, sC, 1, null, null, { opacity: 0 })];
-  const a = g0.animate(ks, { duration: dur, fill: 'forwards' });
-  g0._lq = [a];
-  const end = () => { if (ghost) { g0.remove(); sg && sg.remove(); } fin(); };
-  a.onfinish = end; a.oncancel = end;
+      k(1, sA, sC, 1, null, srad, gone)];
+  const a = el.animate(ks, { duration: dur, fill: 'forwards' }), anims = [a];
+  /* what's in it fades as it starts to go, and is then taken out (clear), so nothing in the copy can be found */
+  const inner = [...el.children].filter(c => !c.classList.contains('lq-tint'));
+  inner.forEach(c => anims.push(c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-in', fill: 'forwards' })));
+  if (clear) setTimeout(() => { if (!el.isConnected) return; el.style.height = R.height + 'px'; el.style.overflow = 'hidden'; inner.forEach(c => c.remove()); if (sk) sk.t.style.top = '0px'; }, 160);
+  /* and it turns back into the button: its icon wells back (and its colour, over a panel not in it) */
+  if (sk) {
+    anims.push(sk.t.animate([{ opacity: 0 }, { opacity: 0, offset: .4, easing: 'cubic-bezier(.4,0,.5,1)' }, { opacity: 1, offset: .68 }, { opacity: 1 }], { duration: dur, fill: 'forwards' }));
+    if (sk.i) anims.push(sk.i.animate([{ opacity: 0, scale: .55 }, { opacity: 0, scale: .55, offset: .72, easing: 'cubic-bezier(.2,.8,.3,1)' }, { opacity: 1, scale: 1 }], { duration: dur, fill: 'forwards' }));
+  }
+  if (scrim && scrim.isConnected) { const o = getComputedStyle(scrim).opacity; anims.push(scrim.animate([{ opacity: o }, { opacity: 0 }], { duration: dur * .85, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' })); }
+  el._lq = anims;
+  a.onfinish = done; a.oncancel = done;
+  /* whatever happens, the button comes back */
+  setTimeout(done, dur + 500);
   return a;
 }
 

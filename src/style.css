@@ -2687,11 +2687,11 @@ html.lite{--mb:0}
 .rest-fab:active,.rest-fab.held{transform:scale(.9);transition-duration:.12s}
 html.lite .rest-fab{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
 html.lite .rest-fab.on{background:var(--accent)}
-.rest-pick{position:fixed;z-index:45;padding:12px 12px 12px;border-radius:22px;background:var(--surface);color:var(--ink);
+.rest-pick,.rp-ghost{position:fixed;z-index:45;padding:12px 12px 12px;border-radius:22px;background:var(--surface);color:var(--ink);
   box-shadow:0 .7rem 2rem rgba(0,0,0,.2),0 0 0 1px var(--line);transform-origin:100% 100%;animation:rp-in .28s var(--spring) both}
-.rest-pick .rp-h{font:400 10px/1.2 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 4px 10px}
-.rest-pick .rp-c{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-.rest-pick .chip{min-height:2.75rem;padding:0;display:grid;place-items:center;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+:is(.rest-pick,.rp-ghost) .rp-h{font:400 10px/1.2 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 4px 10px}
+:is(.rest-pick,.rp-ghost) .rp-c{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+:is(.rest-pick,.rp-ghost) .chip{min-height:2.75rem;padding:0;display:grid;place-items:center;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
 .rest-pick .chip.on{background:var(--accent);color:var(--on-accent)}
 @keyframes rp-in{from{opacity:0;transform:translateY(8px) scale(.96)}}
 @media (prefers-reduced-motion:reduce){.rest-pick{animation:none}.rest-fab{transition:background .2s,color .2s}}
@@ -3329,8 +3329,27 @@ html.th-vt::view-transition-old(root){z-index:0}html.th-vt::view-transition-new(
    script too. What's left for CSS: the toast, a deleted row, sections' arrows and a switch's knob. */
 html.lq :is(.btn,.chip,.opt,.fab:not(.rest-fab),.iconbtn,.xbtn,.row,.ss-set,.lb-d,.st-day,.stepper button,.rir-bar button,.cal-days button,.transport .tb,.tfin,.dl-tog,.th-cur,.thx-c,.lb-jump,.mp-m,.guide-toc a,.rc-min):active{transform:none}
 html.lq .btn:not([disabled]):active{transform:translateY(1px)}
-/* the empty glass that drains away when a sheet or the rest-length picker closes */
-.lq-ghost{position:fixed;z-index:40;margin:0;pointer-events:none}
+/* what a panel pours out of: the button's colour and icon over the panel as it starts, fading into it (and back) */
+.lq-tint{position:absolute;left:0;width:100%;z-index:30;pointer-events:none}
+.lq-ico{position:absolute;display:grid;place-items:center}
+.lq-ico svg{width:100%;height:100%}
+/* the button while it is the panel */
+.lq-hide{opacity:0!important;transition:none!important}
+/* a panel in the colour of the button it came from (--dye, with --dye-ink its text): it and everything in it read the
+   theme's tokens remade from those two, so cards, fields, lines and buttons inside still read on it */
+.lq-dye{--bg:var(--dye);--page:none;--surface:color-mix(in srgb,var(--dye-ink) 10%,var(--dye));--surface-2:color-mix(in srgb,var(--dye-ink) 15%,var(--dye));
+  --field:color-mix(in srgb,var(--dye-ink) 9%,var(--dye));--line:color-mix(in srgb,var(--dye-ink) 22%,var(--dye));
+  --ink:var(--dye-ink);--ink-2:color-mix(in srgb,var(--dye-ink) 82%,var(--dye));--muted:color-mix(in srgb,var(--dye-ink) 68%,var(--dye));
+  --accent:var(--dye-ink);--on-accent:var(--dye);--solid:var(--dye-ink);--solid-ink:var(--dye);--ring:var(--dye-ink);--ring-ink:var(--dye);
+  --good:var(--dye-ink);--bad:var(--dye-ink);--glass:color-mix(in srgb,var(--dye) 82%,transparent);
+  background:var(--dye)!important;background-image:none!important;color:var(--dye-ink);color-scheme:light}
+.lq-dye.lq-dark{color-scheme:dark;--rim-hi:rgba(255,255,255,.35);--rim-lo:rgba(255,255,255,.06);--sheen:rgba(255,255,255,.08)}
+/* a closing sheet's copy, draining away; nothing in it can be pressed */
+.lq-sheet{pointer-events:none}
+.lq-sheet .sp{animation:none}
+/* a sheet opened where its button is (main.js placeSheet): its corner on the button's */
+.sheet.at .sp{position:absolute;margin:0;left:var(--at-x);top:var(--at-t,auto);bottom:var(--at-b,auto);max-height:min(88vh,var(--at-h,88vh))}
+html.kb-open .sheet.at .sp{top:8px;bottom:auto;max-height:calc(var(--vv-h,100vh) - 16px)}
 /* the toast drops in, a little long as it falls and a little wide as it stops, and is pulled back up the same way */
 html.lq #toast{transform-origin:50% 0}
 html.lq #toast.show{animation:toast-in .8s both}
