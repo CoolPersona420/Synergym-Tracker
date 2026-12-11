@@ -3388,8 +3388,8 @@ function toggleDone(setId) {
   });
 }
 /* ---------- the rest timer ----------
-   Ticking a working set starts it (Settings: on or off, and how long). It counts down in the session bar, where a line
-   along the bar empties with it and −15 and +15 (hold them to keep going) change it; tapping the time skips it. The
+   Ticking a working set starts it (Settings: on or off, and how long). It counts down in the session bar, where −15
+   and +15 (hold them to keep going) change it; tapping the time skips it. The
    last three seconds count down out loud and in the hand, and the end chimes and buzzes (Settings › Rest sound).
    It's kept on this device while it runs, so reopening the app mid-rest carries on where it was. */
 const REST_KEY = 'sg-rest';
