@@ -40,7 +40,8 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 - **One set of round buttons:** Start a session's +, Add exercise's + and the rest button are one size, with the same
   glass rim and the same give. Every panel is put away with the same ⌄ at its top right (on Add exercise, which hangs
   from its +, it points up), and back, more and expand are the same 40 px glass circles. Panels that open at their
-  button (Start a session, Add exercise) have no handle to pull.
+  button (Start a session, Add exercise) have no handle to pull. Where their button leaves too little room, as on a
+  phone turned on its side, they slide along just enough to show the list.
 - **Sound and touch:** a soft click as you tap, and a tick for each step of a dial or switch, with haptics to
   match (**Settings › Feel › Sounds**, on by default, kept on this device; on iPhone they play over your music and
   follow the silent switch). On/off switches drag across as well as tap, and + and − repeat while you hold them.

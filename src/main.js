@@ -2351,11 +2351,12 @@ function openRestPick(b) {
   if (liquid()) { p.style.animation = 'none'; pour(p, { from: b, kids: [...p.children] }); } else tint(p, b);
   (p.querySelector('.on') || p.querySelector('button')).focus({ preventScroll: true });
 }
+/* a copy that only drains away: nothing in it can be pressed, named or found (no ids, roles, labels-for or data-*) */
+function husk(root) { for (const e of [root, ...root.querySelectorAll('*')]) for (const { name } of [...e.attributes]) if (/^(id|name|for|role|aria-modal|data-.+)$/.test(name)) e.removeAttribute(name); }
 function closeRestPick() {
   if (!RP) return;
   /* it drains back into the rest button: a copy goes, so the picker itself is gone at once */
-  if (liquid() && RP._lqFrom) { const c = RP.cloneNode(true); c.className = 'rp-ghost'; c.removeAttribute('role'); c.setAttribute('aria-hidden', 'true'); c.inert = true;
-    for (const e of c.querySelectorAll('[data-act]')) e.removeAttribute('data-act');
+  if (liquid() && RP._lqFrom) { const c = RP.cloneNode(true); c.className = 'rp-ghost'; husk(c); c.setAttribute('aria-hidden', 'true'); c.inert = true;
     document.body.append(c); drain(c, { src: RP._lqFrom, dur: 520, clear: true, done: () => c.remove() }); }
   RP.remove(); RP = null;
 }
@@ -3028,16 +3029,21 @@ let sheetGen = 0;
 let sheetAt = null;
 const atButton = (el, open) => { sheetAt = el; try { return open(); } finally { sheetAt = null; } };
 /* the sheet's corner on the button's: it hangs down from a button in the top half of the screen and stands up from
-   one in the bottom half, as wide as a sheet always is and kept on the screen */
+   one in the bottom half, as wide as a sheet always is and kept on the screen. Where the button leaves too little room
+   to use it (a phone on its side), it slides along just enough to be a usable height: its own height, or half the
+   screen and at least 320px */
 function placeSheet(sh, sp, at) {
   sh.classList.remove('at', 'hang'); for (const v of ['--at-x', '--at-t', '--at-b', '--at-h']) sh.style.removeProperty(v);
   const r = at && at.isConnected ? (paintOf(at) || { r: at.getBoundingClientRect() }).r : null;
-  if (!r || !r.width || r.bottom < 0 || r.top > innerHeight) return;
+  /* a paint's box has a top and a height, not always a bottom */
+  const rb = r ? r.top + r.height : 0;
+  if (!r || !r.width || rb < 0 || r.top > innerHeight) return;
   sh.classList.add('at');
   const w = sp.offsetWidth, x = Math.max(8, Math.min(r.left + r.width - w, innerWidth - 8 - w));
-  sh.style.setProperty('--at-x', Math.round(x) + 'px');
-  if (r.top + r.height / 2 < innerHeight / 2) { sh.classList.add('hang'); sh.style.setProperty('--at-t', Math.round(r.top) + 'px'); sh.style.setProperty('--at-h', Math.round(innerHeight - r.top - 8) + 'px'); }
-  else { sh.style.setProperty('--at-b', Math.round(innerHeight - r.top - r.height) + 'px'); sh.style.setProperty('--at-h', Math.round(r.top + r.height - 8) + 'px'); }
+  const need = Math.min(sp.scrollHeight, Math.max(320, innerHeight / 2), innerHeight - 16), px = v => Math.round(v) + 'px';
+  sh.style.setProperty('--at-x', px(x));
+  if (r.top + r.height / 2 < innerHeight / 2) { const t = Math.max(8, Math.min(r.top, innerHeight - 8 - need)); sh.classList.add('hang'); sh.style.setProperty('--at-t', px(t)); sh.style.setProperty('--at-h', px(innerHeight - t - 8)); }
+  else { const b = Math.max(8, Math.min(innerHeight - rb, innerHeight - 8 - need)); sh.style.setProperty('--at-b', px(b)); sh.style.setProperty('--at-h', px(innerHeight - b - 8)); }
 }
 /* the button a sheet was opened from gets the keyboard back when it closes */
 let sheetFrom = null;
@@ -3061,7 +3067,7 @@ function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.rem
     if (!sh.hidden && !sp.style.transform && liquid() && src) {
       const w = document.createElement('div'), sc = sh.querySelector('.scrim').cloneNode(false), c = sp.cloneNode(true);
       w.className = sh.className + ' lq-sheet'; w.style.cssText = sh.style.cssText; w.setAttribute('aria-hidden', 'true'); w.inert = true;
-      for (const e of [sc, c, ...c.querySelectorAll('[id],[data-act],[name],[for],[role]')]) for (const a of ['id', 'data-act', 'name', 'for', 'role', 'aria-modal']) e.removeAttribute(a);
+      husk(sc); husk(c);
       c.style.animation = 'none'; w.append(sc, c); document.body.append(w); c.scrollTop = sp.scrollTop;
       drain(c, { src, scrim: sc, clear: true, done: () => w.remove() });
     } else if (src) unhide({ _lqFrom: src });

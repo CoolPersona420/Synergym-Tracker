@@ -33,6 +33,10 @@ test('#2: with the keyboard up, the exercise search and its list sit above it', 
   await page.click('[data-act="add-ex"]');
   await page.fill('#pkq', 'b');
   await expect(page.locator('#pkl [data-act="pk-pick"]').first()).toBeVisible();
+  /* where it opened, at its + button, once it has poured out */
+  const sp = page.locator('#sheet .sp');
+  await expect.poll(() => sp.evaluate(e => e.getAnimations().filter(a => a.playState === 'running').length)).toBe(0);
+  const placed = await sp.evaluate(e => Math.round(e.getBoundingClientRect().bottom));
   await page.evaluate(() => window.__kb(336));
   await expect(page.locator('html')).toHaveClass(/kb-open/);
   const vis = await page.evaluate(() => innerHeight - 336);
@@ -47,10 +51,10 @@ test('#2: with the keyboard up, the exercise search and its list sit above it', 
   expect(q.y).toBeGreaterThanOrEqual(0);
   /* the list scrolls in what's left */
   expect(await page.locator('#sheet .sp').evaluate(e => getComputedStyle(e).overflowY)).toBe('auto');
-  /* keyboard down: back as it was, floating just above the bottom edge */
+  /* keyboard down: back as it was, at its button */
   await page.evaluate(() => window.__kb(0));
   await expect(page.locator('html')).not.toHaveClass(/kb-open/);
-  await expect.poll(() => page.locator('#sheet .sp').evaluate(e => Math.round(innerHeight - e.getBoundingClientRect().bottom))).toBeLessThanOrEqual(9);
+  await expect.poll(() => sp.evaluate(e => Math.round(e.getBoundingClientRect().bottom))).toBe(placed);
 });
 
 /* ---------- #3: typos ---------- */
