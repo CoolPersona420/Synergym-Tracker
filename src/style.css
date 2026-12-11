@@ -3336,14 +3336,33 @@ html.lq .btn:not([disabled]):active{transform:translateY(1px)}
 /* the button while it is the panel */
 .lq-hide{opacity:0!important;transition:none!important}
 /* a panel in the colour of the button it came from (--dye, with --dye-ink its text): it and everything in it read the
-   theme's tokens remade from those two, so cards, fields, lines and buttons inside still read on it */
+   theme's tokens remade from those two, so cards, fields, lines and buttons inside still read on it. The Liquid Glass
+   tokens built from them are built again here (a token made of others is fixed where it's declared), so its control
+   glass, rims and fringe are mixed from the panel's colours, not the page's. A sheet stays a pane of glass, tinted
+   the button's colour; the theme picker and the rest-length card are solid. */
 .lq-dye{--bg:var(--dye);--page:none;--surface:color-mix(in srgb,var(--dye-ink) 10%,var(--dye));--surface-2:color-mix(in srgb,var(--dye-ink) 15%,var(--dye));
   --field:color-mix(in srgb,var(--dye-ink) 9%,var(--dye));--line:color-mix(in srgb,var(--dye-ink) 22%,var(--dye));
   --ink:var(--dye-ink);--ink-2:color-mix(in srgb,var(--dye-ink) 82%,var(--dye));--muted:color-mix(in srgb,var(--dye-ink) 68%,var(--dye));
   --accent:var(--dye-ink);--on-accent:var(--dye);--solid:var(--dye-ink);--solid-ink:var(--dye);--ring:var(--dye-ink);--ring-ink:var(--dye);
   --good:var(--dye-ink);--bad:var(--dye-ink);--glass:color-mix(in srgb,var(--dye) 82%,transparent);
+  --lg-tint:color-mix(in srgb,var(--surface) 50%,transparent);--lg-frost:color-mix(in srgb,var(--surface) 68%,transparent);
+  --lg-thick:color-mix(in srgb,var(--dye) 90%,transparent);--lg-ctl:color-mix(in srgb,var(--surface-2) 62%,transparent);
+  --lg-edge:color-mix(in srgb,var(--dye-ink) 10%,transparent);
+  --lg-hi:rgba(255,255,255,.95);--lg-hi2:rgba(255,255,255,.5);--lg-sheen:rgba(255,255,255,.5);--lg-shade:rgba(0,0,0,.045);
+  --lg-fringe:inset 0 2px 1px -.5px var(--lg-warm),inset 2px 0 1px -.5px var(--lg-warm),inset 0 -2px 1px -.5px var(--lg-cool),inset -2px 0 1px -.5px var(--lg-cool);
+  --lg-rim:inset 0 1px 0 var(--lg-hi),inset 1px 0 0 var(--lg-hi2),inset -1px 0 0 var(--lg-hi2),inset 0 -1px 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge);
+  --lg-body:inset 0 14px 14px -12px var(--lg-sheen),inset 0 -12px 12px -12px var(--lg-shade);
+  --lg-rim-s:inset 0 1px 0 var(--lg-hi),inset 0 -.5px 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge),inset 0 8px 8px -7px var(--lg-sheen),inset 0 1.5px 1px -.5px var(--lg-warm),inset 0 -1.5px 1px -.5px var(--lg-cool);
+  --key-soft:var(--lg-rim-s),0 1px 2px rgba(0,0,0,.05);
   background:var(--dye)!important;background-image:none!important;color:var(--dye-ink);color-scheme:light}
-.lq-dye.lq-dark{color-scheme:dark;--rim-hi:rgba(255,255,255,.35);--rim-lo:rgba(255,255,255,.06);--sheen:rgba(255,255,255,.08)}
+.lq-dye.lq-dark{color-scheme:dark;--rim-hi:rgba(255,255,255,.35);--rim-lo:rgba(255,255,255,.06);--sheen:rgba(255,255,255,.08);
+  --lg-hi:rgba(255,255,255,.4);--lg-hi2:rgba(255,255,255,.14);--lg-sheen:rgba(255,255,255,.1);--lg-shade:rgba(0,0,0,.25)}
+/* red and green go to the panel's text colour there (they could be the panel's own colour), so a button painted
+   with one is painted like the panel's solid buttons instead */
+.lq-dye .btn.danger{background:var(--dye-ink);color:var(--dye)}
+.sheet .sp.lq-dye{background:var(--lg-thick)!important}
+html.lite .sheet .sp.lq-dye{background:var(--dye)!important}
+@media (prefers-reduced-transparency:reduce){.sheet .sp.lq-dye{background:var(--dye)!important}}
 /* a closing sheet's copy, draining away; nothing in it can be pressed */
 .lq-sheet{pointer-events:none}
 .lq-sheet .sp{animation:none}
@@ -3364,3 +3383,38 @@ html.lq .rsw.gone{transform:none;animation:rsw-drain .42s cubic-bezier(.5,0,.3,1
 .co-more.lq-shut summary::after{transform:translateY(-2px) rotate(45deg)}
 /* a switch's knob stretching across (liquid.js) keeps only its colour change */
 .toggle.lq-k::after{transition:background .35s}
+
+/* ---------- round buttons: one of each kind ----------
+   Floating: the round buttons a panel pours out of and drains back into (Start session's +, Add exercise's +, the
+   rest timer): one size, one icon size, the same give under the finger, and the same floating glass: a drop shadow
+   with a rim of light, a sheen across the top and the warm/cool fringe. Each keeps its own colour.
+   Minimise: what puts an open panel away (a sheet, Themes, the coach, a widget opened full screen, the rest card): a ⌄
+   in a circle at its top right. On a sheet that hangs down from its button it points up, the way the sheet goes back.
+   Icon: the header buttons (back, more, expand and the like): the same circle, icon size and stroke, with a tap area
+   of at least 44px. Both are control glass (the Liquid Glass tint and rims), so in a panel in a button's colour they
+   take that colour. Buttons inside list rows (reorder, remove) stay small. */
+:root{--fab:3.5rem;--fab-ico:24px;--ib:2.5rem;--ib-ico:20px;--ico-sw:1.8;
+  --fab-glass:0 10px 24px -6px rgba(0,0,0,.32),0 2px 6px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.18),inset 0 12px 14px -10px rgba(255,255,255,.3),inset 0 2px 1px -.5px rgba(255,140,96,.25),inset 0 -2px 1px -.5px rgba(96,164,255,.25)}
+:root.is-dark{--fab-glass:0 10px 24px -6px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.12),inset 0 12px 14px -10px rgba(255,255,255,.14),inset 0 2px 1px -.5px rgba(255,140,96,.25),inset 0 -2px 1px -.5px rgba(96,164,255,.25)}
+.fab,.rest-fab{width:var(--fab);height:var(--fab);box-shadow:var(--fab-glass)}
+.fab:has(.fab-l){min-width:var(--fab);height:var(--fab)}
+.fab .ico,.rest-fab .ico,.nav-train .ring .ico{width:var(--fab-ico);height:var(--fab-ico);stroke-width:var(--ico-sw)}
+@media (max-width:47.99rem){.nav-train .ring{width:var(--fab);height:var(--fab);box-shadow:var(--fab-glass)}}
+html.lq .rest-fab:active,html.lq .rest-fab.held,html.lq .fab:active{transform:none}
+.iconbtn,.xbtn,.rc-min{position:relative;width:var(--ib);height:var(--ib);border-radius:50%;display:grid;place-items:center;flex:none}
+.iconbtn .ico,.xbtn .ico,.rc-min .ico{width:var(--ib-ico);height:var(--ib-ico);stroke-width:var(--ico-sw)}
+.iconbtn:not(.sm)::after,.xbtn::after,.rc-min::after{content:'';position:absolute;inset:-2px;border-radius:50%}
+/* the rest card is in its own colours: its glass is mixed from them */
+.rc-min{margin:-4px -4px -4px 0;background-color:color-mix(in srgb,var(--rc-fg) 14%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--rc-fg) 35%,transparent),inset 0 0 0 .5px color-mix(in srgb,var(--rc-fg) 12%,transparent)}
+@media (hover:hover){.rc-min:hover{background-color:color-mix(in srgb,var(--rc-fg) 22%,transparent);opacity:1}}
+.sheet.hang .sp .xbtn .ico{rotate:180deg}
+.iconbtn.sm{width:2rem;height:2rem}
+.iconbtn.sm .ico{width:16px;height:16px;stroke-width:var(--ico-sw)}
+.day-mv .iconbtn.sm{width:1.7rem;height:1.35rem;border-radius:6px}
+.day-mv .iconbtn.sm .ico{width:13px;height:13px}
+.w-ex{width:var(--ib);height:var(--ib);margin:-.5rem -.4rem -.5rem 0;background:var(--lg-ctl);box-shadow:var(--lg-rim-s);color:var(--ink-2)}
+.w-ex .ico{width:var(--ib-ico);height:var(--ib-ico);stroke-width:var(--ico-sw)}
+html.lite .w-ex{background:var(--surface-2);box-shadow:none}
+@media (prefers-reduced-transparency:reduce){.w-ex{background:var(--surface-2)}}
+/* a panel that opens at its button (Start a session, Add exercise) is no bottom sheet: no handle to pull */
+.sheet.at .grab{visibility:hidden;height:0;margin:0 0 var(--s-1)}

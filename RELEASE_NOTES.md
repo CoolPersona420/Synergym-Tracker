@@ -14,22 +14,33 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 **Feel**
 
+- **Liquid motion:** buttons give under your finger like a drop of water and wobble back as you let go. A panel
+  pours out of the button you tap and stays that button's colour: Start a session comes out of the red + as a red pane
+  of glass, Add exercise opens right where its + is, the theme picker grows out of its button. Put it away and it
+  drains back into the button, wherever the page has moved it. Sections open and close with a little give, switches
+  and segmented controls stretch toward where they're going, and toasts drop in. With Reduce motion, panels still take
+  their button's colour, without the motion.
 - **A dock that floats:** on a phone the dock has no bar any more. Its icons hover over a band at the foot of the
   screen where the page blurs and fades; the tab you're on is the darker, bolder icon. Slide along them and they swell
   like a Mac's dock, parting around your finger with the tab's name above it; let go and that tab opens with a little
-  hop. Whatever moves fast (a page changing, a sheet coming up) carries a touch of motion blur that clears as it
-  settles.
+  hop. A page changing carries a touch of motion blur that clears as it settles.
 - **Dial your weight and reps:** tap a number to type it, as ever, or slide it sideways to dial it. A ruler rises over
   the row with the number on it; it clicks every 2.5 kg (5 lb) or rep, firmer on round numbers, and a flick coasts and
   settles. Left is more. There's no top: weight stops only at 0, reps at 1. Up and down still scrolls.
-- **A rest button, and a better rest timer:** a round button floats over the right end of the session bar. Tap it to
-  start a rest of your usual length whenever you like, even with ticking a set set not to start one; it lights up while
-  the rest runs, and a second tap stops it. Hold it to pick this rest's length (1, 1½, 2, 2½, 3 or 5 minutes; your
-  usual length stays as it is). On a computer, right-click it. The last three seconds beep and buzz, and the end chimes
-  loud enough for a gym. A rest carries on if you close the app and come back. Hold −15 or +15 to keep going (−15 down
-  to nothing ends it), or tap the time to skip it. The line that ran along the session bar is gone: the countdown says
-  it all, and on the narrowest phones its label sits over the time so it all fits. In **Settings › Rest length**, hold
-  − or + to keep going too.
+- **A rest button, and a better rest timer:** a round button floats over the right end of the session bar. Tap it and
+  it pours out into a card over the bar, in its colour: a ring around the time left that empties as the rest runs,
+  the set that comes next, when the rest ends, and −15, +15 and Skip. If no rest is running, the tap starts one of your
+  usual length, even with ticking a set set not to start one. The card's ⌄, a tap anywhere else, Escape or a scroll
+  draws it back into the button, which lights up while the rest runs. Hold the button to pick this rest's length (1,
+  1½, 2, 2½, 3 or 5 minutes; your usual length stays as it is). On a computer, right-click it. The last three seconds
+  beep and buzz, and the end chimes loud enough for a gym. A rest carries on if you close the app and come back. Hold
+  −15 or +15 to keep going (−15 down to nothing ends it), or tap the time to skip it. The line that ran along the
+  session bar is gone: the countdown says it all, and on the narrowest phones its label sits over the time so it all
+  fits. In **Settings › Rest length**, hold − or + to keep going too.
+- **One set of round buttons:** Start a session's +, Add exercise's + and the rest button are one size, with the same
+  glass rim and the same give. Every panel is put away with the same ⌄ at its top right (on Add exercise, which hangs
+  from its +, it points up), and back, more and expand are the same 40 px glass circles. Panels that open at their
+  button (Start a session, Add exercise) have no handle to pull.
 - **Sound and touch:** a soft click as you tap, and a tick for each step of a dial or switch, with haptics to
   match (**Settings › Feel › Sounds**, on by default, kept on this device; on iPhone they play over your music and
   follow the silent switch). On/off switches drag across as well as tap, and + and − repeat while you hold them.

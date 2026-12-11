@@ -74,13 +74,17 @@ test('phone: changing tab, the icon hops; the page change and a sheet blur as th
   await expect(page.locator('#nav .nav-glow')).toHaveCount(0);
   await expect(page.locator('#nav .nav-i.on')).toHaveAttribute('data-v', 'history');
   expect(await page.evaluate(() => [...document.querySelectorAll('#nav .nav-i, #nav .nav-i svg')].every(e => getComputedStyle(e).filter === 'none' || !/blur/.test(getComputedStyle(e).filter)))).toBe(true);
-  /* a sheet comes up blurred and settles sharp, with no filter left on it (a filter would keep anything glassy inside it from seeing through) */
+  /* a sheet pours out of its button (with liquid motion: a clip that grows from the button; without it, it comes up
+     blurred) and settles sharp, with no filter or clip left on it (a filter would keep anything glassy inside it from
+     seeing through) */
   await page.goto('/');
   await page.locator('[data-act="start-menu"]:visible').first().click();
   const sp = page.locator('#sheet .sp'); await expect(sp).toBeVisible();
-  const kf = await sp.evaluate(el => el.getAnimations().flatMap(a => a.effect.getKeyframes()).map(k => k.filter || '').join(' '));
-  expect(kf).toContain('blur');
+  await page.waitForTimeout(40);
+  const kf = await sp.evaluate(el => el.getAnimations().flatMap(a => a.effect.getKeyframes()).map(k => (k.filter || '') + ' ' + (k.clipPath || '')).join(' '));
+  expect(kf).toMatch(/blur|inset\(/);
   await expect.poll(() => sp.evaluate(el => getComputedStyle(el).filter)).toBe('none');
+  await expect.poll(() => sp.evaluate(el => getComputedStyle(el).clipPath)).toBe('none');
 });
 
 test('phone: on a lite device the band is painted, not blurred, and nothing moves with motion blur', async ({ page }, info) => {

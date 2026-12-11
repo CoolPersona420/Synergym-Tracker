@@ -35,7 +35,7 @@ test('the today panel has a Close button on phones too', async ({ page }) => {
   await expect(page.locator('#tsheet')).toBeHidden();
 });
 
-test('one close button everywhere: the same round ✕, top right, named Close', async ({ page }, info) => {
+test('one close button everywhere: the same round ⌄ (the tour\'s ✕), top right, named Close', async ({ page }, info) => {
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   const same = async (sel, what) => {
@@ -45,6 +45,8 @@ test('one close button everywhere: the same round ✕, top right, named Close', 
     expect(await x.getAttribute('aria-label'), what).toMatch(/^Close/);
     const b = await x.boundingBox();
     expect(Math.round(b.width), what).toBe(40); expect(Math.round(b.height), what).toBe(40);
+    /* a panel is put away with a ⌄ (it goes back into what it came from); the tour, which ends, with a ✕ */
+    expect(await x.locator('path').first().getAttribute('d'), what).toBe(what === 'the tour' ? 'M6 6l12 12M18 6L6 18' : 'M6 9l6 6 6-6');
     return x;
   };
   await page.goto('/settings');

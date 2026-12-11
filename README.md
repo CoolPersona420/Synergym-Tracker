@@ -91,7 +91,8 @@ green as it nears 100, and it sweeps on each time you open a session.
 The session bar and toasts are clear glass. On Android and computers (Chromium) they bend what lies behind them at the
 rim, like the edge of a thick lens. The phone dock has no bar at all: its icons float over a band at the foot of the
 screen where the page blurs and fades into the background, and sliding along them makes them swell like a Mac's dock.
-Sheets and Today's plan are frosted panes that float above the page, and round buttons and chips are tinted glass.
+Sheets and Today's plan are frosted panes that float above the page (a sheet opened from a coloured button is a pane
+of that colour, its rims, buttons and chips mixed from it), and round buttons and chips are tinted glass.
 A faint warm and cool fringe at each rim splits the light. Every tint comes from the theme. On iPhone the glass is
 frosted without the bending. Low-end devices, and anyone who turns on Reduce Transparency, get solid surfaces.
 
@@ -218,6 +219,16 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   and two from Hokusai's *Great Wave* (Great Wave and Lotus). Every theme has the same glass:
   light catches the top edge of cards and pools softly up from the bottom of them, and the floating controls are
   Liquid Glass tinted with the theme's own colours.
+- **Liquid motion:** buttons give under your finger like a drop of water and wobble back. A panel pours out of the
+  button you tap (the drop squashes, streams to where the panel sits, spreads to fill it and settles with a wobble) and
+  stays that button's colour while it's open: Start a session is a red pane of glass from the red +, Add exercise opens
+  where its + is, the rest timer's card and the theme picker grow out of their buttons. Put away, it drains back into
+  the button, following it if the page has moved. Sections open and close with a little give, switches and segmented
+  controls stretch toward where they're going, and toasts drop in (`src/ui/liquid.js`). With Reduce motion or on a
+  slow device there's no motion, but panels still take their button's colour.
+- **Round buttons:** one of each kind. The floating buttons (Start a session's +, Add exercise's +, the rest button)
+  are one size with the same glass rim and give; every panel is put away with the same ⌄ at its top right (pointing up
+  on a panel that hangs from its button); back, more and expand are the same 40 px glass circles.
 - **Feel:** on/off switches drag across as well as tap, and + and − steppers repeat while held.
   **Sounds** (**Settings › Feel**, on by default, kept on the device): a soft click on taps and a tick for each
   step of a dial or switch, made on the fly with no sound files; on iPhone they mix with your music and follow
@@ -242,7 +253,7 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   Calendar | List, the Coach tabs and more) slides the same way. On Settings the + steps aside and the tabs spread
   into its place, all of it moving by transform so it stays smooth while the phone is busy. Changing tab, the new page
   slides in whole over the one you leave, which eases back and dims, so the two never overlap and the screen is never
-  empty; whatever moves fast (a page, a sheet) carries a touch of motion blur that clears as it settles (on a computer the sidebar holds still and only the page beside it moves). Everything opened on top (a widget,
+  empty; a moving page carries a touch of motion blur that clears as it settles (on a computer the sidebar holds still and only the page beside it moves). Everything opened on top (a widget,
   the Coach, an exercise) rises in instead, its sections one after another. It has a quick opening splash, and the page stretches and springs back at the top and bottom like
   iOS (native on iPhone, recreated on Android). Installed on an iPhone, which has no browser back, you swipe
   in from the left edge to go back, as in other iPhone apps (`src/ui/edgeback.js`).

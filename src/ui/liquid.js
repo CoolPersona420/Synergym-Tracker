@@ -20,7 +20,8 @@ const E_SQ = 'cubic-bezier(.45,0,.55,1)', E_GO = 'cubic-bezier(.3,0,.3,1)', E_FL
 
 export function liquidInit({ isCalm }) {
   calmFn = isCalm;
-  if (!liquid()) return;
+  /* what was tapped is noted even without the motion: a panel still takes its button's colour */
+  if (!liquid()) { addEventListener('pointerdown', e => { if (e.target instanceof Element) mark(e.target.closest(TOUCH) || e.target); }, { capture: true, passive: true }); return; }
   document.documentElement.classList.add('lq');
   addEventListener('pointerdown', down, { capture: true, passive: true });
   /* a long press still counts as just tapped when it lets go */
@@ -39,9 +40,10 @@ function mark(el) {
 export function tapped(ms = 900) { return last && T() - last.t < ms ? last : null; }
 
 /* ---------- buttons ---------- */
-const PRESS = '.btn,.chip,.opt,.fab,.iconbtn,.xbtn,.row,.ss-set,.lb-d,.st-day,.stepper button,.rir-bar button,.cal-days button,.transport .tb,.tfin,.dl-tog,.th-cur,.thx-c,.lb-jump,.mp-m,.guide-toc a,.rc-min,.toast-act';
-/* these have a press of their own (a hold, a slide, the dock's magnifier, the Home cards' focus) */
-const OWN = '.rest-fab,.seg button,.auth-tabs button,.toggle,.nav-i,.nav-train,.eff button,#dash > *';
+const PRESS = '.btn,.chip,.opt,.fab,.nav-train .ring,.iconbtn,.xbtn,.row,.ss-set,.lb-d,.st-day,.stepper button,.rir-bar button,.cal-days button,.transport .tb,.tfin,.dl-tog,.th-cur,.thx-c,.lb-jump,.mp-m,.guide-toc a,.rc-min,.toast-act';
+/* these have a press of their own (a slide, the dock's magnifier, the Home cards' focus); the floating buttons,
+   the rest timer and the dock's + among them, all give the same way */
+const OWN = '.seg button,.auth-tabs button,.toggle,.nav-i,.nav-train,.eff button,#dash > *';
 const held = new WeakMap();
 function down(e) {
   if (e.button > 0 || !(e.target instanceof Element)) return;
@@ -97,7 +99,7 @@ function sourceOf(from) {
   const el = t.getBoundingClientRect ? t : t.el || null, p = el && paintOf(el);
   const r = p ? p.r : el && el.isConnected ? rectOf(el.getBoundingClientRect()) : t.r;
   if (!r || !inView(r)) return null;
-  const s = { el, r, paint: p && p.el, color: p && p.color, ink: p && p.ink, rad: p ? p.rad : Math.min(r.width, r.height) / 2 };
+  const s = { el, r, paint: p && p.el, color: p && p.color, ink: p && p.ink, rad: p ? p.rad : Math.min(r.width, r.height) / 2, key: keyOf(el) };
   const svg = p && p.el.querySelector('svg'), ir = svg && svg.getBoundingClientRect();
   if (ir && ir.width > 4) s.icon = { html: svg.outerHTML, w: ir.width, h: ir.height, color: getComputedStyle(svg).color, dx: ir.left + ir.width / 2 - (r.left + r.width / 2), dy: ir.top + ir.height / 2 - (r.top + r.height / 2) };
   return s;
@@ -123,8 +125,9 @@ function under() {
 }
 function dye(el, s) {
   undye(el);
-  const c = s && rgbaOf(s.color); if (!c) return;
-  const u = c[3] < .98 ? under() : null, bg = u ? [0, 1, 2].map(i => c[i] * c[3] + u[i] * (1 - c[3])) : c;
+  /* a see-through (glass) button opens a panel of glass, as it was */
+  const c = s && rgbaOf(s.color); if (!c || c[3] < .9) return;
+  const u = c[3] < .995 ? under() : null, bg = u ? [0, 1, 2].map(i => c[i] * c[3] + u[i] * (1 - c[3])) : c;
   /* its text colour, or black or white, whichever reads on it */
   let ink = rgbaOf(s.ink);
   if (!ink || ink[3] < .6 || contrast(ink, bg) < 3) ink = contrast([255, 255, 255], bg) >= contrast([0, 0, 0], bg) ? [255, 255, 255] : [14, 14, 14];
@@ -136,10 +139,39 @@ export function undye(el) {
   if (!el || !el.classList.contains('lq-dye')) return;
   el.classList.remove('lq-dye', 'lq-dark'); el.style.removeProperty('--dye'); el.style.removeProperty('--dye-ink');
 }
-const hide = s => { if (s && s.paint && s.color) s.paint.classList.add('lq-hide'); };
-const show = s => { if (s && s.paint) s.paint.classList.remove('lq-hide'); };
+/* The page can be drawn again while a panel is open (pick an exercise and the session redraws, and may scroll):
+   the button it came from is then a new element, maybe somewhere else. A source keeps a way to find it again (its
+   action and id), so the new one stays hidden while the panel is open and the panel drains back to where it is now,
+   not to where the old one was (which left two + buttons on the screen). */
+function keyOf(el) {
+  if (!el || !el.getAttribute) return null;
+  const a = el.getAttribute('data-act'); if (!a) return null;
+  const id = el.getAttribute('data-id');
+  return `[data-act="${CSS.escape(a)}"]` + (id ? `[data-id="${CSS.escape(id)}"]` : '');
+}
+const poured = new Set();
+const hide = s => { if (s && s.paint && s.color) { s.paint.classList.add('lq-hide'); poured.add(s); } };
+/* a button tapped again while its last panel was still draining is hidden for the new one: the old one's end doesn't
+   show it */
+const show = s => { if (!s) return; poured.delete(s); if (s.paint && ![...poured].some(o => o.paint === s.paint)) s.paint.classList.remove('lq-hide'); };
+function relink1(s) {
+  if (!s || !s.key || (s.paint ? s.paint.isConnected : s.el && s.el.isConnected)) return;
+  /* the one nearest where it was, of those on the screen */
+  const c = s.r ? [s.r.left + s.r.width / 2, s.r.top + s.r.height / 2] : [0, 0];
+  let best = null, bd = Infinity;
+  for (const e of document.querySelectorAll(s.key)) {
+    const p = paintOf(e), r = p ? p.r : rectOf(e.getBoundingClientRect()); if (!r.width || !inView(r)) continue;
+    const d = Math.hypot(r.left + r.width / 2 - c[0], r.top + r.height / 2 - c[1]); if (d < bd) { bd = d; best = { e, p, r }; }
+  }
+  if (!best) return;
+  const was = poured.has(s); if (was) show(s);
+  s.el = best.e; s.paint = best.p ? best.p.el : null; s.r = best.r;
+  if (was) hide(s);
+}
+/* after the page is drawn again: the buttons open panels came from are found again and kept hidden */
+export function relink() { for (const s of [...poured]) relink1(s); }
 /* whatever a panel was poured from comes back (a panel that went without draining) */
-export function unhide(el) { if (el && el._lqFrom) show(el._lqFrom); else for (const e of document.querySelectorAll('.lq-hide')) e.classList.remove('lq-hide'); }
+export function unhide(el) { if (el && el._lqFrom) show(el._lqFrom); else { for (const e of document.querySelectorAll('.lq-hide')) e.classList.remove('lq-hide'); poured.clear(); } }
 const inView = r => r && r.width > 0 && r.left < innerWidth && r.left + r.width > 0 && r.top < innerHeight && r.top + r.height > 0;
 
 /* ---------- a shape between two boxes ----------
@@ -200,6 +232,8 @@ function skin(el, s, g) {
   el.append(t); return { t, i };
 }
 
+/* without the motion (Reduce motion, a slow device): the panel only takes the colour of what was tapped (or `from`) */
+export function tint(el, from) { try { if (el) dye(el, sourceOf(from)); } catch { /* its own colours, then */ } }
 /* pour a panel out of what was just tapped (or `from`: an element). kids rise in once it has filled. */
 export function pour(el, opts) { try { return pour1(el, opts || {}); } catch { stop(el); unhide(el); return null; } }
 function pour1(el, { from, dur = 700, jelly = true, kids = [] }) {
@@ -267,13 +301,13 @@ export function drain(el, opts = {}) {
 }
 function drain1(el, { src, dur = 640, scrim, done, clear }) {
   if (!liquid() || !el || !el.isConnected) return done();
-  src = src || el._lqFrom; stop(el);
+  src = src || el._lqFrom; stop(el); relink1(src);
   const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return done();
   const R = rectOf(b);
-  let s = null;
+  let s = null, tgt = null;
   if (src) {
     const p = src.paint && src.paint.isConnected ? src.paint : src.el && src.el.isConnected ? src.el : null;
-    if (p) { const r = p.getBoundingClientRect(); if (inView(r)) s = rectOf(r); }
+    if (p) { const r = p.getBoundingClientRect(); if (inView(r)) { s = rectOf(r); tgt = p; } }
     if (!s && src.r && inView(src.r)) s = src.r;
   }
   const away = !s; if (away) s = { left: R.left + R.width / 2 - 26, top: R.top + R.height - 52, width: 52, height: 52 };
@@ -316,6 +350,19 @@ function drain1(el, { src, dur = 640, scrim, done, clear }) {
   }
   if (scrim && scrim.isConnected) { const o = getComputedStyle(scrim).opacity; anims.push(scrim.animate([{ opacity: o }, { opacity: 0 }], { duration: dur * .85, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' })); }
   el._lq = anims;
+  /* the button can move while it drains (the page scrolls to what was just added, or is drawn again): the panel
+     follows it, so it lands where the button is now */
+  if (tgt) {
+    const x0 = s.left, y0 = s.top;
+    const follow = () => {
+      if (el._lq !== anims || !el.isConnected) return;
+      if (!tgt.isConnected) { relink1(src); tgt = src.paint && src.paint.isConnected ? src.paint : src.el && src.el.isConnected ? src.el : null; if (!tgt) return; }
+      const r = tgt.getBoundingClientRect();
+      el.style.translate = Math.abs(r.left - x0) + Math.abs(r.top - y0) > .5 ? `${Math.round((r.left - x0) * 10) / 10}px ${Math.round((r.top - y0) * 10) / 10}px` : '';
+      requestAnimationFrame(follow);
+    };
+    requestAnimationFrame(follow);
+  }
   a.onfinish = done; a.oncancel = done;
   /* whatever happens, the button comes back */
   setTimeout(done, dur + 500);

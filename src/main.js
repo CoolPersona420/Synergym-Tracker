@@ -33,7 +33,7 @@ import { swipeRows } from './ui/swiperow.js';
 import { dockDrag } from './ui/dockdrag.js';
 import { dockAutoHide } from './ui/dockhide.js';
 import { tactile } from './ui/tactile.js';
-import { liquidInit, liquid, pour, drain, stop as lqStop, unhide, undye, paintOf, pillFlow, knobFlow } from './ui/liquid.js';
+import { liquidInit, liquid, pour, drain, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow, knobFlow } from './ui/liquid.js';
 import { segDrag } from './ui/segdrag.js';
 import { reorderDrag } from './ui/reorder.js';
 import { PLATES, BARS, platesFor, sideText } from './lib/plates.js';
@@ -551,8 +551,10 @@ const snapW = kg => fromU(Math.round(toU(kg) / loadStep()) * loadStep());
 const dayPlan = (s, exId) => { const sp = s.splitId && S.splits.get(s.splitId), d = sp && sp.days[s.splitDay]; return d ? d.exercises.find(x => x.exId === exId) || null : null; };
 const suggestFor = (s, it) => { const x = dayPlan(s, it.exId); return planFor(it.exId, { reps: x ? x.reps : null, sets: x ? x.sets : it.sets.length || 3, excludeSid: s.id, deload: !!s.deload }); };
 
-/* the one close button: every sheet, the today panel, the Coach and full-screen widgets show this ✕, top right */
-const xBtn = (act = 'close', label = 'Close', cls = '') => `<button class="xbtn${cls}" data-act="${act}" aria-label="${label}">${ICON.x}</button>`;
+/* the one close button: every sheet, the today panel, the Coach and full-screen widgets show it, top right */
+/* the control that puts an open panel away: a ⌄ (style.css, round buttons); the tour, which ends rather than goes
+   back into anything, keeps its ✕ */
+const xBtn = (act = 'close', label = 'Close', cls = '', icon = ICON.down) => `<button class="xbtn${cls}" data-act="${act}" aria-label="${label}">${icon}</button>`;
 
 /* ================= coach ================= */
 /* The coach (src/lib/coach.js) reads finished sessions only, so its reading is worked out again only when they,
@@ -813,7 +815,7 @@ function render(enter) {
   /* a widget opened full screen comes in as the Coach does: its header, options and each section rise one after
      another (playEnter staggers every .rv) */
   if (S.view === 'widget') for (const el of $$('.wfull > .wf-top, .wfull > .wf-opts, .wf-body > *', v)) el.classList.add('rv');
-  fluidApply(v, fprev);
+  fluidApply(v, fprev); relink();
   if (keepX) KEEPX.forEach((q, i) => $$(q, v).forEach((el, j) => { if (keepX[i][j]) el.scrollLeft = keepX[i][j]; }));
   v.classList.toggle('linking', !!S.link);
   nav.hidden = !app;
@@ -2346,7 +2348,7 @@ function openRestPick(b) {
   p.innerHTML = `<div class="rp-h">${on ? 'Make this rest' : 'Rest for'}</div><div class="rp-c">${REST_PICKS.map(v =>
     `<button class="chip${v === now ? ' on' : ''}" data-act="rest-pick" data-s="${v}" aria-pressed="${v === now}">${mmss(v * 1000).replace(/^0/, '')}</button>`).join('')}</div>`;
   document.body.append(p); RP = p; buzz(10);
-  if (liquid()) { p.style.animation = 'none'; pour(p, { from: b, kids: [...p.children] }); }
+  if (liquid()) { p.style.animation = 'none'; pour(p, { from: b, kids: [...p.children] }); } else tint(p, b);
   (p.querySelector('.on') || p.querySelector('button')).focus({ preventScroll: true });
 }
 function closeRestPick() {
@@ -2937,7 +2939,7 @@ function openTour() {
   let i = 0;
   const draw = body => {
     const x = slides[i], last = i === slides.length - 1;
-    body.innerHTML = `<div class="tour" aria-live="polite">${xBtn('close', 'Close the tour', ' tour-x')}<div class="tour-art" aria-hidden="true"><span>${x.icon}</span></div>
+    body.innerHTML = `<div class="tour" aria-live="polite">${xBtn('close', 'Close the tour', ' tour-x', ICON.x)}<div class="tour-art" aria-hidden="true"><span>${x.icon}</span></div>
       <span class="lbl">${i + 1} of ${slides.length}</span><h3>${esc(x.t)}</h3><p>${esc(x.b)}</p>
       <div class="tour-dots" aria-hidden="true">${slides.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
       <div class="btns">${last ? `<button class="btn line" id="tour-guide">Open the guide</button><button class="btn" data-act="close">Start training</button>` : `<button class="btn ghost" data-act="close">Skip</button><button class="btn" id="tour-next">Next</button>`}</div></div>`;
@@ -3028,18 +3030,18 @@ const atButton = (el, open) => { sheetAt = el; try { return open(); } finally { 
 /* the sheet's corner on the button's: it hangs down from a button in the top half of the screen and stands up from
    one in the bottom half, as wide as a sheet always is and kept on the screen */
 function placeSheet(sh, sp, at) {
-  sh.classList.remove('at'); for (const v of ['--at-x', '--at-t', '--at-b', '--at-h']) sh.style.removeProperty(v);
+  sh.classList.remove('at', 'hang'); for (const v of ['--at-x', '--at-t', '--at-b', '--at-h']) sh.style.removeProperty(v);
   const r = at && at.isConnected ? (paintOf(at) || { r: at.getBoundingClientRect() }).r : null;
   if (!r || !r.width || r.bottom < 0 || r.top > innerHeight) return;
   sh.classList.add('at');
   const w = sp.offsetWidth, x = Math.max(8, Math.min(r.left + r.width - w, innerWidth - 8 - w));
   sh.style.setProperty('--at-x', Math.round(x) + 'px');
-  if (r.top + r.height / 2 < innerHeight / 2) { sh.style.setProperty('--at-t', Math.round(r.top) + 'px'); sh.style.setProperty('--at-h', Math.round(innerHeight - r.top - 8) + 'px'); }
+  if (r.top + r.height / 2 < innerHeight / 2) { sh.classList.add('hang'); sh.style.setProperty('--at-t', Math.round(r.top) + 'px'); sh.style.setProperty('--at-h', Math.round(innerHeight - r.top - 8) + 'px'); }
   else { sh.style.setProperty('--at-b', Math.round(innerHeight - r.top - r.height) + 'px'); sh.style.setProperty('--at-h', Math.round(r.top + r.height - 8) + 'px'); }
 }
 /* the button a sheet was opened from gets the keyboard back when it closes */
 let sheetFrom = null;
-/* run once when the sheet open now closes, however it closes (Done, ✕, the scrim, Escape, a swipe down) */
+/* run once when the sheet open now closes, however it closes (Done, ⌄, the scrim, Escape, a swipe down) */
 let sheetAfter = null;
 function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden, at = sheetAt; sheetAt = null; if (was) sheetFrom = document.activeElement; const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
   /* a new sheet opens where its button is, if it has one (sheetAt), and pours out of what was tapped, in its colour
@@ -3049,6 +3051,7 @@ function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('
     /* after whatever fills it in the same moment (a day picker draws its days right after opening), before it's drawn */
     if (liquid()) { sp0.style.animation = 'none'; sp0.style.visibility = 'hidden'; const g = sheetGen;
       queueMicrotask(() => { sp0.style.visibility = ''; if (g === sheetGen && !sh.hidden) { placeSheet(sh, sp0, at); pour(sp0, { from: at || undefined, kids: [$('#sheet .grab'), ...$('#sheet-body').children] }); } }); }
+    else tint(sp0, at || undefined);
   }
   const f = $('#sheet-body').querySelector('input:not([type=hidden]),button'); if (f && matchMedia('(pointer:fine)').matches) f.focus(); }
 function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.remove('open'); w.setAttribute('aria-expanded', 'false'); }
@@ -3063,7 +3066,7 @@ function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.rem
       drain(c, { src, scrim: sc, clear: true, done: () => w.remove() });
     } else if (src) unhide({ _lqFrom: src });
     undye(sp); }
-  $('#sheet').hidden = true; $('#sheet').classList.remove('at'); $('#sheet-body').innerHTML = ''; document.body.style.overflow = ''; const sp = $('#sheet .sp'); sp.style.transform = sp.style.transition = sp.style.animation = ''; const sc = $('#sheet .scrim'); sc.style.opacity = sc.style.transition = '';
+  $('#sheet').hidden = true; $('#sheet').classList.remove('at', 'hang'); $('#sheet-body').innerHTML = ''; document.body.style.overflow = ''; const sp = $('#sheet .sp'); sp.style.transform = sp.style.transition = sp.style.animation = ''; const sc = $('#sheet .scrim'); sc.style.opacity = sc.style.transition = '';
   const after = sheetAfter; sheetAfter = null; if (after) after();
   const from = sheetFrom; sheetFrom = null; if (from && from.isConnected && from !== document.body && matchMedia('(pointer:fine)').matches) try { from.focus({ preventScroll: true }); } catch {}
   if (UPD.ready) setTimeout(updMaybe, 400); }
@@ -4775,7 +4778,7 @@ function openThemes(from) {
   document.body.appendChild(thx); document.documentElement.classList.add('thx-open');
   const on = thx.querySelector('.thx-c.on'); if (on) thx.scrollTop = Math.max(0, on.offsetTop - (innerHeight - on.offsetHeight) / 2);
   if (liquid() && from) pour(thx, { from, jelly: false, dur: 660 });
-  else { const k = thx.animate(frames, thxTiming(.5)); k.onfinish = () => { if (thx) thx.style.clipPath = 'none'; }; }
+  else { if (from) tint(thx, from); const k = thx.animate(frames, thxTiming(.5)); k.onfinish = () => { if (thx) thx.style.clipPath = 'none'; }; }
   thx.querySelector('.thx-in').animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], thxTiming(.45, liquid() && from ? .3 : .06));
   setTimeout(() => thx && thx.querySelector('.xbtn')?.focus({ preventScroll: true }), 60);
 }
