@@ -30,6 +30,13 @@ async function onboard(page, name = 'heavy_alex') {
   await expect(page.locator('#nav')).toBeVisible();
 }
 const group = (page, t) => page.locator('.sg').filter({ has: page.locator('.sg-h, h2, .lbl', { hasText: t }) });
+/* the username as the phone has stored it. The screen changes the moment Save is tapped and the store a moment later,
+   so a test that reloads waits for this first: a reload while the write is still going cancels it. */
+const storedUsername = page => page.evaluate(() => new Promise(res => {
+  const q = indexedDB.open('synergym');
+  q.onsuccess = () => { const db = q.result, g = db.transaction('kv').objectStore('kv').get('profile'); g.onsuccess = () => { db.close(); res(g.result?.username ?? null); }; g.onerror = () => { db.close(); res(null); }; };
+  q.onerror = () => res(null);
+}));
 
 test('it opens on a username: no sign-in, no account, and it never goes online', async ({ page }) => {
   const net = await asOffline(page);
@@ -102,6 +109,7 @@ test('Settings: the username, Back up now, and nothing about accounts', async ({
   await page.fill('#un', 'alex_lifts');
   await page.locator('#sheet-body button', { hasText: 'Save' }).click();
   await expect(page.locator('[data-act="change-username"]')).toContainText('@alex_lifts');
+  await expect.poll(() => storedUsername(page)).toBe('alex_lifts');
   await page.reload();
   await expect(page.locator('[data-act="change-username"]')).toContainText('@alex_lifts');
   expect(net.outside).toEqual([]);
