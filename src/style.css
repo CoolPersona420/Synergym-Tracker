@@ -243,12 +243,13 @@ body.no-nav .app{grid-template-columns:minmax(0,1fr)}
 .roll>span::after{content:attr(data-t);display:block}
 a:hover .roll>span,button:hover .roll>span{transform:translateY(-50%)}
 #view.enter .rv{animation:rise .9s var(--ease) both;animation-delay:calc(var(--i,0) * 62ms)}
-@keyframes rise{from{opacity:0;transform:translateY(1.2rem)}}
+@keyframes rise{0%{opacity:0;transform:translateY(1.2rem) scale(.98,1.04);transform-origin:50% 100%}50%{opacity:1;transform:translateY(-1px) scale(1,.99);transform-origin:50% 100%}74%{transform:scale(1,1.004);transform-origin:50% 100%}}
 /* when the page change is a view transition, the transition brings the page in: its parts only rise, never starting
    invisible, or the screen was left nearly empty for a moment between pages. Changing tab they don't rise at all: the
    page slides in as one piece (see the tab transitions) */
 #view.enter.vt-in .rv{animation-name:rise-in}
-@keyframes rise-in{from{transform:translateY(1.2rem)}}
+/* what comes in rises like a liquid settling: a little tall as it comes up, a little squat as it lands, then still */
+@keyframes rise-in{0%{transform:translateY(1.2rem) scale(.98,1.04);transform-origin:50% 100%}50%{transform:translateY(-1px) scale(1,.99);transform-origin:50% 100%}74%{transform:scale(1,1.004);transform-origin:50% 100%}}
 .display .ln{display:block;overflow:hidden;padding:0 .08em .2em 0;margin-bottom:-.16em}
 .display .ln>span{display:inline-block}
 #view.enter .display .ln>span{animation:lineup 1s var(--ease) both;transform:skewX(-8deg);animation-delay:calc(var(--k,0) * 110ms + 80ms)}
@@ -2618,9 +2619,10 @@ html.kb-open .sheet .scrim{bottom:calc(var(--vv-h,0px) - 100vh - 100px)}
 
 /* small moments (main.js: markNew, rollTo, foldOut): what's new rises in, a ticked check pops, the session bar
    nudges when its count changes, a new badge pops; none with Reduce motion or on a slow device */
-@keyframes a-in{from{opacity:0;transform:translateY(6px)}}
+/* something new in a list wells up from its top edge and wobbles once */
+@keyframes a-in{0%{opacity:0;transform:scale(.96,.5);transform-origin:50% 0}45%{opacity:1;transform:scale(1,1.035);transform-origin:50% 0}70%{transform:scale(1,.988);transform-origin:50% 0}}
 @keyframes a-bump{40%{transform:scale(1.05)}}
-.a-in{animation:a-in .28s var(--ease) both}
+.a-in{animation:a-in .5s var(--ease) both}
 .chk.a-pop{animation:pop-on .5s var(--spring)}
 .tsum.a-bump{animation:a-bump .35s var(--ease)}
 .nav-badge{animation:pop-on .5s var(--spring)}
@@ -3320,3 +3322,26 @@ html.th-vt::view-transition-old(root){z-index:0}html.th-vt::view-transition-new(
 /* steppers held down (ui/hold.js): the button under the finger stays pressed while the page is drawn again */
 .stepper button.held{transform:scale(.88);background:var(--line)}
 .transport .tb.held{transform:scale(.86)}
+
+/* ---------- liquid motion (ui/liquid.js) ----------
+   html.lq is on when it runs (not with Reduce motion or on a slow device). A button's press is a squash and a wobble
+   drawn from script on the scale property, so the pressed shrinks here give way to it; panels pour and drain from
+   script too. What's left for CSS: the toast, a deleted row, sections' arrows and a switch's knob. */
+html.lq :is(.btn,.chip,.opt,.fab:not(.rest-fab),.iconbtn,.xbtn,.row,.ss-set,.lb-d,.st-day,.stepper button,.rir-bar button,.cal-days button,.transport .tb,.tfin,.dl-tog,.th-cur,.thx-c,.lb-jump,.mp-m,.guide-toc a,.rc-min):active{transform:none}
+html.lq .btn:not([disabled]):active{transform:translateY(1px)}
+/* the empty glass that drains away when a sheet or the rest-length picker closes */
+.lq-ghost{position:fixed;z-index:40;margin:0;pointer-events:none}
+/* the toast drops in, a little long as it falls and a little wide as it stops, and is pulled back up the same way */
+html.lq #toast{transform-origin:50% 0}
+html.lq #toast.show{animation:toast-in .8s both}
+html.lq #toast:not(.show){animation:toast-out .45s both}
+@keyframes toast-in{0%{scale:.9 1.14;animation-timing-function:cubic-bezier(.3,.7,.4,1)}42%{scale:1.04 .94;animation-timing-function:cubic-bezier(.33,0,.4,1)}66%{scale:.985 1.025;animation-timing-function:cubic-bezier(.33,0,.4,1)}84%{scale:1.005 .995}100%{scale:1}}
+@keyframes toast-out{0%{scale:1}28%{scale:1.04 .93;animation-timing-function:cubic-bezier(.5,0,.7,.4)}100%{scale:.86 1.14}}
+/* a deleted row: a little squash, then it drains to a line as the space closes */
+html.lq .rsw.gone{transform:none;animation:rsw-drain .42s cubic-bezier(.5,0,.3,1) forwards}
+@keyframes rsw-drain{25%{scale:1.01 .9}100%{scale:.92 .15}}
+/* a section closing turns its arrow back as it starts, not when it's shut */
+.guide-sec.lq-shut .chev{transform:rotate(45deg)}
+.co-more.lq-shut summary::after{transform:translateY(-2px) rotate(45deg)}
+/* a switch's knob stretching across (liquid.js) keeps only its colour change */
+.toggle.lq-k::after{transition:background .35s}

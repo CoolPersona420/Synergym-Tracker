@@ -33,6 +33,7 @@ import { swipeRows } from './ui/swiperow.js';
 import { dockDrag } from './ui/dockdrag.js';
 import { dockAutoHide } from './ui/dockhide.js';
 import { tactile } from './ui/tactile.js';
+import { liquidInit, liquid, pour, drain, stop as lqStop, pillFlow, knobFlow } from './ui/liquid.js';
 import { segDrag } from './ui/segdrag.js';
 import { reorderDrag } from './ui/reorder.js';
 import { PLATES, BARS, platesFor, sideText } from './lib/plates.js';
@@ -753,6 +754,7 @@ function fluidApply(root, prev) {
     s.classList.add('pill');
     if (!at[i]) { s.style.setProperty('--w', '0px'); return; }
     const [x, w] = at[i], p = prev && prev.seg[i];
+    if (p && (p[0] !== x || p[1] !== w) && pillFlow(s, p, [x, w])) { s.style.setProperty('--x', x + 'px'); s.style.setProperty('--w', w + 'px'); return; }
     if (p && (p[0] !== x || p[1] !== w)) { s.classList.add('nt'); s.style.setProperty('--x', p[0] + 'px'); s.style.setProperty('--w', p[1] + 'px'); void s.offsetWidth; s.classList.remove('nt'); }
     s.style.setProperty('--x', x + 'px'); s.style.setProperty('--w', w + 'px');
   });
@@ -764,7 +766,7 @@ function fluidApply(root, prev) {
       t.classList.remove('nt', 'tg-from'); t.style.removeProperty('--tx'); return;
     }
     const was = p; if (was == null || was === now) return;
-    t.classList.add('nt'); t.classList.toggle('on', was); void t.offsetWidth; t.classList.remove('nt'); t.classList.toggle('on', now);
+    t.classList.add('nt'); t.classList.toggle('on', was); void t.offsetWidth; t.classList.remove('nt'); knobFlow(t, now); t.classList.toggle('on', now);
   });
   $$(POPSEL, root).forEach((e, i) => { if (prev.pop[i] === false && e.classList.contains('on')) e.classList.add('pop-on'); });
 }
@@ -2344,9 +2346,10 @@ function openRestPick(b) {
   p.innerHTML = `<div class="rp-h">${on ? 'Make this rest' : 'Rest for'}</div><div class="rp-c">${REST_PICKS.map(v =>
     `<button class="chip${v === now ? ' on' : ''}" data-act="rest-pick" data-s="${v}" aria-pressed="${v === now}">${mmss(v * 1000).replace(/^0/, '')}</button>`).join('')}</div>`;
   document.body.append(p); RP = p; buzz(10);
+  if (liquid()) { p.style.animation = 'none'; pour(p, { from: b, kids: [...p.children] }); }
   (p.querySelector('.on') || p.querySelector('button')).focus({ preventScroll: true });
 }
-function closeRestPick() { if (RP) { RP.remove(); RP = null; } }
+function closeRestPick() { if (RP) { drain(RP, { dur: 480 }); RP.remove(); RP = null; } }
 /* it closes on a tap anywhere else, Escape, a scroll, or leaving the page */
 document.addEventListener('pointerdown', e => { if (RP && e.target instanceof Element && !RP.contains(e.target) && !e.target.closest('.rest-fab')) closeRestPick(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && RP) { e.stopPropagation(); closeRestPick(); $('.rest-fab')?.focus(); } }, true);
@@ -3016,8 +3019,14 @@ let sheetGen = 0;
 let sheetFrom = null;
 /* run once when the sheet open now closes, however it closes (Done, ✕, the scrim, Escape, a swipe down) */
 let sheetAfter = null;
-function openSheet(html, mount) { sheetGen++; sheetAfter = null; if ($('#sheet').hidden) sheetFrom = document.activeElement; const sh = $('#sheet'), sp0 = $('#sheet .sp'); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null); const f = $('#sheet-body').querySelector('input:not([type=hidden]),button'); if (f && matchMedia('(pointer:fine)').matches) f.focus(); }
-function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.remove('open'); w.setAttribute('aria-expanded', 'false'); } $('#sheet').hidden = true; $('#sheet-body').innerHTML = ''; document.body.style.overflow = ''; const sp = $('#sheet .sp'); sp.style.transform = sp.style.transition = sp.style.animation = ''; const sc = $('#sheet .scrim'); sc.style.opacity = sc.style.transition = '';
+function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden; if (was) sheetFrom = document.activeElement; const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
+  /* it pours out of the button that opened it (liquid.js); a sheet already open just changes what's in it */
+  if (was && liquid()) { sp0.style.animation = 'none'; pour(sp0, { kids: [...$('#sheet-body').children] }); }
+  const f = $('#sheet-body').querySelector('input:not([type=hidden]),button'); if (f && matchMedia('(pointer:fine)').matches) f.focus(); }
+function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.remove('open'); w.setAttribute('aria-expanded', 'false'); }
+  /* it drains back into the button it came from, unless a swipe has already taken it away */
+  { const sp = $('#sheet .sp'); if (!$('#sheet').hidden && !sp.style.transform) drain(sp, { scrim: $('#sheet .scrim') }); else lqStop(sp); }
+  $('#sheet').hidden = true; $('#sheet-body').innerHTML = ''; document.body.style.overflow = ''; const sp = $('#sheet .sp'); sp.style.transform = sp.style.transition = sp.style.animation = ''; const sc = $('#sheet .scrim'); sc.style.opacity = sc.style.transition = '';
   const after = sheetAfter; sheetAfter = null; if (after) after();
   const from = sheetFrom; sheetFrom = null; if (from && from.isConnected && from !== document.body && matchMedia('(pointer:fine)').matches) try { from.focus({ preventScroll: true }); } catch {}
   if (UPD.ready) setTimeout(updMaybe, 400); }
@@ -3043,7 +3052,7 @@ function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.rem
   sp.addEventListener('touchmove', e => {
     if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0);
     if (sp.scrollTop > 0) { y0 = null; dy = 0; sp.style.transform = ''; return; }
-    sp.style.animation = 'none'; sp.style.transition = 'none'; sp.style.transform = dy ? `translateY(${dy}px)` : '';
+    if (dy) lqStop(sp); sp.style.animation = 'none'; sp.style.transition = 'none'; sp.style.transform = dy ? `translateY(${dy}px)` : '';
   }, { passive: true });
   sp.addEventListener('touchend', () => {
     if (y0 == null) return; const v = dy / Math.max(1, performance.now() - t0); y0 = null;
@@ -4728,8 +4737,9 @@ function openThemes(from) {
   const frames = thxFrames(from);
   document.body.appendChild(thx); document.documentElement.classList.add('thx-open');
   const on = thx.querySelector('.thx-c.on'); if (on) thx.scrollTop = Math.max(0, on.offsetTop - (innerHeight - on.offsetHeight) / 2);
-  const k = thx.animate(frames, thxTiming(.5)); k.onfinish = () => { if (thx) thx.style.clipPath = 'none'; };
-  thx.querySelector('.thx-in').animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], thxTiming(.45, .06));
+  if (liquid() && from) pour(thx, { from, jelly: false, dur: 660 });
+  else { const k = thx.animate(frames, thxTiming(.5)); k.onfinish = () => { if (thx) thx.style.clipPath = 'none'; }; }
+  thx.querySelector('.thx-in').animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], thxTiming(.45, liquid() && from ? .3 : .06));
   setTimeout(() => thx && thx.querySelector('.xbtn')?.focus({ preventScroll: true }), 60);
 }
 function closeThemes() {
@@ -4737,9 +4747,10 @@ function closeThemes() {
   /* it lets go at once (thx is free for a quick reopen) and is taken away when it has shrunk */
   const el = thx, from = el._from && el._from.isConnected ? el._from : $('#view .th-cur'); el._closing = true; el.classList.add('closing'); el.style.pointerEvents = 'none'; thx = null;
   for (const c of $$('.thx-c', el)) c.removeAttribute('data-act');
-  const k = el.animate(thxFrames(from).reverse(), thxTiming(.42));
   el.querySelector('.thx-in').animate([{ opacity: 1 }, { opacity: 0 }], thxTiming(.26));
   const done = () => { el.remove(); if (!thx) { document.documentElement.classList.remove('thx-open'); if (from) from.focus({ preventScroll: true }); } };
+  if (liquid() && from) { drain(el, { to: from, ghost: false, dur: 600, done }); return; }
+  const k = el.animate(thxFrames(from).reverse(), thxTiming(.42));
   k.onfinish = done; k.oncancel = done;
 }
 /* from the opening button's box to the whole screen; with less motion it only fades */
@@ -5266,6 +5277,7 @@ function boot() {
   /* the dock steps aside while you scroll down a page; buttons press like keys and leave a drop of ink */
   DOCK = dockAutoHide({ enabled: () => matchMedia('(max-width:59.99rem)').matches && S.loaded && $('#sheet').hidden && !S.link && !$('.transport.ed-bar') });
   tactile({ reduced });
+  liquidInit({ isCalm: calm });
   /* every switch can be slid along too, and an on/off one dragged across */
   segDrag({ buzz });
   switchDrag({ buzz });
