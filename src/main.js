@@ -2355,47 +2355,42 @@ addEventListener('popstate', () => closeRestPick());
 /* ---------- the rest card ----------
    A tap pours the rest button out into a card over the bar, the way liquid runs: the round button flows left along
    the bar, a drop splashing ahead, and swells up into the card (shapes run through the goo filter, which melts
-   them together). It shows the time left, large, over a level of the accent that drains as the rest runs; how long
-   the rest is and when it ends; the set that comes next; and −15, +15 and Skip. The level is a wavy edge (an SVG
-   clip, its waves drifting) that clips both the accent and a second copy of the words in the accent's ink, so the
-   words read on both sides of it, the waves included. A tap on the card, anywhere else, Escape, a scroll or leaving
-   the page draws it back into the button, as does the rest ending. Reduce motion and lite mode: a plain fade. */
+   them together), the liquid clearing to glass as it settles. Inside, a ring around the time left empties as the
+   rest runs; beside it, the set that comes next, when the rest ends, and −15, +15 and Skip. Minimise (the chevron),
+   a tap anywhere else, Escape, a scroll or leaving the page runs it all backwards, into the button;
+   so does the rest ending, once Go has shown. Reduce motion and lite mode: a plain fade. */
 let RC = null;
-/* a wavy edge across w pixels, crests at 0 and troughs at 2a, every p pixels, filled down below */
-const rcWave = (w, p, a) => { let d = `M${-p} ${a}`; for (let x = -p; x < w + p; x += p) d += `q${p / 4} ${-a} ${p / 2} 0t${p / 2} 0`; return d + `V4000H${-p}z`; };
-const RC_GOO = w => `<svg class="rc-svg" width="0" height="0" aria-hidden="true" focusable="false"><filter id="rc-goo" x="-30%" y="-60%" width="160%" height="220%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="7"/><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/></filter>
-  <clipPath id="rc-lv" clipPathUnits="userSpaceOnUse"><path class="rc-lv rc-wv" d="${rcWave(w, 48, 4)}"/></clipPath>
-  <clipPath id="rc-lv2" clipPathUnits="userSpaceOnUse"><path class="rc-lv rc-wv2" data-dy="3" d="${rcWave(w, 72, 4)}"/></clipPath></svg>
+const RC_GOO = `<svg class="rc-svg" width="0" height="0" aria-hidden="true" focusable="false"><filter id="rc-goo" x="-30%" y="-60%" width="160%" height="220%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="7"/><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/></filter></svg>
   <div class="rc-goo" aria-hidden="true"><i class="rc-blob"></i><i class="rc-drop"></i></div>`;
-/* where the level's crests sit, from how much of the rest has gone (0 full, 1 empty): just over the top to just under the bottom */
-const rcLevel = (gone, h) => -9 + gone * (h + 18);
-/* (the level is each wave's `translate`; its drift, an animation of its `transform`) */
-const rcLevels = (c, y) => c.querySelectorAll('.rc-lv').forEach(g => { g.style.translate = `0 ${y + (+g.dataset.dy || 0)}px`; });
-const RC_FACE = `<div class="rc-top"><span class="rc-l">Rest<b data-rc="len"></b></span><span class="rc-l">Ends<b data-rc="end"></b></span></div>
-  <div class="rc-mid"><span class="rc-t" data-rc="t" role="timer"></span><span class="rc-adj"><button class="rc-b" data-act="rest-add" data-d="-15" data-v="rc" data-hold aria-label="15 seconds less">−15</button><button class="rc-b" data-act="rest-add" data-d="15" data-v="rc" data-hold aria-label="15 seconds more">+15</button></span></div>
-  <div class="rc-bot"><span class="rc-nx" data-rc="nx"></span><button class="rc-skip" data-act="rest-skip">Skip</button></div>`;
+const RC_FACE = `<div class="rc-ring"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle class="rc-tr" cx="60" cy="60" r="52"/><circle class="rc-ar" cx="60" cy="60" r="52" pathLength="100"/></svg>
+    <div class="rc-rt"><b class="rc-t" data-rc="t" role="timer"></b><span class="rc-l">of <span data-rc="len"></span></span></div></div>
+  <div class="rc-info"><div class="rc-hd"><span class="rc-l">Next</span><button class="rc-min" data-act="rest-min" aria-label="Minimise the rest timer" title="Minimise">${ICON.down}</button></div>
+    <div class="rc-nx" data-rc="nx"></div><span class="rc-l rc-end">Ends<b data-rc="end"></b></span></div>
+  <div class="rc-btns"><button class="rc-b" data-act="rest-add" data-d="-15" data-v="rc" data-hold aria-label="15 seconds less">−15</button><button class="rc-b" data-act="rest-add" data-d="15" data-v="rc" data-hold aria-label="15 seconds more">+15</button><button class="rc-b rc-skip" data-act="rest-skip">Skip</button></div>`;
 /* the set after the rest: the next one not yet ticked of the exercise just ticked, else the first one in the session */
 function nextSet(s) {
   const all = []; s.items.forEach(it => it.sets.forEach((st, k) => all.push({ it, st, k })));
   const j = all.findIndex(x => x.st.id === S.lastTick);
   const x = (j >= 0 && all.slice(j + 1).find(y => y.it === all[j].it && !y.st.done)) || all.find(y => !y.st.done);
-  if (!x) return '<span class="rc-l">Next</span> <b>All sets ticked</b>';
+  if (!x) return '<b>All sets ticked</b><span>Finish when you’re done</span>';
   const ex = exOf(x.it.exId), st = x.st, w = st.w ?? st.pw, r = st.r ?? st.pr;
   const what = isCardio(ex) ? '' : ex?.kind === 'bw' ? (r ? plural(+r, 'rep') : '') : [w != null && w !== '' ? `${fmtW(+w)} ${unit()}` : '', r ? `× ${r}` : ''].filter(Boolean).join(' ');
-  return `<span class="rc-l">Next</span> <b>${esc(ex?.name || 'Set')}</b> <span class="rc-w">set ${x.k + 1}${what ? ' · ' + what : ''}</span>`;
+  return `<b>${esc(ex?.name || 'Set')}</b><span>set ${x.k + 1}${what ? ' · ' + what : ''}</span>`;
 }
-/* what the card shows, every second; `still` sets the level without the one-second glide */
+/* how much of the ring is gone (0 full, 100 empty): it empties as the rest runs */
+const rcGone = (r, now) => (100 * (1 - Math.min(1, Math.max(0, (r.end - now) / r.len)))).toFixed(2);
+/* what the card shows, every second; `still` sets the ring without the one-second glide */
 function restCardTick(now = Date.now(), still) {
   const r = S.rest, c = RC?.el, s = cur(); if (!r || !c || !s) return;
-  const left = r.end - now, gone = 1 - Math.min(1, Math.max(0, left / r.len));
+  const left = r.end - now;
   const put = (k, v) => c.querySelectorAll(`[data-rc="${k}"]`).forEach(n => { if (n._v !== v) { n._v = v; n.innerHTML = v; } });
   put('t', left > 0 ? mmss(left) : 'Go'); put('len', mmss(r.len).replace(/^0/, '')); put('end', fmtTime(r.end)); put('nx', nextSet(s));
   c.classList.toggle('go', left <= 0);
-  RC.y = rcLevel(gone, c.offsetHeight);
   if (still) c.classList.add('still');
-  rcLevels(c, RC.y);
+  c.querySelector('.rc-ar').style.strokeDashoffset = rcGone(r, now);
   if (still) { void c.offsetWidth; c.classList.remove('still'); }
 }
+const rcVar = (el, v) => getComputedStyle(el).getPropertyValue(v).trim();
 function openRestCard(fab) {
   const s = cur(); if (RC || !s || !restingIn(s) || !fab?.isConnected || S.view !== 'session') return;
   closeRestPick();
@@ -2403,36 +2398,36 @@ function openRestCard(fab) {
   const c = document.createElement('div');
   c.className = 'rest-card pour'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'Rest timer'); c.tabIndex = -1;
   Object.assign(c.style, { right: innerWidth - f.right + 'px', bottom: innerHeight - f.bottom + 'px', width: W + 'px' });
-  c.innerHTML = `${RC_GOO(W)}<div class="rc-face" data-act="rest-card"><div class="rc-c">${RC_FACE}</div><div class="rc-fill rc-fill2" aria-hidden="true"></div><div class="rc-fill" aria-hidden="true"></div></div>`;
-  /* the copy over the level: words only (its buttons hold their places, unseen; the real ones sit over both) */
-  const face = c.querySelector('.rc-face'), inv = face.firstElementChild.cloneNode(true);
-  inv.className = 'rc-c rc-inv'; inv.setAttribute('aria-hidden', 'true'); inv.inert = true; inv.querySelector('[role]')?.removeAttribute('role');
-  inv.querySelectorAll('button').forEach(b => { for (const a of ['data-act', 'data-hold', 'data-v', 'aria-label']) b.removeAttribute(a); b.tabIndex = -1; b.classList.add('rc-ghost'); });
-  face.append(inv); document.body.append(c);
+  c.innerHTML = `${RC_GOO}<div class="rc-face">${RC_FACE}</div>`;
+  document.body.append(c);
   RC = { el: c, anims: [] }; fab.classList.add('rc-open');
   restCardTick(Date.now(), true); buzz(10);
   c.focus({ preventScroll: true });
   if (calm()) { c.classList.remove('pour'); c.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }); return; }
-  const H = c.offsetHeight, T = 640, px = n => Math.round(n) + 'px';
+  const H = c.offsetHeight, T = 640, px = n => Math.round(n) + 'px', acc = rcVar(c, '--accent'), glass = rcVar(c, '--surface');
   const B = (w, h, rad, offset, easing) => ({ width: px(w), height: px(h), borderRadius: px(rad), offset, ...(easing ? { easing } : {}) });
   const D = (x, y, k, offset, easing) => ({ transform: `translate(${px(x)},${px(y)}) scale(${k})`, offset, ...(easing ? { easing } : {}) });
-  const $c = q => c.querySelector(q);
+  const $c = q => c.querySelector(q), arc = $c('.rc-ar');
+  /* the liquid is the lit button's colour, and clears to the card's glass as it settles */
+  const tint = [{ backgroundColor: acc }, { backgroundColor: acc, offset: .55 }, { backgroundColor: glass }];
   RC.anims = [
     /* a bulge, a stream along the bar thinning as it runs, then it swells up, overshooting, and settles */
     $c('.rc-blob').animate([B(F, F, F / 2, 0, 'cubic-bezier(.45,0,.55,1)'), B(F * 1.08, F * .9, F * .45, .12, 'cubic-bezier(.3,0,.35,1)'), B(W * .6, F * .74, F * .37, .36, 'cubic-bezier(.3,0,.3,1)'),
       B(W * 1.02, H * .92, 36, .62, 'cubic-bezier(.4,0,.4,1)'), B(W * .995, H * 1.035, 30, .8, 'cubic-bezier(.4,0,.4,1)'), B(W, H, 28, 1)], { duration: T, fill: 'both' }),
+    $c('.rc-blob').animate(tint, { duration: T, fill: 'both' }),
     /* a drop thrown up ahead of the stream, caught as the card swells */
     $c('.rc-drop').animate([D(0, 0, .5, 0, 'cubic-bezier(.2,.6,.35,1)'), D(-W * .55, -H * .42, 1, .38, 'cubic-bezier(.4,0,.6,1)'), D(-W * .7, -H * .5, .9, .58), D(-W * .7, -H * .5, .4, 1)], { duration: T, fill: 'both' }),
+    $c('.rc-drop').animate(tint, { duration: T, fill: 'both' }),
     $c('.rc-goo').animate([{ opacity: 1 }, { opacity: 1, offset: .9 }, { opacity: 0 }], { duration: T + 80 }),
-    face.animate([{ opacity: 0 }, { opacity: 0, offset: .78 }, { opacity: 1 }], { duration: T }),
-    /* the liquid falls to its level, past it and back, as the card settles */
-    ...[...c.querySelectorAll('.rc-lv')].map(g => { const dy = +g.dataset.dy || 0;
-      return g.animate([{ translate: `0 ${-9 + dy}px` }, { translate: `0 ${RC.y + dy}px` }], { duration: 760, delay: T - 140, easing: 'cubic-bezier(.34,1.3,.64,1)', fill: 'backwards' }); })
+    $c('.rc-face').animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], { duration: T }),
+    /* the ring draws round to what's left */
+    arc.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: +arc.style.strokeDashoffset }], { duration: 900, delay: T - 180, easing: 'cubic-bezier(.3,.8,.2,1)', fill: 'backwards' })
   ];
   c.classList.remove('pour');
 }
-/* back into the button: the level fills up (while a rest runs), the card sinks to a stream along the bar and is drawn
-   back into the round button, a drop trailing; with no rest any more it goes back to the plain glass button */
+/* back into the button, the opening run backwards: the ring unwinds, the card turns to liquid (the lit button's colour
+   while a rest runs, else the plain glass button's), sinks to a stream along the bar and is drawn back into the
+   button, a drop trailing */
 function closeRestCard(instant) {
   if (!RC || RC.closing) return; const R = RC; R.closing = true;
   const c = R.el, done = () => { c.remove(); if (RC === R) RC = null; const b = $('.rest-fab'); if (!b) return; b.classList.remove('rc-open');
@@ -2443,13 +2438,14 @@ function closeRestCard(instant) {
   const lit = restingIn(cur()), W = c.offsetWidth, H = c.offsetHeight, F = $('.rest-fab')?.offsetWidth || 52, px = n => Math.round(n) + 'px';
   const B = (w, h, rad, offset, easing) => ({ width: px(w), height: px(h), borderRadius: px(rad), offset, ...(easing ? { easing } : {}) });
   const D = (x, y, k, offset, easing) => ({ transform: `translate(${px(x)},${px(y)}) scale(${k})`, offset, ...(easing ? { easing } : {}) });
-  const $c = q => c.querySelector(q), pre = lit ? 170 : 0, T = 500, all = pre + T;
-  c.classList.toggle('dry', !lit);
-  /* a rest still running: the level rises to the top first, so the card is all accent, like the lit button */
-  if (lit) c.querySelectorAll('.rc-lv').forEach(g => g.animate([{ translate: `0 ${-9 + (+g.dataset.dy || 0)}px` }], { duration: pre, easing: 'ease-in', fill: 'forwards' }));
-  $c('.rc-face').animate([{ opacity: 1 }, { opacity: 1, offset: Math.max(.01, pre / (pre + 150)) }, { opacity: 0 }], { duration: pre + 150, fill: 'forwards' });
-  $c('.rc-goo').animate([{ opacity: lit ? 0 : 1 }, { opacity: 1, offset: Math.max(.01, pre / all) }, { opacity: 1 }], { duration: all, fill: 'forwards' });
+  const $c = q => c.querySelector(q), pre = 150, T = 520, all = pre + T, glass = rcVar(c, '--surface'), to = lit ? rcVar(c, '--accent') : glass;
+  const tint = [{ backgroundColor: glass }, { backgroundColor: glass, offset: .25 }, { backgroundColor: to }];
+  const arc = $c('.rc-ar');
+  arc.animate([{ strokeDashoffset: 100 }], { duration: pre + 60, easing: 'ease-in', fill: 'forwards' });
+  $c('.rc-face').animate([{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }], { duration: pre + 120, fill: 'forwards' });
+  $c('.rc-goo').animate([{ opacity: 0 }, { opacity: 1, offset: Math.max(.01, pre / all) }, { opacity: 1 }], { duration: all, fill: 'forwards' });
   const sunk = Math.max(F * .9, H * .42);
+  for (const el of c.querySelectorAll('.rc-goo i')) el.animate(tint, { duration: T, delay: pre, fill: 'both' });
   $c('.rc-blob').animate([B(W, H, 28, 0, 'cubic-bezier(.5,0,.6,1)'), B(W * .985, sunk, sunk / 2, .3, 'cubic-bezier(.4,0,.3,1)'),
     B(Math.max(F * 1.4, W * .22), F * .78, F * .39, .68, 'cubic-bezier(.3,0,.3,1.4)'), B(F * 1.06, F * .94, F * .47, .86, 'ease-out'), B(F, F, F / 2, 1)], { duration: T, delay: pre, fill: 'both' });
   $c('.rc-drop').animate([D(-W * .78, -F * .1, 1, 0, 'cubic-bezier(.5,0,.75,0)'), D(-W * .62, -F * .05, .95, .45, 'cubic-bezier(.3,0,.2,1)'), D(0, 0, .5, .95), D(0, 0, .5, 1)], { duration: T, delay: pre, fill: 'both' })
@@ -4577,7 +4573,7 @@ const ACT = {
     if (!restingIn(s)) startRest(s);
     openRestCard(el);
   },
-  'rest-card': () => closeRestCard(),
+  'rest-min': () => { closeRestCard(); $('.rest-fab')?.focus({ preventScroll: true }); },
   'rest-skip': () => { if (S.rest) { restOff(); toast('Rest skipped'); } tick(); closeRestCard(); },
   'rest-pick': el => { const s = cur(); closeRestPick(); if (!s || s.endedAt) return; startRest(s, +el.dataset.s); $('.rest-fab')?.focus({ preventScroll: true }); },
   'new-split': () => splitRoom() && menuSheet('New split', [{ label: 'Blank split', hint: '3 empty days', fn: newSplit }, ...TEMPLATES.map(t => ({ label: t.name, hint: plural(t.days, 'day') + ' a week', fn: () => { const sp = splitFromTemplate(t); go('split', sp.id); toast('Template added. Make it yours.'); } }))]),
