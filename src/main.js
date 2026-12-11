@@ -908,7 +908,7 @@ const rolled = new Map();
 function rollTo(el, to, key) {
   const from = rolled.get(key); rolled.set(key, to);
   if (from == null || from === to || calm() || !el) return;
-  const t0 = performance.now(), dur = 420, step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - (1 - k) ** 3; if (el.isConnected) el.textContent = Math.round(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+  const t0 = performance.now(), dur = 420, step = t => { const k = Math.min(1, Math.max(0, (t - t0) / dur)), e = 1 - (1 - k) ** 3; if (el.isConnected) el.textContent = Math.round(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
   el.textContent = from; requestAnimationFrame(step);
 }
 function foldOut(el, then) {
@@ -967,15 +967,11 @@ function renderNav() {
   if (!fab) {
     nav.innerHTML = ''; fab = document.createElement('button'); fab.className = 'nav-train'; nav.appendChild(fab);
   }
-  /* on a phone the dock is icons only, and a soft raised circle glides to the tab you're on (style.css: --ni is
-     that tab's place among the five) */
-  let glow = nav.querySelector(':scope > .nav-glow');
-  if (!glow) { glow = document.createElement('i'); glow.className = 'nav-glow'; glow.setAttribute('aria-hidden', 'true'); nav.prepend(glow); }
-  const ni = ['today', 'splits', 'exercises', 'history', 'prefs'].indexOf(key);
-  if (ni >= 0) { nav.style.setProperty('--ni', ni); nav.dataset.ni = ni; } else delete nav.dataset.ni;
-  /* the pill's right end, which slides out on Settings (style.css): kept, like the highlight */
-  let end = nav.querySelector(':scope > .nav-end');
-  if (!end) { end = document.createElement('i'); end.className = 'nav-end'; end.setAttribute('aria-hidden', 'true'); end.innerHTML = '<i></i>'; nav.prepend(end); }
+  /* behind the dock, a band where the page blurs and fades into its colour (style.css: .dock-veil), so the floating
+     icons stand clear of it; it sits just under the dock, inside the app */
+  if (!nav.previousElementSibling || !nav.previousElementSibling.classList.contains('dock-veil')) {
+    const veil = document.createElement('div'); veil.className = 'dock-veil'; veil.setAttribute('aria-hidden', 'true'); veil.innerHTML = '<i></i><i></i><i></i><i></i>'; nav.before(veil);
+  }
   /* the tabs are kept too, so they can glide when the dock stretches; only which one is on changes */
   const sig = coachOn() ? 'coach' : '-', tabs = [...nav.querySelectorAll(':scope > .nav-i')];
   if (nav.dataset.sig === sig && tabs.length) {
@@ -983,7 +979,7 @@ function renderNav() {
       const o = on(b.dataset.v); b.classList.toggle('on', o); b.classList.toggle('pop', o && pop);
       if (o) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }
-  } else { buildTabs(nav, fab, glow, end, it); nav.dataset.sig = sig; }
+  } else { buildTabs(nav, fab, it); nav.dataset.sig = sig; }
   /* split invitations waiting for an answer: a count on the Splits tab */
   const st = nav.querySelector(':scope > .nav-i[data-v="splits"]'), n = invites().length;
   if (st) { let b = st.querySelector('.nav-badge'); if (n && !b) { b = document.createElement('span'); b.className = 'nav-badge'; b.setAttribute('aria-hidden', 'true'); st.append(b); }
@@ -997,8 +993,8 @@ function renderNav() {
     fab.innerHTML = `<span class="ring">${a ? ICON.play : rest ? ICON.rest : ICON.plus}</span><span class="nl">${roll(a ? 'Resume session' : rest ? 'Rest day' : 'Start session')}</span>`;
   }
 }
-function buildTabs(nav, fab, glow, end, it) {
-  for (const c of [...nav.children]) if (c !== fab && c !== glow && c !== end) c.remove();
+function buildTabs(nav, fab, it) {
+  for (const c of [...nav.children]) if (c !== fab) c.remove();
   fab.insertAdjacentHTML('beforebegin', `<div class="nav-brand">${brand()}</div>${it('today', 'Home', ICON.home)}${it('splits', 'Splits', ICON.split)}`);
   fab.insertAdjacentHTML('afterend', `${it('exercises', 'Exercises', ICON.ex)}${it('history', 'Logbook', ICON.book)}${coachOn() ? it('coach', 'Coach', ICON.coach, ' nav-desk nav-coach') : ''}${it('prefs', 'Settings', ICON.prefs, ' nav-desk')}`);
 }
@@ -5111,7 +5107,7 @@ function boot() {
   /* the today panel listens first, so a pull it takes isn't also stretched by the rubber band */
   todayPanel();
   SW = swipeRows({ enabled: () => coarse.matches && S.loaded && $('#sheet').hidden, buzz, reduced });
-  dockDrag($('#nav'), { enabled: () => phoneDash() && S.loaded && $('#sheet').hidden, onPick: el => go(el.dataset.v), buzz });
+  dockDrag($('#nav'), { enabled: () => phoneDash() && S.loaded && $('#sheet').hidden, onPick: el => go(el.dataset.v), buzz, calm });
   /* the dock steps aside while you scroll down a page; buttons press like keys and leave a drop of ink */
   DOCK = dockAutoHide({ enabled: () => matchMedia('(max-width:59.99rem)').matches && S.loaded && $('#sheet').hidden && !S.link && !$('.transport.ed-bar') });
   tactile({ reduced });

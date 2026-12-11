@@ -45,9 +45,10 @@ export function topPanel({ content, canPull, hintText, reduced = false, buzz = (
   const spring = (target, { k, z }, done) => {
     stop();
     if (reduced) { y = target; v = 0; paint(); return done && done(); }
+    /* a frame stamped before the last (the first can be) counts as no time: a step back would kick the spring */
     const c = 2 * z * Math.sqrt(k); let last = performance.now();
     const step = now => {
-      const dt = Math.min(0.034, (now - last) / 1000); last = now;
+      const dt = Math.max(0, Math.min(0.034, (now - last) / 1000)); last = now;
       for (let i = 0; i < 4; i++) { const h = dt / 4; v += (-k * (y - target) - c * v) * h; y += v * h; }
       if (Math.abs(y - target) < 0.4 && Math.abs(v) < 8) { y = target; v = 0; paint(); raf = 0; return done && done(); }
       paint(); raf = requestAnimationFrame(step);

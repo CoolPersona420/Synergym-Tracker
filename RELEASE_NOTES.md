@@ -14,6 +14,11 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 **Feel**
 
+- **A dock that floats:** on a phone the dock has no bar any more. Its icons hover over a band at the foot of the
+  screen where the page blurs and fades; the tab you're on is the darker, bolder icon. Slide along them and they swell
+  like a Mac's dock, parting around your finger with the tab's name above it; let go and that tab opens with a little
+  hop. Whatever moves fast (a page changing, a sheet coming up) carries a touch of motion blur that clears as it
+  settles.
 - **Dial your weight and reps:** tap a number to type it, as ever, or slide it sideways to dial it. A ruler rises over
   the row with the number on it; it clicks every 2.5 kg (5 lb) or rep, firmer on round numbers, and a flick coasts and
   settles. Left is more. There's no top: weight stops only at 0, reps at 1. Up and down still scrolls.
@@ -25,6 +30,10 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
   follow the silent switch). On/off switches drag across as well as tap, and + and − repeat while you hold them.
 - A set's tick shows the instant you tap it, about twice as fast as before; the rest timer and the rest of the page
   follow a frame later.
+- Changing the day your week starts on no longer pops up a badge tier change you didn't train for.
+- On a narrow phone, a session's intensity, its meter and the + always share one row. A high score (100 even on a
+  390 px iPhone) used to push the + off the screen and the whole page sideways once you ticked a set.
+- On Sage, the rest time is a deeper terracotta, easier to read at a glance.
 - Nothing new is stored in your account: Sounds, like Haptics, and a running rest stay on this device.
 
 ---

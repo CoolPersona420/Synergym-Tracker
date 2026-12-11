@@ -30,6 +30,11 @@ for (const [w, h] of [[320, 568], [360, 780], [390, 844], [844, 390]]) {
     await page.goto('/'); await page.locator('[data-act="start-menu"]:visible').first().click(); await page.locator('[data-st-foot]', { hasText: 'Empty session' }).click();
     await page.waitForSelector('.s-top'); await page.click('[data-act="add-ex"]'); await page.locator('[data-act="pk-pick"]', { hasText: 'Bench Press' }).click();
     await check('session');
+    /* a ticked set: the rest timer joins the bar (its ±15 beside Finish), and the intensity becomes a real figure;
+       at its widest, three figures, the number, its meter and the + still share one row */
+    await page.locator('.ex .set:not(.wu) [data-act="done"]').first().click(); await expect(page.locator('#trest')).toBeVisible();
+    await check('session, resting');
+    await page.evaluate(() => { document.querySelector('#sint .n').textContent = '100'; }); await check('session at 100');
     await page.click('.ex [data-act="plates"]'); await check('plates');
     /* the installed app's login has the offline option too */
     const app = await (await browser.newContext(opts)).newPage();

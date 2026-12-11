@@ -742,11 +742,13 @@ span.dex-min{justify-content:center}
 /* ---------- sheet / toast ---------- */
 .sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .sheet .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);animation:fade .35s both}
-.sheet .sp{position:relative;width:min(40rem,100%);max-height:88vh;overflow:auto;overscroll-behavior:contain;background:var(--bg);background-image:var(--page);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:var(--s-1) var(--gr) calc(var(--s1) + env(safe-area-inset-bottom,0px)) var(--gl);animation:sheetup .5s var(--ease) both}
+.sheet .sp{position:relative;width:min(40rem,100%);max-height:88vh;overflow:auto;overscroll-behavior:contain;background:var(--bg);background-image:var(--page);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:var(--s-1) var(--gr) calc(var(--s1) + env(safe-area-inset-bottom,0px)) var(--gl);animation:sheetup .5s var(--ease) both,sheet-mb .3s ease-out backwards}
 .sheet .grab{width:2.6rem;height:4px;border-radius:4px;background:var(--line);margin:4px auto var(--s0)}
 @media (min-width:60rem){.sheet{align-items:center}.sheet .sp{border-radius:var(--r-lg);max-height:82vh;padding:var(--s0) var(--s1) var(--s1)}}
 @keyframes fade{from{opacity:0}}
 @keyframes sheetup{from{transform:translateY(2.6rem);opacity:0}}
+/* motion blur as it comes up, gone as it settles (its own animation, which leaves nothing behind once it ends) */
+@keyframes sheet-mb{from{filter:blur(calc(4px * var(--mb,1)))}}
 .sh-h{display:flex;justify-content:space-between;align-items:center;gap:var(--s-1);margin-bottom:var(--s0)}
 /* the one close button (xBtn in main.js): a ✕ in a round chip, top right of every sheet, the today panel, the
    Coach and full-screen widgets. 40px, with a 48px touch area. */
@@ -924,7 +926,9 @@ header.top .ttl.no-logo > .muted{padding-left:0;font-size:.9rem;font-weight:600;
 
 /* ---------- motion: one system for every screen size ----------
    Curtain page transitions (View Transitions API), masked headline lines, staggered rise,
-   a mascot splash on load and after login. Only transform, opacity and clip-path animate. */
+   a mascot splash on load and after login. Only transform, opacity and clip-path animate, and filter for a touch of
+   motion blur: whatever moves fast (a page changing, a sheet coming up) smears a little, the way a
+   camera sees it, and comes sharp as it settles. Its blur only lasts while it moves (html.lite: none, below). */
 :root{--ease-io:cubic-bezier(.76,0,.24,1)}
 /* the dock holds still while the page changes: it is named only while a change runs (main.js: html.vt), since a
    named element is a backdrop root, and its glass could not frost what lies behind it */
@@ -934,10 +938,10 @@ html.vt .nav{view-transition-name:nav}
 ::view-transition-new(root){animation:vt-in .62s var(--ease-io) both}
 html[data-nav="back"]::view-transition-old(root){animation-name:vt-out-back}
 html[data-nav="back"]::view-transition-new(root){animation-name:vt-in-back}
-@keyframes vt-out{to{transform:translateY(-7%)}}
-@keyframes vt-in{from{clip-path:inset(100% 0 0 0);transform:translateY(5%)}to{clip-path:inset(0 0 0 0);transform:none}}
-@keyframes vt-out-back{to{transform:translateY(7%)}}
-@keyframes vt-in-back{from{clip-path:inset(0 0 100% 0);transform:translateY(-5%)}to{clip-path:inset(0 0 0 0);transform:none}}
+@keyframes vt-out{to{transform:translateY(-7%);filter:blur(calc(3px * var(--mb,1)))}}
+@keyframes vt-in{from{clip-path:inset(100% 0 0 0);transform:translateY(5%);filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 0 0 0);transform:none;filter:blur(0)}}
+@keyframes vt-out-back{to{transform:translateY(7%);filter:blur(calc(3px * var(--mb,1)))}}
+@keyframes vt-in-back{from{clip-path:inset(0 0 100% 0);transform:translateY(-5%);filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 0 0 0);transform:none;filter:blur(0)}}
 
 /* press feedback, identical for touch and mouse */
 .iconbtn,.nav-i,.row,.opt{transition:transform .25s var(--ease),background .2s,color .3s,border-color .2s}
@@ -1091,10 +1095,10 @@ body::before{content:"";position:fixed;inset:-25vmax;z-index:0;pointer-events:no
 ::view-transition-new(root){animation:vt-rise .8s var(--ease-io) both}
 html[data-nav="back"]::view-transition-old(root){animation-name:vt-sink-back}
 html[data-nav="back"]::view-transition-new(root){animation-name:vt-rise-back}
-@keyframes vt-sink{to{transform:scale(.94) translateY(-2%);filter:brightness(.55)}}
-@keyframes vt-rise{from{clip-path:inset(100% 0 0 0 round 50% 50% 0 0 / 14% 14% 0 0);transform:translateY(6%)}to{clip-path:inset(0 round 0);transform:none}}
-@keyframes vt-sink-back{to{transform:scale(.94) translateY(2%);filter:brightness(.55)}}
-@keyframes vt-rise-back{from{clip-path:inset(0 0 100% 0 round 0 0 50% 50% / 0 0 14% 14%);transform:translateY(-6%)}to{clip-path:inset(0 round 0);transform:none}}
+@keyframes vt-sink{to{transform:scale(.94) translateY(-2%);filter:brightness(.55) blur(calc(3px * var(--mb,1)))}}
+@keyframes vt-rise{from{clip-path:inset(100% 0 0 0 round 50% 50% 0 0 / 14% 14% 0 0);transform:translateY(6%);filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 round 0);transform:none;filter:blur(0)}}
+@keyframes vt-sink-back{to{transform:scale(.94) translateY(2%);filter:brightness(.55) blur(calc(3px * var(--mb,1)))}}
+@keyframes vt-rise-back{from{clip-path:inset(0 0 100% 0 round 0 0 50% 50% / 0 0 14% 14%);transform:translateY(-6%);filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 round 0);transform:none;filter:blur(0)}}
 
 /* scrolling: content below the fold rises in as it arrives */
 #view.enter .rv.rv-wait,.rv-wait{animation:none!important;opacity:0;transform:translateY(2.4rem)}
@@ -1244,10 +1248,10 @@ html[data-nav="tab-fwd"]::view-transition-old(root){animation:tab-out-l .46s var
 html[data-nav="tab-fwd"]::view-transition-new(root){animation:tab-in-r .46s var(--ease-slide) both;box-shadow:-18px 0 40px rgba(0,0,0,.14)}
 html[data-nav="tab-back"]::view-transition-old(root){animation:tab-out-r .46s var(--ease-slide) both}
 html[data-nav="tab-back"]::view-transition-new(root){animation:tab-in-l .46s var(--ease-slide) both;box-shadow:18px 0 40px rgba(0,0,0,.14)}
-@keyframes tab-out-l{to{transform:translateX(-24%);filter:brightness(.9)}}
-@keyframes tab-out-r{to{transform:translateX(24%);filter:brightness(.9)}}
-@keyframes tab-in-r{from{transform:translateX(100%)}}
-@keyframes tab-in-l{from{transform:translateX(-100%)}}
+@keyframes tab-out-l{to{transform:translateX(-24%);filter:brightness(.9) blur(calc(4px * var(--mb,1)))}}
+@keyframes tab-out-r{to{transform:translateX(24%);filter:brightness(.9) blur(calc(4px * var(--mb,1)))}}
+@keyframes tab-in-r{from{transform:translateX(100%);filter:blur(calc(6px * var(--mb,1)))}55%{filter:blur(0)}}
+@keyframes tab-in-l{from{transform:translateX(-100%);filter:blur(calc(6px * var(--mb,1)))}55%{filter:blur(0)}}
 html[data-nav^="tab-"] #view.enter.vt-in .rv{animation-name:none}
 .no-vt #view.enter{animation:fade .35s var(--ease) both}
 @media (prefers-reduced-motion:reduce){
@@ -1730,73 +1734,62 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 ::view-transition-old(nav){display:none}
 @media (prefers-reduced-motion:reduce){.nav,.nav-train{transition:none}}
 
-/* ---------- phone dock: icons only, in a compact pill with the session button beside it, level with it. A soft
-   raised circle glides to the tab you're on. On Settings, which has no session button, the button sinks into the
-   dock and the dock stretches into its place. Tab names stay for screen readers. ---------- */
-.nav-glow,.nav-end{display:none}
-:root{--dock:color-mix(in srgb,var(--surface-2) 86%,transparent);--dock-on:var(--surface)}
-:root.is-dark{--dock:color-mix(in srgb,var(--surface) 86%,transparent);--dock-on:color-mix(in srgb,var(--ink) 15%,var(--surface))}
+/* ---------- the dock floats (phone): no bar behind it, only its icons, hovering over the page, which blurs and fades
+   into the page colour beneath them so they stand clear of whatever scrolls under. The session button floats level
+   with them at the right. The tab you're on shows by its icon, darker and bolder than the rest. Slide along
+   the icons and they swell as a Mac's dock does (src/ui/dockdrag.js). On Settings, which has no session button, the
+   button minimizes and the tabs spread into its place. Tab names stay for screen readers. ---------- */
+.nav-tip,.dock-veil{display:none}
+:root{--dock-shade:rgba(0,0,0,.2)}
+:root.is-dark{--dock-shade:rgba(0,0,0,.5)}
 @media (max-width:47.99rem){
-  /* The dock's box always spans the pill and the button, and never changes size: a page change snapshots the dock
-     and would stretch that picture to a new size, squeezing everything in it. Everything that moves when the dock
-     stretches on Settings moves by transform, which phones run smoothly at their full frame rate even while the
-     page changes: the pill's right end (.nav-end) slides out from under it, the tabs glide apart, the highlight
-     goes with its tab, and the + minimizes where it stands. --sp is how much each tab's slot widens, --tail where
-     the pill's end sits, --st the timing of the stretch (back from Settings, at once). Its sides are whole pixels,
-     so the pill's two parts meet on a pixel's edge and the join can't show. */
-  .nav{--dw:17rem;--fw:3.75rem;--fg:10px;--xr:calc(var(--fw) + var(--fg));--sp:0px;--tail:calc(-1 * var(--xr));--st:.55s cubic-bezier(.4,0,.2,1);
-    --nif:var(--ni,0);--side:round(down,max(10px,calc(50% - (var(--dw) + var(--xr)) / 2)),1px);
+  /* The dock's box always spans the tabs and the button, and never changes size: a page change snapshots the dock and
+     would stretch that picture to a new size, squeezing everything in it. What moves on Settings moves by transform,
+     which phones run smoothly at their full frame rate even while the page changes: the tabs glide apart and
+     the + minimizes where it stands. --sp is how much each tab's slot widens, --st the
+     timing of the spread (to Settings once the + has gone, back at once). */
+  .nav{--dw:17rem;--fw:3.75rem;--fg:10px;--xr:calc(var(--fw) + var(--fg));--sp:0px;--st:.55s cubic-bezier(.4,0,.2,1);
+    --side:round(down,max(10px,calc(50% - (var(--dw) + var(--xr)) / 2)),1px);
     left:var(--side);right:var(--side);height:var(--fw);padding:6px calc(6px + var(--xr)) 6px 6px;gap:0;justify-content:stretch;container-type:inline-size;
-    border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;touch-action:none;
-    transition:transform .5s var(--ease),opacity .35s var(--ease),visibility 0s}
-  /* to Settings the + minimizes first; only then (0.42 s) does the pill stretch into its place */
-  body.on-prefs .nav{--sp:calc(var(--xr) / 5);--tail:0px;--st:.6s cubic-bezier(.4,0,.2,1) .42s}
-  /* the pill: its left part is drawn here and never moves; it is cut where its right end (.nav-end) takes over */
-  .nav::before,.nav-end > i{background:var(--dock);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
-    box-shadow:0 .7rem 2rem rgba(0,0,0,.16),0 .1rem .35rem rgba(0,0,0,.08),inset 0 1px 0 var(--rim-hi),inset 0 0 0 1px color-mix(in srgb,var(--ink) 7%,transparent)}
-  /* each half runs 2rem on past the cut, out of sight, so its shadow is full right up to the join rather than fading
-     into it (a faint lighter step under the dock) */
-  .nav::before{content:"";position:absolute;z-index:0;left:0;top:0;bottom:0;width:calc(100% - var(--xr) - var(--fw) / 2 + 2rem);border-radius:999px 0 0 999px;
-    clip-path:inset(-3rem 2rem -3rem -3rem)}
-  /* the pill's right end: a window from that cut to the screen's edge (room for the shadow), and in it the end,
-     which sits under the pill's left part and slides out into the button's place on Settings */
-  .nav-end{display:block;position:absolute;left:calc(100% - var(--xr) - var(--fw) / 2);right:calc(-1 * var(--side));top:-3rem;bottom:-3rem;overflow:hidden;pointer-events:none}
-  .nav-end > i{position:absolute;top:3rem;bottom:3rem;right:var(--side);width:calc(var(--xr) + var(--fw) / 2 + 2rem);border-radius:0 999px 999px 0;
-    translate:var(--tail) 0;transition:translate var(--st)}
-  /* lite devices have no blur: the pill is painted solid */
+    border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;touch-action:none}
+  /* to Settings the + minimizes first; only then (0.42 s) do the tabs spread into its place */
+  body.on-prefs .nav{--sp:calc(var(--xr) / 5);--st:.6s cubic-bezier(.4,0,.2,1) .42s}
   html.lite .nav{background:none}
-  html.lite .nav::before,html.lite .nav-end > i{background:linear-gradient(var(--surface),var(--surface)),var(--bg)}
   .nav-i{position:relative;z-index:1;flex:1 1 0;min-width:0;height:100%;padding:0;gap:0;display:grid;place-items:center;border-radius:999px;color:var(--muted);
     translate:calc((var(--i) + .5) * var(--sp)) 0;transition:translate var(--st),color .3s,transform .2s var(--ease)}
   .nav-i[data-v="today"]{--i:0}.nav-i[data-v="splits"]{--i:1}.nav-i[data-v="exercises"]{--i:2}.nav-i[data-v="history"]{--i:3}.nav-i[data-v="prefs"]{--i:4}
   .nav-i:active{transform:scale(.88)}
   .nav-i .roll{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .nav-i svg{width:23px;height:23px;padding:0;background:none!important;animation:none!important}
+  /* each icon hovers, its shadow a little below it */
+  .nav-i svg{width:25px;height:25px;padding:0;background:none!important;animation:none!important;filter:drop-shadow(0 4px 4px var(--dock-shade))}
   .nav-i.on{color:var(--ink)}
   .nav-i.on svg{stroke-width:2.25}
-  /* idle icons: a touch darker in light themes, where the muted grey on the grey dock was under 3:1 */
-  :root:not(.is-dark) .nav-i:not(.on){color:color-mix(in srgb,var(--muted) 68%,var(--ink))}
-  /* the highlight: --nif is its tab (fractional while dragging). It glides between tabs (translate: a fifth of the
-     tabs' row, 20cqw, per tab), and on Settings rides out with its tab as the slots widen (transform) */
-  .nav-glow{display:block;position:absolute;z-index:0;top:6px;bottom:6px;width:3rem;border-radius:999px;background:var(--dock-on);
-    left:calc(6px + 10cqw - 1.5rem);translate:calc(var(--nif) * 20cqw) 0;transform:translateX(calc((var(--nif) + .5) * var(--sp)));
-    box-shadow:0 .25rem .75rem rgba(0,0,0,.1),inset 0 1px 0 var(--rim-hi),inset 0 0 0 1px color-mix(in srgb,var(--ink) 6%,transparent);
-    transition:translate .55s var(--ease),transform var(--st),opacity .25s,scale .22s var(--ease),box-shadow .22s}
-  .nav:not([data-ni]):not(.drag) .nav-glow{opacity:0}
-  /* dragging along the dock, as on iPhone: the circle lifts and follows the finger, the tab under it lights up */
-  .nav.drag .nav-glow{opacity:1;scale:1.14;box-shadow:0 .55rem 1.3rem rgba(0,0,0,.2),inset 0 1px 0 var(--rim-hi),inset 0 0 0 1px color-mix(in srgb,var(--ink) 9%,transparent);
-    transition:opacity .25s,scale .22s var(--ease),box-shadow .22s}
-  .nav.drag .nav-i{transform:none}
-  .nav.drag .nav-i.on:not(.hot){color:color-mix(in srgb,var(--muted) 68%,var(--ink))}
+  /* with no dot, the tab you're on is told by its icon alone. The others take the theme's muted colour eased a fifth
+     toward the page: in every theme that keeps them 3:1 or more on the band, and the tab you're on 2.3:1 or more
+     apart from them (tests/e2e/dock.spec.js checks each theme) */
+  .nav{--dock-idle:color-mix(in srgb,var(--muted) 80%,var(--bg))}
+  .nav-i:not(.on){color:var(--dock-idle)}
+  /* sliding along the dock: each tab swells and parts (--ms and --mx, from dockdrag.js), growing up from its foot and
+     rising a little more as it grows. The swell follows the finger frame by frame, so it has no transition of its own */
+  .nav.mag .nav-i{transform:translate(var(--mx,0px),calc((1 - var(--ms,1)) * 10px)) scale(var(--ms,1));transform-origin:50% 76%;transition:translate var(--st),color .3s}
+  .nav.drag .nav-i.on:not(.hot){color:var(--dock-idle)}
+  /* sliding, the tab's name has the space above the dock: the Start session hint steps out of its way */
+  .nav.drag .nav-train .nl{opacity:0;transition-duration:.12s}
   .nav.drag .nav-i.hot{color:var(--ink)}
-  /* the session button: at the right end of the dock's box, the pill's height, centred on it */
+  /* the name of the tab under the finger floats above it */
+  .nav-tip{display:block;position:absolute;z-index:3;left:0;bottom:calc(100% + 14px);translate:calc(var(--tx,0px) - 50%) 0;padding:5px 11px;border-radius:999px;
+    font:600 .8rem/1.2 var(--font-body,system-ui);letter-spacing:.01em;white-space:nowrap;color:var(--bg);background:var(--ink);
+    box-shadow:0 8px 18px -8px rgba(0,0,0,.45);pointer-events:none;opacity:0;scale:.8;transform-origin:50% 100%;
+    transition:translate .14s var(--ease),opacity .2s,scale .25s var(--spring)}
+  .nav.drag .nav-tip{opacity:1;scale:1}
+  /* the session button: at the right end of the dock's box, centred on the icons */
   .nav-train{left:auto;right:0;top:50%;bottom:auto;transform:translateY(-50%) scale(1);
     transition:transform .6s cubic-bezier(.34,1.3,.5,1) .42s,opacity .14s linear .42s,visibility 0s .42s}
-  .nav-train .ring{width:var(--fw);height:var(--fw);box-shadow:0 .5rem 1.3rem rgba(0,0,0,.26),var(--gloss)}
+  .nav-train .ring{width:var(--fw);height:var(--fw);box-shadow:0 .7rem 1.5rem -.2rem rgba(0,0,0,.32),var(--gloss)}
   /* gone on Settings (and under a full-screen widget), it minimizes: it shrinks and drifts a little to the right,
-     as if stepping off the end of the dock, the + turning a quarter, solid until nearly gone; then the pill
-     stretches into its place. Back on another tab the pill shrinks first and the + grows in from the right with
-     a little overshoot. */
+     as if stepping off the end of the dock, the + turning a quarter, solid until nearly gone; then the tabs spread
+     into its place. Back on another tab they close up first and the + grows in from the right with a little
+     overshoot. */
   body.on-prefs .nav-train,body.in-full .nav-train{transform:translate(28px,-50%) scale(.08);opacity:0;
     transition:transform .48s cubic-bezier(.45,0,.35,1),opacity .14s linear .34s,visibility 0s .48s}
   /* one transform per rule: the CSS build folds separate scale / rotate into transform, which would skip the transition */
@@ -1805,9 +1798,31 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   /* its first-run hint floats above it */
   .nav-train .nl{right:0;top:auto;bottom:calc(100% + 12px);transform:translateY(8px)}
   body.fab-hint .nav-train .nl{transform:none}
+  /* Behind the dock the page softens: a band at the foot of the screen that blurs more the lower it goes and fades
+     into the page colour. Layers of blur, each stronger and lower than the last, make it grow smoothly instead of
+     starting at a line. It is part of the page, not the dock, so a page change carries it along whole and it stays
+     blurred throughout; it slides away with the dock. */
+  .dock-veil{display:block;position:fixed;z-index:19;left:0;right:0;bottom:0;height:calc(8.25rem + env(safe-area-inset-bottom,0px));pointer-events:none;
+    background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 30%,transparent) 40%,color-mix(in srgb,var(--bg) 70%,transparent));
+    transition:translate .5s var(--glide),visibility 0s}
+  .dock-veil > i{position:absolute;inset:0}
+  .dock-veil > i:nth-child(1){-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);-webkit-mask-image:linear-gradient(transparent,#000 15%,#000 35%,transparent 50%);mask-image:linear-gradient(transparent,#000 15%,#000 35%,transparent 50%)}
+  .dock-veil > i:nth-child(2){-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(transparent 15%,#000 35%,#000 50%,transparent 65%);mask-image:linear-gradient(transparent 15%,#000 35%,#000 50%,transparent 65%)}
+  .dock-veil > i:nth-child(3){-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);-webkit-mask-image:linear-gradient(transparent 35%,#000 50%,#000 65%,transparent 80%);mask-image:linear-gradient(transparent 35%,#000 50%,#000 65%,transparent 80%)}
+  .dock-veil > i:nth-child(4){-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(transparent 50%,#000 65%);mask-image:linear-gradient(transparent 50%,#000 65%)}
+  body.dock-away .dock-veil{translate:0 100%;transition:translate .36s var(--glide-out)}
+  body.in-session .dock-veil,body.in-full .dock-veil{translate:0 100%;visibility:hidden;transition:translate .45s var(--ease),visibility 0s .45s}
+  body.no-nav .dock-veil{display:none}
+  /* lite devices and less transparency: no blur, the band is the page colour, solid at the foot */
+  html.lite .dock-veil{background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 75%,transparent) 40%,var(--bg) 80%)}
+  html.lite .dock-veil > i{display:none}
+}
+@media (max-width:47.99rem) and (prefers-reduced-transparency:reduce){
+  .dock-veil{background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 75%,transparent) 40%,var(--bg) 80%)}
+  .dock-veil > i{display:none}
 }
 @media (max-width:47.99rem) and (hover:hover){.nav-train:hover .nl{transform:none}}
-@media (prefers-reduced-motion:reduce){.nav-glow,.nav-i,.nav-end > i,.nav-train,body.on-prefs .nav-train,body.in-full .nav-train,.nav-train .ring .ico{transition:none}}
+@media (prefers-reduced-motion:reduce){.nav-i,.nav-tip,.dock-veil,.nav-train,body.on-prefs .nav-train,body.in-full .nav-train,.nav-train .ring .ico{transition:none}}
 
 /* ---------- phone Home: every widget the same size, filling the space to the dock ---------- */
 @media (max-width:47.99rem){
@@ -2114,7 +2129,7 @@ a.srow{color:inherit;text-decoration:none}
 /* after a swipe the page is already gone: the one underneath comes in from the left, as on iPhone */
 html[data-nav="swipe"]::view-transition-old(root){animation:none;opacity:0}
 html[data-nav="swipe"]::view-transition-new(root){animation:vt-swipe-in .36s cubic-bezier(.2,.8,.2,1) both}
-@keyframes vt-swipe-in{from{transform:translateX(-28%);filter:brightness(.85)}}
+@keyframes vt-swipe-in{from{transform:translateX(-28%);filter:brightness(.85) blur(calc(4px * var(--mb,1)))}}
 @media (prefers-reduced-motion:reduce){html[data-nav="swipe"]::view-transition-new(root){animation:none}}
 /* History: the next page of sessions */
 .h-more{display:flex;justify-content:center;padding:var(--s0) 0}
@@ -2147,6 +2162,8 @@ html[data-nav="swipe"]::view-transition-new(root){animation:vt-swipe-in .36s cub
 :is(html.is-dark,.hero-tier) .bd-dots{opacity:.55}
 /* Sage's terracotta header is close to VI's gold and red: an outline in the header's deep tone keeps its points */
 html[data-theme="sage"] .hero-tier .badge-art.t6{overflow:visible}
+/* Sage's terracotta is too light to read as the rest time on its pale bar (2.8:1): a deeper shade of it */
+html[data-theme="sage"] .tsum.rest{color:color-mix(in srgb,var(--accent) 70%,var(--ink))}
 html[data-theme="sage"] .hero-tier .badge-art.t6 .bd-turn path{stroke:var(--hero-deep);stroke-width:12;stroke-linejoin:round;paint-order:stroke}
 @media (min-width:48rem){.hero-tier{top:0;gap:10px;font-size:1.35rem}.hero-tier .badge-art{width:3.6rem;height:3.6rem}}
 /* the Consistency tile and card */
@@ -2392,10 +2409,12 @@ html[data-nav="lb-back"]::view-transition-new(root){animation:tab-in-l .46s var(
   html[data-nav="tab-fwd"]::view-transition-new(root),html[data-nav="lb-fwd"]::view-transition-new(root){animation-name:tab-in-r-wide}
   html[data-nav="tab-back"]::view-transition-new(root),html[data-nav="lb-back"]::view-transition-new(root){animation-name:tab-in-l-wide}
   @keyframes tab-in-r-wide{
-    from{transform:translateX(100%);clip-path:polygon(calc(15.5rem - 100%) 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,calc(15.5rem - 100%) 100%)}
+    from{transform:translateX(100%);clip-path:polygon(calc(15.5rem - 100%) 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,calc(15.5rem - 100%) 100%);filter:blur(calc(6px * var(--mb,1)))}
+    55%{filter:blur(0)}
     to{transform:none;clip-path:polygon(15.5rem 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,15.5rem 100%)}}
   @keyframes tab-in-l-wide{
-    from{transform:translateX(-100%);clip-path:polygon(calc(15.5rem + 100%) 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,calc(15.5rem + 100%) 100%)}
+    from{transform:translateX(-100%);clip-path:polygon(calc(15.5rem + 100%) 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,calc(15.5rem + 100%) 100%);filter:blur(calc(6px * var(--mb,1)))}
+    55%{filter:blur(0)}
     to{transform:none;clip-path:polygon(15.5rem 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,15.5rem 100%)}}
 }
 
@@ -2607,6 +2626,8 @@ html.kb-open .sheet .scrim{bottom:calc(var(--vv-h,0px) - 100vh - 100px)}
 .nav-badge{animation:pop-on .5s var(--spring)}
 @media (prefers-reduced-motion:reduce){.a-in,.chk.a-pop,.tsum.a-bump,.nav-badge{animation:none}}
 html.lite .a-in,html.lite .chk.a-pop,html.lite .tsum.a-bump,html.lite .nav-badge{animation:none}
+/* motion blur (--mb scales it) costs too much on a low-end device */
+html.lite{--mb:0}
 
 /* =====================================================================================================================
    Revamp · "Ukiyo"
@@ -2621,9 +2642,9 @@ html.lite .a-in,html.lite .chk.a-pop,html.lite .tsum.a-bump,html.lite .nav-badge
    going, a quick even ease; coming back, a fast start that settles softly, with no bounce ---------- */
 :root{--glide:cubic-bezier(.32,.72,0,1);--glide-out:cubic-bezier(.4,0,.2,1)}
 @media (max-width:59.99rem){
-  .nav{transition:transform .5s var(--ease),opacity .35s var(--ease),visibility 0s,translate .5s var(--glide)}
-  body.dock-away .nav{translate:0 var(--dock-h,170px);pointer-events:none;
-    transition:transform .5s var(--ease),opacity .35s var(--ease),visibility 0s,translate .36s var(--glide-out)}
+  .nav{transition:transform .5s var(--ease),opacity .35s var(--ease),visibility 0s,translate .5s var(--glide),filter .5s var(--glide)}
+  body.dock-away .nav{translate:0 var(--dock-h,170px);pointer-events:none;filter:blur(calc(3px * var(--mb,1)));
+    transition:transform .5s var(--ease),opacity .35s var(--ease),visibility 0s,translate .36s var(--glide-out),filter .36s var(--glide-out)}
   .transport{will-change:transform;transition:translate .5s var(--glide)}
   body.dock-away .transport:not(.ed-bar){translate:0 var(--dock-h,120px);pointer-events:none;transition:translate .36s var(--glide-out)}
 }
@@ -2924,6 +2945,16 @@ html.is-dark{--int-hot:#3DD68C}
 .s-int{display:flex;align-items:flex-end;gap:var(--s0);margin-top:10px}
 .imeter{flex:1 1 auto;min-width:8.5rem;max-width:15rem;margin-bottom:.35rem}
 .im-bars{display:flex;align-items:flex-end;gap:3px;height:4rem}
+/* On a narrow phone the session's number, its meter and the + share one row: a three-figure number at full size
+   pushed the + off the screen and the whole page sideways (at 100 even on a 390 px iPhone). Under about 384 px
+   the number and the + scale with the card's width and the meter gives way, its bars closing up, so the row
+   always fits; from 412 px up nothing changes. */
+.s-hero{container:shero/inline-size}
+.s-hero>div{flex:0 1 auto;min-width:0}
+.s-hero .bignum .n{font-size:min(clamp(5rem,22vw,8.5rem),24cqi)}
+.s-hero .imeter{flex:0 1 8.5rem;width:8.5rem;min-width:5.5rem}
+.s-hero .fab{min-width:clamp(3.25rem,18cqi,4.236rem);height:clamp(3.25rem,18cqi,4.236rem)}
+@container shero (max-width:22rem){.s-hero .im-bars{gap:2px}.s-hero .s-int{gap:var(--s-1)}}
 .im-bars i{flex:1;height:var(--h);border-radius:2.5px;background:var(--line);transform-origin:50% 100%;
   transition:background-color .45s var(--ease)}
 .im-bars i.on{background:var(--ink);background:color-mix(in oklch,var(--int-hot) var(--c),var(--ink))}
@@ -3014,9 +3045,9 @@ html.is-dark{--int-hot:#3DD68C}
 #view.fin-pre .fin-top{opacity:0;transform:translateY(5px)}
 #view.fin-go .fin-top{transition:opacity .45s,transform .45s var(--ease);transition-delay:calc(.3s + var(--i,0) * 90ms)}
 
-/* ---------- Liquid Glass (src/ui/glass.js; --lg-m and --lg-mx match M and MX there). One material in three thicknesses, every colour taken from the theme:
-   - floating glass (the dock, the session bar, the toast): clear, and in Chromium it bends what lies behind it at
-     the rim; elsewhere it is frosted a little more. Dragging along the dock lifts a loupe that magnifies.
+/* ---------- Liquid Glass (src/ui/glass.js; --lg-m matches M there). One material in three thicknesses, every colour taken from the theme:
+   - floating glass (the session bar, the toast): clear, and in Chromium it bends what lies behind it at the rim;
+     elsewhere it is frosted a little more. (The phone dock has none: its icons float over a band of blur.)
    - thick glass (sheets, Today's plan): frosted enough that text on it reads as on paper.
    - control glass (round buttons, ghost buttons, chips, the segmented control): a see-through tint and rims of light,
      with no blur (they sit on flat pages, where a blur would cost and show nothing).
@@ -3024,12 +3055,11 @@ html.is-dark{--int-hot:#3DD68C}
    the way a glass edge splits white light. Content cards stay solid. Low-end devices (.lite) and anyone who asks
    for less transparency get solid surfaces. ---------- */
 :root{
-  --lg-m:12px;--lg-mx:8px;
+  --lg-m:12px;
   --lg-tint:color-mix(in srgb,var(--surface) 50%,transparent);
   --lg-frost:color-mix(in srgb,var(--surface) 68%,transparent);
   --lg-thick:color-mix(in srgb,var(--bg) 78%,transparent);
   --lg-ctl:color-mix(in srgb,var(--surface-2) 62%,transparent);
-  --lg-sel:color-mix(in srgb,var(--ink) 10%,transparent);
   --lg-edge:color-mix(in srgb,var(--ink) 9%,transparent);
   --lg-hi:rgba(255,255,255,.95);--lg-hi2:rgba(255,255,255,.5);--lg-sheen:rgba(255,255,255,.5);--lg-shade:rgba(0,0,0,.045);
   --lg-warm:rgba(255,112,64,.12);--lg-cool:rgba(64,140,255,.12);
@@ -3054,30 +3084,7 @@ html.is-dark{--int-hot:#3DD68C}
   --key-soft:var(--lg-rim-s),0 1px 2px rgba(0,0,0,.05)}
 
 /* ---- floating glass ---- */
-.lg-dock{display:none}
 @media (max-width:47.99rem){
-  /* the dock: one continuous layer of glass under the pill (so its two halves never show a join), clipped to the pill
-     and stretching with it on Settings; the halves above it carry only its light and its shadow */
-  .nav::before,.nav-end > i{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
-  /* the dock's shadow is tight: each half's shadow is cut where they join, and a wide one left a lighter patch there */
-  .nav::before{box-shadow:0 1px 2px rgba(0,0,0,.1),0 6px 10px -6px rgba(0,0,0,.22),inset 0 1px 0 var(--rim-hi),inset 1px 0 0 var(--lg-hi2),inset 0 -1px 0 var(--lg-hi2),inset 0 2px 1px -.5px var(--lg-warm),inset 2px 0 1px -.5px var(--lg-warm),inset 0 -2px 1px -.5px var(--lg-cool),var(--lg-body)}
-  .nav-end > i{box-shadow:0 1px 2px rgba(0,0,0,.1),0 6px 10px -6px rgba(0,0,0,.22),inset 0 1px 0 var(--rim-hi),inset -1px 0 0 var(--lg-hi2),inset 0 -1px 0 var(--lg-hi2),inset 0 2px 1px -.5px var(--lg-warm),inset 0 -2px 1px -.5px var(--lg-cool),inset -2px 0 1px -.5px var(--lg-cool),var(--lg-body)}
-  .lg-dock{display:block;position:absolute;z-index:-1;inset:calc(-1 * var(--lg-m)) calc(-1 * var(--lg-mx));pointer-events:none;background:var(--lg-frost);
-    clip-path:inset(var(--lg-m) calc(var(--lg-mx) - var(--tail)) var(--lg-m) var(--lg-mx) round 999px);transition:clip-path var(--st);
-    -webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
-  /* the dock is the clearest glass: a light frost, so what passes under it is seen bending into its rim, while
-     the tabs on it stay easy to read */
-  html.refract .lg-dock{background:color-mix(in srgb,var(--surface) 40%,transparent);backdrop-filter:blur(3px) url(#lg-dock) var(--lg-tone)}
-  /* while the page changes the dock can't see past itself (see .nav's view-transition-name): a denser tint for then */
-  html.vt .lg-dock{background:color-mix(in srgb,var(--surface) 90%,transparent)}
-  /* the tab you're on: a capsule of tinted glass */
-  .nav-glow{background:var(--lg-sel);box-shadow:inset 0 1px 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge)}
-  /* dragging along the dock: it lifts over the icons as a clear loupe, a little wider than tall */
-  .nav.drag .nav-glow{z-index:2;scale:1.36 1.2;background:transparent;box-shadow:0 10px 22px -6px rgba(0,0,0,.22);pointer-events:none}
-  .nav.drag .nav-glow::before{content:"";position:absolute;inset:calc(-1 * var(--lg-m));border-radius:50%;clip-path:circle(calc(50% - var(--lg-m)));
-    background:rgba(255,255,255,.06);-webkit-backdrop-filter:saturate(1.25) brightness(1.06);backdrop-filter:saturate(1.25) brightness(1.06)}
-  html.refract .nav.drag .nav-glow::before{backdrop-filter:url(#lg-lens) saturate(1.25) brightness(1.06)}
-  .nav.drag .nav-glow::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:var(--lg-rim),var(--lg-fringe),inset 0 10px 10px -9px var(--lg-sheen)}
   /* the session button keeps its colour, under a rim of light */
   .nav-train .ring{box-shadow:0 10px 24px -6px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.18),inset 0 12px 14px -10px rgba(255,255,255,.3),inset 0 2px 1px -.5px rgba(255,140,96,.25),inset 0 -2px 1px -.5px rgba(96,164,255,.25)}
 }
@@ -3090,13 +3097,7 @@ html.refract .transport::before{backdrop-filter:var(--lg-blur) url(#lg-tr) var(-
 html.refract #toast::before{backdrop-filter:var(--lg-blur) url(#lg-to) var(--lg-tone)}
 
 /* Without the bending (Safari, Firefox) there is nothing to reach outward for, and Safari frosts a backdrop-filter's
-   whole box whatever clip-path cuts it to. So there each piece of glass is drawn at its own shape: the dock's two
-   halves carry their own frosted glass, as before Liquid Glass, and the session bar, toast and loupe their own box. */
-html:not(.refract) .lg-dock{display:none}
-@media (max-width:47.99rem){
-  html:not(.refract):not(.lite) .nav::before,html:not(.refract):not(.lite) .nav-end > i{background:var(--lg-frost);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
-  html:not(.refract) .nav.drag .nav-glow::before{inset:0;clip-path:none}
-}
+   whole box whatever clip-path cuts it to. So there the session bar's and the toast's glass is their own box. */
 html:not(.refract) .transport::before,html:not(.refract) #toast::before{inset:0;clip-path:none;border-radius:inherit}
 
 /* ---- thick glass ---- */
@@ -3128,11 +3129,11 @@ html:not(.refract) .transport::before,html:not(.refract) #toast::before{inset:0;
 .seg:not(.pill) button.on{box-shadow:var(--key)}
 
 /* ---- solid where glass would cost too much, or isn't wanted ---- */
-html.lite .lg-dock,html.lite .transport::before,html.lite #toast::before,html.lite header.top::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
+html.lite .transport::before,html.lite #toast::before,html.lite header.top::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
 html.lite header.top::before{background:var(--bg);-webkit-mask-image:none;mask-image:none;bottom:0}
 html.lite .sheet .sp,html.lite .tsh-panel{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 @media (prefers-reduced-transparency:reduce){
-  .lg-dock,.transport::before,#toast::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
+  .transport::before,#toast::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
   header.top::before{display:none}
   body.scrolled header.top{background:var(--bg)}
   .sheet .sp,.tsh-panel{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}

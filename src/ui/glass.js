@@ -1,6 +1,6 @@
-/* Liquid Glass: the floating controls (the dock, the session bar, the toast) are clear glass that bends what lies
-   behind it at the rim, and dragging along the dock lifts a loupe that magnifies the tab under it (style.css,
-   "Liquid Glass").
+/* Liquid Glass: the floating controls (the session bar, the toast) are clear glass that bends what lies behind it at
+   the rim (style.css, "Liquid Glass"). The phone dock has no glass of its own: its icons float over a band of blur
+   (style.css, "the dock floats").
 
    The bending is an SVG displacement map run through backdrop-filter, which only Chromium does; there <html> gets
    .refract. Elsewhere (Safari, Firefox) the same glass shows frosted a little more, with the same rims; on low-end
@@ -13,9 +13,7 @@ import { LITE } from '../lib/env.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 export const M = 12;            /* how far each glass layer reaches past its shape (style.css --lg-m) */
-const MX = 8;                   /* the dock's, sideways: it sits 10px from the sides of a small phone (--lg-mx) */
 const BEZEL = 16, REACH = 11;   /* the rim's width, and how far out it looks at the very edge */
-const LENS_IN = 1.3, LENS_OUT = 1.42;   /* the loupe: how much it magnifies its middle, how far its rim reaches */
 
 let svg = null, ro = null;
 const made = new Map();         /* filter id → the size its map was drawn for */
@@ -39,10 +37,10 @@ function canvasMap(w, h, fn) {
   g.putImageData(im, 0, 0); return c.toDataURL();
 }
 
-/* a rounded rect drawn inside a box W×H (inset by M, or mx at the sides, and by mr more on the right): its rim reaches outward. Towards
-   the edge it looks further out, always faster than the pixel itself moves, so nothing folds. */
-export function rimShift(W, H, x, y, { mr = 0, r = null, mx = M } = {}) {
-  const x0 = mx, x1 = W - mx - mr, y0 = M, y1 = H - M, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = (x1 - x0) / 2, hh = (y1 - y0) / 2;
+/* a rounded rect drawn inside a box W×H (inset by M): its rim reaches outward. Towards the edge it looks further
+   out, always faster than the pixel itself moves, so nothing folds. */
+export function rimShift(W, H, x, y, { r = null } = {}) {
+  const x0 = M, x1 = W - M, y0 = M, y1 = H - M, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = (x1 - x0) / 2, hh = (y1 - y0) / 2;
   const rr = Math.min(r ?? hh, hh, hw), px = x - cx, py = y - cy, qx = Math.abs(px) - (hw - rr), qy = Math.abs(py) - (hh - rr);
   const d = -(Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rr);
   if (d < 0 || d > BEZEL) return null;
@@ -51,14 +49,6 @@ export function rimShift(W, H, x, y, { mr = 0, r = null, mx = M } = {}) {
   else if (qx > qy) nx = Math.sign(px); else ny = Math.sign(py);
   const u = (1 - d / BEZEL) ** 2;
   return [nx * u, ny * u];
-}
-
-/* the loupe, a circle of radius R in a box of side B: its middle magnified, its rim reaching out */
-export function lensShift(B, R, x, y) {
-  const c = B / 2, px = x - c, py = y - c, rad = Math.hypot(px, py), q = rad / R;
-  if (q > 1 || !rad) return null;
-  const s = q / LENS_IN + (LENS_OUT - 1 / LENS_IN) * q ** 5, d = (s - q) * R, max = (LENS_OUT - 1) * R;
-  return [px / rad * d / max, py / rad * d / max];
 }
 
 /* the filter: a neutral map under the drawn one, so nothing outside it moves */
@@ -77,21 +67,6 @@ function filter(id, W, H, key, draw, reach) {
 
 /* draw (or redraw) the maps for whatever glass is on screen now */
 export function glassRefresh() {
-  const nav = document.getElementById('nav');
-  if (nav) {
-    let gl = nav.querySelector(':scope > .lg-dock');
-    if (!gl) { gl = document.createElement('i'); gl.className = 'lg-dock'; gl.setAttribute('aria-hidden', 'true'); nav.prepend(gl); if (ro) ro.observe(gl); }
-    if (!svg) return;
-    const W = Math.round(gl.offsetWidth), H = Math.round(gl.offsetHeight);
-    /* on Settings the pill stretches into the session button's place, so its right end moves */
-    const mr = document.body.classList.contains('on-prefs') ? 0 : Math.round(parseFloat(getComputedStyle(nav).getPropertyValue('--xr')) || 0);
-    if (W > 2 * M && H > 2 * M) filter('lg-dock', W, H, `${W}x${H}r${mr}`, (x, y) => rimShift(W, H, x, y, { mr, mx: MX }), REACH);
-    const glow = nav.querySelector(':scope > .nav-glow');
-    if (glow && glow.offsetWidth) {
-      const R = glow.offsetWidth / 2, B = Math.round(2 * R + 2 * M);
-      filter('lg-lens', B, B, 'b' + B, (x, y) => lensShift(B, R, x, y), (LENS_OUT - 1) * R);
-    }
-  }
   if (!svg) return;
   for (const [el, id] of [[document.querySelector('#view .transport'), 'lg-tr'], [document.getElementById('toast'), 'lg-to']]) {
     if (!el || !el.offsetWidth) continue;

@@ -94,7 +94,7 @@ export function splashConsume(el, done) {
   let entered = false;
   const t0 = performance.now();
   const frame = now => {
-    const t = Math.min(D, now - t0);
+    const t = Math.min(D, Math.max(0, now - t0));
     let s, m = 1, dark = 1, open = 0, w = 14, jx = 0, jy = 0;
     if (t < C) { s = s0 * (1 - .14 * Math.sin(t / C * Math.PI / 2)); m = 0; dark = 0; }
     else if (t < C + L) {

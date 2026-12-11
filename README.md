@@ -86,11 +86,12 @@ green as it nears 100, and it sweeps on each time you open a session.
 
 ## Liquid Glass
 
-<img src="docs/readme/glass.webp" alt="Liquid Glass in four themes: the session bar and a toast, a floating sheet, and the loupe lifting over the dock" width="100%">
+<img src="docs/readme/glass.webp" alt="Liquid Glass in four themes: the session bar and a toast, a floating sheet, and the floating dock, its icons swelling under a finger over a blurred band" width="100%">
 
-The dock, the session bar and toasts are clear glass. On Android and computers (Chromium) they bend what lies behind
-them at the rim, like the edge of a thick lens, and sliding along the dock lifts a loupe that magnifies the tab under
-it. Sheets and Today's plan are frosted panes that float above the page, and round buttons and chips are tinted glass.
+The session bar and toasts are clear glass. On Android and computers (Chromium) they bend what lies behind them at the
+rim, like the edge of a thick lens. The phone dock has no bar at all: its icons float over a band at the foot of the
+screen where the page blurs and fades into the background, and sliding along them makes them swell like a Mac's dock.
+Sheets and Today's plan are frosted panes that float above the page, and round buttons and chips are tinted glass.
 A faint warm and cool fringe at each rim splits the light. Every tint comes from the theme. On iPhone the glass is
 frosted without the bending. Low-end devices, and anyone who turns on Reduce Transparency, get solid surfaces.
 
@@ -231,14 +232,16 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   doesn't back its data up to the cloud; **Settings › On this phone › Back up now** saves a full backup instead.
 - **Week start:** weeks start on Monday, Sunday or Saturday (**Settings › Training**), for the weekly
   target, streaks, charts and the today panel.
-- **Phone app:** install it to the Home Screen (the login page's **Install the app** shows how on each device, or opens the browser's own install prompt). It opens without a connection and never zooms. A floating icon dock
-  holds the five tabs (Home, Splits, Exercises, Logbook, Settings), with the + session button beside it; tap a tab, or
-  press and slide along the dock, as on iPhone. It slides away while you scroll down a page and comes back when you
+- **Phone app:** install it to the Home Screen (the login page's **Install the app** shows how on each device, or opens the browser's own install prompt). It opens without a connection and never zooms. A floating dock
+  holds the five tabs (Home, Splits, Exercises, Logbook, Settings), with the + session button beside it. It has no bar:
+  the icons hover over a band where the page blurs and fades, and the tab you're on shows by its darker, bolder icon.
+  Tap a tab, or press and slide along the icons: they swell like a Mac's dock as your finger passes, part to make
+  room, and show the tab's name above it, and the one you let go on opens with a little hop. It slides away while you scroll down a page and comes back when you
   scroll up or stop; tapping the tab you're on glides back to the top. Every switch in the app (Units, Week starts on, the Logbook's
-  Calendar | List, the Coach tabs and more) slides the same way. On Settings the + steps aside and the dock stretches
+  Calendar | List, the Coach tabs and more) slides the same way. On Settings the + steps aside and the tabs spread
   into its place, all of it moving by transform so it stays smooth while the phone is busy. Changing tab, the new page
   slides in whole over the one you leave, which eases back and dims, so the two never overlap and the screen is never
-  empty (on a computer the sidebar holds still and only the page beside it moves). Everything opened on top (a widget,
+  empty; whatever moves fast (a page, a sheet) carries a touch of motion blur that clears as it settles (on a computer the sidebar holds still and only the page beside it moves). Everything opened on top (a widget,
   the Coach, an exercise) rises in instead, its sections one after another. It has a quick opening splash, and the page stretches and springs back at the top and bottom like
   iOS (native on iPhone, recreated on Android). Installed on an iPhone, which has no browser back, you swipe
   in from the left edge to go back, as in other iPhone apps (`src/ui/edgeback.js`).
@@ -391,7 +394,7 @@ Every release is tested on **Dev** before it goes live.
 | `src/main.js` | app state, screens, actions, saving and sync |
 | `src/lib/` | logic with no UI: the coach, progress suggestions, plates, bodyweight and weekly summary, data cleaning, export and import, profile mapping, offline storage and sync, error reports and stats |
 | `public/sw.js` | the service worker: the offline app shell |
-| `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock (`dockdrag.js`) and hiding it while you scroll (`dockhide.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`), the iPhone edge-swipe back (`edgeback.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps (`glass.js`) |
+| `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock as its icons swell (`dockdrag.js`) and hiding it while you scroll (`dockhide.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`), the iPhone edge-swipe back (`edgeback.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps (`glass.js`) |
 | `src/data/` | starter split templates |
 | `android/twa/` | the Android app that wraps the live site (Trusted Web Activity); `public/.well-known/assetlinks.json` vouches for its signing key |
 | `android/bundled/` | the Android apps with the web app inside (Capacitor, `capacitor.config.json`), in two flavors: `local` (Synergym Local) and `offline` (Synergym Offline: its own package, name and manifest with no INTERNET permission, in `app/src/offline/`); `src/lib/native.js` adapts the page to them |

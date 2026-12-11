@@ -26,11 +26,12 @@ export function rubberBand(view, { ios = false, reduced = false, held = () => fa
   };
   const paint = () => { const t = Math.abs(x) < 0.5 ? '' : `0 ${x.toFixed(1)}px`; for (const el of els) el.style.translate = t; };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
-  /* from offset x moving at v (px/s) back to rest; interruptible, frame-rate independent */
+  /* from offset x moving at v (px/s) back to rest; interruptible, frame-rate independent (a frame stamped before the
+     last, as the first one can be, counts as no time: a step back would kick the spring) */
   const spring = () => {
     stop(); let last = performance.now();
     const step = now => {
-      const t = Math.min((now - last) / 1000, 0.05), e = Math.exp(-W * t), x0 = x, v0 = v; last = now;
+      const t = Math.max(0, Math.min((now - last) / 1000, 0.05)), e = Math.exp(-W * t), x0 = x, v0 = v; last = now;
       x = (x0 + (v0 + W * x0) * t) * e; v = (v0 - W * (v0 + W * x0) * t) * e;
       if (Math.abs(x) < 0.4 && Math.abs(v) < 20) { x = v = 0; paint(); els = []; raf = 0; return; }
       paint(); raf = requestAnimationFrame(step);

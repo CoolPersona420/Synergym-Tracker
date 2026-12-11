@@ -78,10 +78,13 @@ export function numberDial({ enabled = () => true, unit = () => 'kg', buzz = () 
   const clampP = p => p < d.s.min ? d.s.min - rubber(d.s.min - p, d.s) : p;
   function settle(vel) {
     cancelAnimationFrame(fly);
-    const s = d.s; let v = reduced ? 0 : Math.max(-.12, Math.min(.12, vel)) * s.step, t = performance.now();
+    /* time comes only from the frames' own stamps (the first counts as one at 60 Hz), held to 0–40 ms: mixed with
+       performance.now(), a frame's stamp can be the earlier, and a step back in time would throw the number away from
+       where it should settle */
+    const s = d.s; let v = reduced ? 0 : Math.max(-.12, Math.min(.12, vel)) * s.step, t = null;
     const frame = now => {
       if (!d) return;
-      const dt = Math.min(40, now - t); t = now;
+      const dt = t == null ? 16 : Math.max(0, Math.min(40, now - t)); t = now;
       let p = d.pos;
       if (Math.abs(v) > s.step * .0012 && p >= s.min) {
         p += v * dt; v *= Math.pow(.9955, dt);

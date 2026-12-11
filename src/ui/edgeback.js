@@ -83,7 +83,7 @@ export function edgeBack({ view, canBack, label, onBack, held = () => false, red
     };
     if (!dur) return done();
     const step = now => {
-      const k = Math.min(1, (now - t0) / dur);
+      const k = Math.min(1, Math.max(0, (now - t0) / dur));
       paint(s.els, from + (to - from) * ease(k));
       if (k < 1) raf = requestAnimationFrame(step); else done();
     };

@@ -48,7 +48,7 @@ export function countUp(root) {
   for (const el of $$('.count', root)) {
     const to = +el.dataset.to, dec = +el.dataset.dec, t0 = performance.now(), dur = 1100;
     if (!isFinite(to) || to === 0) continue;
-    const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = (to * e).toFixed(dec); if (k < 1) requestAnimationFrame(step); };
+    const step = t => { const k = Math.min(1, Math.max(0, (t - t0) / dur)), e = 1 - Math.pow(1 - k, 3); el.textContent = (to * e).toFixed(dec); if (k < 1) requestAnimationFrame(step); };
     el.textContent = (0).toFixed(dec); requestAnimationFrame(step);
   }
 }

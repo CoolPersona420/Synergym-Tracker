@@ -1,5 +1,5 @@
-/* The glass finish: light on the edges of cards, the dock and the + button, in every theme, without changing a
-   theme's colours. */
+/* The glass finish: light on the edges of cards and the + button, in every theme, without changing a theme's
+   colours. (The phone dock has no bar to catch it: its icons float.) */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
 
@@ -13,7 +13,7 @@ const look = page => page.evaluate(() => {
   p.style.background = 'var(--ring)'; document.body.append(p);
   const solid = getComputedStyle(p).backgroundColor; p.remove();
   return { bg: cs.backgroundColor, surface, img: cs.backgroundImage, shadow: cs.boxShadow, ring: ring.boxShadow,
-    ringBg: ring.backgroundColor, solid, pill: getComputedStyle(document.querySelector('.nav'), '::before').boxShadow };
+    ringBg: ring.backgroundColor, solid, pill: getComputedStyle(document.querySelector('.nav'), '::before').content };
 });
 
 for (const [theme, rim] of [['volt', 'rgba(255, 255, 255, 0.6)'], ['auto', 'rgb(255, 255, 255)']]) {
@@ -28,6 +28,6 @@ for (const [theme, rim] of [['volt', 'rgba(255, 255, 255, 0.6)'], ['auto', 'rgb(
     /* the + keeps its colour, with a gloss on top */
     expect(l.ringBg).toBe(l.solid);
     expect(l.ring).toContain('inset');
-    if (info.project.name === 'phone') expect(l.pill).toContain(`${rim} 0px 1px 0px 0px inset`);
+    if (info.project.name === 'phone') expect(l.pill).toBe('none');
   });
 }
