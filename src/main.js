@@ -22,6 +22,7 @@ import { sound, soundsOn, setSounds, prepareSound } from './ui/sound.js';
 import { numberDial } from './ui/dial.js';
 import { switchDrag } from './ui/switchdrag.js';
 import { holdRepeat } from './ui/hold.js';
+import { longPress } from './ui/longpress.js';
 import { SPL, QS, setSplashHooks, splashIn, splashOut, quickIn, quickOut } from './ui/splash.js';
 import { TEMPLATES, recommendTemplate } from './data/templates.js';
 import { guideSections, tourSlides } from './ui/guide.js';
@@ -2317,8 +2318,39 @@ function transport(s) {
   return `<div class="transport">${locked(s) ? '' : `<button class="tb" data-act="link-toggle" aria-label="Link sets into a superset, giant set or drop set" title="Link sets">${ICON.link}</button><span class="tdiv"></span>`}
   <div class="tsum" id="tsum" data-act="rest-tap"></div>
   <span id="trest" hidden style="display:flex;gap:2px"><button class="tb" data-act="rest-add" data-d="-15" data-hold aria-label="15 seconds less">−15</button><button class="tb" data-act="rest-add" data-d="15" data-hold aria-label="15 seconds more">+15</button></span>
-  ${live ? `<button class="tfin" data-act="finish"><i></i>Finish</button>` : `<button class="tfin" data-act="back">Done</button>`}</div>`;
+  ${live ? `<button class="tfin" data-act="finish"><i></i>Finish</button>` : `<button class="tfin" data-act="back">Done</button>`}${live ? restFabHTML(s) : ''}</div>`;
 }
+/* the rest button floats on its own over the bar's right end (and slides away with it): a tap starts a rest of the
+   usual length, whether or not ticking starts one, or stops the one running; held, it offers a length for this rest */
+const restingIn = s => !!(S.rest && s && !s.endedAt && (!S.rest.sid || S.rest.sid === s.id));
+const restFabLabel = on => on ? 'Stop the rest' : 'Start a rest';
+const restFabHTML = s => { const on = restingIn(s);
+  return `<button class="rest-fab${on ? ' on' : ''}" data-act="rest-fab" data-long aria-label="${restFabLabel(on)}" title="${restFabLabel(on)} · hold to choose how long">${ICON.watch}</button>`; };
+function restFabSet(b, on) {
+  if (!b || b.classList.contains('on') === on) return;
+  b.classList.toggle('on', on); b.setAttribute('aria-label', restFabLabel(on)); b.title = restFabLabel(on) + ' · hold to choose how long';
+}
+const REST_PICKS = [60, 90, 120, 150, 180, 300];
+let RP = null;
+function openRestPick(b) {
+  const s = cur(); if (!s || s.endedAt || !b.isConnected || S.view !== 'session') return;
+  closeRestPick();
+  const bar = b.closest('.transport').getBoundingClientRect(), r = b.getBoundingClientRect(), on = restingIn(s);
+  const now = on ? Math.round(S.rest.len / 1000) : S.profile.rest;
+  const p = document.createElement('div');
+  p.className = 'rest-pick'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Rest length');
+  Object.assign(p.style, { left: bar.left + 'px', width: bar.width + 'px', bottom: (innerHeight - r.top + 10) + 'px' });
+  p.innerHTML = `<div class="rp-h">${on ? 'Make this rest' : 'Rest for'}</div><div class="rp-c">${REST_PICKS.map(v =>
+    `<button class="chip${v === now ? ' on' : ''}" data-act="rest-pick" data-s="${v}" aria-pressed="${v === now}">${mmss(v * 1000).replace(/^0/, '')}</button>`).join('')}</div>`;
+  document.body.append(p); RP = p; buzz(10);
+  (p.querySelector('.on') || p.querySelector('button')).focus({ preventScroll: true });
+}
+function closeRestPick() { if (RP) { RP.remove(); RP = null; } }
+/* it closes on a tap anywhere else, Escape, a scroll, or leaving the page */
+document.addEventListener('pointerdown', e => { if (RP && e.target instanceof Element && !RP.contains(e.target) && !e.target.closest('.rest-fab')) closeRestPick(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && RP) { e.stopPropagation(); closeRestPick(); $('.rest-fab')?.focus(); } }, true);
+addEventListener('scroll', () => closeRestPick(), { passive: true });
+addEventListener('popstate', () => closeRestPick());
 function previewGroup(s, ids) { const m = []; s.items.forEach((it, ii) => it.sets.forEach((st, si) => { if (ids.includes(st.id)) m.push({ it, st, ii, si }); })); m.sort((a, b) => a.ii - b.ii || a.si - b.si); return classify(m); }
 /* typing a weight or reps saves at once; the numbers worked out from it (intensity, records) follow when typing pauses */
 let liveT = 0;
@@ -2806,9 +2838,9 @@ function vPrefs() {
     row('Units', `<span class="seg"><button class="${du === 'kg' ? 'on' : ''}" data-act="d-set" data-k="unit" data-v="kg">kg</button><button class="${du === 'lb' ? 'on' : ''}" data-act="d-set" data-k="unit" data-v="lb">lb</button></span>`, 'Stored precisely; switch any time') +
     row('Week starts on', `<span class="seg">${[[1, 'Mon'], [0, 'Sun'], [6, 'Sat']].map(([n, t]) => `<button class="${weekStartDay() === n ? 'on' : ''}" data-act="d-week" data-v="${n}" aria-pressed="${weekStartDay() === n}">${t}</button>`).join('')}</span>`, 'For your weekly target, streaks and charts') +
     row('Weekly target', `<span class="stepper"><button data-act="d-step" data-k="target" data-d="-1" data-hold aria-label="Fewer">−</button><span>${d.target}</span><button data-act="d-step" data-k="target" data-d="1" data-hold aria-label="More">+</button></span>`, 'Sessions per week for consistency') +
-    row('Rest timer', `<button class="toggle${d.restOn ? ' on' : ''}" data-act="d-toggle" data-k="restOn" aria-pressed="${d.restOn}" aria-label="Rest timer"></button>`, 'Counts down after you tick a set') +
-    (d.restOn ? row('Rest length', `<span class="stepper"><button data-act="d-step" data-k="rest" data-d="-15" data-hold aria-label="Shorter">−</button><span>${mmss(d.rest * 1000)}</span><button data-act="d-step" data-k="rest" data-d="15" data-hold aria-label="Longer">+</button></span>`) +
-      row('Rest sound', `<button class="toggle${d.sound ? ' on' : ''}" data-act="d-toggle" data-k="sound" aria-pressed="${d.sound}" aria-label="Rest sound"></button>`, 'Counts down the last three seconds and chimes when rest ends') : ''),
+    row('Rest timer', `<button class="toggle${d.restOn ? ' on' : ''}" data-act="d-toggle" data-k="restOn" aria-pressed="${d.restOn}" aria-label="Rest timer"></button>`, 'Starts when you tick a set. The rest button starts one any time') +
+    row('Rest length', `<span class="stepper"><button data-act="d-step" data-k="rest" data-d="-15" data-hold aria-label="Shorter">−</button><span>${mmss(d.rest * 1000)}</span><button data-act="d-step" data-k="rest" data-d="15" data-hold aria-label="Longer">+</button></span>`) +
+      row('Rest sound', `<button class="toggle${d.sound ? ' on' : ''}" data-act="d-toggle" data-k="sound" aria-pressed="${d.sound}" aria-label="Rest sound"></button>`, 'Counts down the last three seconds and chimes when rest ends'),
     'Your weekly target drives the consistency score and streak.')}
   ${group('Coach',
     row('Coach', `<button class="toggle${coachOn() ? ' on' : ''}" data-act="coach-switch" aria-pressed="${coachOn()}" aria-label="Coach"></button>`, 'Targets, today’s call, deloads, your split and goals') +
@@ -3402,7 +3434,7 @@ function loadRest() {
     else localStorage.removeItem(REST_KEY);
   } catch { /* private mode, or something else kept there */ }
 }
-function startRest(s) { S.rest = { sid: s ? s.id : cur()?.id, end: Date.now() + S.profile.rest * 1000, len: S.profile.rest * 1000, beeped: false }; saveRest(); tick(); }
+function startRest(s, sec = S.profile.rest) { S.rest = { sid: s ? s.id : cur()?.id, end: Date.now() + sec * 1000, len: sec * 1000, beeped: false }; saveRest(); tick(); }
 /* change the rest that's running: what's left (seconds), from −15 / +15 */
 function restLeft(sec) {
   const r = S.rest; if (!r) return;
@@ -4427,6 +4459,13 @@ const ACT = {
     queue('s:' + s.id, 0); buzz(); render(false); toast(s.deload ? 'Deload session: targets about 10% lighter, half the sets' : 'Back to full targets'); },
   'band-dismiss': el => { BAND_OFF.add(el.dataset.id); render(false); },
   'rest-tap': () => { if (S.rest) { restOff(); tick(); toast('Rest skipped'); } },
+  /* the rest button (held: openRestPick) and a length picked from it */
+  'rest-fab': () => {
+    if (RP) return closeRestPick();
+    const s = cur(); if (!s || s.endedAt) return;
+    if (restingIn(s)) { restOff(); tick(); toast('Rest skipped'); } else startRest(s);
+  },
+  'rest-pick': el => { const s = cur(); closeRestPick(); if (!s || s.endedAt) return; startRest(s, +el.dataset.s); $('.rest-fab')?.focus({ preventScroll: true }); },
   'new-split': () => splitRoom() && menuSheet('New split', [{ label: 'Blank split', hint: '3 empty days', fn: newSplit }, ...TEMPLATES.map(t => ({ label: t.name, hint: plural(t.days, 'day') + ' a week', fn: () => { const sp = splitFromTemplate(t); go('split', sp.id); toast('Template added. Make it yours.'); } }))]),
   'open-split': el => go('split', el.dataset.id),
   'open-shared': el => go('shared', el.dataset.id),
@@ -4661,7 +4700,8 @@ function tick() {
   const nd = $('[data-now="t"]'); if (nd) { const t = fmtTime(now); if (nd.textContent !== t) nd.textContent = t; }
   const s = cur(), ts = $('#tsum'); if (!s || !ts || S.view !== 'session') return;
   const tr = $('#trest');
-  if (S.rest && !s.endedAt && (!S.rest.sid || S.rest.sid === s.id)) {
+  restFabSet($('.rest-fab'), restingIn(s));
+  if (restingIn(s)) {
     const left = S.rest.end - now, r = S.rest;
     /* the last three seconds, once each; then the "go" shows for a moment and clears, unless the rest was made
        longer or a new one started in the meantime */
@@ -5110,6 +5150,8 @@ function boot() {
   numberDial({ enabled: () => S.view === 'session' && $('#sheet').hidden && !S.link, unit, buzz, reduced });
   /* steppers repeat while held */
   holdRepeat({ run: el => { const fn = ACT[el.dataset.act]; if (!fn) return false; try { return fn(el, null) !== false; } catch (err) { console.error(err); return false; } } });
+  /* held: the rest button offers a length (before feelTaps, so the click a hold ends with isn't felt as a tap) */
+  longPress({ run: el => { if (el.dataset.act === 'rest-fab') openRestPick(el); } });
   /* every tap is felt and heard (after the slides above, which swallow the click a slide ends with) */
   feelTaps();
   prepareSound({ awake: () => !!S.rest });

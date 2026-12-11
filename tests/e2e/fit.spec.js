@@ -34,6 +34,10 @@ for (const [w, h] of [[320, 568], [360, 780], [390, 844], [844, 390]]) {
        at its widest, three figures, the number, its meter and the + still share one row */
     await page.locator('.ex .set:not(.wu) [data-act="done"]').first().click(); await expect(page.locator('#trest')).toBeVisible();
     await check('session, resting');
+    /* the rest button's lengths, held open */
+    await page.locator('.rest-fab').click({ button: 'right' }); await expect(page.locator('.rest-pick')).toBeVisible();
+    await check('rest lengths');
+    await page.keyboard.press('Escape'); await expect(page.locator('.rest-pick')).toHaveCount(0);
     await page.evaluate(() => { document.querySelector('#sint .n').textContent = '100'; }); await check('session at 100');
     await page.click('.ex [data-act="plates"]'); await check('plates');
     /* the installed app's login has the offline option too */

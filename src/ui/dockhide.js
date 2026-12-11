@@ -8,10 +8,11 @@
 export function dockAutoHide({ enabled }) {
   let y0 = scrollY, run = 0, idle = 0, away = false, reachPx = 120;
   const root = document.documentElement, body = document.body;
-  /* from the top of the highest bar part on screen (the + and its label sit above the dock) to below the bottom */
+  /* from the top of the highest bar part on screen (the + and its label sit above the dock, the rest button above the
+     session bar) to below the bottom */
   const reach = () => {
     let top = Infinity;
-    for (const el of document.querySelectorAll('#nav, #nav .ring, #nav .nl, .transport')) {
+    for (const el of document.querySelectorAll('#nav, #nav .ring, #nav .nl, .transport, .transport .rest-fab')) {
       const cs = getComputedStyle(el);
       if (cs.visibility === 'hidden' || +cs.opacity === 0) continue;
       const r = el.getBoundingClientRect();

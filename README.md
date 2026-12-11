@@ -119,7 +119,8 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   sideways to dial it (a ruler rises over the row, a click for every 2.5 kg, 5 lb or rep; no top, so weight stops
   only at 0). A tick finishes a set and shows the instant it's tapped. A rest timer counts down in the session bar:
   −15 and +15 (hold to keep going), tap the time to skip it, a three-beat countdown and a chime at the end; it
-  survives closing the app. Also drop sets, and linked sets that are
+  survives closing the app. A round rest button floating over the bar starts a rest any time and stops it; hold it
+  (or right-click) to pick this rest's length. Also drop sets, and linked sets that are
   named automatically (superset, giant set, drop set, rest-pause, pyramid). **⋯ › Replace exercise** swaps an
   exercise for another in the same place (the same
   muscle's listed first), keeping its sets; with sets already logged it asks whether to keep them and swap the

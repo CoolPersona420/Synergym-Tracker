@@ -2663,11 +2663,37 @@ html.lite{--mb:0}
 .tsum .tv{font-size:.98rem;font-weight:700;color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .tsum .tv.a-bump{animation:a-bump .35s var(--ease)}
 .tsum.rest{flex-direction:row;align-items:baseline;gap:0}
+/* on a narrow bar the ±15 buttons leave the countdown ~40px (320px phone), too little for "REST 01:30" on one line:
+   stack the label over the time there, the way the clock sits over the sets */
+.transport{container:tbar/inline-size}
+@container tbar (max-width:22.5rem){.tsum.rest{flex-direction:column;align-items:center;gap:1px}.tsum.rest small{margin:0;line-height:1}}
+@container tbar (max-width:19rem){.tsum.rest{font-size:1.15rem}}
 .tfin{box-shadow:var(--key);transition:transform .6s var(--spring),box-shadow .3s var(--ease)}
 .tfin:active{transform:scale(.95);box-shadow:var(--key-down);transition-duration:.08s}
 .tfin[data-act="finish"]{background:var(--ring);color:var(--ring-ink);padding:0 1.15rem}
 .tfin[data-act="finish"] i{background:currentColor;opacity:.92}
 @media (prefers-reduced-motion:reduce){.tsum .tl i{animation:none}}
+/* the rest button: a round glass button floating on its own over the bar's right end, carried along when the bar
+   slides away. It lights up in the accent while a rest runs. Held, it shows a row of lengths above it (.rest-pick). */
+.rest-fab{position:absolute;right:4px;bottom:calc(100% + 12px);width:3.25rem;height:3.25rem;border-radius:50%;display:grid;place-items:center;
+  color:var(--ink);background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  box-shadow:0 .7rem 1.6rem -.3rem rgba(0,0,0,.3),0 .1rem .3rem rgba(0,0,0,.08),inset 0 1px 0 var(--rim-hi,rgba(255,255,255,.6)),inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent);
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;
+  transition:transform .5s var(--spring),background .25s var(--ease),color .25s var(--ease)}
+.rest-fab .ico{width:24px;height:24px}
+.rest-fab.on{background:var(--accent);color:var(--on-accent)}
+.rest-fab:active,.rest-fab.held{transform:scale(.9);transition-duration:.12s}
+html.lite .rest-fab{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
+html.lite .rest-fab.on{background:var(--accent)}
+.rest-pick{position:fixed;z-index:45;padding:12px 12px 12px;border-radius:22px;background:var(--surface);color:var(--ink);
+  box-shadow:0 .7rem 2rem rgba(0,0,0,.2),0 0 0 1px var(--line);transform-origin:100% 100%;animation:rp-in .28s var(--spring) both}
+.rest-pick .rp-h{font:400 10px/1.2 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 4px 10px}
+.rest-pick .rp-c{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.rest-pick .chip{min-height:2.75rem;padding:0;display:grid;place-items:center;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+.rest-pick .chip.on{background:var(--accent);color:var(--on-accent)}
+@keyframes rp-in{from{opacity:0;transform:translateY(8px) scale(.96)}}
+@media (prefers-reduced-motion:reduce){.rest-pick{animation:none}.rest-fab{transition:background .2s,color .2s}}
+html.lite .rest-pick{animation:none}
 
 /* ---------- tactile buttons: a raised key that sinks when pressed and springs back ---------- */
 :root{
