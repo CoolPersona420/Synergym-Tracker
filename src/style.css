@@ -2695,22 +2695,28 @@ html.lite .rest-fab.on{background:var(--accent)}
 @media (prefers-reduced-motion:reduce){.rest-pick{animation:none}.rest-fab{transition:background .2s,color .2s}}
 html.lite .rest-pick{animation:none}
 /* the rest card: the rest button poured out over the bar (src/main.js openRestCard). While it's out the button is
-   hidden under it. The pouring is drawn in .rc-goo (a blob and a drop melted together by the goo filter), then the
-   card's face takes over: glass, a ring around the time left that empties as the rest runs, the next set and the
-   end time beside it with Minimise, and −15, +15 and Skip. On a narrow phone the buttons go under, across. */
+   hidden under it. The liquid is drawn in .rc-goo while it moves (a body and droplets melted together, with a wet
+   gloss, by the goo filter), over the card's face: glass, a ring around the time left that empties as the rest runs,
+   the next set and the end time beside it with Minimise, and −15, +15 and Skip. On a narrow phone the buttons go
+   under, across. */
 .rest-fab.rc-open{opacity:0;pointer-events:none;transition:none}
 .rest-card{position:fixed;z-index:44;border-radius:28px;outline:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;container:rcard/inline-size}
 .rc-svg{position:absolute;width:0;height:0;overflow:hidden}
-.rc-goo{position:absolute;inset:0;filter:url(#rc-goo);pointer-events:none;opacity:0}
-.rest-card.pour .rc-goo{opacity:1}
-.rc-goo i{position:absolute;right:0;bottom:0;display:block;border-radius:999px;background:var(--accent)}
-.rc-blob{width:3.25rem;height:3.25rem}
-.rc-goo .rc-drop{width:22px;height:22px;right:calc(1.625rem - 11px);bottom:calc(1.625rem - 11px)}
+/* the liquid: drawn only while it moves (.flow), over the card so it can drain off it; its colour is --liq */
+@property --liq{syntax:'<color>';inherits:true;initial-value:#000}
+.rest-card{--liq:var(--accent)}
+.rc-goo{position:absolute;inset:0;z-index:2;filter:url(#rc-goo);pointer-events:none;display:none}
+.rest-card.flow .rc-goo{display:block}
+.rc-goo>i{position:absolute;right:0;bottom:0;display:block}
+/* a sheen on the liquid's top, lighter where the light falls, a touch darker underneath: a painted gloss, far
+   cheaper than lighting it in the filter */
+.rc-blob{width:3.25rem;height:3.25rem;border-radius:999px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--liq),#fff 26%) 0,color-mix(in srgb,var(--liq),#fff 8%) 22%,var(--liq) 46%,color-mix(in srgb,var(--liq),#000 10%) 100%)}
+.rc-dx b{display:block;width:100%;height:100%;border-radius:50%;background:var(--liq);transform:scale(0)}
 .rc-face{position:relative;border-radius:inherit;color:var(--ink);padding:14px 14px 14px 16px;
   display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ring info" "ring btns";column-gap:16px;row-gap:10px;align-items:center;
   background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
   box-shadow:0 1rem 2.4rem -.5rem rgba(0,0,0,.34),0 .1rem .3rem rgba(0,0,0,.08),inset 0 1px 0 var(--rim-hi,rgba(255,255,255,.6)),inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
-.rest-card.pour .rc-face{opacity:0}
 .rc-l{font:400 10px/1.2 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .rc-l b{font-weight:600;color:var(--ink-2);letter-spacing:.04em;margin-left:6px}
 /* the ring: what's left, in the accent, round from the top; it glides with the clock */
