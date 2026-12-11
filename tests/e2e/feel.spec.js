@@ -1,4 +1,4 @@
-/* Feel (0.5.3): weight and reps you can dial, switches you can drag, steppers you can hold, the rest knob, a set tick
+/* Feel (0.5.3): weight and reps you can dial, switches you can drag, steppers you can hold, the rest timer, a set tick
    that shows before anything else, and the sounds. Gestures are real touches (through the browser's own input), so
    the page's scrolling gets its say, as on a phone. */
 import { test, expect } from '@playwright/test';
@@ -96,14 +96,13 @@ test('a set tick shows the moment it is tapped; the rest of the page follows a f
   await expect(page.locator('.ex .set:not(.wu)').first()).toHaveClass(/done/);
 });
 
-test('the rest timer: it survives a reload, the knob turns it, held at zero it waits for the finger, and skip ends it', async ({ page }, info) => {
+test('the rest timer: it survives a reload, holding −15 runs it down to nothing and ends it, and a tap on the time skips it', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'a finger on a phone');
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await startBench(page);
   await page.locator('.ex .set:not(.wu) [data-act="done"]').first().click();
-  const bar = page.locator('.tsum.rest');
-  await expect(bar).toBeVisible();
+  await expect(page.locator('.tsum.rest')).toBeVisible();
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('sg-rest')))).toMatchObject({ len: 90000 });
 
   /* the app closed and opened mid-rest: it carries on */
@@ -111,36 +110,21 @@ test('the rest timer: it survives a reload, the knob turns it, held at zero it w
   await expect(page.locator('.tsum.rest')).toBeVisible();
   await expect(page.locator('.tsum.rest')).toContainText(/01:2\d|01:30/);
 
-  /* tap the time: the knob, at what's left */
-  await page.locator('.tsum.rest').click();
-  const k = page.locator('#sheet .knob');
-  await expect(k).toBeVisible();
-  const v0 = +(await k.getAttribute('aria-valuenow'));
-  expect(v0).toBeGreaterThan(70); expect(v0).toBeLessThanOrEqual(90);
-  /* a click is 15 seconds, and the bar follows */
-  await k.focus(); await page.keyboard.press('ArrowRight');
-  await expect.poll(async () => +(await k.getAttribute('aria-valuenow'))).toBeGreaterThan(v0 + 10);
-  await expect(page.locator('.tsum.rest')).toContainText(/01:[34]\d/);
-
-  /* turned down to nothing and held there: no "go" yet, the sheet stays; let go and the rest ends */
-  await page.waitForTimeout(400);
-  const t = await touch(page), b = await k.boundingBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2, R = b.width * .38;
-  await t.down(cx, cy - R);
-  for (let i = 1; i <= 24; i++) { const a = -Math.PI * .75 * i / 24; await t.move(cx + R * Math.sin(a), cy - R * Math.cos(a)); await page.waitForTimeout(16); }
-  await expect(k).toHaveAttribute('aria-valuenow', '0');
-  await page.waitForTimeout(2600);
-  await expect(page.locator('#sheet')).toBeVisible();
-  await t.up();
-  await expect(page.locator('#sheet')).toBeHidden({ timeout: 5000 });
-  await expect(page.locator('.tsum.rest')).toHaveCount(0);
+  /* hold −15: it runs down, stops at nothing, shows "go" and clears; nothing is kept */
+  const t = await touch(page), less = page.locator('[data-act="rest-add"][data-d="-15"]');
+  /* the server's copy has replaced the one on the device, and the bar has settled */
+  await page.waitForTimeout(1000); await expect(less).toBeVisible();
+  const [x, y] = await mid(less);
+  await t.down(x, y); await page.waitForTimeout(2500); await t.up();
+  await expect(page.locator('.tsum.rest')).toHaveCount(0, { timeout: 5000 });
   expect(await page.evaluate(() => localStorage.getItem('sg-rest'))).toBeNull();
 
-  /* the next set: skip it from the sheet */
+  /* the next set: a tap on the time skips it */
   await page.locator('.ex .set:not(.wu) [data-act="done"]').nth(1).click();
   await expect(page.locator('.tsum.rest')).toBeVisible();
   await page.locator('.tsum.rest').click();
-  await page.click('[data-act="rest-skip"]');
   await expect(page.locator('.tsum.rest')).toHaveCount(0);
+  await expect(page.locator('#toast')).toContainText('Rest skipped');
   expect(await page.evaluate(() => localStorage.getItem('sg-rest'))).toBeNull();
 });
 
@@ -207,7 +191,7 @@ test('switches drag across: past half way it flips and saves; short of it, or up
   await expect(sw()).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('Settings: Rest length is a knob, and Sounds is a switch kept on this device', async ({ page }) => {
+test('Settings: Rest length steps by 15 seconds between 15 s and 10 minutes, and Sounds is a switch kept on this device', async ({ page }) => {
   await page.addInitScript(() => {
     window.__snd = 0;
     const start = AudioScheduledSourceNode.prototype.start;
@@ -216,23 +200,17 @@ test('Settings: Rest length is a knob, and Sounds is a switch kept on this devic
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await page.goto('/settings'); await page.waitForTimeout(800);
-  await expect(page.locator('[data-act="rest-len"]')).toContainText('01:30');
-  await page.click('[data-act="rest-len"]');
-  const k = page.locator('#sheet .knob');
-  await expect(k).toHaveAttribute('aria-valuenow', '90');
-  await k.focus();
-  await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
-  await expect(k).toHaveAttribute('aria-valuenow', '120');
-  /* 15 seconds is the shortest */
-  await page.keyboard.press('Home');
-  await expect(k).toHaveAttribute('aria-valuenow', '15');
-  await page.keyboard.press('ArrowLeft');
-  await expect(k).toHaveAttribute('aria-valuenow', '15');
-  await page.keyboard.press('PageUp');
-  await expect(k).toHaveAttribute('aria-valuenow', '75');
-  await page.locator('#sheet [data-act="close"]').last().click();
-  await expect(page.locator('[data-act="rest-len"]')).toContainText('01:15');
-  await expect.poll(() => fake.profiles[0].rest_seconds).toBe(75);
+  const len = page.locator('.stepper:has([data-k="rest"]) span');
+  const step = d => page.locator(`[data-act="d-step"][data-k="rest"][data-d="${d}"]`);
+  await expect(len).toHaveText('01:30');
+  await step(15).click(); await step(15).click();
+  await expect(len).toHaveText('02:00');
+  await expect.poll(() => fake.profiles[0].rest_seconds).toBe(120);
+  /* 15 seconds is the shortest: one more is a bump, not a change */
+  for (let i = 0; i < 8; i++) await step(-15).click();
+  await expect(len).toHaveText('00:15');
+  await expect.poll(() => fake.profiles[0].rest_seconds).toBe(15);
+  await expect(page.locator('#sheet .knob')).toHaveCount(0);
 
   /* Sounds: on by default, and a tap makes one */
   const snd = page.locator('[data-act="d-sounds"]');

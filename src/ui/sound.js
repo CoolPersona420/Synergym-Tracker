@@ -1,4 +1,4 @@
-/* Sounds: a soft click under the finger on taps, a tick for each step of a dial, knob or switch, and the rest timer's
+/* Sounds: a soft click under the finger on taps, a tick for each step of a dial or switch, and the rest timer's
    countdown and chime. All of it is made here (Web Audio), with no sound files.
 
    Two settings: Settings › Feel › Sounds (the clicks and ticks, on by default, kept on this device) and Settings ›
@@ -61,7 +61,7 @@ function tone(t, { f = 880, f2 = f, vol = .15, dur = .08, type = 'sine', attack 
 const SOUNDS = {
   /* a button: a soft, woody tap */
   tap: t => { click(t, { f: 2300, q: 1.4, vol: .16, dur: .014 }); tone(t, { f: 720, f2: 420, vol: .05, dur: .03 }); },
-  /* one step of a dial, knob or switch: a small, dry tick */
+  /* one step of a dial or switch: a small, dry tick */
   tick: t => click(t, { f: 4200, q: 2.2, vol: .11, dur: .006 }),
   /* a round number on a dial: a firmer tick with a little body */
   firm: t => { click(t, { f: 3000, q: 1.6, vol: .16, dur: .01 }); tone(t, { f: 260, f2: 150, vol: .1, dur: .04 }); },

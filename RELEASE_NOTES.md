@@ -10,18 +10,17 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
-## 0.5.3-alpha · 9 December 2026
+## 0.5.3-alpha · 11 December 2026
 
 **Feel**
 
 - **Dial your weight and reps:** tap a number to type it, as ever, or slide it sideways to dial it. A ruler rises over
   the row with the number on it; it clicks every 2.5 kg (5 lb) or rep, firmer on round numbers, and a flick coasts and
   settles. Left is more. There's no top: weight stops only at 0, reps at 1. Up and down still scrolls.
-- **A rest timer you can turn:** tap the time in the session bar and it opens as a kitchen-timer knob that unwinds as
-  you rest. Turn it to change this rest, 15 seconds a click, or skip it; turned down to zero, the rest ends when you let
-  go. The last three seconds beep and buzz, the end chimes, and a rest carries on if you close the app and come back.
-  Hold −15 or +15 to keep going. **Settings › Rest length** is a knob too, from 15 seconds to 10 minutes.
-- **Sound and touch:** a soft click as you tap, and a tick for each step of a dial, knob or switch, with haptics to
+- **A better rest timer:** the last three seconds beep and buzz, and the end chimes loud enough for a gym. A rest
+  carries on if you close the app and come back. Hold −15 or +15 to keep going (−15 down to nothing ends it), or tap the
+  time to skip it. In **Settings › Rest length**, hold − or + to keep going too.
+- **Sound and touch:** a soft click as you tap, and a tick for each step of a dial or switch, with haptics to
   match (**Settings › Feel › Sounds**, on by default, kept on this device; on iPhone they play over your music and
   follow the silent switch). On/off switches drag across as well as tap, and + and − repeat while you hold them.
 - A set's tick shows the instant you tap it, about twice as fast as before; the rest timer and the rest of the page

@@ -117,8 +117,8 @@ small preview of the app in its own colours, and a pick spreads over the app in 
 - **Log sessions:** weight and reps per set (last time's numbers show as hints): type them, or slide a number
   sideways to dial it (a ruler rises over the row, a click for every 2.5 kg, 5 lb or rep; no top, so weight stops
   only at 0). A tick finishes a set and shows the instant it's tapped. A rest timer counts down in the session bar:
-  −15 and +15 (hold to keep going), and tapping the time opens a kitchen-timer knob, 15 seconds a click, with a
-  three-beat countdown and a chime at the end; it survives closing the app. Also drop sets, and linked sets that are
+  −15 and +15 (hold to keep going), tap the time to skip it, a three-beat countdown and a chime at the end; it
+  survives closing the app. Also drop sets, and linked sets that are
   named automatically (superset, giant set, drop set, rest-pause, pyramid). **⋯ › Replace exercise** swaps an
   exercise for another in the same place (the same
   muscle's listed first), keeping its sets; with sets already logged it asks whether to keep them and swap the
@@ -216,9 +216,9 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   and two from Hokusai's *Great Wave* (Great Wave and Lotus). Every theme has the same glass:
   light catches the top edge of cards and pools softly up from the bottom of them, and the floating controls are
   Liquid Glass tinted with the theme's own colours.
-- **Feel:** on/off switches drag across as well as tap, + and − steppers repeat while held, and the rest length is a
-  knob. **Sounds** (**Settings › Feel**, on by default, kept on the device): a soft click on taps and a tick for each
-  step of a dial, knob or switch, made on the fly with no sound files; on iPhone they mix with your music and follow
+- **Feel:** on/off switches drag across as well as tap, and + and − steppers repeat while held.
+  **Sounds** (**Settings › Feel**, on by default, kept on the device): a soft click on taps and a tick for each
+  step of a dial or switch, made on the fly with no sound files; on iPhone they mix with your music and follow
   the silent switch. **Haptics** (same place): a light tap under your finger on the same. Android vibrates; on iPhone
   (iOS 18 or later) Safari's own switch tap stands in, as the web can't vibrate there.
 - **Android apps:** each [release](https://github.com/CoolPersona420/Synergym-Tracker/releases/latest) has three APKs.
@@ -391,7 +391,7 @@ Every release is tested on **Dev** before it goes live.
 | `src/main.js` | app state, screens, actions, saving and sync |
 | `src/lib/` | logic with no UI: the coach, progress suggestions, plates, bodyweight and weekly summary, data cleaning, export and import, profile mapping, offline storage and sync, error reports and stats |
 | `public/sw.js` | the service worker: the offline app shell |
-| `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock (`dockdrag.js`) and hiding it while you scroll (`dockhide.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), the rest knob (`knob.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`), the iPhone edge-swipe back (`edgeback.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps (`glass.js`) |
+| `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock (`dockdrag.js`) and hiding it while you scroll (`dockhide.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`), the iPhone edge-swipe back (`edgeback.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps (`glass.js`) |
 | `src/data/` | starter split templates |
 | `android/twa/` | the Android app that wraps the live site (Trusted Web Activity); `public/.well-known/assetlinks.json` vouches for its signing key |
 | `android/bundled/` | the Android apps with the web app inside (Capacitor, `capacitor.config.json`), in two flavors: `local` (Synergym Local) and `offline` (Synergym Offline: its own package, name and manifest with no INTERNET permission, in `app/src/offline/`); `src/lib/native.js` adapts the page to them |

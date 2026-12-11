@@ -19,7 +19,6 @@ import { ICON, brand, lockup, big, disp, countUp } from './ui/brand.js';
 import { THEMES, themePref, isDark, applyTheme, markDark, themePicker, themeCards, markTheme } from './ui/themes.js';
 import { haptic, hapticsOn, setHaptics, canHaptic } from './ui/haptics.js';
 import { sound, soundsOn, setSounds, prepareSound } from './ui/sound.js';
-import { knobSVG, knob } from './ui/knob.js';
 import { numberDial } from './ui/dial.js';
 import { switchDrag } from './ui/switchdrag.js';
 import { holdRepeat } from './ui/hold.js';
@@ -2806,7 +2805,7 @@ function vPrefs() {
     row('Week starts on', `<span class="seg">${[[1, 'Mon'], [0, 'Sun'], [6, 'Sat']].map(([n, t]) => `<button class="${weekStartDay() === n ? 'on' : ''}" data-act="d-week" data-v="${n}" aria-pressed="${weekStartDay() === n}">${t}</button>`).join('')}</span>`, 'For your weekly target, streaks and charts') +
     row('Weekly target', `<span class="stepper"><button data-act="d-step" data-k="target" data-d="-1" data-hold aria-label="Fewer">−</button><span>${d.target}</span><button data-act="d-step" data-k="target" data-d="1" data-hold aria-label="More">+</button></span>`, 'Sessions per week for consistency') +
     row('Rest timer', `<button class="toggle${d.restOn ? ' on' : ''}" data-act="d-toggle" data-k="restOn" aria-pressed="${d.restOn}" aria-label="Rest timer"></button>`, 'Counts down after you tick a set') +
-    (d.restOn ? link('Rest length', 'data-act="rest-len"', mmss(d.rest * 1000)) +
+    (d.restOn ? row('Rest length', `<span class="stepper"><button data-act="d-step" data-k="rest" data-d="-15" data-hold aria-label="Shorter">−</button><span>${mmss(d.rest * 1000)}</span><button data-act="d-step" data-k="rest" data-d="15" data-hold aria-label="Longer">+</button></span>`) +
       row('Rest sound', `<button class="toggle${d.sound ? ' on' : ''}" data-act="d-toggle" data-k="sound" aria-pressed="${d.sound}" aria-label="Rest sound"></button>`, 'Counts down the last three seconds and chimes when rest ends') : ''),
     'Your weekly target drives the consistency score and streak.')}
   ${group('Coach',
@@ -2889,7 +2888,7 @@ function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.rem
 /* drag a sheet down from its top to dismiss it, like a native bottom sheet */
 (() => {
   const sp = $('#sheet .sp'); let y0 = null, dy = 0, t0 = 0;
-  sp.addEventListener('touchstart', e => { if (sp.scrollTop > 0 || e.touches.length > 1 || e.target.closest('input,textarea,select,.range,.knob')) return; y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); }, { passive: true });
+  sp.addEventListener('touchstart', e => { if (sp.scrollTop > 0 || e.touches.length > 1 || e.target.closest('input,textarea,select,.range')) return; y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); }, { passive: true });
   sp.addEventListener('touchmove', e => {
     if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0);
     if (sp.scrollTop > 0) { y0 = null; dy = 0; sp.style.transform = ''; return; }
@@ -3388,9 +3387,8 @@ function toggleDone(setId) {
 }
 /* ---------- the rest timer ----------
    Ticking a working set starts it (Settings: on or off, and how long). It counts down in the session bar, where a line
-   along the bar empties with it and −15 and +15 (hold them to keep going) change it. Tap the time and it opens as a
-   kitchen-timer knob that unwinds as the rest runs down: turn it to change this rest, 15 seconds a click. The last
-   three seconds count down out loud and in the hand, and the end chimes and buzzes (Settings › Rest sound).
+   along the bar empties with it and −15 and +15 (hold them to keep going) change it; tapping the time skips it. The
+   last three seconds count down out loud and in the hand, and the end chimes and buzzes (Settings › Rest sound).
    It's kept on this device while it runs, so reopening the app mid-rest carries on where it was. */
 const REST_KEY = 'sg-rest';
 function saveRest() { try { if (S.rest) localStorage.setItem(REST_KEY, JSON.stringify({ sid: S.rest.sid, end: S.rest.end, len: S.rest.len })); else localStorage.removeItem(REST_KEY); } catch { /* private mode */ } }
@@ -3403,33 +3401,12 @@ function loadRest() {
   } catch { /* private mode, or something else kept there */ }
 }
 function startRest(s) { S.rest = { sid: s ? s.id : cur()?.id, end: Date.now() + S.profile.rest * 1000, len: S.profile.rest * 1000, beeped: false }; saveRest(); tick(); }
-/* change the rest that's running: what's left (seconds), from the knob or −15 / +15 */
+/* change the rest that's running: what's left (seconds), from −15 / +15 */
 function restLeft(sec) {
   const r = S.rest; if (!r) return;
   const left = Math.max(0, sec) * 1000; r.end = Date.now() + left; r.len = Math.max(r.len || 0, left);
   if (left > 0) { r.beeped = false; r.cd = null; }
   saveRest(); tick();
-}
-let restKnob = null;
-function restSheet() {
-  if (!S.rest) return;
-  openSheet(`<div class="sh-h"><h3>Rest</h3>${xBtn()}</div><div class="rk">${knobSVG('Rest left', 'left')}</div>
-  <p class="muted rk-note">Turn it to change this rest, 15 seconds a click. Your usual rest is ${mmss(S.profile.rest * 1000)}; change it in Settings.</p>
-  <div class="rk-acts"><button class="btn line" data-act="rest-skip">Skip rest</button><button class="btn" data-act="close">Done</button></div>`, root => {
-    const left = Math.max(0, (S.rest.end - Date.now()) / 1000);
-    /* turned down to nothing, it ends the rest when the finger lets go */
-    restKnob = knob(root.querySelector('.knob'), { value: left, min: 0, max: 600, buzz, reduced, onChange: v => restLeft(v), onLet: () => tick() });
-  });
-  sheetAfter = () => { restKnob = null; };
-}
-function restLengthSheet() {
-  const was = S.profile.rest;
-  openSheet(`<div class="sh-h"><h3>Rest length</h3>${xBtn()}</div><div class="rk">${knobSVG('Rest length', 'rest')}</div>
-  <p class="muted rk-note">How long the rest timer counts down after you tick a set. Turn it, 15 seconds a click.</p>
-  <div class="rk-acts"><button class="btn" data-act="close">Done</button></div>`, root => {
-    knob(root.querySelector('.knob'), { value: S.profile.rest, min: 15, max: 600, buzz, reduced, onChange: v => { S.profile.rest = v; queue('p', 600); } });
-  });
-  sheetAfter = () => { if (S.profile.rest !== was && S.view === 'prefs') render(false); };
 }
 /* the end of a rest, and the three seconds before it: heard (if Rest sound is on) and felt */
 function restCue(kind) {
@@ -4447,9 +4424,7 @@ const ACT = {
   'deload-tog': el => { const s = S.sessions.get(el.dataset.id); if (!s) return; if (s.deload) delete s.deload; else s.deload = true;
     queue('s:' + s.id, 0); buzz(); render(false); toast(s.deload ? 'Deload session: targets about 10% lighter, half the sets' : 'Back to full targets'); },
   'band-dismiss': el => { BAND_OFF.add(el.dataset.id); render(false); },
-  'rest-tap': () => { if (S.rest) { buzz(8); restSheet(); } },
-  'rest-skip': () => { closeSheet(); if (S.rest) { restOff(); tick(); toast('Rest skipped'); } },
-  'rest-len': () => restLengthSheet(),
+  'rest-tap': () => { if (S.rest) { restOff(); tick(); toast('Rest skipped'); } },
   'new-split': () => splitRoom() && menuSheet('New split', [{ label: 'Blank split', hint: '3 empty days', fn: newSplit }, ...TEMPLATES.map(t => ({ label: t.name, hint: plural(t.days, 'day') + ' a week', fn: () => { const sp = splitFromTemplate(t); go('split', sp.id); toast('Template added. Make it yours.'); } }))]),
   'open-split': el => go('split', el.dataset.id),
   'open-shared': el => go('shared', el.dataset.id),
@@ -4548,7 +4523,7 @@ const ACT = {
   }
 };
 /* app feel: every tap is felt (a light haptic tap, ui/haptics.js; Settings › Haptics) and heard (a soft click,
-   ui/sound.js; Settings › Sounds), at the moment the finger lifts. A dial, knob or switch ticks at each step, a round
+   ui/sound.js; Settings › Sounds), at the moment the finger lifts. A dial or switch ticks at each step, a round
    number ticks harder, and the end of a range bumps. buzz(ms) is how the rest of the app asks: up to 6 ms is a step's
    tick, up to 9 a tap, 10 or more a firm click, and a pattern (an array) a bump. One tap is felt once: what its own
    handler asks for while the tap is being handled is already covered (FELT), unless the tap is one that says for
@@ -4560,7 +4535,7 @@ function buzz(ms = 8, kind) {
   if (FELT && window.event === FELT) return;
   haptic(ms); sound(kind || feelKind(ms));
 }
-const OWN_FEEL = new Set(['done', 'd-step', 'rest-add', 'rest-tap']);
+const OWN_FEEL = new Set(['done', 'd-step', 'rest-add']);
 const TAPPABLE = 'button, a[href], [data-act], [role="button"], [role="switch"], summary';
 /* listens after the slides (switches, dials, steppers held down), so the click a slide ends with, which they
    swallow, isn't felt as a tap */
@@ -4690,13 +4665,12 @@ function tick() {
        longer or a new one started in the meantime */
     const sec = Math.ceil(left / 1000);
     if (left > 0 && sec <= 3 && r.cd !== sec) { r.cd = sec; restCue('count'); }
-    if (left <= 0 && !r.beeped && !(restKnob && restKnob.el.isConnected && restKnob.held())) {
+    if (left <= 0 && !r.beeped) {
       /* back in the app long after it ended (a phone in a pocket): it just clears, without a late chime */
       r.beeped = true; if (left > -5000) restCue('go');
-      setTimeout(() => { if (S.rest === r && r.beeped) { restOff(); tick(); if (restKnob && restKnob.el.isConnected) closeSheet(); } }, 2200);
+      setTimeout(() => { if (S.rest === r && r.beeped) { restOff(); tick(); } }, 2200);
     }
-    if (restKnob && restKnob.el.isConnected) restKnob.set(Math.max(0, left / 1000));
-    ts._mode = 'rest'; ts.className = 'tsum rest'; ts.title = 'Tap for the rest timer'; ts.innerHTML = `<small>${left > 0 ? 'rest' : 'go'}</small>${mmss(left)}`; if (tr) tr.hidden = false;
+    ts._mode = 'rest'; ts.className = 'tsum rest'; ts.title = 'Tap to skip rest'; ts.innerHTML = `<small>${left > 0 ? 'rest' : 'go'}</small>${mmss(left)}`; if (tr) tr.hidden = false;
     /* the line along the bar empties with the rest, a second at a time, gliding between seconds */
     if (pg) {
       const sc = `scaleX(${Math.max(0, Math.min(1, left / (S.rest.len || S.profile.rest * 1000))).toFixed(4)})`;
