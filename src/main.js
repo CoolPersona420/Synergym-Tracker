@@ -2353,19 +2353,15 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && RP) { e.st
 addEventListener('scroll', () => closeRestPick(), { passive: true });
 addEventListener('popstate', () => closeRestPick());
 /* ---------- the rest card ----------
-   A tap pours the rest button out into a card over the bar, the way a liquid moves: the button quivers, runs left
-   along the bar in a thinning stream that throws droplets up, swells into the card's shape, wobbles like jelly as
-   it settles, then drains down off the glass card underneath (drips clinging as it goes) back into the corner it
-   came from. The shapes run through the goo filter, which melts them together and gives them a wet gloss.
-   Inside, a ring around the time left empties as the rest runs; beside it, the set that comes next, when the rest
-   ends, and −15, +15 and Skip. Minimise (the chevron), a tap anywhere else, Escape, a scroll or leaving the page
-   runs it all backwards: the liquid wells up from the corner over the card and is drawn back into the button, a few
-   drops trailing. So does the rest ending, once Go has shown. Reduce motion and lite mode: a plain fade. */
+   A tap pours the rest button out into a card over the bar, the way a liquid moves, and the card stays the button's
+   colour: the button quivers, runs left along the bar in a thinning stream, swells up past the card's shape and
+   wobbles like jelly as it settles; then what's in it rises into view. Inside, a ring around the time left empties
+   as the rest runs; beside it, the set that comes next, when the rest ends, and −15, +15 and Skip. Minimise (the
+   chevron), a tap anywhere else, Escape, a scroll or leaving the page runs it backwards: what's in it fades, the card
+   squashes, sinks to a stream along the bar and is drawn back into the button, which wobbles still. So does the rest
+   ending, once Go has shown. Reduce motion and lite mode: a plain fade. */
 let RC = null;
-const RC_GOO = `<svg class="rc-svg" width="0" height="0" aria-hidden="true" focusable="false"><filter id="rc-goo" x="-30%" y="-80%" width="160%" height="260%" color-interpolation-filters="sRGB">
-  <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="b"/><feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -11" result="goo"/>
-  <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#000" flood-opacity=".22"/></filter></svg>
-  <div class="rc-goo" aria-hidden="true"><i class="rc-blob"></i><i class="rc-dx"><b></b></i><i class="rc-dx"><b></b></i><i class="rc-dx"><b></b></i><i class="rc-dx"><b></b></i><i class="rc-dx"><b></b></i></div>`;
+const RC_LIQ = '<div class="rc-liq" aria-hidden="true"><i class="rc-blob"></i></div>';
 const RC_FACE = `<div class="rc-ring"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle class="rc-tr" cx="60" cy="60" r="52"/><circle class="rc-ar" cx="60" cy="60" r="52" pathLength="100"/></svg>
     <div class="rc-rt"><b class="rc-t" data-rc="t" role="timer"></b><span class="rc-l">of <span data-rc="len"></span></span></div></div>
   <div class="rc-info"><div class="rc-hd"><span class="rc-l">Next</span><button class="rc-min" data-act="rest-min" aria-label="Minimise the rest timer" title="Minimise">${ICON.down}</button></div>
@@ -2395,17 +2391,12 @@ function restCardTick(now = Date.now(), still) {
   if (still) { void c.offsetWidth; c.classList.remove('still'); }
 }
 const rcVar = (el, v) => getComputedStyle(el).getPropertyValue(v).trim();
-/* the liquid's shapes, as keyframes: the main body (sized from the card's bottom-right corner) and drops, each a
-   path of points (centres, measured left and up from that corner) with its own size; x and y move on their own
-   easings (an arc: up fast, down falling), so a drop flies like one */
+/* the liquid's shape, as keyframes: [width, height, corner radius, offset, easing], sized from the card's
+   bottom-right corner, where the button sits */
 const rcPx = n => Math.round(n) + 'px';
 const rcBody = (el, ks, o) => el.animate(ks.map(([w, h, r, offset, easing]) => ({ width: rcPx(w), height: rcPx(h), borderRadius: rcPx(r), offset, ...(easing ? { easing } : {}) })), { fill: 'both', ...o });
-function rcDrop(el, s, pts, o) {
-  el.style.width = el.style.height = s + 'px';
-  return [el.animate(pts.map(p => ({ transform: `translateX(${rcPx(-p.x + s / 2)})`, offset: p.o, easing: p.ex || 'linear' })), { fill: 'both', ...o }),
-    el.firstChild.animate(pts.map(p => ({ transform: `translateY(${rcPx(-p.y + s / 2)}) scale(${p.k ?? 1},${(p.k ?? 1) * (p.q ?? 1)})`, offset: p.o, ...(p.ey ? { easing: p.ey } : {}) })), { fill: 'both', ...o })];
-}
-const UP = 'cubic-bezier(.2,.7,.4,1)', DOWN = 'cubic-bezier(.55,0,.8,.4)';
+/* what's in the card, in the order it rises into view */
+const rcParts = c => [...c.querySelectorAll('.rc-ring,.rc-info,.rc-btns')];
 function openRestCard(fab) {
   const s = cur(); if (RC || !s || !restingIn(s) || !fab?.isConnected || S.view !== 'session') return;
   closeRestPick();
@@ -2413,40 +2404,30 @@ function openRestCard(fab) {
   const c = document.createElement('div');
   c.className = 'rest-card flow'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'Rest timer'); c.tabIndex = -1;
   Object.assign(c.style, { right: innerWidth - f.right + 'px', bottom: innerHeight - f.bottom + 'px', width: W + 'px' });
-  c.innerHTML = `${RC_GOO}<div class="rc-face">${RC_FACE}</div>`;
+  c.innerHTML = `${RC_LIQ}<div class="rc-face">${RC_FACE}</div>`;
   document.body.append(c);
   RC = { el: c, anims: [] }; fab.classList.add('rc-open');
   restCardTick(Date.now(), true); buzz(10);
   c.focus({ preventScroll: true });
   if (calm()) { c.classList.remove('flow'); c.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }); return; }
-  const H = c.offsetHeight, P = 860, D = 480, $c = q => c.querySelector(q), arc = $c('.rc-ar'), [d1, d2, d3, k1, k2] = c.querySelectorAll('.rc-dx');
+  const H = c.offsetHeight, P = 860, $c = q => c.querySelector(q), arc = $c('.rc-ar');
   const ease = 'cubic-bezier(.45,0,.55,1)', out = 'cubic-bezier(.25,.8,.35,1)';
   RC.anims = [
     /* pour: it quivers, bursts into a stream running left (thinning), swells up past the card's size and wobbles to rest */
     rcBody($c('.rc-blob'), [[F, F, F / 2, 0, ease], [F * 1.14, F * .84, F * .44, .07, ease], [F * .9, F * 1.1, F * .46, .14, 'cubic-bezier(.3,0,.3,1)'],
       [W * .62, F * .68, F * .34, .36, out], [W * .99, F * .92, F * .46, .5, 'cubic-bezier(.4,0,.3,1)'], [W * 1.025, H * 1.07, 36, .66, ease],
       [W * .982, H * .94, 24, .77, ease], [W * 1.01, H * 1.025, 31, .86, ease], [W * .996, H * .992, 27, .94, ease], [W, H, 28, 1]], { duration: P }),
-    /* droplets pinching off just behind the stream's front (inside it, so they're pulled out of the liquid, never
-       out of the air), arcing up and falling back into the swelling body. The goo eats anything much under 20px,
-       so none is smaller */
-    ...rcDrop(d1, 28, [{ o: 0, x: W * .36, y: F * .45, k: 0 }, { o: .2, x: W * .36, y: F * .45, k: 0 }, { o: .27, x: W * .38, y: F * .45, k: 1, ey: UP }, { o: .46, x: W * .62, y: H * .98, ey: DOWN }, { o: .64, x: W * .7, y: H * .55, k: .9 }, { o: .76, x: W * .7, y: H * .5, k: 0 }, { o: 1, x: W * .7, y: H * .5, k: 0 }], { duration: P }),
-    ...rcDrop(d2, 22, [{ o: 0, x: W * .5, y: F * .45, k: 0 }, { o: .28, x: W * .5, y: F * .45, k: 0 }, { o: .33, x: W * .52, y: F * .45, k: 1, ey: UP }, { o: .5, x: W * .8, y: H * .8, ey: DOWN }, { o: .67, x: W * .86, y: H * .42, k: .8 }, { o: .78, x: W * .86, y: H * .4, k: 0 }, { o: 1, x: W * .86, y: H * .4, k: 0 }], { duration: P }),
-    ...rcDrop(d3, 20, [{ o: 0, x: W * .22, y: F * .45, k: 0 }, { o: .17, x: W * .22, y: F * .45, k: 0 }, { o: .23, x: W * .24, y: F * .45, k: 1, ey: UP }, { o: .45, x: W * .36, y: H * 1.14, ey: DOWN }, { o: .68, x: W * .42, y: H * .7, k: .8 }, { o: .8, x: W * .42, y: H * .7, k: 0 }, { o: 1, x: W * .42, y: H * .7, k: 0 }], { duration: P }),
-    /* drain: the level falls off the glass card (two drips clinging and sliding down after it), and what's left
-       runs back into the corner it came from */
-    rcBody($c('.rc-blob'), [[W, H, 28, 0, 'cubic-bezier(.5,0,.75,.6)'], [W, H * .26, 16, .55, 'cubic-bezier(.3,0,.4,1)'], [W * .42, F * .5, F * .25, .8, 'cubic-bezier(.4,0,.6,1)'], [F * .3, F * .3, F * .15, .95], [0, 0, 0, 1]], { duration: D, delay: P - 40, fill: 'forwards' }),
-    ...rcDrop(k1, 26, [{ o: 0, x: W * .3, y: H - 14, k: 1, ey: 'cubic-bezier(.6,0,.8,.5)' }, { o: .45, x: W * .3, y: H * .72, q: 1.3, ey: 'cubic-bezier(.4,0,.6,1)' }, { o: .72, x: W * .32, y: H * .2, k: .7, q: 1.15 }, { o: .82, x: W * .32, y: H * .15, k: 0 }, { o: 1, x: W * .32, y: H * .15, k: 0 }], { duration: D, delay: P - 40, fill: 'forwards' }),
-    ...rcDrop(k2, 22, [{ o: 0, x: W * .7, y: H - 12, k: 1, ey: 'cubic-bezier(.6,0,.8,.5)' }, { o: .38, x: W * .7, y: H * .8, q: 1.3, ey: 'cubic-bezier(.4,0,.6,1)' }, { o: .66, x: W * .68, y: H * .22, k: .7, q: 1.15 }, { o: .78, x: W * .68, y: H * .18, k: 0 }, { o: 1, x: W * .68, y: H * .18, k: 0 }], { duration: D, delay: P - 40, fill: 'forwards' }),
-    /* the glass card is there under the liquid as it drains; the ring draws round to what's left */
-    $c('.rc-face').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: P - 60, fill: 'backwards' }),
+    /* the card, the same colour, takes over from the settled liquid; what's in it rises into view, and the ring draws
+       round to what's left */
+    $c('.rc-face').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 100, delay: P - 60, fill: 'backwards' }),
+    ...rcParts(c).map((el, i) => el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: P - 40 + i * 50, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' })),
     arc.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: +arc.style.strokeDashoffset }], { duration: 900, delay: P, easing: 'cubic-bezier(.3,.8,.2,1)', fill: 'backwards' })
   ];
   RC.anims[RC.anims.length - 1].finished.then(() => { if (RC?.el === c && !RC.closing) c.classList.remove('flow'); }, () => {});
 }
-/* back into the button, the opening run backwards: the ring unwinds as the liquid wells up from the corner and
-   floods the card (the lit button's colour while a rest runs; with none, it fades to the plain glass button's as it
-   goes), squashes, sinks to a stream along the bar and is drawn back into the button, drops trailing, and the
-   button wobbles still */
+/* back into the button, the opening run backwards: what's in the card fades, the card gives way to the liquid under
+   it, which squashes, sinks to a stream along the bar and is drawn back into the button, and the button wobbles
+   still. While a rest runs it stays the lit button's colour; with none, it turns the plain glass button's as it goes */
 function closeRestCard(instant) {
   if (!RC || RC.closing) return; const R = RC; R.closing = true;
   const c = R.el, done = () => { c.remove(); if (RC === R) RC = null; const b = $('.rest-fab'); if (b) b.classList.remove('rc-open'); };
@@ -2454,22 +2435,14 @@ function closeRestCard(instant) {
   if (instant || !c.isConnected) return done();
   if (calm()) { c.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.94)' }], { duration: 160, easing: 'ease-in', fill: 'forwards' }).onfinish = done; return; }
   const lit = restingIn(cur()), W = c.offsetWidth, H = c.offsetHeight, F = $('.rest-fab')?.offsetWidth || 52, $c = q => c.querySelector(q);
-  const FL = 380, PU = 640, [t1, t2] = c.querySelectorAll('.rc-dx'), ease = 'cubic-bezier(.45,0,.55,1)';
+  const FO = 150, PU = 640, ease = 'cubic-bezier(.45,0,.55,1)';
   c.classList.add('flow');
-  $c('.rc-ar').animate([{ strokeDashoffset: 100 }], { duration: FL, easing: 'ease-in', fill: 'forwards' });
-  /* the liquid wells up from the corner, spreads along the bottom and rises over the card, a little past it */
-  rcBody($c('.rc-blob'), [[F * .4, F * .4, F * .2, 0, 'cubic-bezier(.3,0,.4,1)'], [W * .62, F * .62, F * .31, .35, 'cubic-bezier(.4,0,.4,1)'], [W, H * .72, 24, .68, ease],
-    [W * 1.012, H * 1.045, 31, .85, ease], [W, H, 28, 1]], { duration: FL });
-  $c('.rc-face').animate([{ opacity: 1 }, { opacity: 1, offset: .82 }, { opacity: 0 }], { duration: FL, fill: 'forwards' });
-  /* then it squashes, collapses to a stream and is pulled into the button, which wobbles still */
+  rcParts(c).forEach(el => el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(4px)' }], { duration: FO, easing: 'ease-in', fill: 'forwards' }));
+  $c('.rc-face').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 60, delay: FO - 30, fill: 'forwards' });
   rcBody($c('.rc-blob'), [[W, H, 28, 0, ease], [W * 1.018, H * .88, 31, .16, 'cubic-bezier(.4,0,.3,1)'], [W * .9, F * .8, F * .4, .42, 'cubic-bezier(.4,0,.5,1)'],
     [W * .3, F * .7, F * .35, .66, 'cubic-bezier(.3,0,.3,1)'], [F * 1.14, F * .86, F * .43, .8, ease], [F * .92, F * 1.08, F * .46, .9, ease], [F * 1.03, F * .97, F * .5, .96, ease], [F, F, F / 2, 1]],
-  { duration: PU, delay: FL, fill: 'forwards' });
-  /* drops left behind at the stream's far end, pulled along after it and swallowed */
-  rcDrop(t1, 26, [{ o: 0, x: W * .82, y: F * .45, k: 0 }, { o: .4, x: W * .82, y: F * .45, k: 1, ex: 'cubic-bezier(.5,0,.8,.4)' }, { o: .62, x: W * .5, y: F * .5, ex: 'cubic-bezier(.2,.6,.4,1)' }, { o: .84, x: F * .5, y: F * .5, k: .6 }, { o: .9, x: F * .5, y: F * .5, k: 0 }, { o: 1, x: F * .5, y: F * .5, k: 0 }], { duration: PU, delay: FL, fill: 'forwards' });
-  rcDrop(t2, 20, [{ o: 0, x: W * .64, y: F * .55, k: 0 }, { o: .44, x: W * .64, y: F * .55, k: 1, ex: 'cubic-bezier(.5,0,.8,.4)' }, { o: .7, x: W * .3, y: F * .6, ex: 'cubic-bezier(.2,.6,.4,1)' }, { o: .88, x: F * .5, y: F * .5, k: .5 }, { o: .93, x: F * .5, y: F * .5, k: 0 }, { o: 1, x: F * .5, y: F * .5, k: 0 }], { duration: PU, delay: FL, fill: 'forwards' });
-  /* with no rest any more, it turns the plain glass button's colour as it's drawn in */
-  const last = $c('.rc-goo').animate([{ '--liq': rcVar(c, '--accent') }, { '--liq': rcVar(c, '--accent'), offset: .6 }, { '--liq': lit ? rcVar(c, '--accent') : rcVar(c, '--surface') }], { duration: FL + PU, fill: 'forwards' });
+  { duration: PU, delay: FO });
+  const last = $c('.rc-liq').animate([{ '--liq': rcVar(c, '--accent') }, { '--liq': rcVar(c, '--accent'), offset: .5 }, { '--liq': lit ? rcVar(c, '--accent') : rcVar(c, '--surface') }], { duration: FO + PU, fill: 'forwards' });
   last.onfinish = done;
 }
 /* it goes back on a tap anywhere else, Escape (to the button), a scroll, a resize or leaving the page */
