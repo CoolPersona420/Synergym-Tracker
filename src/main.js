@@ -2321,11 +2321,12 @@ function transport(s) {
   ${live ? `<button class="tfin" data-act="finish"><i></i>Finish</button>` : `<button class="tfin" data-act="back">Done</button>`}${live ? restFabHTML(s) : ''}</div>`;
 }
 /* the rest button floats on its own over the bar's right end (and slides away with it): a tap starts a rest of the
-   usual length, whether or not ticking starts one, or stops the one running; held, it offers a length for this rest */
+   usual length, whether or not ticking starts one, and pours the button out into the rest card (openRestCard); held,
+   it offers a length for this rest */
 const restingIn = s => !!(S.rest && s && !s.endedAt && (!S.rest.sid || S.rest.sid === s.id));
-const restFabLabel = on => on ? 'Stop the rest' : 'Start a rest';
+const restFabLabel = on => on ? 'Show the rest' : 'Start a rest';
 const restFabHTML = s => { const on = restingIn(s);
-  return `<button class="rest-fab${on ? ' on' : ''}" data-act="rest-fab" data-long aria-label="${restFabLabel(on)}" title="${restFabLabel(on)} · hold to choose how long">${ICON.watch}</button>`; };
+  return `<button class="rest-fab${on ? ' on' : ''}${RC ? ' rc-open' : ''}" data-act="rest-fab" data-long aria-label="${restFabLabel(on)}" title="${restFabLabel(on)} · hold to choose how long">${ICON.watch}</button>`; };
 function restFabSet(b, on) {
   if (!b || b.classList.contains('on') === on) return;
   b.classList.toggle('on', on); b.setAttribute('aria-label', restFabLabel(on)); b.title = restFabLabel(on) + ' · hold to choose how long';
@@ -2351,6 +2352,115 @@ document.addEventListener('pointerdown', e => { if (RP && e.target instanceof El
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && RP) { e.stopPropagation(); closeRestPick(); $('.rest-fab')?.focus(); } }, true);
 addEventListener('scroll', () => closeRestPick(), { passive: true });
 addEventListener('popstate', () => closeRestPick());
+/* ---------- the rest card ----------
+   A tap pours the rest button out into a card over the bar, the way liquid runs: the round button flows left along
+   the bar, a drop splashing ahead, and swells up into the card (shapes run through the goo filter, which melts
+   them together). It shows the time left, large, over a level of the accent that drains as the rest runs; how long
+   the rest is and when it ends; the set that comes next; and −15, +15 and Skip. The level is a wavy edge (an SVG
+   clip, its waves drifting) that clips both the accent and a second copy of the words in the accent's ink, so the
+   words read on both sides of it, the waves included. A tap on the card, anywhere else, Escape, a scroll or leaving
+   the page draws it back into the button, as does the rest ending. Reduce motion and lite mode: a plain fade. */
+let RC = null;
+/* a wavy edge across w pixels, crests at 0 and troughs at 2a, every p pixels, filled down below */
+const rcWave = (w, p, a) => { let d = `M${-p} ${a}`; for (let x = -p; x < w + p; x += p) d += `q${p / 4} ${-a} ${p / 2} 0t${p / 2} 0`; return d + `V4000H${-p}z`; };
+const RC_GOO = w => `<svg class="rc-svg" width="0" height="0" aria-hidden="true" focusable="false"><filter id="rc-goo" x="-30%" y="-60%" width="160%" height="220%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="7"/><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/></filter>
+  <clipPath id="rc-lv" clipPathUnits="userSpaceOnUse"><path class="rc-lv rc-wv" d="${rcWave(w, 48, 4)}"/></clipPath>
+  <clipPath id="rc-lv2" clipPathUnits="userSpaceOnUse"><path class="rc-lv rc-wv2" data-dy="3" d="${rcWave(w, 72, 4)}"/></clipPath></svg>
+  <div class="rc-goo" aria-hidden="true"><i class="rc-blob"></i><i class="rc-drop"></i></div>`;
+/* where the level's crests sit, from how much of the rest has gone (0 full, 1 empty): just over the top to just under the bottom */
+const rcLevel = (gone, h) => -9 + gone * (h + 18);
+/* (the level is each wave's `translate`; its drift, an animation of its `transform`) */
+const rcLevels = (c, y) => c.querySelectorAll('.rc-lv').forEach(g => { g.style.translate = `0 ${y + (+g.dataset.dy || 0)}px`; });
+const RC_FACE = `<div class="rc-top"><span class="rc-l">Rest<b data-rc="len"></b></span><span class="rc-l">Ends<b data-rc="end"></b></span></div>
+  <div class="rc-mid"><span class="rc-t" data-rc="t" role="timer"></span><span class="rc-adj"><button class="rc-b" data-act="rest-add" data-d="-15" data-v="rc" data-hold aria-label="15 seconds less">−15</button><button class="rc-b" data-act="rest-add" data-d="15" data-v="rc" data-hold aria-label="15 seconds more">+15</button></span></div>
+  <div class="rc-bot"><span class="rc-nx" data-rc="nx"></span><button class="rc-skip" data-act="rest-skip">Skip</button></div>`;
+/* the set after the rest: the next one not yet ticked of the exercise just ticked, else the first one in the session */
+function nextSet(s) {
+  const all = []; s.items.forEach(it => it.sets.forEach((st, k) => all.push({ it, st, k })));
+  const j = all.findIndex(x => x.st.id === S.lastTick);
+  const x = (j >= 0 && all.slice(j + 1).find(y => y.it === all[j].it && !y.st.done)) || all.find(y => !y.st.done);
+  if (!x) return '<span class="rc-l">Next</span> <b>All sets ticked</b>';
+  const ex = exOf(x.it.exId), st = x.st, w = st.w ?? st.pw, r = st.r ?? st.pr;
+  const what = isCardio(ex) ? '' : ex?.kind === 'bw' ? (r ? plural(+r, 'rep') : '') : [w != null && w !== '' ? `${fmtW(+w)} ${unit()}` : '', r ? `× ${r}` : ''].filter(Boolean).join(' ');
+  return `<span class="rc-l">Next</span> <b>${esc(ex?.name || 'Set')}</b> <span class="rc-w">set ${x.k + 1}${what ? ' · ' + what : ''}</span>`;
+}
+/* what the card shows, every second; `still` sets the level without the one-second glide */
+function restCardTick(now = Date.now(), still) {
+  const r = S.rest, c = RC?.el, s = cur(); if (!r || !c || !s) return;
+  const left = r.end - now, gone = 1 - Math.min(1, Math.max(0, left / r.len));
+  const put = (k, v) => c.querySelectorAll(`[data-rc="${k}"]`).forEach(n => { if (n._v !== v) { n._v = v; n.innerHTML = v; } });
+  put('t', left > 0 ? mmss(left) : 'Go'); put('len', mmss(r.len).replace(/^0/, '')); put('end', fmtTime(r.end)); put('nx', nextSet(s));
+  c.classList.toggle('go', left <= 0);
+  RC.y = rcLevel(gone, c.offsetHeight);
+  if (still) c.classList.add('still');
+  rcLevels(c, RC.y);
+  if (still) { void c.offsetWidth; c.classList.remove('still'); }
+}
+function openRestCard(fab) {
+  const s = cur(); if (RC || !s || !restingIn(s) || !fab?.isConnected || S.view !== 'session') return;
+  closeRestPick();
+  const bar = fab.closest('.transport').getBoundingClientRect(), f = fab.getBoundingClientRect(), F = f.width, W = Math.round(f.right - bar.left - 4);
+  const c = document.createElement('div');
+  c.className = 'rest-card pour'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'Rest timer'); c.tabIndex = -1;
+  Object.assign(c.style, { right: innerWidth - f.right + 'px', bottom: innerHeight - f.bottom + 'px', width: W + 'px' });
+  c.innerHTML = `${RC_GOO(W)}<div class="rc-face" data-act="rest-card"><div class="rc-c">${RC_FACE}</div><div class="rc-fill rc-fill2" aria-hidden="true"></div><div class="rc-fill" aria-hidden="true"></div></div>`;
+  /* the copy over the level: words only (its buttons hold their places, unseen; the real ones sit over both) */
+  const face = c.querySelector('.rc-face'), inv = face.firstElementChild.cloneNode(true);
+  inv.className = 'rc-c rc-inv'; inv.setAttribute('aria-hidden', 'true'); inv.inert = true; inv.querySelector('[role]')?.removeAttribute('role');
+  inv.querySelectorAll('button').forEach(b => { for (const a of ['data-act', 'data-hold', 'data-v', 'aria-label']) b.removeAttribute(a); b.tabIndex = -1; b.classList.add('rc-ghost'); });
+  face.append(inv); document.body.append(c);
+  RC = { el: c, anims: [] }; fab.classList.add('rc-open');
+  restCardTick(Date.now(), true); buzz(10);
+  c.focus({ preventScroll: true });
+  if (calm()) { c.classList.remove('pour'); c.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }); return; }
+  const H = c.offsetHeight, T = 640, px = n => Math.round(n) + 'px';
+  const B = (w, h, rad, offset, easing) => ({ width: px(w), height: px(h), borderRadius: px(rad), offset, ...(easing ? { easing } : {}) });
+  const D = (x, y, k, offset, easing) => ({ transform: `translate(${px(x)},${px(y)}) scale(${k})`, offset, ...(easing ? { easing } : {}) });
+  const $c = q => c.querySelector(q);
+  RC.anims = [
+    /* a bulge, a stream along the bar thinning as it runs, then it swells up, overshooting, and settles */
+    $c('.rc-blob').animate([B(F, F, F / 2, 0, 'cubic-bezier(.45,0,.55,1)'), B(F * 1.08, F * .9, F * .45, .12, 'cubic-bezier(.3,0,.35,1)'), B(W * .6, F * .74, F * .37, .36, 'cubic-bezier(.3,0,.3,1)'),
+      B(W * 1.02, H * .92, 36, .62, 'cubic-bezier(.4,0,.4,1)'), B(W * .995, H * 1.035, 30, .8, 'cubic-bezier(.4,0,.4,1)'), B(W, H, 28, 1)], { duration: T, fill: 'both' }),
+    /* a drop thrown up ahead of the stream, caught as the card swells */
+    $c('.rc-drop').animate([D(0, 0, .5, 0, 'cubic-bezier(.2,.6,.35,1)'), D(-W * .55, -H * .42, 1, .38, 'cubic-bezier(.4,0,.6,1)'), D(-W * .7, -H * .5, .9, .58), D(-W * .7, -H * .5, .4, 1)], { duration: T, fill: 'both' }),
+    $c('.rc-goo').animate([{ opacity: 1 }, { opacity: 1, offset: .9 }, { opacity: 0 }], { duration: T + 80 }),
+    face.animate([{ opacity: 0 }, { opacity: 0, offset: .78 }, { opacity: 1 }], { duration: T }),
+    /* the liquid falls to its level, past it and back, as the card settles */
+    ...[...c.querySelectorAll('.rc-lv')].map(g => { const dy = +g.dataset.dy || 0;
+      return g.animate([{ translate: `0 ${-9 + dy}px` }, { translate: `0 ${RC.y + dy}px` }], { duration: 760, delay: T - 140, easing: 'cubic-bezier(.34,1.3,.64,1)', fill: 'backwards' }); })
+  ];
+  c.classList.remove('pour');
+}
+/* back into the button: the level fills up (while a rest runs), the card sinks to a stream along the bar and is drawn
+   back into the round button, a drop trailing; with no rest any more it goes back to the plain glass button */
+function closeRestCard(instant) {
+  if (!RC || RC.closing) return; const R = RC; R.closing = true;
+  const c = R.el, done = () => { c.remove(); if (RC === R) RC = null; const b = $('.rest-fab'); if (!b) return; b.classList.remove('rc-open');
+    if (!instant && !calm()) b.animate([{ transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.34,1.56,.64,1)' }); };
+  R.anims.forEach(a => { try { a.finish(); } catch { /* already done */ } });
+  if (instant || !c.isConnected) return done();
+  if (calm()) { c.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.94)' }], { duration: 160, easing: 'ease-in', fill: 'forwards' }).onfinish = done; return; }
+  const lit = restingIn(cur()), W = c.offsetWidth, H = c.offsetHeight, F = $('.rest-fab')?.offsetWidth || 52, px = n => Math.round(n) + 'px';
+  const B = (w, h, rad, offset, easing) => ({ width: px(w), height: px(h), borderRadius: px(rad), offset, ...(easing ? { easing } : {}) });
+  const D = (x, y, k, offset, easing) => ({ transform: `translate(${px(x)},${px(y)}) scale(${k})`, offset, ...(easing ? { easing } : {}) });
+  const $c = q => c.querySelector(q), pre = lit ? 170 : 0, T = 500, all = pre + T;
+  c.classList.toggle('dry', !lit);
+  /* a rest still running: the level rises to the top first, so the card is all accent, like the lit button */
+  if (lit) c.querySelectorAll('.rc-lv').forEach(g => g.animate([{ translate: `0 ${-9 + (+g.dataset.dy || 0)}px` }], { duration: pre, easing: 'ease-in', fill: 'forwards' }));
+  $c('.rc-face').animate([{ opacity: 1 }, { opacity: 1, offset: Math.max(.01, pre / (pre + 150)) }, { opacity: 0 }], { duration: pre + 150, fill: 'forwards' });
+  $c('.rc-goo').animate([{ opacity: lit ? 0 : 1 }, { opacity: 1, offset: Math.max(.01, pre / all) }, { opacity: 1 }], { duration: all, fill: 'forwards' });
+  const sunk = Math.max(F * .9, H * .42);
+  $c('.rc-blob').animate([B(W, H, 28, 0, 'cubic-bezier(.5,0,.6,1)'), B(W * .985, sunk, sunk / 2, .3, 'cubic-bezier(.4,0,.3,1)'),
+    B(Math.max(F * 1.4, W * .22), F * .78, F * .39, .68, 'cubic-bezier(.3,0,.3,1.4)'), B(F * 1.06, F * .94, F * .47, .86, 'ease-out'), B(F, F, F / 2, 1)], { duration: T, delay: pre, fill: 'both' });
+  $c('.rc-drop').animate([D(-W * .78, -F * .1, 1, 0, 'cubic-bezier(.5,0,.75,0)'), D(-W * .62, -F * .05, .95, .45, 'cubic-bezier(.3,0,.2,1)'), D(0, 0, .5, .95), D(0, 0, .5, 1)], { duration: T, delay: pre, fill: 'both' })
+    .onfinish = done;
+}
+/* it goes back on a tap anywhere else, Escape (to the button), a scroll, a resize or leaving the page */
+document.addEventListener('pointerdown', e => { if (RC && e.target instanceof Element && !RC.el.contains(e.target)) closeRestCard(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && RC && !RC.closing) { e.stopPropagation(); closeRestCard(); $('.rest-fab')?.focus({ preventScroll: true }); } }, true);
+addEventListener('scroll', () => closeRestCard(), { passive: true });
+addEventListener('resize', () => closeRestCard(true));
+addEventListener('popstate', () => closeRestCard(true));
 function previewGroup(s, ids) { const m = []; s.items.forEach((it, ii) => it.sets.forEach((st, si) => { if (ids.includes(st.id)) m.push({ it, st, ii, si }); })); m.sort((a, b) => a.ii - b.ii || a.si - b.si); return classify(m); }
 /* typing a weight or reps saves at once; the numbers worked out from it (intensity, records) follow when typing pauses */
 let liveT = 0;
@@ -3410,7 +3520,7 @@ function toggleDone(setId) {
   if (st.w == null && st.pw != null) st.w = st.pw;
   if (st.r == null && st.pr != null) st.r = st.pr;
   if (!(+st.r > 0)) { buzz([12, 40, 12]); render(false); return toast('Add reps first'); }
-  st.done = true; S.justDone = st.id; S.rirAsk = st.id; S.rirTip = null; queue('s:' + s.id, 300); buzz(12, 'done');
+  st.done = true; S.justDone = S.lastTick = st.id; S.rirAsk = st.id; S.rirTip = null; queue('s:' + s.id, 300); buzz(12, 'done');
   let nextName = null;
   if (st.g && !s.endedAt) { const g = groupsOf(s).find(x => x.g === st.g); if (g) { const idx = g.m.findIndex(x => x.st.id === st.id); const nxt = g.m.slice(idx + 1).find(x => !x.st.done); if (nxt) nextName = exOf(nxt.it.exId)?.name; } }
   tickNow(st.id, true, () => {
@@ -4459,12 +4569,16 @@ const ACT = {
     queue('s:' + s.id, 0); buzz(); render(false); toast(s.deload ? 'Deload session: targets about 10% lighter, half the sets' : 'Back to full targets'); },
   'band-dismiss': el => { BAND_OFF.add(el.dataset.id); render(false); },
   'rest-tap': () => { if (S.rest) { restOff(); tick(); toast('Rest skipped'); } },
-  /* the rest button (held: openRestPick) and a length picked from it */
-  'rest-fab': () => {
+  /* the rest button (held: openRestPick) and a length picked from it; a tap starts a rest if none runs and opens the
+     rest card, where a tap on the card puts it back and Skip ends the rest */
+  'rest-fab': el => {
     if (RP) return closeRestPick();
     const s = cur(); if (!s || s.endedAt) return;
-    if (restingIn(s)) { restOff(); tick(); toast('Rest skipped'); } else startRest(s);
+    if (!restingIn(s)) startRest(s);
+    openRestCard(el);
   },
+  'rest-card': () => closeRestCard(),
+  'rest-skip': () => { if (S.rest) { restOff(); toast('Rest skipped'); } tick(); closeRestCard(); },
   'rest-pick': el => { const s = cur(); closeRestPick(); if (!s || s.endedAt) return; startRest(s, +el.dataset.s); $('.rest-fab')?.focus({ preventScroll: true }); },
   'new-split': () => splitRoom() && menuSheet('New split', [{ label: 'Blank split', hint: '3 empty days', fn: newSplit }, ...TEMPLATES.map(t => ({ label: t.name, hint: plural(t.days, 'day') + ' a week', fn: () => { const sp = splitFromTemplate(t); go('split', sp.id); toast('Template added. Make it yours.'); } }))]),
   'open-split': el => go('split', el.dataset.id),
@@ -4698,9 +4812,11 @@ document.addEventListener('keydown', e => {
 function tick() {
   const now = Date.now();
   const nd = $('[data-now="t"]'); if (nd) { const t = fmtTime(now); if (nd.textContent !== t) nd.textContent = t; }
-  const s = cur(), ts = $('#tsum'); if (!s || !ts || S.view !== 'session') return;
+  const s = cur(), ts = $('#tsum'); if (RC && (!s || !ts || S.view !== 'session' || !$('.rest-fab'))) closeRestCard(true);
+  if (!s || !ts || S.view !== 'session') return;
   const tr = $('#trest');
   restFabSet($('.rest-fab'), restingIn(s));
+  if (RC) { if (restingIn(s)) restCardTick(now); else closeRestCard(); }
   if (restingIn(s)) {
     const left = S.rest.end - now, r = S.rest;
     /* the last three seconds, once each; then the "go" shows for a moment and clears, unless the rest was made

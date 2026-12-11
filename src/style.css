@@ -2694,6 +2694,57 @@ html.lite .rest-fab.on{background:var(--accent)}
 @keyframes rp-in{from{opacity:0;transform:translateY(8px) scale(.96)}}
 @media (prefers-reduced-motion:reduce){.rest-pick{animation:none}.rest-fab{transition:background .2s,color .2s}}
 html.lite .rest-pick{animation:none}
+/* the rest card: the rest button poured out over the bar (src/main.js openRestCard). While it's out the button is
+   hidden under it. The pouring is drawn in .rc-goo (a blob and a drop melted together by the goo filter), then the
+   card's face takes over: glass, a level of the accent with a moving wave on top, and the words twice (.rc-inv, in
+   the accent's ink, clipped to below the level). The buttons sit over both, solid enough to read on either. */
+.rest-fab.rc-open{opacity:0;pointer-events:none;transition:none}
+.rest-card{position:fixed;z-index:44;border-radius:28px;outline:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.rc-svg{position:absolute;width:0;height:0;overflow:hidden}
+.rc-goo{position:absolute;inset:0;filter:url(#rc-goo);pointer-events:none;opacity:0}
+.rest-card.pour .rc-goo{opacity:1}
+.rc-goo i{position:absolute;right:0;bottom:0;display:block;border-radius:999px;background:var(--accent)}
+.rest-card.dry .rc-goo i{background:var(--surface)}
+.rc-blob{width:3.25rem;height:3.25rem}
+.rc-goo .rc-drop{width:22px;height:22px;right:calc(1.625rem - 11px);bottom:calc(1.625rem - 11px)}
+.rc-face{position:relative;border-radius:inherit;overflow:hidden;color:var(--ink);cursor:pointer;
+  background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  box-shadow:0 1rem 2.4rem -.5rem rgba(0,0,0,.34),0 .1rem .3rem rgba(0,0,0,.08),inset 0 1px 0 var(--rim-hi,rgba(255,255,255,.6)),inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
+.rest-card.pour .rc-face{opacity:0}
+/* the level: the accent (and a fainter wave behind it) clipped to the drifting waves; the level glides with the clock */
+.rc-fill{position:absolute;inset:0;background:var(--accent);clip-path:url(#rc-lv);pointer-events:none}
+.rc-fill2{clip-path:url(#rc-lv2);opacity:.38}
+.rc-lv{transition:translate 1s linear}
+.rest-card.still .rc-lv{transition:none}
+.rc-wv{animation:rc-wave 2.4s linear infinite}
+.rc-wv2{animation:rc-wave2 4.2s linear infinite reverse}
+@keyframes rc-wave{to{transform:translateX(48px)}}
+@keyframes rc-wave2{to{transform:translateX(72px)}}
+.rc-c{position:relative;padding:14px 14px 14px 18px;display:grid;gap:4px}
+.rc-inv{position:absolute;inset:0;color:var(--on-accent);clip-path:url(#rc-lv);pointer-events:none}
+.rc-top,.rc-mid,.rc-bot{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.rc-l{font:400 10px/1.2 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rc-l b{font-weight:600;color:var(--ink-2);letter-spacing:.04em;margin-left:6px}
+.rc-t{font-size:3rem;font-weight:800;line-height:1.05;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.rc-adj{display:flex;gap:6px}
+/* solid, with a rim: they read on the glass and on the accent alike */
+.rc-b,.rc-skip{position:relative;z-index:2;flex:none;display:grid;place-items:center;font-weight:700;font-variant-numeric:tabular-nums;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 10%,transparent),0 .25rem .7rem -.2rem rgba(0,0,0,.25);transition:transform .45s var(--spring)}
+.rc-b{width:2.85rem;height:2.85rem;border-radius:50%;font-size:.84rem;background:var(--surface);color:var(--ink)}
+.rc-skip{height:2.5rem;padding:0 1.15rem;border-radius:999px;font-size:.88rem;background:var(--surface);color:var(--ink)}
+.rc-b:active,.rc-b.held,.rc-skip:active{transform:scale(.88);transition-duration:.08s}
+.rc-ghost{visibility:hidden}
+.rc-nx{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.9rem;line-height:1.3}
+.rc-nx b{font-weight:700}
+.rc-nx .rc-w{color:var(--ink-2)}
+.rc-nx .rc-l{margin-right:4px}
+.rc-inv .rc-l,.rc-inv .rc-l b,.rc-inv .rc-nx .rc-w{color:inherit}
+.rc-inv .rc-l{opacity:.8}
+.rest-card.go .rc-t{animation:rc-go .9s var(--spring) both}
+@keyframes rc-go{from{transform:scale(.8);opacity:.3}}
+html.lite .rc-face{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
+html.lite .rc-wv,html.lite .rc-wv2,html.lite .rest-card.go .rc-t{animation:none}
+@media (prefers-reduced-motion:reduce){.rc-wv,.rc-wv2,.rest-card.go .rc-t{animation:none}}
 
 /* ---------- tactile buttons: a raised key that sinks when pressed and springs back ---------- */
 :root{
