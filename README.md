@@ -86,7 +86,7 @@ green as it nears 100, and it sweeps on each time you open a session.
 
 ## Liquid Glass
 
-<img src="docs/readme/glass.webp" alt="Liquid Glass in four themes: the session bar and a toast, a floating sheet, and the floating dock, its icons swelling under a finger over a blurred band" width="100%">
+<img src="docs/readme/glass.webp" alt="Liquid Glass in four themes: the session bar with its rest button and a toast, a floating sheet, and the floating dock, its icons swelling under a finger over a blurred band" width="100%">
 
 The session bar and toasts are clear glass. On Android and computers (Chromium) they bend what lies behind them at the
 rim, like the edge of a thick lens. The phone dock has no bar at all: its icons float over a band at the foot of the
