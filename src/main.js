@@ -1673,8 +1673,11 @@ function tierCard() {
 }
 /* the tier changes: in a sheet, the old badge turns into the new one (badge.js tierShift), bigger with every tier on
    the way up, quiet on the way down; once per change, on this device. The first look on a device only remembers the
-   tier */
+   tier. Moving the day the week starts (here or on another device) counts the weeks afresh, and can move the tier
+   without any training: then the new tier is only remembered, not celebrated (TIER_WS keeps the day it was counted
+   from). */
 const TIER_KEY = () => 'sg-tier:' + (S.user?.id || 'local');
+const TIER_WS = () => 'sg-tier-ws:' + (S.user?.id || 'local');
 const TIER_LINE = ['The wolf is asleep. Wake it.', 'Eyes open. A ring of its own.', 'Red eyes. The hunt is on.', 'Compass points, in red. Eyes lit.', 'A medal, ringed in red.', 'Half a year at Tier V. Gold.'];
 /* beside the tier's name: up in green, down in red */
 const TIER_ARROW = { up: '<svg class="tu-dir up" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21.5 12.5H15.5V21.5H8.5V12.5H2.5Z"/></svg>', down: '<svg class="tu-dir down" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5 21.5 11.5H15.5V2.5H8.5V11.5H2.5Z"/></svg>' };
@@ -1683,6 +1686,9 @@ function tierCheck() {
   const T = tierNow(); if (!T || TIER_UP) return;
   let was = null; try { const v = localStorage.getItem(TIER_KEY()); was = v == null ? null : +v; } catch { return; }
   const keep = t => { try { localStorage.setItem(TIER_KEY(), String(t)); } catch {} };
+  let ws = null; const wsd = String(weekStartDay());
+  try { ws = localStorage.getItem(TIER_WS()); if (ws !== wsd) localStorage.setItem(TIER_WS(), wsd); } catch { /* storage blocked */ }
+  if (ws != null && ws !== wsd && was != null) return keep(T.tier);
   if (was === T.tier) return;
   if (was == null) return keep(T.tier);
   const up = T.tier > was;
