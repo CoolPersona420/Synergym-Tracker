@@ -2650,8 +2650,8 @@ html.lite{--mb:0}
 }
 @media (prefers-reduced-motion:reduce){body.dock-away .nav,body.dock-away .transport,.nav,.transport{transition-duration:.01s}}
 
-/* ---------- the session bar: raised glass like the dock, a live clock over the sets and volume, Finish as the one
-   standout, and a line that empties with the rest timer ---------- */
+/* ---------- the session bar: raised glass like the dock, a live clock over the sets and volume, and Finish as the
+   one standout; during a rest the countdown takes the clock's place ---------- */
 .transport{min-height:3.5rem;gap:4px;
   box-shadow:0 .7rem 2rem rgba(0,0,0,.16),0 .1rem .35rem rgba(0,0,0,.08),inset 0 1px 0 var(--rim-hi,rgba(255,255,255,.6)),inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
 .transport .tb{transition:transform .5s var(--spring),background .2s,color .2s}
@@ -2667,10 +2667,7 @@ html.lite{--mb:0}
 .tfin:active{transform:scale(.95);box-shadow:var(--key-down);transition-duration:.08s}
 .tfin[data-act="finish"]{background:var(--ring);color:var(--ring-ink);padding:0 1.15rem}
 .tfin[data-act="finish"] i{background:currentColor;opacity:.92}
-.tprog{position:absolute;left:1.6rem;right:1.6rem;bottom:5px;height:2.5px;border-radius:3px;background:var(--accent);transform-origin:left center;transform:scaleX(0);opacity:0;
-  transition:transform 1s linear,opacity .3s var(--ease);pointer-events:none}
-.tprog.on{opacity:.9}
-@media (prefers-reduced-motion:reduce){.tsum .tl i{animation:none}.tprog{transition:opacity .2s}}
+@media (prefers-reduced-motion:reduce){.tsum .tl i{animation:none}}
 
 /* ---------- tactile buttons: a raised key that sinks when pressed and springs back ---------- */
 :root{

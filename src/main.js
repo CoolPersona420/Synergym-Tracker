@@ -2317,7 +2317,7 @@ function transport(s) {
   return `<div class="transport">${locked(s) ? '' : `<button class="tb" data-act="link-toggle" aria-label="Link sets into a superset, giant set or drop set" title="Link sets">${ICON.link}</button><span class="tdiv"></span>`}
   <div class="tsum" id="tsum" data-act="rest-tap"></div>
   <span id="trest" hidden style="display:flex;gap:2px"><button class="tb" data-act="rest-add" data-d="-15" data-hold aria-label="15 seconds less">−15</button><button class="tb" data-act="rest-add" data-d="15" data-hold aria-label="15 seconds more">+15</button></span>
-  ${live ? `<button class="tfin" data-act="finish"><i></i>Finish</button>` : `<button class="tfin" data-act="back">Done</button>`}${live ? '<i class="tprog" aria-hidden="true"></i>' : ''}</div>`;
+  ${live ? `<button class="tfin" data-act="finish"><i></i>Finish</button>` : `<button class="tfin" data-act="back">Done</button>`}</div>`;
 }
 function previewGroup(s, ids) { const m = []; s.items.forEach((it, ii) => it.sets.forEach((st, si) => { if (ids.includes(st.id)) m.push({ it, st, ii, si }); })); m.sort((a, b) => a.ii - b.ii || a.si - b.si); return classify(m); }
 /* typing a weight or reps saves at once; the numbers worked out from it (intensity, records) follow when typing pauses */
@@ -4660,7 +4660,7 @@ function tick() {
   const now = Date.now();
   const nd = $('[data-now="t"]'); if (nd) { const t = fmtTime(now); if (nd.textContent !== t) nd.textContent = t; }
   const s = cur(), ts = $('#tsum'); if (!s || !ts || S.view !== 'session') return;
-  const tr = $('#trest'), pg = $('.tprog');
+  const tr = $('#trest');
   if (S.rest && !s.endedAt && (!S.rest.sid || S.rest.sid === s.id)) {
     const left = S.rest.end - now, r = S.rest;
     /* the last three seconds, once each; then the "go" shows for a moment and clears, unless the rest was made
@@ -4673,15 +4673,7 @@ function tick() {
       setTimeout(() => { if (S.rest === r && r.beeped) { restOff(); tick(); } }, 2200);
     }
     ts._mode = 'rest'; ts.className = 'tsum rest'; ts.title = 'Tap to skip rest'; ts.innerHTML = `<small>${left > 0 ? 'rest' : 'go'}</small>${mmss(left)}`; if (tr) tr.hidden = false;
-    /* the line along the bar empties with the rest, a second at a time, gliding between seconds */
-    if (pg) {
-      const sc = `scaleX(${Math.max(0, Math.min(1, left / (S.rest.len || S.profile.rest * 1000))).toFixed(4)})`;
-      /* a new rest starts full at once; only the countdown glides */
-      if (!pg.classList.contains('on')) { pg.style.transition = 'none'; pg.style.transform = sc; void pg.offsetWidth; pg.style.transition = ''; pg.classList.add('on'); }
-      else pg.style.transform = sc;
-    }
   } else {
-    if (pg) pg.classList.remove('on');
     const a = S.A?.sess.get(s.id), sum = a ? (a.sets && a.ct ? `${plural(a.sets, 'set')} · ${fmtMin(a.ct)}` : sessSum(a)) : '';
     /* when it started (and, once over, ended), over its sets and volume */
     if (ts._mode !== 'sum') { ts._mode = 'sum'; ts.className = 'tsum'; ts.title = ''; ts._sum = null;

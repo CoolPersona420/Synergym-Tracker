@@ -62,7 +62,7 @@ function liveSession() {
   return { fake: new FakeSupabase({ defaults: [], exercises: ex, sessions: [live] }), live };
 }
 
-test('the session bar shows when the session started over its sets and volume, Finish in the standout colour, and a line that empties with the rest', async ({ page }) => {
+test('the session bar shows when the session started over its sets and volume, Finish in the standout colour, and the rest counting down with no line under it', async ({ page }) => {
   const { fake, live } = liveSession();
   await login(page, fake, 'A');
   await page.goto('/session/' + live.id);
@@ -75,14 +75,15 @@ test('the session bar shows when the session started over its sets and volume, F
   await expect(bar.locator('.tsum .tv')).toContainText('6 sets');
   const [fin, ring] = await page.evaluate(() => { const p = document.createElement('i'); p.style.background = 'var(--ring)'; document.body.append(p); const r = getComputedStyle(p).backgroundColor; p.remove(); return [getComputedStyle(document.querySelector('.tfin')).backgroundColor, r]; });
   expect(fin).toBe(ring);
-  /* tick the last set: the rest timer starts and its line is full, then empties */
+  /* tick the last set: the rest timer starts and counts down in the bar; the countdown is the only progress shown,
+     with no line along the bar */
   await page.locator('article.ex').first().locator('.chk').nth(2).click();
   await expect(bar.locator('.tsum.rest')).toBeVisible();
-  await expect(bar.locator('.tprog')).toHaveClass(/\bon\b/);
-  const scale = () => bar.locator('.tprog').evaluate(el => new DOMMatrix(getComputedStyle(el).transform).a);
-  await expect.poll(scale).toBeGreaterThan(0.9);
-  const a = await scale();
-  await expect.poll(scale, { timeout: 4000 }).toBeLessThan(a - 0.005);
+  const left = () => bar.locator('.tsum.rest').evaluate(el => { const [m, s] = el.textContent.replace(/[^\d:]/g, '').split(':').map(Number); return m * 60 + s; });
+  const a = await left();
+  await expect.poll(left, { timeout: 4000 }).toBeLessThan(a);
+  await expect(bar.locator('.tprog')).toHaveCount(0);
+  expect(await bar.evaluate(b => [...b.querySelectorAll('*')].filter(e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.height < 4 && r.width > 100; }).length)).toBe(0);
 });
 
 test('phone: in a session the bar slides away while scrolling down and comes back on scroll up', async ({ page }, info) => {
