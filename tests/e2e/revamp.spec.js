@@ -1,4 +1,4 @@
-/* The revamp: on a phone the dock steps aside while you scroll down a page and comes back when you scroll up or stop;
+/* The revamp: on a phone the dock stays put while you scroll a page (it used to step aside; it no longer does);
    tapping the tab you're on glides back to the top; buttons leave a drop of ink where you press. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login } from './fake-supabase.js';
@@ -13,19 +13,29 @@ function many() {
 /* scroll in small steps, a frame apart, the way a finger does */
 const scrollSteps = (page, dy, n = 8) => page.evaluate(async ([dy, n]) => {
   for (let i = 0; i < n; i++) { scrollBy(0, dy); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }
-  return document.body.classList.contains('dock-away');
+  return scrollY;
 }, [dy, n]);
+/* where a bar sits on screen, and whether it can be pressed */
+const spot = loc => loc.evaluate(el => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+  return { top: Math.round(r.top), bottom: Math.round(r.bottom), shown: r.bottom <= innerHeight + 1 && cs.pointerEvents !== 'none' && cs.translate === 'none' }; });
 
-test('phone: the dock slides away while scrolling down, and comes back on scroll up and when scrolling stops', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'the dock only hides on a phone');
+test('phone: the dock stays put while scrolling down and back up', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the floating dock is a phone thing');
   await login(page, many(), 'A');
   await page.goto('/history');
-  await expect(page.locator('.nav-i.on')).toBeVisible();
-  expect(await scrollSteps(page, 40)).toBe(true);
-  expect(await scrollSteps(page, -30, 3)).toBe(false);
-  expect(await scrollSteps(page, 40)).toBe(true);
-  /* stop scrolling: it comes back on its own */
-  await expect(page.locator('body')).not.toHaveClass(/dock-away/, { timeout: 3000 });
+  const nav = page.locator('.nav');
+  await expect(page.locator('.nav-i.on')).toBeInViewport();
+  await page.waitForTimeout(600);
+  const at = await spot(nav);
+  expect(at.shown).toBe(true);
+  /* mid-scroll, every step of the way down, it hasn't moved */
+  expect(await scrollSteps(page, 40)).toBeGreaterThan(200);
+  expect(await spot(nav)).toEqual(at);
+  await page.waitForTimeout(500);
+  expect(await spot(nav)).toEqual(at);
+  await scrollSteps(page, -30, 3);
+  expect(await spot(nav)).toEqual(at);
+  await expect(page.locator('body')).not.toHaveClass(/dock-away/);
   await expect(page.locator('.nav-i.on')).toBeInViewport();
 });
 
@@ -33,7 +43,6 @@ test('tapping the tab you are on glides back to the top of its page', async ({ p
   await login(page, many(), 'A');
   await page.goto('/history');
   await page.evaluate(() => scrollTo(0, 900));
-  await expect(page.locator('body')).not.toHaveClass(/dock-away/, { timeout: 3000 });
   const url = page.url();
   await page.locator('.nav-i.on').click();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
@@ -86,17 +95,23 @@ test('the session bar shows when the session started over its sets and volume, F
   expect(await bar.evaluate(b => [...b.querySelectorAll('*')].filter(e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.height < 4 && r.width > 100; }).length)).toBe(0);
 });
 
-test('phone: in a session the bar slides away while scrolling down and comes back on scroll up', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'the bars only hide on a phone');
+test('phone: in a session the bar stays put while scrolling down and back up', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the floating session bar is a phone thing');
   const { fake, live } = liveSession();
   await login(page, fake, 'A');
   await page.goto('/session/' + live.id);
-  await expect(page.locator('.transport .tfin')).toBeVisible();
+  const bar = page.locator('.transport');
+  await expect(bar.locator('.tfin')).toBeVisible();
   await page.waitForTimeout(600);
-  expect(await scrollSteps(page, 40)).toBe(true);
-  await expect.poll(() => page.locator('.transport').evaluate(el => el.getBoundingClientRect().top >= innerHeight - 1)).toBe(true);
-  expect(await scrollSteps(page, -10, 2)).toBe(false);
-  await expect(page.locator('.transport .tfin')).toBeInViewport();
+  const at = await spot(bar);
+  expect(at.shown).toBe(true);
+  await scrollSteps(page, 40);
+  expect(await spot(bar)).toEqual(at);
+  await page.waitForTimeout(500);
+  expect(await spot(bar)).toEqual(at);
+  await scrollSteps(page, -10, 2);
+  expect(await spot(bar)).toEqual(at);
+  await expect(bar.locator('.tfin')).toBeInViewport();
 });
 
 test('themes open full screen: every theme as a preview in its family; a pick applies it and stays open; closing goes back', async ({ page }) => {

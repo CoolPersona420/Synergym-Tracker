@@ -12,14 +12,14 @@ function many() {
 }
 const scrollSteps = (page, dy, n = 8) => page.evaluate(async ([dy, n]) => {
   for (let i = 0; i < n; i++) { scrollBy(0, dy); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }
-  return document.body.classList.contains('dock-away');
+  return scrollY;
 }, [dy, n]);
 const capable = page => page.addInitScript(() => {
   Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
   Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
 });
 
-test('phone: behind the dock the page blurs, more toward the foot of the screen, and the band goes with the dock', async ({ page }, info) => {
+test('phone: behind the dock the page blurs, more toward the foot of the screen, and the band stays with the dock', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'the phone dock');
   await capable(page);
   await login(page, many(), 'A');
@@ -33,11 +33,10 @@ test('phone: behind the dock the page blurs, more toward the foot of the screen,
   /* it reaches from the foot of the screen to well above the icons, under the dock, and never takes a tap */
   expect(v.bottom).toBeLessThanOrEqual(0.5); expect(v.top).toBeLessThan(v.navTop - 40); expect(v.z).toBeLessThan(v.nz); expect(v.pe).toBe('none');
   expect(v.blur).toEqual(['blur(1px)', 'blur(3px)', 'blur(7px)', 'blur(14px)']);
-  /* scrolling down, it slides away with the dock; it comes back with it */
-  expect(await scrollSteps(page, 40)).toBe(true);
-  await expect.poll(() => veil.evaluate(el => el.getBoundingClientRect().top >= innerHeight - 1)).toBe(true);
-  await expect(page.locator('body')).not.toHaveClass(/dock-away/, { timeout: 3000 });
-  await expect.poll(() => veil.evaluate(el => Math.round(innerHeight - el.getBoundingClientRect().bottom))).toBe(0);
+  /* scrolling down, it stays at the foot of the screen with the dock, the whole way */
+  expect(await scrollSteps(page, 40)).toBeGreaterThan(200);
+  expect(await veil.evaluate(el => Math.round(innerHeight - el.getBoundingClientRect().bottom))).toBe(0);
+  expect(await page.locator('#nav').evaluate(el => el.getBoundingClientRect().top)).toBe(v.navTop);
   /* in a session there is no dock, and no band */
   await page.goto('/');
   await page.locator('[data-act="start-menu"]:visible').first().click();

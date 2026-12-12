@@ -31,7 +31,6 @@ import { edgeBack } from './ui/edgeback.js';
 import { topPanel } from './ui/toppanel.js';
 import { swipeRows } from './ui/swiperow.js';
 import { dockDrag } from './ui/dockdrag.js';
-import { dockAutoHide } from './ui/dockhide.js';
 import { tactile } from './ui/tactile.js';
 import { liquidInit, liquid, pour, drain, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow, knobFlow } from './ui/liquid.js';
 import { segDrag } from './ui/segdrag.js';
@@ -824,7 +823,6 @@ function render(enter) {
   document.body.classList.toggle('in-session', app && S.view === 'session');
   document.body.classList.toggle('on-prefs', app && (S.view === 'prefs' || S.view === 'guide'));
   document.body.classList.toggle('in-full', app && (S.view === 'widget' || S.view === 'coach'));
-  DOCK && DOCK.show();
   if (enter) {
     const hr = S.view === 'today' && S.homeRestore;
     if (hr) { const d = $('#dash', v); if (d) d.scrollLeft = hr.x; scrollTo(0, hr.y); S.homeRestore = null; } else scrollTo(0, 0);
@@ -1397,7 +1395,7 @@ function nextBlock(nx, done, a) {
   <div class="btns"><button class="btn line" data-act="ts-go" data-to="split" data-id="${nx.sp.id}">Open split</button>${rest && !a && !done.length ? `<button class="btn line" data-act="ts-go" data-to="unrest">Undo rest day</button>` : ''}${canStart ? `<button class="btn" data-act="ts-go" data-to="start" data-sp="${nx.sp.id}" data-day="${nx.i}">Start ${dayLabel(nx.sp.days, nx.i)}</button>` : ''}</div>`;
 }
 /* the panel itself; pulling it down only starts from the top of Home */
-let TP = null, SW = null, DOCK = null;
+let TP = null, SW = null;
 function todayPanel() {
   TP = topPanel({
     content: todayContent, hintText: todayHint, reduced, buzz,
@@ -5337,8 +5335,7 @@ function boot() {
   todayPanel();
   SW = swipeRows({ enabled: () => coarse.matches && S.loaded && $('#sheet').hidden, buzz, reduced });
   dockDrag($('#nav'), { enabled: () => phoneDash() && S.loaded && $('#sheet').hidden, onPick: el => go(el.dataset.v), buzz, calm });
-  /* the dock steps aside while you scroll down a page; buttons press like keys and leave a drop of ink */
-  DOCK = dockAutoHide({ enabled: () => matchMedia('(max-width:59.99rem)').matches && S.loaded && $('#sheet').hidden && !S.link && !$('.transport.ed-bar') });
+  /* buttons press like keys and leave a drop of ink */
   tactile({ reduced });
   liquidInit({ isCalm: calm });
   /* every switch can be slid along too, and an on/off one dragged across */

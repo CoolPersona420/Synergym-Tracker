@@ -1814,16 +1814,15 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   /* Behind the dock the page softens: a band at the foot of the screen that blurs more the lower it goes and fades
      into the page colour. Layers of blur, each stronger and lower than the last, make it grow smoothly instead of
      starting at a line. It is part of the page, not the dock, so a page change carries it along whole and it stays
-     blurred throughout; it slides away with the dock. */
+     blurred throughout. */
   .dock-veil{display:block;position:fixed;z-index:19;left:0;right:0;bottom:0;height:calc(8.25rem + env(safe-area-inset-bottom,0px));pointer-events:none;
     background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 30%,transparent) 40%,color-mix(in srgb,var(--bg) 70%,transparent));
-    transition:translate .5s var(--glide),visibility 0s}
+    transition:translate .45s var(--ease),visibility 0s}
   .dock-veil > i{position:absolute;inset:0}
   .dock-veil > i:nth-child(1){-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);-webkit-mask-image:linear-gradient(transparent,#000 15%,#000 35%,transparent 50%);mask-image:linear-gradient(transparent,#000 15%,#000 35%,transparent 50%)}
   .dock-veil > i:nth-child(2){-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(transparent 15%,#000 35%,#000 50%,transparent 65%);mask-image:linear-gradient(transparent 15%,#000 35%,#000 50%,transparent 65%)}
   .dock-veil > i:nth-child(3){-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);-webkit-mask-image:linear-gradient(transparent 35%,#000 50%,#000 65%,transparent 80%);mask-image:linear-gradient(transparent 35%,#000 50%,#000 65%,transparent 80%)}
   .dock-veil > i:nth-child(4){-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(transparent 50%,#000 65%);mask-image:linear-gradient(transparent 50%,#000 65%)}
-  body.dock-away .dock-veil{translate:0 100%;transition:translate .36s var(--glide-out)}
   body.in-session .dock-veil,body.in-full .dock-veil{translate:0 100%;visibility:hidden;transition:translate .45s var(--ease),visibility 0s .45s}
   body.no-nav .dock-veil{display:none}
   /* lite devices and less transparency: no blur, the band is the page colour, solid at the foot */
@@ -1836,6 +1835,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 }
 @media (max-width:47.99rem) and (hover:hover){.nav-train:hover .nl{transform:none}}
 @media (prefers-reduced-motion:reduce){.nav-i,.nav-tip,.dock-veil,.nav-train,body.on-prefs .nav-train,body.in-full .nav-train,.nav-train .ring .ico{transition:none}}
+@media (prefers-reduced-motion:reduce){.nav{transition-duration:.01s}}
 
 /* ---------- phone Home: every widget the same size, filling the space to the dock ---------- */
 @media (max-width:47.99rem){
@@ -2650,19 +2650,6 @@ html.lite{--mb:0}
    Spacing and type follow the golden ratio (1 : 1.618); the login box sits on the golden section, Home's greeting
    fills the top third and the widgets start on the third line.
    ===================================================================================================================== */
-
-/* ---------- the dock and the session bar step aside while you scroll down (src/ui/dockhide.js sets body.dock-away
-   and --dock-h). `translate` transitions run on the compositor, so the slide stays smooth however busy the page is;
-   going, a quick even ease; coming back, a fast start that settles softly, with no bounce ---------- */
-:root{--glide:cubic-bezier(.32,.72,0,1);--glide-out:cubic-bezier(.4,0,.2,1)}
-@media (max-width:59.99rem){
-  .nav{transition:transform .5s var(--ease),opacity .35s var(--ease),visibility 0s,translate .5s var(--glide),filter .5s var(--glide)}
-  body.dock-away .nav{translate:0 var(--dock-h,170px);pointer-events:none;filter:blur(calc(3px * var(--mb,1)));
-    transition:transform .5s var(--ease),opacity .35s var(--ease),visibility 0s,translate .36s var(--glide-out),filter .36s var(--glide-out)}
-  .transport{will-change:transform;transition:translate .5s var(--glide)}
-  body.dock-away .transport:not(.ed-bar){translate:0 var(--dock-h,120px);pointer-events:none;transition:translate .36s var(--glide-out)}
-}
-@media (prefers-reduced-motion:reduce){body.dock-away .nav,body.dock-away .transport,.nav,.transport{transition-duration:.01s}}
 
 /* ---------- the session bar: raised glass like the dock, a live clock over the sets and volume, and Finish as the
    one standout; during a rest the countdown takes the clock's place ---------- */

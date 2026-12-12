@@ -252,8 +252,8 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   holds the five tabs (Home, Splits, Exercises, Logbook, Settings), with the + session button beside it. It has no bar:
   the icons hover over a band where the page blurs and fades, and the tab you're on shows by its darker, bolder icon.
   Tap a tab, or press and slide along the icons: they swell like a Mac's dock as your finger passes, part to make
-  room, and show the tab's name above it, and the one you let go on opens with a little hop. It slides away while you scroll down a page and comes back when you
-  scroll up or stop; tapping the tab you're on glides back to the top. Every switch in the app (Units, Week starts on, the Logbook's
+  room, and show the tab's name above it, and the one you let go on opens with a little hop. It stays put while you
+  scroll, and so does the session bar; tapping the tab you're on glides back to the top. Every switch in the app (Units, Week starts on, the Logbook's
   Calendar | List, the Coach tabs and more) slides the same way. On Settings the + steps aside and the tabs spread
   into its place, all of it moving by transform so it stays smooth while the phone is busy. Changing tab, the new page
   slides in whole over the one you leave, which eases back and dims, so the two never overlap and the screen is never
@@ -410,7 +410,7 @@ Every release is tested on **Dev** before it goes live.
 | `src/main.js` | app state, screens, actions, saving and sync |
 | `src/lib/` | logic with no UI: the coach, progress suggestions, plates, bodyweight and weekly summary, data cleaning, export and import, profile mapping, offline storage and sync, error reports and stats |
 | `public/sw.js` | the service worker: the offline app shell |
-| `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock as its icons swell (`dockdrag.js`) and hiding it while you scroll (`dockhide.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`), the iPhone edge-swipe back (`edgeback.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps (`glass.js`) |
+| `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock as its icons swell (`dockdrag.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`), the iPhone edge-swipe back (`edgeback.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps (`glass.js`) |
 | `src/data/` | starter split templates |
 | `android/twa/` | the Android app that wraps the live site (Trusted Web Activity); `public/.well-known/assetlinks.json` vouches for its signing key |
 | `android/bundled/` | the Android apps with the web app inside (Capacitor, `capacitor.config.json`), in two flavors: `local` (Synergym Local) and `offline` (Synergym Offline: its own package, name and manifest with no INTERNET permission, in `app/src/offline/`); `src/lib/native.js` adapts the page to them |

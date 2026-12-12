@@ -1,7 +1,7 @@
 /* The rest button (0.5.3): a round button floating over the session bar's right end. A tap starts a rest of the usual
    length if none runs, whether or not ticking a set starts one, and pours out the rest card (the ring, the next set,
    −15/+15 and Skip); ⌄, a tap elsewhere, Escape or a scroll put it back. Held, it offers a length for this rest. It
-   belongs to a live session only, and slides away with the bar. */
+   belongs to a live session only, and stays with the bar while you scroll. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
 
@@ -191,25 +191,28 @@ test('the rest card: a tap while resting shows the same rest; ⌄, a tap elsewhe
   await expect(page.locator('.tsum.rest')).toBeVisible();
 });
 
-test('it slides away with the bar, and only a live session has it: not while linking sets, nor once finished', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'the bar slides away on a phone');
+test('it stays with the bar while scrolling, and only a live session has it: not while linking sets, nor once finished', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the floating bar is a phone thing');
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await startBench(page);
   /* a session long enough to scroll */
   for (let i = 0; i < 8; i++) await page.locator('.ex [data-act="add-set"]').first().click();
   await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(600);
-  await expect(page.locator('body')).not.toHaveClass(/dock-away/);
-  const away = await page.evaluate(async () => {
+  const where = () => page.evaluate(() => [document.querySelector('.rest-fab'), document.querySelector('.transport')].map(el => Math.round(el.getBoundingClientRect().top)));
+  const at = await where();
+  const moved = await page.evaluate(async () => {
+    const y = scrollY;
     for (let i = 0; i < 8; i++) { scrollBy(0, 40); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }
-    await new Promise(r => setTimeout(r, 450));
-    return { on: document.body.classList.contains('dock-away'), top: Math.round(document.querySelector('.rest-fab').getBoundingClientRect().top - innerHeight) };
+    return scrollY - y;
   });
-  /* it went with the bar, all of it below the screen */
-  expect(away.on).toBe(true);
-  expect(away.top).toBeGreaterThanOrEqual(0);
-  await expect(page.locator('body')).not.toHaveClass(/dock-away/, { timeout: 4000 });
-  await expect.poll(() => fab(page).evaluate(el => el.getBoundingClientRect().bottom < innerHeight)).toBe(true);
+  /* the page scrolled under them; the button and the bar stayed where they were, on screen */
+  expect(moved).toBeGreaterThan(100);
+  expect(await where()).toEqual(at);
+  await page.waitForTimeout(450);
+  expect(await where()).toEqual(at);
+  await expect(page.locator('body')).not.toHaveClass(/dock-away/);
+  expect(await fab(page).evaluate(el => el.getBoundingClientRect().bottom < innerHeight)).toBe(true);
 
   await page.locator('[data-act="link-toggle"]').click();
   await expect(page.locator('[data-act="link-cancel"]')).toBeVisible();
