@@ -5113,6 +5113,8 @@ async function startLocal() {
   restoreOutbox(); afterLoad(); offerNewWidgets();
   route(true);
 }
+/* ask the browser to keep this phone's data, without waiting: Firefox asks the person first, and the answer can take a long time */
+function keepData() { try { navigator.storage?.persist?.()?.catch?.(() => {}); } catch {} }
 /* a brand-new offline account: the starter exercise list, then onboarding */
 async function startOfflineNew() {
   if (!OFFLINE && !canGoLocal()) return toast('Offline use needs the app on your Home Screen');
@@ -5121,7 +5123,7 @@ async function startOfflineNew() {
     Object.assign(S, { local: true, user: LOCAL_USER, authReady: true, loadError: 'This phone won’t let the app keep data, so Synergym Offline can’t start. Check that the phone has free space, then try again.' });
     return render(true);
   }
-  try { await navigator.storage?.persist?.(); } catch {}
+  keepData();
   const exercises = DEFAULT_EXERCISES.map(([name, muscle, kind]) => ({ id: uuid(), name, muscle, kind, archived: false, isDefault: true, oneRm: null, oneRmAt: null }));
   try { await ldb.replaceAll({ profile: { ...DEFAULT_PROFILE, theme: themePref() === 'auto' ? null : themePref() }, exercises, sessions: [], splits: [], dirty: [] }); }
   catch {
@@ -5143,7 +5145,7 @@ function goOfflineSheet() {
     r.querySelector('#off-go').onclick = async ev => {
       const b = ev.currentTarget; b.disabled = true; b.textContent = 'Copying…';
       if (!(await ldb.localSupported())) { b.disabled = false; b.textContent = 'Go offline'; return toast('This phone won’t let the app keep data, so offline use isn’t available.'); }
-      try { await navigator.storage?.persist?.(); } catch {}
+      keepData();
       flushAll(); for (const end = Date.now() + 6000; (OB.pending.size || OB.inflight.size) && navigator.onLine && Date.now() < end;) await sleep(150);
       const carry = [...OB.pending, ...OB.inflight], linked = { id: S.user.id, email: S.user.email || null }, oldKey = obKey();
       try { await ldb.replaceAll({ profile: clone(S.profile), exercises: clone(S.library), sessions: clone([...S.sessions.values()]), splits: clone([...S.splits.values()]), dirty: carry }); }

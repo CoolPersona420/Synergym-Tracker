@@ -24,6 +24,10 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 - The installed app on an iPhone held sideways: Home's greeting stays phone-sized, so what's under it shows above the
   dock, and the dock keeps clear of the notch. (An iPhone turns the installed app whatever the app asks.) Upright, on
   every iPhone, nothing sits under the status bar or the home bar; a new test checks it with each iPhone's notch.
+- Firefox: the offline app opens straight away. It used to wait for Firefox's question about keeping the app's
+  data, so the screen stayed blank until you answered; now it asks and carries on. Browsers without CSS `round()`
+  keep the phone dock in its place. Every screen, panel and animation was checked in Chrome, Safari's engine
+  (WebKit) and Firefox, on a phone and a computer.
 - Nothing new is stored: your data, Export and Import are unchanged.
 
 ---

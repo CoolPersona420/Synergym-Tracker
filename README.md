@@ -229,7 +229,8 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   the button, following it if the page has moved. Sections open and close with a little give, switches and segmented
   controls stretch toward where they're going, and toasts drop in (`src/ui/liquid.js`). With Reduce motion or on a
   slow device there's no motion, but panels still take their button's colour. Every iPhone counts as fast: Safari
-  never says how fast a phone is, so the app no longer guesses from what it does say.
+  never says how fast a phone is, so the app no longer guesses from what it does say. The motion and the glass are
+  checked in Chrome, in Safari's engine (WebKit) and in Firefox.
 - **Round buttons:** one of each kind. The floating buttons (Start a session's +, Add exercise's +, the rest button)
   are one size with the same glass rim and give; every panel is put away with the same ✕ at its top right; back, more and expand are the same 40 px glass circles. A panel that opens
   at its button has no handle, and slides along just enough to stay usable where the button leaves too little room.

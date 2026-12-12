@@ -147,3 +147,12 @@ test('deleting the data starts again at the username', async ({ page }) => {
   await page.reload();
   await expect(page.locator('#f-ob2 [name=name]')).toBeVisible();
 });
+
+test('it starts while the browser is still asking to keep the data (Firefox asks the person first)', async ({ page }) => {
+  await asOffline(page);
+  /* persist() as Firefox has it while its question is on screen: no answer yet */
+  await page.addInitScript(() => { if (navigator.storage) navigator.storage.persist = () => new Promise(() => {}); });
+  await page.goto('/');
+  await expect(page.locator('.ob-head')).toContainText('Step 1 of 5');
+  await expect(page.locator('#f-ob2 [name=name]')).toBeVisible();
+});
