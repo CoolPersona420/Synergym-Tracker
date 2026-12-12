@@ -1,6 +1,6 @@
 /* The rest button (0.5.3): a round button floating over the session bar's right end. A tap starts a rest of the usual
    length if none runs, whether or not ticking a set starts one, and pours out the rest card (the ring, the next set,
-   −15/+15 and Skip); ⌄, a tap elsewhere, Escape or a scroll put it back. Held, it offers a length for this rest. It
+   −15/+15 and Skip); ✕, a tap elsewhere, Escape or a scroll put it back. Held, it offers a length for this rest. It
    belongs to a live session only, and stays with the bar while you scroll. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
@@ -148,7 +148,7 @@ test('on a computer, a right-click offers the lengths; Escape closes them and Ta
   await expect(page.locator('.tsum.rest')).toBeVisible();
 });
 
-test('the rest card: a tap while resting shows the same rest; ⌄, a tap elsewhere, Escape and a scroll put it back', async ({ page }, info) => {
+test('the rest card: a tap while resting shows the same rest; ✕, a tap elsewhere, Escape and a scroll put it back', async ({ page }, info) => {
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await startBench(page);
@@ -159,9 +159,10 @@ test('the rest card: a tap while resting shows the same rest; ⌄, a tap elsewhe
   await expect(card(page)).toBeVisible();
   await expect(card(page)).toHaveAttribute('role', 'dialog');
   const rest = await kept(page);
-  /* ⌄ draws it back; the rest goes on */
+  /* ✕ draws it back; the rest goes on */
   const min = card(page).locator('[data-act="rest-min"]');
   await expect(min).toHaveAttribute('aria-label', 'Minimise the rest timer');
+  expect(await min.locator('path').first().getAttribute('d')).toBe('M6 6l12 12M18 6L6 18');
   await min.click();
   await expect(card(page)).toHaveCount(0);
   await expect(page.locator('.tsum.rest')).toBeVisible();

@@ -230,8 +230,7 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   controls stretch toward where they're going, and toasts drop in (`src/ui/liquid.js`). With Reduce motion or on a
   slow device there's no motion, but panels still take their button's colour.
 - **Round buttons:** one of each kind. The floating buttons (Start a session's +, Add exercise's +, the rest button)
-  are one size with the same glass rim and give; every panel is put away with the same ⌄ at its top right (pointing up
-  on a panel that hangs from its button); back, more and expand are the same 40 px glass circles. A panel that opens
+  are one size with the same glass rim and give; every panel is put away with the same ✕ at its top right; back, more and expand are the same 40 px glass circles. A panel that opens
   at its button has no handle, and slides along just enough to stay usable where the button leaves too little room.
 - **Feel:** on/off switches drag across as well as tap, and + and − steppers repeat while held.
   **Sounds** (**Settings › Feel**, on by default, kept on the device): a soft click on taps and a tick for each

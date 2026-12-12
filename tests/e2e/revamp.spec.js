@@ -114,6 +114,41 @@ test('phone: in a session the bar stays put while scrolling down and back up', a
   await expect(bar.locator('.tfin')).toBeInViewport();
 });
 
+test('every dock stays put while scrolling, at every size: phone, phone sideways, tablet, computer', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'it sets each size itself, so once is enough');
+  const nav = page.locator('.nav');
+  await login(page, many(), 'A');
+  for (const [width, height] of [[390, 844], [932, 430], [820, 1180], [1280, 800]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/history');
+    await expect(page.locator('.nav-i.on')).toBeInViewport();
+    await page.waitForTimeout(600);
+    const at = await spot(nav);
+    expect(await scrollSteps(page, 40), `${width}×${height} scrolls`).toBeGreaterThan(150);
+    expect(await spot(nav), `${width}×${height} mid-scroll`).toEqual(at);
+    await page.waitForTimeout(500);
+    expect(await spot(nav), `${width}×${height} after`).toEqual(at);
+    await expect(page.locator('.nav-i.on')).toBeInViewport();
+  }
+});
+
+test('the session bar stays put while scrolling, held sideways and on a tablet too', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'it sets each size itself, so once is enough');
+  const { fake, live } = liveSession();
+  await login(page, fake, 'A');
+  for (const [width, height] of [[932, 430], [820, 1180]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/session/' + live.id);
+    const bar = page.locator('.transport');
+    await expect(bar.locator('.tfin')).toBeInViewport();
+    await page.waitForTimeout(600);
+    const at = await spot(bar);
+    expect(await scrollSteps(page, 40), `${width}×${height} session scrolls`).toBeGreaterThan(100);
+    expect(await spot(bar), `${width}×${height} session bar`).toEqual(at);
+    await expect(bar.locator('.tfin')).toBeInViewport();
+  }
+});
+
 test('themes open full screen: every theme as a preview in its family; a pick applies it and stays open; closing goes back', async ({ page }) => {
   await login(page, new FakeSupabase(), 'A');
   await page.goto('/settings');

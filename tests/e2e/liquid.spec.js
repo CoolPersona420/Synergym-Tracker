@@ -34,7 +34,7 @@ const startEmpty = async page => {
   await page.click('[data-st-foot="0"]'); await page.waitForSelector('.s-top'); await page.waitForTimeout(900);
 };
 
-test('Start a session opens at its + in its colour, solid, with no handle; the ⌄ drains it back and the + shows again', async ({ page }) => {
+test('Start a session opens at its + in its colour, solid, with no handle; the ✕ drains it back and the + shows again', async ({ page }) => {
   await capable(page);
   await login(page, new FakeSupabase(benchHistory()), 'A');
   const plus = page.locator('[data-act="start-menu"]:visible').first();
@@ -78,8 +78,9 @@ test('Add exercise hangs from its +, one solid colour; its header is clear until
   expect((await edge()).bg).toBe(colour);
   await sp(page).evaluate(e => { e.scrollTop = 0; });
   await expect(page.locator('#sheet .grab')).toBeHidden();
-  /* its ⌄ points up, back into the + above it */
-  expect(await page.locator('#sheet .xbtn .ico').evaluate(e => getComputedStyle(e).rotate)).toBe('180deg');
+  /* it's put away with a ✕, the right way up */
+  expect(await page.locator('#sheet .xbtn path').first().getAttribute('d')).toBe('M6 6l12 12M18 6L6 18');
+  expect(await page.locator('#sheet .xbtn .ico').evaluate(e => getComputedStyle(e).rotate)).toBe('none');
 });
 
 test('picking an exercise: the panel drains into the + wherever the page puts it, and only then does the + show', async ({ page }) => {

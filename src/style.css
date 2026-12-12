@@ -2733,7 +2733,7 @@ html.lite .rest-pick{animation:none}
 .rc-t{font-size:2.05rem;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .rc-info{grid-area:info;min-width:0;display:grid;gap:6px;align-self:end}
 .rc-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:-4px}
-/* Minimise: just the arrow, on a tap area as big as a button */
+/* Minimise: just the ✕, on a tap area as big as a button */
 .rc-min{width:2.25rem;height:2.25rem;margin:-6px -6px -6px 0;border-radius:50%;display:grid;place-items:center;color:var(--rc-fg);background:none;transition:transform .45s var(--spring),opacity .2s}
 .rc-min .ico{width:20px;height:20px}
 .rc-min:hover{opacity:.7}
@@ -3415,8 +3415,8 @@ html.lq .rsw.gone{transform:none;animation:rsw-drain .42s cubic-bezier(.5,0,.3,1
    Floating: the round buttons a panel pours out of and drains back into (Start session's +, Add exercise's +, the
    rest timer): one size, one icon size, the same give under the finger, and the same floating glass: a drop shadow
    with a rim of light, a sheen across the top and the warm/cool fringe. Each keeps its own colour.
-   Minimise: what puts an open panel away (a sheet, Themes, the coach, a widget opened full screen, the rest card): a ⌄
-   in a circle at its top right. On a sheet that hangs down from its button it points up, the way the sheet goes back.
+   Minimise: what puts an open panel away (a sheet, Themes, the coach, a widget opened full screen, the rest card): a ✕
+   in a circle at its top right, wherever the panel came from.
    Icon: the header buttons (back, more, expand and the like): the same circle, icon size and stroke, with a tap area
    of at least 44px. Both are control glass (the Liquid Glass tint and rims), so in a panel in a button's colour they
    take that colour. Buttons inside list rows (reorder, remove) stay small. */
@@ -3434,7 +3434,6 @@ html.lq .rest-fab:active,html.lq .rest-fab.held,html.lq .fab:active{transform:no
 /* the rest card is in its own colours: its glass is mixed from them */
 .rc-min{margin:-4px -4px -4px 0;background-color:color-mix(in srgb,var(--rc-fg) 14%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--rc-fg) 35%,transparent),inset 0 0 0 .5px color-mix(in srgb,var(--rc-fg) 12%,transparent)}
 @media (hover:hover){.rc-min:hover{background-color:color-mix(in srgb,var(--rc-fg) 22%,transparent);opacity:1}}
-.sheet.hang .sp .xbtn .ico{rotate:180deg}
 .iconbtn.sm{width:2rem;height:2rem}
 .iconbtn.sm .ico{width:16px;height:16px;stroke-width:var(--ico-sw)}
 .day-mv .iconbtn.sm{width:1.7rem;height:1.35rem;border-radius:6px}

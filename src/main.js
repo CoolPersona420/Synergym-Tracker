@@ -551,9 +551,8 @@ const dayPlan = (s, exId) => { const sp = s.splitId && S.splits.get(s.splitId), 
 const suggestFor = (s, it) => { const x = dayPlan(s, it.exId); return planFor(it.exId, { reps: x ? x.reps : null, sets: x ? x.sets : it.sets.length || 3, excludeSid: s.id, deload: !!s.deload }); };
 
 /* the one close button: every sheet, the today panel, the Coach and full-screen widgets show it, top right */
-/* the control that puts an open panel away: a ⌄ (style.css, round buttons); the tour, which ends rather than goes
-   back into anything, keeps its ✕ */
-const xBtn = (act = 'close', label = 'Close', cls = '', icon = ICON.down) => `<button class="xbtn${cls}" data-act="${act}" aria-label="${label}">${icon}</button>`;
+/* the control that puts an open panel away, the tour included: a ✕ (style.css, round buttons) */
+const xBtn = (act = 'close', label = 'Close', cls = '', icon = ICON.x) => `<button class="xbtn${cls}" data-act="${act}" aria-label="${label}">${icon}</button>`;
 
 /* ================= coach ================= */
 /* The coach (src/lib/coach.js) reads finished sessions only, so its reading is worked out again only when they,
@@ -2368,14 +2367,14 @@ addEventListener('popstate', () => closeRestPick());
    colour: the button quivers, runs left along the bar in a thinning stream, swells up past the card's shape and
    wobbles like jelly as it settles; then what's in it rises into view. Inside, a ring around the time left empties
    as the rest runs; beside it, the set that comes next, when the rest ends, and −15, +15 and Skip. Minimise (the
-   chevron), a tap anywhere else, Escape, a scroll or leaving the page runs it backwards: what's in it fades, the card
+   ✕), a tap anywhere else, Escape, a scroll or leaving the page runs it backwards: what's in it fades, the card
    squashes, sinks to a stream along the bar and is drawn back into the button, which wobbles still. So does the rest
    ending, once Go has shown. Reduce motion and lite mode: a plain fade. */
 let RC = null;
 const RC_LIQ = `<div class="rc-liq" aria-hidden="true"><i class="rc-blob"></i><i class="rc-ico">${ICON.watch}</i></div>`;
 const RC_FACE = `<div class="rc-ring"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle class="rc-tr" cx="60" cy="60" r="52"/><circle class="rc-ar" cx="60" cy="60" r="52" pathLength="100"/></svg>
     <div class="rc-rt"><b class="rc-t" data-rc="t" role="timer"></b><span class="rc-l">of <span data-rc="len"></span></span></div></div>
-  <div class="rc-info"><div class="rc-hd"><span class="rc-l">Next</span><button class="rc-min" data-act="rest-min" aria-label="Minimise the rest timer" title="Minimise">${ICON.down}</button></div>
+  <div class="rc-info"><div class="rc-hd"><span class="rc-l">Next</span><button class="rc-min" data-act="rest-min" aria-label="Minimise the rest timer" title="Minimise">${ICON.x}</button></div>
     <div class="rc-nx" data-rc="nx"></div><span class="rc-l rc-end">Ends<b data-rc="end"></b></span></div>
   <div class="rc-btns"><button class="rc-b" data-act="rest-add" data-d="-15" data-v="rc" data-hold aria-label="15 seconds less">−15</button><button class="rc-b" data-act="rest-add" data-d="15" data-v="rc" data-hold aria-label="15 seconds more">+15</button><button class="rc-b rc-skip" data-act="rest-skip">Skip</button></div>`;
 /* the set after the rest: the next one not yet ticked of the exercise just ticked, else the first one in the session */
@@ -2938,7 +2937,7 @@ function openTour() {
   let i = 0;
   const draw = body => {
     const x = slides[i], last = i === slides.length - 1;
-    body.innerHTML = `<div class="tour" aria-live="polite">${xBtn('close', 'Close the tour', ' tour-x', ICON.x)}<div class="tour-art" aria-hidden="true"><span>${x.icon}</span></div>
+    body.innerHTML = `<div class="tour" aria-live="polite">${xBtn('close', 'Close the tour', ' tour-x')}<div class="tour-art" aria-hidden="true"><span>${x.icon}</span></div>
       <span class="lbl">${i + 1} of ${slides.length}</span><h3>${esc(x.t)}</h3><p>${esc(x.b)}</p>
       <div class="tour-dots" aria-hidden="true">${slides.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
       <div class="btns">${last ? `<button class="btn line" id="tour-guide">Open the guide</button><button class="btn" data-act="close">Start training</button>` : `<button class="btn ghost" data-act="close">Skip</button><button class="btn" id="tour-next">Next</button>`}</div></div>`;
@@ -3045,7 +3044,7 @@ function placeSheet(sh, sp, at) {
 }
 /* the button a sheet was opened from gets the keyboard back when it closes */
 let sheetFrom = null;
-/* run once when the sheet open now closes, however it closes (Done, ⌄, the scrim, Escape, a swipe down) */
+/* run once when the sheet open now closes, however it closes (Done, ✕, the scrim, Escape, a swipe down) */
 let sheetAfter = null;
 /* a sheet opens at its top, not scrolled to where the last one was left (a hidden box keeps its scroll) */
 function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden, at = sheetAt; sheetAt = null; if (was) sheetFrom = document.activeElement; const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; if (was) sp0.scrollTop = 0; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
