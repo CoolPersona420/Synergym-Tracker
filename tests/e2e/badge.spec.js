@@ -52,8 +52,10 @@ test('the badge shows the tier on Home, the Consistency tile and its page', asyn
 });
 
 test('missed weeks bring the badge down, and the best tier stays on record', async ({ page }) => {
-  /* ten weeks on target, then the last three missed: score 62.5, III */
-  const sessions = history(13).filter(s => Date.now() - Date.parse(s.started_at) > 22 * 864e5);
+  /* ten weeks on target, then the last three missed: score 62.5, III. Cut at the start of the week three weeks back,
+     not by age, so it holds on any day of the week (by age, that week's Friday was still in on a Saturday) */
+  const mon = new Date(); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+  const sessions = history(13).filter(s => Date.parse(s.started_at) < +mon - 22.5 * 864e5);
   await login(page, new FakeSupabase({ exercises: [ex], sessions, profile: { display_name: 'Alex' } }), 'A');
   await page.goto('/w/consistency');
   const card = page.locator('.tier-card');

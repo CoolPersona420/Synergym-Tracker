@@ -1763,9 +1763,12 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
      the + minimizes where it stands. --sp is how much each tab's slot widens, --st the
      timing of the spread (to Settings once the + has gone, back at once). */
   .nav{--dw:17rem;--fw:3.75rem;--fg:10px;--xr:calc(var(--fw) + var(--fg));--sp:0px;--st:.55s cubic-bezier(.4,0,.2,1);
-    --side:round(down,max(10px,calc(50% - (var(--dw) + var(--xr)) / 2)),1px);
+    --side:max(10px,calc(50% - (var(--dw) + var(--xr)) / 2));
     left:var(--side);right:var(--side);height:var(--fw);padding:6px calc(6px + var(--xr)) 6px 6px;gap:0;justify-content:stretch;container-type:inline-size;
     border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;touch-action:none}
+  /* on whole pixels where the browser can round (Chrome before 125 and older Samsung Internet can't, and would lose the
+     dock's place altogether if asked to) */
+  @supports (width:round(down,1px,1px)){.nav{--side:round(down,max(10px,calc(50% - (var(--dw) + var(--xr)) / 2)),1px)}}
   /* to Settings the + minimizes first; only then (0.42 s) do the tabs spread into its place */
   body.on-prefs .nav{--sp:calc(var(--xr) / 5);--st:.6s cubic-bezier(.4,0,.2,1) .42s}
   html.lite .nav{background:none}
