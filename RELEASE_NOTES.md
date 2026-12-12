@@ -15,11 +15,11 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 **Feel**
 
 - **Liquid motion:** buttons give under your finger like a drop of water and wobble back as you let go. A panel
-  pours out of the button you tap and stays that button's colour: Start a session comes out of the red + as a red pane
-  of glass, Add exercise opens right where its + is, the theme picker grows out of its button. Put it away and it
-  drains back into the button, wherever the page has moved it. Sections open and close with a little give, switches
-  and segmented controls stretch toward where they're going, and toasts drop in. With Reduce motion, panels still take
-  their button's colour, without the motion.
+  pours out of the button you tap and stays that button's colour: Start a session comes out of the red + as a red
+  panel, solid like the button with a rim of glass, Add exercise opens right where its + is, the theme picker grows
+  out of its button. Put it away and it drains back into the button, wherever the page has moved it. Sections open
+  and close with a little give, switches and segmented controls stretch toward where they're going, and toasts drop
+  in. With Reduce motion, panels still take their button's colour, without the motion.
 - **A dock that floats:** on a phone the dock has no bar any more. Its icons hover over a band at the foot of the
   screen where the page blurs and fades; the tab you're on is the darker, bolder icon. Slide along them and they swell
   like a Mac's dock, parting around your finger with the tab's name above it; let go and that tab opens with a little

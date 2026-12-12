@@ -3360,9 +3360,13 @@ html.lq .btn:not([disabled]):active{transform:translateY(1px)}
 /* red and green go to the panel's text colour there (they could be the panel's own colour), so a button painted
    with one is painted like the panel's solid buttons instead */
 .lq-dye .btn.danger{background:var(--dye-ink);color:var(--dye)}
-.sheet .sp.lq-dye{background:var(--lg-thick)!important}
-html.lite .sheet .sp.lq-dye{background:var(--dye)!important}
-@media (prefers-reduced-transparency:reduce){.sheet .sp.lq-dye{background:var(--dye)!important}}
+/* a sheet in its button's colour is solid, like the button and like every other panel poured from one: its glass is
+   in the rim, sheen and shadow. See-through, the page showed through it and its sticky header (Add exercise's title,
+   search and chips, painted solid so the list scrolls under it) stood out from the strip above it and the list below,
+   so the pane read as three. Nothing to blur behind something solid, so no blur either. The light along its top edge
+   fades out within the strip above that header, so the header doesn't cut it off */
+.sheet .sp.lq-dye{-webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:0 -6px 40px -10px rgba(0,0,0,.3),var(--lg-rim),var(--lg-fringe),inset 0 10px 10px -9px var(--lg-sheen)}
 /* a closing sheet's copy, draining away; nothing in it can be pressed */
 .lq-sheet{pointer-events:none}
 .lq-sheet .sp{animation:none}

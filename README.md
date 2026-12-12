@@ -91,8 +91,9 @@ green as it nears 100, and it sweeps on each time you open a session.
 The session bar and toasts are clear glass. On Android and computers (Chromium) they bend what lies behind them at the
 rim, like the edge of a thick lens. The phone dock has no bar at all: its icons float over a band at the foot of the
 screen where the page blurs and fades into the background, and sliding along them makes them swell like a Mac's dock.
-Sheets and Today's plan are frosted panes that float above the page (a sheet opened from a coloured button is a pane
-of that colour, its rims, buttons and chips mixed from it), and round buttons and chips are tinted glass.
+Sheets and Today's plan are frosted panes that float above the page (a sheet opened from a coloured button is solid
+in that colour, like the button, with the glass rim and sheen and its buttons and chips mixed from it), and round
+buttons and chips are tinted glass.
 A faint warm and cool fringe at each rim splits the light. Every tint comes from the theme. On iPhone the glass is
 frosted without the bending. Low-end devices, and anyone who turns on Reduce Transparency, get solid surfaces.
 
@@ -221,7 +222,7 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   Liquid Glass tinted with the theme's own colours.
 - **Liquid motion:** buttons give under your finger like a drop of water and wobble back. A panel pours out of the
   button you tap (the drop squashes, streams to where the panel sits, spreads to fill it and settles with a wobble) and
-  stays that button's colour while it's open: Start a session is a red pane of glass from the red +, Add exercise opens
+  stays that button's colour while it's open: Start a session is a solid red panel from the red +, Add exercise opens
   where its + is, the rest timer's card and the theme picker grow out of their buttons. Put away, it drains back into
   the button, following it if the page has moved. Sections open and close with a little give, switches and segmented
   controls stretch toward where they're going, and toasts drop in (`src/ui/liquid.js`). With Reduce motion or on a
