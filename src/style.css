@@ -1727,7 +1727,8 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 
 /* ---------- phone dock: floating, and it slides away (with the session button) instead of vanishing ---------- */
 @media (max-width:59.99rem){
-  .nav{left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);border:0;border-radius:1.7rem;padding:6px 6px;
+  /* clear of the notch on a phone held sideways (the insets are 0 everywhere else) */
+  .nav{left:calc(env(safe-area-inset-left,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);border:0;border-radius:1.7rem;padding:6px 6px;
     background:color-mix(in srgb,var(--surface) 80%,transparent);
     box-shadow:0 .7rem 2rem rgba(0,0,0,.16),0 .1rem .35rem rgba(0,0,0,.08),inset 0 1px 0 var(--rim-hi),inset 0 0 0 1px color-mix(in srgb,var(--ink) 7%,transparent);
     visibility:visible;transition:transform .5s var(--ease),opacity .35s var(--ease),visibility 0s}
@@ -2948,6 +2949,8 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 .s-name{font-size:2.15rem;line-height:1.05;height:auto;padding-left:8px}
 .display{font-size:clamp(2.7rem,11.5vw,var(--t4));line-height:1.06}
 @media (max-width:47.99rem){.hero .display{font-size:clamp(1.8rem,8vw,2.35rem)}}
+/* a phone held sideways is wide but short: its greeting stays phone-sized, so what's under it shows above the dock */
+@media (min-width:48rem) and (max-height:31rem){.hero .display{font-size:clamp(1.8rem,9.5vh,2.35rem)}}
 .display em{font-size:1em}
 .display .ln{padding:0 .3em .16em .12em;margin:0 0 -.08em -.12em}
 /* Home's greeting: condensed capitals (Teko, like TRAIN); the name is in the titles' face */

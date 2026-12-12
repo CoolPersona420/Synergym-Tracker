@@ -10,6 +10,24 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.5.4-alpha · 12 December 2026
+
+- **Liquid motion on iPhone:** iPhones now get the liquid motion and the frosted glass. Safari gives every iPhone's
+  cores as 4 and never says how much memory it has, so the app took even the newest iPhone for a slow phone and gave
+  it plain fades and solid panels. Now panels pour out of their button and drain back into it, switches stretch, and
+  the glass is frosted. In Safari a panel's shape and its movement now run together, so a busy moment no longer
+  makes it jump, flicker or show in the wrong place, and a glass panel frosts once it has landed.
+- **The dock stays put:** the dock, the session bar and the rest button no longer slide away while you scroll, on a
+  phone, a tablet or a phone held sideways.
+- **Close with ✕:** every panel is put away with the same ✕ at its top right: sheets, Start a session, Add exercise,
+  Themes, the Coach, a widget opened full screen, the today panel and the rest card (whose rest keeps running).
+- The installed app on an iPhone held sideways: Home's greeting stays phone-sized, so what's under it shows above the
+  dock, and the dock keeps clear of the notch. (An iPhone turns the installed app whatever the app asks.) Upright, on
+  every iPhone, nothing sits under the status bar or the home bar; a new test checks it with each iPhone's notch.
+- Nothing new is stored: your data, Export and Import are unchanged.
+
+---
+
 ## 0.5.3-alpha · 11 December 2026
 
 **Feel**

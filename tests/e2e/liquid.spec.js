@@ -134,3 +134,51 @@ test('a glass button\'s panel stays glass; a red one keeps its buttons readable;
   await expect(page.locator('#sheet')).toBeHidden();
   await expect(sp(page)).not.toHaveClass(/\blq-dye\b/);
 });
+
+/* Safari (every browser on an iPhone) says 4 cores for anything under 8 and never how much memory there is: that
+   iPhone still gets the motion. Safari works out a panel's shape on the page's own thread but can move it on
+   another, so a busy moment pulls the two apart; the panel moves by --lq-x/--lq-y, worked out with its shape, and
+   switches slide by left. Safari frosts a whole box whatever its shape, so a glass panel frosts once it has landed. */
+const iphone = page => page.addInitScript(() => {
+  Object.defineProperty(navigator, 'vendor', { get: () => 'Apple Computer, Inc.' });
+  Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 4 });
+  Object.defineProperty(navigator, 'deviceMemory', { get: () => undefined });
+});
+const caught = (page, find) => page.evaluate(find => new Promise(r => {
+  const t0 = performance.now(), pick = new Function('return ' + find)();
+  const step = () => { const as = pick(); if (as.length) return r(as.map(a => ({ mv: !!(a.effect.target && a.effect.target.classList.contains('lq-mv')),
+    props: [...new Set(a.effect.getKeyframes().flatMap(k => Object.keys(k)))].filter(p => !['offset', 'computedOffset', 'easing', 'composite'].includes(p)) })));
+    if (performance.now() - t0 < 3000) requestAnimationFrame(step); else r([]); };
+  step();
+}), find.toString());
+
+test('an iPhone gets the motion: a panel moves with its shape and frosts once it has landed; switches slide by left', async ({ page }) => {
+  await iphone(page);
+  await login(page, new FakeSupabase(benchHistory()), 'A');
+  await expect(page.locator('html')).toHaveClass(/\blq\b/);
+  await expect(page.locator('html')).not.toHaveClass(/\blite\b/);
+  await startEmpty(page);
+  /* the session's ⋯ opens a glass panel */
+  const pour = caught(page, () => { const el = document.querySelector('#sheet .sp'); return el ? el.getAnimations() : []; });
+  await page.click('[data-act="sess-menu"]');
+  const as = await pour, props = as.flatMap(a => a.props);
+  expect(as.some(a => a.mv)).toBe(true);
+  expect(props).toEqual(expect.arrayContaining(['--lq-x', '--lq-y', 'clipPath', 'backdropFilter']));
+  await settled(page);
+  expect((await look(page)).blur).toContain('blur(');
+  await expect(sp(page)).not.toHaveClass(/\blq-mv\b/);
+  await page.keyboard.press('Escape'); await expect(page.locator('#sheet')).toBeHidden();
+  /* a segmented control's pill and a switch's knob */
+  await page.goto('/settings'); await page.waitForTimeout(900);
+  const seg = page.locator('.seg.pill:visible').first();
+  const pill = caught(page, () => document.getAnimations().filter(a => a.effect && a.effect.pseudoElement === '::before' && a.effect.target.closest('.seg')));
+  await seg.locator('button:not(.on)').first().click();
+  const pp = (await pill).flatMap(a => a.props);
+  expect(pp).toContain('left'); expect(pp).not.toContain('transform'); expect(pp).not.toContain('translate');
+  const tg = page.locator('.toggle:visible').first();
+  const knob = caught(page, () => document.getAnimations().filter(a => a.effect && a.effect.pseudoElement === '::after' && a.effect.target.classList.contains('toggle')));
+  await tg.click();
+  const kp = (await knob).flatMap(a => a.props);
+  expect(kp).toContain('left'); expect(kp).not.toContain('transform'); expect(kp).not.toContain('translate');
+  await tg.click();
+});

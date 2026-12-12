@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.5.3 alpha" src="https://img.shields.io/badge/version-0.5.3_alpha-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.5.4 alpha" src="https://img.shields.io/badge/version-0.5.4_alpha-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with the consistency badge, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.5.3, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.5.3-alpha`)
+> **Version 0.5.4, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.5.4-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -228,7 +228,8 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   where its + is, the rest timer's card and the theme picker grow out of their buttons. Put away, it drains back into
   the button, following it if the page has moved. Sections open and close with a little give, switches and segmented
   controls stretch toward where they're going, and toasts drop in (`src/ui/liquid.js`). With Reduce motion or on a
-  slow device there's no motion, but panels still take their button's colour.
+  slow device there's no motion, but panels still take their button's colour. Every iPhone counts as fast: Safari
+  never says how fast a phone is, so the app no longer guesses from what it does say.
 - **Round buttons:** one of each kind. The floating buttons (Start a session's +, Add exercise's +, the rest button)
   are one size with the same glass rim and give; every panel is put away with the same ✕ at its top right; back, more and expand are the same 40 px glass circles. A panel that opens
   at its button has no handle, and slides along just enough to stay usable where the button leaves too little room.
