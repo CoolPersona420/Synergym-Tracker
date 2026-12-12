@@ -691,9 +691,9 @@ span.dex-min{justify-content:center}
 .how{display:grid;gap:var(--s0);font-size:.92rem;color:var(--ink-2);max-width:65ch;line-height:1.618}
 .how b{color:var(--ink);font-weight:700}
 .toggle{width:3.1rem;height:1.9rem;border-radius:999px;background:var(--surface-2);position:relative;flex:none;transition:background .25s;box-shadow:inset 0 0 0 1px var(--line)}
-.toggle::after{content:"";position:absolute;top:3px;left:3px;width:1.55rem;height:1.55rem;border-radius:50%;background:var(--ink-2);transition:transform .3s var(--ease),background .3s}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:1.55rem;height:1.55rem;border-radius:50%;background:var(--ink-2);transition:left .3s var(--ease),background .3s}
 .toggle.on{background:var(--accent)}
-.toggle.on::after{transform:translateX(1.2rem);background:var(--on-accent)}
+.toggle.on::after{left:calc(3px + 1.2rem);background:var(--on-accent)}
 .theme-btn{width:2.6rem;height:2.6rem;border-radius:50%;display:grid;place-items:center;background:var(--surface-2)}
 
 /* ---------- auth & onboarding ---------- */
@@ -1095,15 +1095,21 @@ body::before{content:"";position:fixed;inset:-25vmax;z-index:0;pointer-events:no
 @keyframes drift{to{transform:translate3d(4%,-3%,0) scale(1.08) rotate(4deg)}}
 .lite body::before,html.lite body::before{animation:none}
 
-/* page change: the new page rises with a soft curved edge while the old one sinks back */
+/* page change: the new page rises with a soft curved edge while the old one sinks back. It rises by --vt-y, not
+   transform: Safari moves a transform on a thread of its own but cuts the edge (clip-path) on the page's, and the page
+   is busiest just as it changes, so the edge stood still while the page rose past it, then jumped. A registered length
+   is worked out with the edge, frame by frame (view transitions only exist where these can be registered). */
+@property --vt-x{syntax:'<length-percentage>';inherits:false;initial-value:0px}
+@property --vt-y{syntax:'<length-percentage>';inherits:false;initial-value:0px}
+::view-transition-new(root){translate:var(--vt-x) var(--vt-y)}
 ::view-transition-old(root){animation:vt-sink .8s var(--ease-io) both}
 ::view-transition-new(root){animation:vt-rise .8s var(--ease-io) both}
 html[data-nav="back"]::view-transition-old(root){animation-name:vt-sink-back}
 html[data-nav="back"]::view-transition-new(root){animation-name:vt-rise-back}
 @keyframes vt-sink{to{transform:scale(.94) translateY(-2%);filter:brightness(.55) blur(calc(3px * var(--mb,1)))}}
-@keyframes vt-rise{from{clip-path:inset(100% 0 0 0 round 50% 50% 0 0 / 14% 14% 0 0);transform:translateY(6%);filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 round 0);transform:none;filter:blur(0)}}
+@keyframes vt-rise{from{clip-path:inset(100% 0 0 0 round 50% 50% 0 0 / 14% 14% 0 0);--vt-y:6%;filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 round 0);--vt-y:0%;filter:blur(0)}}
 @keyframes vt-sink-back{to{transform:scale(.94) translateY(2%);filter:brightness(.55) blur(calc(3px * var(--mb,1)))}}
-@keyframes vt-rise-back{from{clip-path:inset(0 0 100% 0 round 0 0 50% 50% / 0 0 14% 14%);transform:translateY(-6%);filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 round 0);transform:none;filter:blur(0)}}
+@keyframes vt-rise-back{from{clip-path:inset(0 0 100% 0 round 0 0 50% 50% / 0 0 14% 14%);--vt-y:-6%;filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 round 0);--vt-y:0%;filter:blur(0)}}
 
 /* scrolling: content below the fold rises in as it arrives */
 #view.enter .rv.rv-wait,.rv-wait{animation:none!important;opacity:0;transform:translateY(2.4rem)}
@@ -1220,10 +1226,12 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-rise-back}
 .field.bad{border-color:var(--bad)!important;background:color-mix(in srgb,var(--bad) 8%,transparent)}
 
 /* ---------- fluid controls ---------- */
+/* a switch's pill and an on/off switch's knob move by left, not transform: they stretch as they go, and Safari moves
+   a transform on a thread of its own but sizes on the page's, so whenever the page was busy the two came apart */
 .seg{position:relative;isolation:isolate}
 .seg button{position:relative;transition:color .35s var(--ease),transform .45s var(--spring)}
 .seg.pill button.on{background:transparent!important;color:var(--solid-ink)}
-.seg.pill::before{content:"";position:absolute;z-index:-1;top:3px;bottom:3px;left:0;width:var(--w,0);transform:translateX(var(--x,0));border-radius:999px;background:var(--solid);box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform .6s var(--spring),width .6s var(--spring)}
+.seg.pill::before{content:"";position:absolute;z-index:-1;top:3px;bottom:3px;left:var(--x,0);width:var(--w,0);border-radius:999px;background:var(--solid);box-shadow:0 2px 8px rgba(0,0,0,.12);transition:left .6s var(--spring),width .6s var(--spring)}
 .seg.nt::before{transition:none}
 /* sliding along a switch (segdrag.js): the pill follows the finger at once, a little lifted; the option under the
    finger takes the pill's colours, the one that was on lets them go. Vertical moves stay the page's to scroll */
@@ -1235,9 +1243,9 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-rise-back}
 .seg:not(.pill).drag button.on:not(.hot){background:none;color:var(--ink-2)}
 .seg:not(.pill).drag button.hot{background:var(--solid);color:var(--solid-ink)}
 .toggle{transition:background .4s var(--ease),box-shadow .4s}
-.toggle::after{transition:transform .6s var(--spring),width .3s var(--ease),background .35s}
+.toggle::after{transition:left .6s var(--spring),width .3s var(--ease),background .35s}
 .toggle:active::after{width:1.95rem}
-.toggle.on:active::after{transform:translateX(.8rem)}
+.toggle.on:active::after{left:calc(3px + .8rem)}
 .toggle.nt,.toggle.nt::after{transition:none!important}
 .pop-on{animation:pop-on .55s var(--spring)}
 @keyframes pop-on{from{transform:scale(.86)}}
@@ -1497,7 +1505,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 .auth-tabs button{position:relative;transition:color .35s var(--ease),transform .45s var(--spring)}
 .auth-tabs button:active{transform:scale(.96)}
 .auth-tabs.pill button.on{background:transparent;color:var(--solid-ink)}
-.auth-tabs.pill::before{content:"";position:absolute;z-index:-1;top:4px;bottom:4px;left:0;width:var(--w,0);transform:translateX(var(--x,0));border-radius:999px;background:var(--solid);box-shadow:0 2px 10px rgba(0,0,0,.14);transition:transform .6s var(--spring),width .6s var(--spring)}
+.auth-tabs.pill::before{content:"";position:absolute;z-index:-1;top:4px;bottom:4px;left:var(--x,0);width:var(--w,0);border-radius:999px;background:var(--solid);box-shadow:0 2px 10px rgba(0,0,0,.14);transition:left .6s var(--spring),width .6s var(--spring)}
 .auth-tabs.nt::before{transition:none}
 .auth-box.swap > :not(.auth-logo):not(.auth-tabs){animation:rise .6s var(--ease) both}
 .auth-box.swap > :nth-child(2){animation-delay:0s}
@@ -1525,7 +1533,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   #view.enter .auth-box > *,.auth-box.swap > *,.auth-box.swap form > *,.auth-logo .w-eyes,.auth-box .msg.err,.auth-box form .btn:disabled{animation:none!important}
   .auth-tabs.pill::before{transition:none}
 }
-.auth-tabs.pill::before{transition:transform .6s cubic-bezier(.34,1.18,.64,1),width .6s cubic-bezier(.34,1.18,.64,1)}
+.auth-tabs.pill::before{transition:left .6s cubic-bezier(.34,1.18,.64,1),width .6s cubic-bezier(.34,1.18,.64,1)}
 
 /* ---------- import: the overwrite warning ---------- */
 .imp-warn{margin-top:4px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--bad) 12%,transparent);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent);color:var(--ink);line-height:1.45}
@@ -2414,13 +2422,13 @@ html[data-nav="lb-back"]::view-transition-new(root){animation:tab-in-l .46s var(
   html[data-nav="tab-fwd"]::view-transition-new(root),html[data-nav="lb-fwd"]::view-transition-new(root){animation-name:tab-in-r-wide}
   html[data-nav="tab-back"]::view-transition-new(root),html[data-nav="lb-back"]::view-transition-new(root){animation-name:tab-in-l-wide}
   @keyframes tab-in-r-wide{
-    from{transform:translateX(100%);clip-path:polygon(calc(15.5rem - 100%) 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,calc(15.5rem - 100%) 100%);filter:blur(calc(6px * var(--mb,1)))}
+    from{--vt-x:100%;clip-path:polygon(calc(15.5rem - 100%) 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,calc(15.5rem - 100%) 100%);filter:blur(calc(6px * var(--mb,1)))}
     55%{filter:blur(0)}
-    to{transform:none;clip-path:polygon(15.5rem 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,15.5rem 100%)}}
+    to{--vt-x:0%;clip-path:polygon(15.5rem 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,15.5rem 100%)}}
   @keyframes tab-in-l-wide{
-    from{transform:translateX(-100%);clip-path:polygon(calc(15.5rem + 100%) 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,calc(15.5rem + 100%) 100%);filter:blur(calc(6px * var(--mb,1)))}
+    from{--vt-x:-100%;clip-path:polygon(calc(15.5rem + 100%) 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,calc(15.5rem + 100%) 100%);filter:blur(calc(6px * var(--mb,1)))}
     55%{filter:blur(0)}
-    to{transform:none;clip-path:polygon(15.5rem 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,15.5rem 100%)}}
+    to{--vt-x:0%;clip-path:polygon(15.5rem 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,15.5rem 100%)}}
 }
 
 /* ---------- fingertip-sized tap areas: small controls keep their look and get an invisible hit area of about
@@ -3343,7 +3351,7 @@ html.th-vt::view-transition-old(root){z-index:0}html.th-vt::view-transition-new(
 /* on/off switches dragged across (ui/switchdrag.js): the thumb is a rounded bar, held wide, following the finger */
 .toggle{touch-action:pan-y}
 .toggle::after{border-radius:.775rem}
-.toggle.tg-drag::after,.toggle.tg-from::after{width:1.95rem;transform:translateX(var(--tx))!important}
+.toggle.tg-drag::after,.toggle.tg-from::after{width:1.95rem;left:calc(3px + var(--tx))!important}
 .toggle.tg-drag::after{transition:width .2s var(--ease),background .25s!important}
 .toggle.tg-drag{transition:background .2s var(--ease)}
 /* steppers held down (ui/hold.js): the button under the finger stays pressed while the page is drawn again */
@@ -3356,6 +3364,9 @@ html.th-vt::view-transition-old(root){z-index:0}html.th-vt::view-transition-new(
    script too. What's left for CSS: the toast, a deleted row, sections' arrows and a switch's knob. */
 html.lq :is(.btn,.chip,.opt,.fab:not(.rest-fab),.iconbtn,.xbtn,.row,.ss-set,.lb-d,.st-day,.stepper button,.rir-bar button,.cal-days button,.transport .tb,.tfin,.dl-tog,.th-cur,.thx-c,.lb-jump,.mp-m,.guide-toc a,.rc-min):active{transform:none}
 html.lq .btn:not([disabled]):active{transform:translateY(1px)}
+/* a panel on its way between its button and where it sits is moved by two registered lengths the pour animates
+   (liquid.js mv), plus how far the button has gone since (--lq-fx, --lq-fy), so it moves in step with its shape */
+.lq-mv{translate:calc(var(--lq-x) + var(--lq-fx,0px)) calc(var(--lq-y) + var(--lq-fy,0px))}
 /* what a panel pours out of: the button's colour and icon over the panel as it starts, fading into it (and back) */
 .lq-tint{position:absolute;left:0;width:100%;z-index:30;pointer-events:none}
 .lq-ico{position:absolute;display:grid;place-items:center}

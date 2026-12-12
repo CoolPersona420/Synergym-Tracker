@@ -8,6 +8,7 @@
    - a section opens and closes with a little give, as if it were full of water.
    Everything is drawn with clip-path and scale, so the page under it never moves. With Reduce motion or on a slow
    device none of this runs and the plain fades in style.css stay. */
+import { webkit } from '../lib/env.js';
 let calmFn = () => true;
 let last = null;
 const T = () => performance.now();
@@ -22,6 +23,7 @@ export function liquidInit({ isCalm }) {
   calmFn = isCalm;
   /* what was tapped is noted even without the motion: a panel still takes its button's colour */
   if (!liquid()) { addEventListener('pointerdown', e => { if (e.target instanceof Element) mark(e.target.closest(TOUCH) || e.target); }, { capture: true, passive: true }); return; }
+  MV = moveVars();
   document.documentElement.classList.add('lq');
   addEventListener('pointerdown', down, { capture: true, passive: true });
   /* a long press still counts as just tapped when it lets go */
@@ -180,6 +182,29 @@ const inView = r => r && r.width > 0 && r.left < innerWidth && r.left + r.width 
    long way, then floods across. When the button is elsewhere, the panel is moved so the shape stays under it while it
    flows over (only the shape shows). Along is the way it mostly grows or travels, across the other way. */
 const px = n => Math.round(n * 10) / 10 + 'px';
+/* Safari moves an element on a thread of its own but cuts its shape (clip-path) on the page's, so the moment the page
+   was busy (as it is the moment a panel opens) the shape stood still while the panel went on, then jumped after it: a
+   drop in the wrong place, the wrong shape. So the panel is moved by two registered lengths instead (--lq-x, --lq-y;
+   style.css .lq-mv), which are worked out with the shape, frame by frame, in every browser. Where they can't be
+   registered (Safari before 16.4) it's moved as before. */
+let MV = false;
+function moveVars() {
+  if (!window.CSS || !CSS.registerProperty) return false;
+  for (const name of ['--lq-x', '--lq-y']) try { CSS.registerProperty({ name, syntax: '<length>', inherits: false, initialValue: '0px' }); } catch (e) { if (!e || e.name !== 'InvalidModificationError') return false; }
+  return true;
+}
+const mv = (x, y) => MV ? { '--lq-x': px(x), '--lq-y': px(y) } : { transform: `translate(${px(x)},${px(y)})` };
+const moving = (el, on) => { if (MV) el.classList.toggle('lq-mv', on); };
+/* Safari frosts a backdrop-filter's whole box whatever clip-path cuts it to: a glass panel pouring out of a button
+   showed as a frosted slab the size of the panel from the first frame. There, its frost waits until the shape is the
+   whole panel, and a draining one lets it go before its shape leaves the panel's edges (comes: it comes in between a
+   and b of the way through; or goes) */
+function frost(el, comes, a, b, dur) {
+  if (!webkit) return null;
+  const cs = getComputedStyle(el), f = cs.backdropFilter || cs.webkitBackdropFilter; if (!f || f === 'none') return null;
+  const k = v => ({ backdropFilter: v, webkitBackdropFilter: v }), [p, q] = comes ? [k('none'), k(f)] : [k(f), k('none')];
+  return el.animate([p, { ...p, offset: a }, { ...q, offset: b }, q], { duration: dur, fill: comes ? 'backwards' : 'forwards' });
+}
 function geo(R, s) {
   const W = R.width, H = R.height, sw = clamp(s.width, 14, W), sh = clamp(s.height, 14, H);
   const sc = [s.left + s.width / 2, s.top + s.height / 2], fc = [R.left + W / 2, R.top + H / 2];
@@ -193,7 +218,7 @@ function geo(R, s) {
 /* a keyframe from a box [left, top, right, bottom] in the panel */
 function box(g, [l, t, r, b], rad, extra) {
   const rr = rad == null ? Math.min(r - l, b - t) / 2 : rad;
-  return { transform: 'translate(0px,0px)', clipPath: `inset(${px(t)} ${px(g.W - r)} ${px(g.H - b)} ${px(l)} round ${px(rr)})`, ...extra };
+  return { ...mv(0, 0), clipPath: `inset(${px(t)} ${px(g.W - r)} ${px(g.H - b)} ${px(l)} round ${px(rr)})`, ...extra };
 }
 /* the button's box squashed about its centre (ka along, kc across), kept in the panel */
 function about(g, ka, kc) {
@@ -212,7 +237,7 @@ function frame(g, m, w, h, rad, extra) {
   const { R } = g, qx = lerp(g.p0[0], g.pf[0], m), qy = lerp(g.p0[1], g.pf[1], m);
   const tx = lerp(g.sc[0], g.fc[0], m) - (R.left + qx), ty = lerp(g.sc[1], g.fc[1], m) - (R.top + qy);
   const r = rad == null ? Math.min(w, h) / 2 : rad;
-  return { transform: `translate(${px(tx)},${px(ty)})`, clipPath: `inset(${px(qy - h / 2)} ${px(R.width - qx - w / 2)} ${px(R.height - qy - h / 2)} ${px(qx - w / 2)} round ${px(r)})`, ...extra };
+  return { ...mv(tx, ty), clipPath: `inset(${px(qy - h / 2)} ${px(R.width - qx - w / 2)} ${px(R.height - qy - h / 2)} ${px(qx - w / 2)} round ${px(r)})`, ...extra };
 }
 /* sizes given along and across */
 const sz = (g, a, c) => g.vert ? [c, a] : [a, c];
@@ -244,7 +269,7 @@ function pour1(el, { from, dur = 700, jelly = true, kids = [] }) {
   const s = src ? src.r : { left: R.left + R.width / 2 - 26, top: R.top + R.height - 52, width: 52, height: 52 };
   el._lqFrom = src || { r: s }; dye(el, src);
   const g = geo(R, s), rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, srad = src ? src.rad : 26;
-  const { A, C, sA, sC } = sizes(g), end = { transform: 'translate(0px,0px)', clipPath: `inset(-48px round ${rad + 48}px)`, offset: 1 };
+  const { A, C, sA, sC } = sizes(g), end = { ...mv(0, 0), clipPath: `inset(-48px round ${rad + 48}px)`, offset: 1 };
   const k = (m, a, c, o, e, r) => ({ ...frame(g, m, ...sz(g, a, c), r), offset: o, easing: e });
   const ks = g.inside ? [
     box(g, g.S, srad, { offset: 0, easing: E_SQ }),
@@ -260,8 +285,12 @@ function pour1(el, { from, dur = 700, jelly = true, kids = [] }) {
       k(.62, lerp(sA, A, .62), Math.max(sC * .8, lerp(sC, C, .2) * .82), .4, E_FLOW),
       k(1, A, Math.max(sC, C * .9), .54, E_IN),
       k(1, A, C, .68, 'ease-out', rad), end];
+  moving(el, true);
   const a = el.animate(ks, { duration: dur, fill: 'backwards' });
   const anims = [a]; let jel = null;
+  /* its glass frosts once it's the whole panel (Safari) */
+  const fr = frost(el, true, .68, .8, dur); if (fr) anims.push(fr);
+  a.addEventListener('finish', () => { if (el._lq === anims) moving(el, false); });
   /* the button turns into the panel: its icon melts (and a panel not in its colour takes over from it) */
   const sk = skin(el, src, g);
   if (sk) {
@@ -289,6 +318,7 @@ function pour1(el, { from, dur = 700, jelly = true, kids = [] }) {
 export function stop(el) {
   if (!el) return;
   if (el._lq) { for (const a of el._lq) a.cancel(); el._lq = null; el.style.transformOrigin = ''; }
+  el.classList.remove('lq-mv'); for (const v of ['--lq-fx', '--lq-fy']) el.style.removeProperty(v);
   for (const t of el.querySelectorAll(':scope > .lq-tint')) t.remove();
 }
 
@@ -314,7 +344,7 @@ function drain1(el, { src, dur = 640, scrim, done, clear }) {
   const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, srad = src && src.rad != null ? Math.min(src.rad, Math.min(s.width, s.height) / 2) : null;
   const g = geo(R, s), { A, C, sA, sC } = sizes(g), sk = away ? null : skin(el, src, g);
   const fade = sk ? {} : { opacity: 1 }, gone = sk ? {} : { opacity: 0 };
-  const start = { transform: 'translate(0px,0px)', clipPath: `inset(-48px round ${rad + 48}px)`, offset: 0, easing: E_SQ };
+  const start = { ...mv(0, 0), clipPath: `inset(-48px round ${rad + 48}px)`, offset: 0, easing: E_SQ };
   const k = (m, a, c, o, e, r, x) => ({ ...frame(g, 1 - m, ...sz(g, a, c), r, x), offset: o, ...(e ? { easing: e } : {}) });
   const ks = away
     /* nothing to go back to: it gathers into a drop and sinks away */
@@ -338,7 +368,10 @@ function drain1(el, { src, dur = 640, scrim, done, clear }) {
       k(1, sA * 1.07, sC * .93, .83, E_SQ),
       k(1, sA * .98, sC * 1.03, .92, E_SQ),
       k(1, sA, sC, 1, null, srad, gone)];
+  moving(el, true);
   const a = el.animate(ks, { duration: dur, fill: 'forwards' }), anims = [a];
+  /* its glass lets go while it's still the whole panel (Safari) */
+  const fr = frost(el, false, 0, .1, dur); if (fr) anims.push(fr);
   /* what's in it fades as it starts to go, and is then taken out (clear), so nothing in the copy can be found */
   const inner = [...el.children].filter(c => !c.classList.contains('lq-tint'));
   inner.forEach(c => anims.push(c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-in', fill: 'forwards' })));
@@ -357,8 +390,10 @@ function drain1(el, { src, dur = 640, scrim, done, clear }) {
     const follow = () => {
       if (el._lq !== anims || !el.isConnected) return;
       if (!tgt.isConnected) { relink1(src); tgt = src.paint && src.paint.isConnected ? src.paint : src.el && src.el.isConnected ? src.el : null; if (!tgt) return; }
-      const r = tgt.getBoundingClientRect();
-      el.style.translate = Math.abs(r.left - x0) + Math.abs(r.top - y0) > .5 ? `${Math.round((r.left - x0) * 10) / 10}px ${Math.round((r.top - y0) * 10) / 10}px` : '';
+      const r = tgt.getBoundingClientRect(), far = Math.abs(r.left - x0) + Math.abs(r.top - y0) > .5;
+      /* (style.css .lq-mv adds this to how it's moved) */
+      if (MV) { el.style.setProperty('--lq-fx', far ? px(r.left - x0) : '0px'); el.style.setProperty('--lq-fy', far ? px(r.top - y0) : '0px'); }
+      else el.style.translate = far ? `${px(r.left - x0)} ${px(r.top - y0)}` : '';
       requestAnimationFrame(follow);
     };
     requestAnimationFrame(follow);
@@ -403,16 +438,18 @@ function shut(d) {
 
 /* ---------- switches ---------- */
 /* a segmented control's pill moving from [x0, w0] to [x, w]: its leading edge runs ahead, then the rest catches up
-   and wobbles (the pill is the control's ::before, placed by --x and --w) */
+   and wobbles (the pill is the control's ::before, placed by --x and --w). It moves by left, not transform, as the
+   switch's knob does: Safari would move it on a thread of its own and stretch it on the page's, so whenever the page
+   was busy (it just changed) its two edges came apart */
 export function pillFlow(seg, [x0, w0], [x, w]) {
   if (!liquid() || !seg.animate) return false;
   const right = x > x0, lead = right ? Math.max(x + w, x0 + w0) : Math.min(x, x0);
   /* the leading edge gets there first, the trailing edge has gone a quarter of the way */
   const tx = right ? lerp(x0, x, .22) : x, tw = right ? lead - tx : lerp(x0 + w0, x + w, .22) - x;
   try {
-    const a = seg.animate([{ transform: `translateX(${x0}px)`, width: w0 + 'px', easing: 'cubic-bezier(.4,0,.6,1)' },
-      { transform: `translateX(${tx}px)`, width: tw + 'px', offset: .4, easing: 'cubic-bezier(.3,1.45,.5,1)' },
-      { transform: `translateX(${x}px)`, width: w + 'px' }], { duration: 560, pseudoElement: '::before' });
+    const a = seg.animate([{ left: x0 + 'px', width: w0 + 'px', easing: 'cubic-bezier(.4,0,.6,1)' },
+      { left: tx + 'px', width: tw + 'px', offset: .4, easing: 'cubic-bezier(.3,1.45,.5,1)' },
+      { left: x + 'px', width: w + 'px' }], { duration: 560, pseudoElement: '::before' });
     /* the pill's own slide (a CSS transition) stays off while this runs: a transition would win over it */
     seg.classList.add('nt'); a.onfinish = a.oncancel = () => seg.classList.remove('nt');
     return true;
@@ -423,9 +460,9 @@ export function knobFlow(t, on) {
   if (!liquid() || !t.animate) return false;
   const [a, b] = on ? ['0rem', '1.2rem'] : ['1.2rem', '0rem'];
   try {
-    const k = t.animate([{ transform: `translateX(${a})`, width: '1.55rem', easing: 'cubic-bezier(.4,0,.6,1)' },
-      { transform: `translateX(${on ? '.12rem' : '0rem'})`, width: '2.5rem', offset: .38, easing: 'cubic-bezier(.3,1.4,.5,1)' },
-      { transform: `translateX(${b})`, width: '1.55rem' }], { duration: 520, pseudoElement: '::after' });
+    const k = t.animate([{ left: `calc(3px + ${a})`, width: '1.55rem', easing: 'cubic-bezier(.4,0,.6,1)' },
+      { left: `calc(3px + ${on ? '.12rem' : '0rem'})`, width: '2.5rem', offset: .38, easing: 'cubic-bezier(.3,1.4,.5,1)' },
+      { left: `calc(3px + ${b})`, width: '1.55rem' }], { duration: 520, pseudoElement: '::after' });
     t.classList.add('lq-k'); k.onfinish = k.oncancel = () => t.classList.remove('lq-k');
     return true;
   } catch { return false; }
