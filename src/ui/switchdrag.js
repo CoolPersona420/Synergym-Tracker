@@ -8,7 +8,8 @@ export function switchDrag({ enabled = () => true, buzz = () => {} } = {}) {
   let g = null, swallowUntil = 0;
   /* how far the thumb can go while held (it's wider then, 1.95rem, so it travels less; style.css) */
   const geo = t => {
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, pad = parseFloat(getComputedStyle(t, '::after').left) || 3;
+    /* the thumb's inset: its top, the same all round (its left moves it, so that's 3px only while off) */
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, pad = parseFloat(getComputedStyle(t, '::after').top) || 3;
     return { travel: Math.max(4, t.clientWidth - pad * 2 - 1.95 * rem) };
   };
   const rub = x => (1 - 1 / (x / 14 + 1)) * 10;
