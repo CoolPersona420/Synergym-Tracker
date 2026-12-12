@@ -3049,7 +3049,8 @@ function placeSheet(sh, sp, at) {
 let sheetFrom = null;
 /* run once when the sheet open now closes, however it closes (Done, ⌄, the scrim, Escape, a swipe down) */
 let sheetAfter = null;
-function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden, at = sheetAt; sheetAt = null; if (was) sheetFrom = document.activeElement; const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
+/* a sheet opens at its top, not scrolled to where the last one was left (a hidden box keeps its scroll) */
+function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden, at = sheetAt; sheetAt = null; if (was) sheetFrom = document.activeElement; const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; if (was) sp0.scrollTop = 0; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
   /* a new sheet opens where its button is, if it has one (sheetAt), and pours out of what was tapped, in its colour
      (liquid.js); a sheet already open just changes what's in it */
   if (was) {
@@ -3109,6 +3110,22 @@ function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.rem
   });
   /* a drag the system interrupts (a call, a notification) settles back */
   sp.addEventListener('touchcancel', () => { if (y0 == null) return; y0 = null; sp.style.transition = 'transform .32s var(--ease)'; sp.style.transform = ''; });
+})();
+/* A bar that stays put in a sheet (a picker's title and search, a Save or Done row) is clear while nothing is under
+   it, so the pane reads as one piece; once the list runs under it, a soft edge comes up behind it (style.css). The
+   sheet is marked sc-top while it's scrolled down from the top, sc-more while there's more below */
+(() => {
+  const sp = $('#sheet .sp'); let wait = false;
+  const mark = () => { const t = sp.scrollTop > 0, m = sp.scrollTop + sp.clientHeight < sp.scrollHeight - 1;
+    if (sp.classList.contains('sc-top') !== t) sp.classList.toggle('sc-top', t);
+    if (sp.classList.contains('sc-more') !== m) sp.classList.toggle('sc-more', m); };
+  sp.addEventListener('scroll', mark, { passive: true });
+  /* what's in it changes, or it changes size (opening, the keyboard, a phone turned). While it pours open its rows
+     slide up into place, which adds to how far it scrolls until they land, so it looks again once they have */
+  const ro = new ResizeObserver(() => { mark(); if (wait) return;
+    const run = sp.getAnimations({ subtree: true }).filter(a => a.playState === 'running' && isFinite(a.effect?.getComputedTiming().endTime));
+    if (run.length) { wait = true; Promise.allSettled(run.map(a => a.finished)).then(() => { wait = false; mark(); }); } });
+  ro.observe(sp); ro.observe($('#sheet-body'));
 })();
 document.addEventListener('keydown', e => {
   /* the update popup keeps the keyboard: nothing behind it, and it can't be closed */

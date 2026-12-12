@@ -743,9 +743,12 @@ span.dex-min{justify-content:center}
 /* ---------- sheet / toast ---------- */
 .sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .sheet .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);animation:fade .35s both}
-.sheet .sp{position:relative;width:min(40rem,100%);max-height:88vh;overflow:auto;overscroll-behavior:contain;background:var(--bg);background-image:var(--page);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:var(--s-1) var(--gr) calc(var(--s1) + env(safe-area-inset-bottom,0px)) var(--gl);animation:sheetup .5s var(--ease) both,sheet-mb .3s ease-out backwards}
+/* its padding is kept in --sp-pt/pr/pb/pl so the bars that stay put inside it (.pk-top, .sheet-foot, .tg-foot) reach
+   exactly to its edges, whatever the screen */
+.sheet .sp{--sp-pt:var(--s-1);--sp-pr:var(--gr);--sp-pb:calc(var(--s1) + env(safe-area-inset-bottom,0px));--sp-pl:var(--gl);
+  position:relative;width:min(40rem,100%);max-height:88vh;overflow:auto;overscroll-behavior:contain;background:var(--bg);background-image:var(--page);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:var(--sp-pt) var(--sp-pr) var(--sp-pb) var(--sp-pl);animation:sheetup .5s var(--ease) both,sheet-mb .3s ease-out backwards}
 .sheet .grab{width:2.6rem;height:4px;border-radius:4px;background:var(--line);margin:4px auto var(--s0)}
-@media (min-width:60rem){.sheet{align-items:center}.sheet .sp{border-radius:var(--r-lg);max-height:82vh;padding:var(--s0) var(--s1) var(--s1)}}
+@media (min-width:60rem){.sheet{align-items:center}.sheet .sp{--sp-pt:var(--s0);--sp-pr:var(--s1);--sp-pb:var(--s1);--sp-pl:var(--s1);--sp-r:var(--r-lg);border-radius:var(--sp-r);max-height:82vh}}
 @keyframes fade{from{opacity:0}}
 @keyframes sheetup{from{transform:translateY(2.6rem);opacity:0}}
 /* motion blur as it comes up, gone as it settles (its own animation, which leaves nothing behind once it ends) */
@@ -778,9 +781,11 @@ span.dex-min{justify-content:center}
 .pk-count{display:block;margin:var(--s-2) 4px 2px}
 @media (pointer:coarse) and (not (any-pointer:fine)){.pk-enter{display:none}}
 /* the top of the picker stays put while the list scrolls */
-.pk-top{position:sticky;top:calc(var(--s-1) * -1);z-index:2;margin:calc(var(--s-1) * -1) calc(var(--gr) * -1) 0 calc(var(--gl) * -1);padding:var(--s-1) var(--gr) var(--s-1) var(--gl);background:var(--bg);background-image:var(--page);background-attachment:local;border-bottom:1px solid transparent;transition:border-color .2s}
+.pk-top{position:sticky;top:calc(var(--sp-pt) * -1);z-index:2;margin:calc(var(--sp-pt) * -1) calc(var(--sp-pr) * -1) 0 calc(var(--sp-pl) * -1);padding:var(--sp-pt) var(--sp-pr) var(--s-1) var(--sp-pl)}
 .pk-top .sh-h{margin-bottom:var(--s-1)}
-.pk-top #pkm{margin-top:var(--s-1)}
+/* the chip row scrolls sideways, so it cuts off whatever reaches outside it: the chosen chip's shadow was sliced flat
+   under it. It reaches into the header's own padding instead, so the shadow fits and nothing else moves */
+.pk-top #pkm{margin:var(--s-1) -.5rem calc(var(--s-1) * -1);padding:0 .5rem calc(4px + var(--s-1))}
 .pk-top #pkm[hidden]{display:none}
 .q-wrap{position:relative}
 .q-wrap .search{padding-left:2.75rem;padding-right:3rem;-webkit-appearance:none;appearance:none}
@@ -872,8 +877,7 @@ h2,h3,.ex-h h3,.sh-h h3,.row .t{font-weight:800;letter-spacing:-.02em}
 .hero-art::before{content:"";position:absolute;inset:0;background-image:radial-gradient(var(--hero-line) 1.3px,transparent 1.6px);background-size:16px 16px;-webkit-mask-image:linear-gradient(105deg,transparent 30%,#000 80%);mask-image:linear-gradient(105deg,transparent 30%,#000 80%)}
 .hero-cta .what:empty{display:none}
 .hero-cta:has(.what:empty){justify-content:flex-end}
-.sheet-foot{position:sticky;bottom:calc(var(--s0) * -1 - env(safe-area-inset-bottom,0px));margin:var(--s0) calc(var(--gr) * -1) calc(var(--s0) * -1 - env(safe-area-inset-bottom,0px)) calc(var(--gl) * -1);padding:var(--s0) var(--gr) calc(var(--s0) + env(safe-area-inset-bottom,0px)) var(--gl);background:var(--bg);border-top:1px solid var(--line)}
-@media (min-width:60rem){.sheet-foot{bottom:calc(var(--s1) * -1);margin:var(--s0) calc(var(--s1) * -1) calc(var(--s1) * -1);padding:var(--s0) var(--s1)}}
+.sheet-foot{position:sticky;bottom:calc(var(--sp-pb) * -1);margin:var(--s0) calc(var(--sp-pr) * -1) calc(var(--sp-pb) * -1) calc(var(--sp-pl) * -1);padding:var(--s0) var(--sp-pr) var(--sp-pb) var(--sp-pl)}
 
 /* ---------- phone fixes ---------- */
 @media (max-width:47.99rem){
@@ -2497,7 +2501,7 @@ html.ro-dragging,html.ro-dragging *{user-select:none;-webkit-user-select:none;cu
 .tg-n{margin-right:auto;font-size:.78rem;color:var(--muted)}
 .tg-del{margin-left:auto;color:var(--bad);font-size:.84rem;font-weight:600;padding:6px 2px}
 .tg-empty{padding:12px;margin:0;font-size:.86rem}
-.tg-foot{display:flex;align-items:center;gap:10px;margin-top:var(--s0);position:sticky;bottom:0;padding-top:10px;background:var(--bg)}
+.tg-foot{display:flex;align-items:center;gap:10px;position:sticky;bottom:calc(var(--sp-pb) * -1);margin:var(--s0) calc(var(--sp-pr) * -1) calc(var(--sp-pb) * -1) calc(var(--sp-pl) * -1);padding:10px var(--sp-pr) var(--sp-pb) var(--sp-pl)}
 .tg-foot .btn{flex:1;justify-content:center}
 .nt-w{display:flex;flex-direction:column;gap:10px}
 .nt-w .note-f{min-height:0}
@@ -3195,7 +3199,28 @@ html:not(.refract) .transport::before,html:not(.refract) #toast::before{inset:0;
 /* sheets: a pane of frosted glass; on phones and tablets it floats a little above the bottom edge */
 .sheet .sp{background:var(--lg-thick);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);
   box-shadow:0 -6px 40px -10px rgba(0,0,0,.3),var(--lg-rim),var(--lg-fringe),inset 0 22px 22px -20px var(--lg-sheen)}
-@media (max-width:59.99rem){.sheet .sp{width:min(40rem,calc(100% - 16px));margin-bottom:8px;border-radius:30px;padding-bottom:calc(var(--s1) + env(safe-area-inset-bottom,0px) / 2)}}
+@media (max-width:59.99rem){.sheet .sp{--sp-pb:calc(var(--s1) + env(safe-area-inset-bottom,0px) / 2);--sp-r:30px;width:min(40rem,calc(100% - 16px));margin-bottom:8px;border-radius:var(--sp-r)}}
+/* A bar that stays put in a sheet (a picker's title, search and chips; a Save or Done row) has no background of its
+   own: painted solid on a pane you can see through, it was a slab of another colour, with a strip of the pane above it
+   and the list a different shade below, so one panel read as three. Now it is clear while nothing is under it, and
+   once the list runs under it (main.js marks the sheet sc-top / sc-more) a soft edge comes up behind it, fading out
+   into the list with no line, as the page does under its title.
+   A pane with such a bar is solid, like a coloured one: its glass is in the rim, sheen and shadow. Frosting anything
+   over a see-through pane paints the pane's tint a second time (the browser counts the pane's own colour as part of
+   what's behind), so the edge came out a shade lighter than the list; on a solid pane it is the pane's own colour and
+   there is nothing to tell them apart. Where :has() isn't supported the pane stays glass and the edge frosts */
+.sheet .sp{--sp-edge:var(--lg-thick);--sp-frost:blur(14px) saturate(1.5)}
+.sheet .sp:not(.lq-dye):has(.pk-top,.sheet-foot,.tg-foot){background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;--sp-edge:var(--bg);--sp-frost:none}
+.pk-top::before,.sheet-foot::before,.tg-foot::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;
+  background:var(--sp-edge);-webkit-backdrop-filter:var(--sp-frost);backdrop-filter:var(--sp-frost)}
+/* the edge covers the pane's rim where it lies, so it carries that stretch of rim (and the light along the top) itself */
+.pk-top::before{bottom:-1.25rem;border-radius:var(--sp-r,0) var(--sp-r,0) 0 0;
+  box-shadow:inset 0 1px 0 var(--lg-hi),inset 1px 0 0 var(--lg-hi2),inset -1px 0 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge),
+    inset 0 2px 1px -.5px var(--lg-warm),inset 2px 0 1px -.5px var(--lg-warm),inset -2px 0 1px -.5px var(--lg-cool),inset 0 22px 22px -20px var(--lg-sheen);-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 1.25rem),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 1.25rem),transparent)}
+.sheet-foot::before,.tg-foot::before{top:-1.25rem;border-radius:0 0 var(--sp-r,0) var(--sp-r,0);
+  box-shadow:inset 0 -1px 0 var(--lg-hi2),inset 1px 0 0 var(--lg-hi2),inset -1px 0 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge),
+    inset 0 -2px 1px -.5px var(--lg-cool),inset 2px 0 1px -.5px var(--lg-warm),inset -2px 0 1px -.5px var(--lg-cool);-webkit-mask-image:linear-gradient(0deg,#000 calc(100% - 1.25rem),transparent);mask-image:linear-gradient(0deg,#000 calc(100% - 1.25rem),transparent)}
+.sheet .sp.sc-top .pk-top::before,.sheet .sp.sc-more :is(.sheet-foot,.tg-foot)::before{opacity:1}
 /* Today's plan: the same glass, coming down from the top */
 .tsh-panel{background:var(--lg-thick);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);
   box-shadow:0 1.2rem 3rem rgba(0,0,0,.3),inset 0 -1px 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge),inset 0 -2px 1px -.5px var(--lg-cool),inset 0 -22px 22px -20px var(--lg-sheen)}
@@ -3223,11 +3248,13 @@ html:not(.refract) .transport::before,html:not(.refract) #toast::before{inset:0;
 html.lite .transport::before,html.lite #toast::before,html.lite header.top::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
 html.lite header.top::before{background:var(--bg);-webkit-mask-image:none;mask-image:none;bottom:0}
 html.lite .sheet .sp,html.lite .tsh-panel{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.lite .sheet .sp{--sp-edge:var(--bg);--sp-frost:none}
 @media (prefers-reduced-transparency:reduce){
   .transport::before,#toast::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
   header.top::before{display:none}
   body.scrolled header.top{background:var(--bg)}
   .sheet .sp,.tsh-panel{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .sheet .sp{--sp-edge:var(--bg);--sp-frost:none}
   .iconbtn,.xbtn,.btn.ghost,.chip:not(.on):not(.chip-edit):not(.addc),.seg{background-color:var(--surface-2)}
 }
 
@@ -3361,12 +3388,10 @@ html.lq .btn:not([disabled]):active{transform:translateY(1px)}
    with one is painted like the panel's solid buttons instead */
 .lq-dye .btn.danger{background:var(--dye-ink);color:var(--dye)}
 /* a sheet in its button's colour is solid, like the button and like every other panel poured from one: its glass is
-   in the rim, sheen and shadow. See-through, the page showed through it and its sticky header (Add exercise's title,
-   search and chips, painted solid so the list scrolls under it) stood out from the strip above it and the list below,
-   so the pane read as three. Nothing to blur behind something solid, so no blur either. The light along its top edge
-   fades out within the strip above that header, so the header doesn't cut it off */
-.sheet .sp.lq-dye{-webkit-backdrop-filter:none;backdrop-filter:none;
-  box-shadow:0 -6px 40px -10px rgba(0,0,0,.3),var(--lg-rim),var(--lg-fringe),inset 0 10px 10px -9px var(--lg-sheen)}
+   in the rim, sheen and shadow. See-through, the page showed through it and Add exercise's title, search and chips
+   read as a band across it. Nothing to blur behind something solid, so no blur, and the edge that comes up behind a
+   bar once the list runs under it is the same solid colour */
+.sheet .sp.lq-dye{-webkit-backdrop-filter:none;backdrop-filter:none;--sp-edge:var(--bg);--sp-frost:none}
 /* a closing sheet's copy, draining away; nothing in it can be pressed */
 .lq-sheet{pointer-events:none}
 .lq-sheet .sp{animation:none}

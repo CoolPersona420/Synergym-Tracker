@@ -91,9 +91,11 @@ green as it nears 100, and it sweeps on each time you open a session.
 The session bar and toasts are clear glass. On Android and computers (Chromium) they bend what lies behind them at the
 rim, like the edge of a thick lens. The phone dock has no bar at all: its icons float over a band at the foot of the
 screen where the page blurs and fades into the background, and sliding along them makes them swell like a Mac's dock.
-Sheets and Today's plan are frosted panes that float above the page (a sheet opened from a coloured button is solid
-in that colour, like the button, with the glass rim and sheen and its buttons and chips mixed from it), and round
-buttons and chips are tinted glass.
+Sheets and Today's plan are frosted panes that float above the page, and round buttons and chips are tinted glass. A
+sheet opened from a coloured button is solid in that colour, like the button, with the glass rim and sheen and its
+buttons and chips mixed from it. A sheet whose list scrolls under a header or a Save row (the exercise picker, Muscle
+groups, Tags) is solid too, so it reads as one piece: the header is clear until the list runs under it, then the
+list fades away beneath it in the panel's own colour.
 A faint warm and cool fringe at each rim splits the light. Every tint comes from the theme. On iPhone the glass is
 frosted without the bending. Low-end devices, and anyone who turns on Reduce Transparency, get solid surfaces.
 

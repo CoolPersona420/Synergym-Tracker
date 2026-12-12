@@ -1,8 +1,9 @@
 /* Liquid motion (src/ui/liquid.js): a panel pours out of the button tapped and is that button's colour while it's
    open. Start a session and Add exercise open at their button, with no handle to pull; put away, a panel drains back
    into its button, following it if the page has moved, and the button shows again only once it has. A coloured panel
-   is solid like its button, so its sticky header, the strip above it and the list below are one colour and nothing of
-   the page shows through; a glass button's panel stays glass. Phone only, like the floating sheets. */
+   is solid like its button, so nothing of the page shows through; its header that stays put is clear, and once the
+   list runs under it the edge behind it is that same colour. A glass button's panel stays glass. Phone only, like the
+   floating sheets. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
 
@@ -51,20 +52,31 @@ test('Start a session opens at its + in its colour, solid, with no handle; the â
   await expect(sp(page)).not.toHaveClass(/\blq-dye\b/);
 });
 
-test('Add exercise hangs from its +, one solid colour from the top edge through its header to the list', async ({ page }) => {
+test('Add exercise hangs from its +, one solid colour; its header is clear until the list runs under it', async ({ page }) => {
   await capable(page);
-  await login(page, new FakeSupabase(benchHistory()), 'A');
+  const data = benchHistory();
+  for (const n of ['Incline Press', 'Dumbbell Fly', 'Cable Crossover', 'Barbell Row', 'Lat Pulldown', 'Seated Row', 'Overhead Press', 'Lateral Raise', 'Squat', 'Leg Press', 'Leg Curl', 'Barbell Curl', 'Dips'])
+    data.exercises.push({ id: crypto.randomUUID(), name: n, muscle: 'Chest', kind: 'w' });
+  await login(page, new FakeSupabase(data), 'A');
   await startEmpty(page);
   const plus = page.locator('[data-act="add-ex"]');
-  const colour = await paint(plus), at = await plus.boundingBox();
+  const colour = await paint(plus);
   await plus.click();
   await settled(page);
   await expect(page.locator('#sheet')).toHaveClass(/\bat\b.*\bhang\b|\bhang\b.*\bat\b/);
-  const box = await sp(page).boundingBox();
+  /* from the + where it is now (it keeps its place while hidden): the page may still have been settling when tapped */
+  const at = await plus.boundingBox(), box = await sp(page).boundingBox();
   expect(Math.abs(box.y - at.y)).toBeLessThanOrEqual(2);
   expect(await look(page)).toEqual({ dyed: true, bg: colour, blur: 'none' });
-  /* the header that stays put over the list is the panel's own colour, so there's no strip above it or step below it */
-  expect(await bgOf(page.locator('.pk-top'))).toBe(colour);
+  /* the header that stays put over the list has no colour of its own, so there's no strip above it or step below it */
+  const edge = () => page.locator('.pk-top').evaluate((e, f) => { const c = getComputedStyle(e, '::before'); return { on: +c.opacity, bg: eval(f)(c.backgroundColor).rgb }; }, RGB);
+  expect(await page.locator('.pk-top').evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  expect((await edge()).on).toBe(0);
+  /* the list runs under it: an edge comes up behind it in the panel's colour */
+  await sp(page).evaluate(e => { e.scrollTop = 120; });
+  await expect.poll(async () => (await edge()).on).toBe(1);
+  expect((await edge()).bg).toBe(colour);
+  await sp(page).evaluate(e => { e.scrollTop = 0; });
   await expect(page.locator('#sheet .grab')).toBeHidden();
   /* its âŒ„ points up, back into the + above it */
   expect(await page.locator('#sheet .xbtn .ico').evaluate(e => getComputedStyle(e).rotate)).toBe('180deg');

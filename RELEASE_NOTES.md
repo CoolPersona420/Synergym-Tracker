@@ -45,6 +45,12 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 - **Sound and touch:** a soft click as you tap, and a tick for each step of a dial or switch, with haptics to
   match (**Settings › Feel › Sounds**, on by default, kept on this device; on iPhone they play over your music and
   follow the silent switch). On/off switches drag across as well as tap, and + and − repeat while you hold them.
+- Panels with a header or a Save row that stays put (Add exercise, Replace exercise, Muscle groups, Tags) read as one
+  piece. The header used to be a slab of another colour on see-through glass, with a strip above it and the list a
+  different shade below; now the panel is solid with its glass in the rim, the header is clear, and the list fades
+  away beneath it in the panel's colour only once it runs under. A Save or Done row reaches the panel's edge, so no
+  list shows through a gap under it. A panel opens at its top, not scrolled to where the last one was left, and the
+  chosen muscle chip's shadow in the exercise picker is no longer cut off flat.
 - A set's tick shows the instant you tap it, about twice as fast as before; the rest timer and the rest of the page
   follow a frame later.
 - Changing the day your week starts on no longer pops up a badge tier change you didn't train for.
