@@ -158,8 +158,8 @@ test('themes open full screen: every theme as a preview in its family; a pick ap
   await btn.click();
   const pick = page.locator('.thx:not(.closing)');
   await expect(pick).toBeVisible();
-  /* it covers the whole screen */
-  expect(await pick.evaluate(e => { const r = e.getBoundingClientRect(); return [r.top, r.left, Math.round(r.width) === innerWidth, Math.round(r.height) === innerHeight]; })).toEqual([0, 0, true, true]);
+  /* it covers the whole screen, once it has sprung out of its button */
+  await expect.poll(() => pick.evaluate(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.left), Math.round(r.width) === innerWidth, Math.round(r.height) === innerHeight]; })).toEqual([0, 0, true, true]);
   await expect(pick.locator('h1')).toHaveText('Themes');
   await expect(pick.locator('.thx-c')).toHaveCount(19);
   await expect(pick.locator('.thx-h')).toHaveText(['Mono', 'Classic', 'Sanzo Wada', 'Hokusai']);

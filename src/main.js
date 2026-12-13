@@ -719,29 +719,38 @@ function route(enter = true) {
   else if (EXPANDED.has(from) && dir === 'back' && growFrom && growFrom.view === v && growFrom.sel) dir = 'shrink';
   else if (!EXPANDED.has(v)) growFrom = null;
   if (enter && changed && !SPL.el && document.startViewTransition && S.loaded && !document.hidden) {
-    document.documentElement.dataset.nav = dir;
-    /* a card and the page it opens are one shape for the change, named hero on each side (style.css: hero): the card
-       before and the page after on the way in, the page before and the card after on the way back */
-    let hero = null; const name = (el, on) => { if (el) el.style.viewTransitionName = on ? 'hero' : ''; };
-    if (grew) { growAt(grew); hero = grew; }
-    else if (dir === 'shrink') hero = $('#view');
-    name(hero, true);
+    const root = document.documentElement, gen = ++vtGen, back = dir === 'shrink' ? growFrom : null;
+    if (back) growFrom = null;
+    root.dataset.nav = dir;
+    /* a card and the page it opens are one shape for the change (style.css: morph): the card before and the page
+       after on the way in, the page before and the card after on the way back */
+    if (grew) growAt(grew);
+    morph(grew || (back ? $('#view') : null));
     /* every other page rises in the same way (style.css: vt-rise), and goes back down the same way */
-    if (lbSwap) document.documentElement.classList.add('lb-swap');
+    root.classList.toggle('lb-swap', lbSwap);
     /* the dock is named for the change only (style.css: html.vt .nav) */
-    document.documentElement.classList.add('vt');
+    root.classList.add('vt');
     const t = document.startViewTransition(() => {
-      name(hero, false); hero = null;
       render(true);
-      if (dir === 'grow') { hero = $('#view'); name(hero, true); }
+      /* a change cut short by a newer one leaves the naming to that one */
+      if (gen !== vtGen) return;
+      if (grew) return morph($('#view'));
       /* back to the card it grew from, where it is now that its page is drawn (and scrolled back to where it was) */
-      if (dir === 'shrink') { const el = $(`#view ${growFrom.sel}`); if (el && onScreen(el)) { growAt(el); hero = el; name(el, true); } else document.documentElement.dataset.nav = 'back'; growFrom = null; }
+      const el = back && $(`#view ${back.sel}`), into = el && onScreen(el) ? el : null;
+      if (into) growAt(into); else if (back) root.dataset.nav = 'back';
+      morph(into);
     });
-    t.finished.finally(() => { name(hero, false); document.documentElement.classList.remove('vt'); if (lbSwap) document.documentElement.classList.remove('lb-swap'); });
+    /* a change skipped for a newer one has nothing to report */
+    t.ready.catch(() => {});
+    t.finished.finally(() => { if (gen === vtGen) { morph(null); root.classList.remove('vt', 'lb-swap'); } });
   } else { if (dir === 'shrink') growFrom = null; render(enter); }
 }
 const EXPANDED = new Set(['widget', 'coach']);
 let growFrom = null;
+/* view transitions: the latest one (an earlier one still running is cut short by it), and the one element that is a
+   card and its page at once (style.css: morph), or none */
+let vtGen = 0, morphEl = null;
+const morph = el => { if (morphEl) morphEl.style.viewTransitionName = ''; morphEl = el || null; if (morphEl) morphEl.style.viewTransitionName = 'morph'; };
 /* how to find a card or button again once its page is drawn anew */
 function selOf(el) {
   const q = (k, v) => v == null ? '' : `[${k}="${CSS.escape(v)}"]`;
@@ -3050,7 +3059,7 @@ function vPrefs() {
   ${group('Help', link('User guide', 'data-act="nav" data-v="guide"') + link('Replay the tour', 'data-act="tour"') + link('How the numbers work', 'data-act="how"'))}
   ${group('About',
     `<div class="srow"><span class="k">Version<small class="keep">Build ${esc(BUILD_ID)}</small></span><span class="v ver">v${esc(VER_NUM)}${VER_PRE ? ` <span class="badge acc">${esc(VER_PRE.replace(/[.\d]+$/, ''))}</span>` : ''}</span></div>` +
-    `<a class="srow link" href="${REPO}" target="_blank" rel="noopener noreferrer"><span class="k">Source code on GitHub</span><span class="v">${esc(REPO.replace('https://github.com/', ''))}</span><span class="chev" aria-hidden="true"></span></a>` +
+    `<a class="srow link" href="${REPO}" target="_blank" rel="noopener noreferrer"><span class="k">Source code on GitHub</span><span class="v">${esc(REPO.split('/').pop())}</span><span class="chev" aria-hidden="true"></span></a>` +
     (/Android/.test(navigator.userAgent) ? `<a class="srow link" href="${RELEASES}" target="_blank" rel="noopener noreferrer"><span class="k">Android app<small class="keep">Download the APK from GitHub</small></span><span class="chev" aria-hidden="true"></span></a>` : ''),
     `${VER_PRE && /alpha/.test(VER_PRE) ? 'This is an early alpha: features may change and you may meet the odd bug. ' : ''}Synergym is open source. Read the code, report a problem or suggest something on GitHub.`)}
   <section class="sg rv"><div class="sg-b">${S.local ? link('Delete data on this phone', 'data-act="delete-local"', '', ' center danger') : link('Sign out', 'data-act="signout"', '', ' center') + link('Delete account', 'data-act="delete-account"', '', ' center danger')}</div></section>

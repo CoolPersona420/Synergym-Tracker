@@ -227,10 +227,11 @@ const K0 = .86;
 /* the panel (box R, corners rad) e of the way from the button (box S, corners srad; e 0) to itself (e 1): moved and
    scaled from its top left so that its outline, cut in its own space, lands where it should on the screen, and what's
    in it is as near the middle of that as the panel lets it be. full: the whole panel, a touch bigger or smaller about
-   the place it's going (past 1, on a spring); pad lets the outline out past its edges (for its shadow). */
+   the place it's going (past 1, on a spring); pad lets the outline out past its edges (for its shadow). at: the point
+   in the panel that sits on the button's middle at the start. */
 function shape(R, S, srad, rad) {
   const W = R.width, H = R.height, cx = S.left + S.width / 2 - R.left, cy = S.top + S.height / 2 - R.top;
-  const f = (e, full, pad = 0) => {
+  const frame = (e, full, pad = 0) => {
     const vw = Math.max(4, lerp(S.width, W, e)), vh = Math.max(4, lerp(S.height, H, e));
     const vx = lerp(S.left - R.left, 0, e) + vw / 2, vy = lerp(S.top - R.top, 0, e) + vh / 2;
     let k = 1, lx = W / 2, ly = H / 2, hw = W / 2, hh = H / 2, r = rad;
@@ -242,10 +243,8 @@ function shape(R, S, srad, rad) {
     }
     return { ...mv(vx - k * lx, vy - k * ly, k), clipPath: `inset(${px(ly - hh - pad)} ${px(W - lx - hw - pad)} ${px(H - ly - hh - pad)} ${px(lx - hw - pad)} round ${px(r + pad)})` };
   };
-  /* the point in the panel that sits on the button's middle at the start */
   const hw = Math.min(S.width / K0, W) / 2, hh = Math.min(S.height / K0, H) / 2;
-  f.at = [clamp(cx, hw, W - hw), clamp(cy, hh, H - hh)];
-  return f;
+  return { frame, at: [clamp(cx, hw, W - hw), clamp(cy, hh, H - hh)] };
 }
 /* the button's icon over the panel, where the shape starts: it melts as the panel pours and wells back as it drains.
    A panel in its own colours (not the button's) gets the button's colour over it too, fading the same way. Placed
@@ -265,7 +264,7 @@ function skin(el, s, at) {
 
 /* without the motion (Reduce motion, a slow device): the panel only takes the colour of what was tapped (or `from`) */
 export function tint(el, from) { try { if (el) dye(el, sourceOf(from)); } catch { /* its own colours, then */ } }
-/* pour a panel out of what was just tapped (or `from`: an element). kids rise in once it has filled. */
+/* pour a panel out of what was just tapped (or `from`: an element). kids (what's in it) come in as it opens. */
 export function pour(el, opts) { try { return pour1(el, opts || {}); } catch { stop(el); unhide(el); return null; } }
 function pour1(el, { from, dur = 700, kids = [] }) {
   if (!liquid() || !el || !el.isConnected) return null;
@@ -276,15 +275,15 @@ function pour1(el, { from, dur = 700, kids = [] }) {
   el._lqFrom = src || { r: s }; dye(el, src);
   const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, srad = src ? src.rad : 26;
   /* a spring with a little give: it goes about 2.5% past and settles */
-  const f = shape(R, s, srad, rad), { xs, n, cross } = spring(.76, dur);
+  const { frame, at } = shape(R, s, srad, rad), { xs, n, cross } = spring(.76, dur);
   /* once it's first the whole panel, its outline lets out past the edges so its shadow comes in */
-  const ks = xs.map((e, i) => { const t = i / n, full = t >= cross; return { ...f(e, full, full ? 48 * (t - cross) / (1 - cross || 1) : 0), offset: t }; });
+  const ks = xs.map((e, i) => { const t = i / n, full = t >= cross; return { ...frame(e, full, full ? 48 * (t - cross) / (1 - cross || 1) : 0), offset: t }; });
   moving(el, true);
   const a = el.animate(ks, { duration: dur, fill: 'backwards' }), anims = [a];
   /* its glass frosts once it's the whole panel (Safari) */
   const fr = frost(el, true, cross, Math.min(1, cross + .12), dur); if (fr) anims.push(fr);
   /* the button turns into the panel: its icon melts (and a panel not in its colour takes over from it) */
-  const sk = skin(el, src, f.at);
+  const sk = skin(el, src, at);
   if (sk) {
     hide(src);
     anims.push(sk.t.animate([{ opacity: 1 }, { opacity: 1, offset: .04, easing: 'cubic-bezier(.3,0,.4,1)' }, { opacity: 0, offset: .3 }, { opacity: 0 }], { duration: dur, fill: 'forwards' }));
@@ -327,11 +326,11 @@ function drain1(el, { src, dur = 640, scrim, done, clear }) {
   const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, half = Math.min(s.width, s.height) / 2;
   const srad = src && src.rad != null ? Math.min(src.rad, half) : half;
   /* a firmer spring: it lands in the button with a small give (about 1.5%) */
-  const f = shape(R, s, srad, rad), { xs, n } = spring(.8, dur), sk = away ? null : skin(el, src, f.at);
+  const { frame, at } = shape(R, s, srad, rad), { xs, n } = spring(.8, dur), sk = away ? null : skin(el, src, at);
   /* its shadow goes first; with nothing to go back to it gathers into a drop and fades as it sinks, and a panel
      with no colour of the button's to turn into fades as it lands */
   const ks = xs.map((d, i) => {
-    const t = i / n, kf = { ...f(1 - d, false, 48 * Math.max(0, 1 - t / .1)), offset: t };
+    const t = i / n, kf = { ...frame(1 - d, false, 48 * Math.max(0, 1 - t / .1)), offset: t };
     if (away) kf.opacity = clamp((1 - t) / .55, 0, 1); else if (!sk) kf.opacity = clamp((.7 - t) / .35, 0, 1);
     return kf;
   });

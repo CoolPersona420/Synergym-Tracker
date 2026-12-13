@@ -82,12 +82,12 @@ const grown = page => page.evaluate(() => {
   return { nav: document.documentElement.dataset.nav, t: n('--g-t'), r: innerWidth - n('--g-r'), b: innerHeight - n('--g-b'), l: n('--g-l') };
 });
 const settled = page => page.waitForFunction(() => !document.documentElement.classList.contains('vt'));
-/* the card and the page are one thing on the move (a view transition's hero): what it has named, caught as it runs */
-const hero = page => page.evaluate(() => new Promise(r => {
+/* the card and the page are one thing on the move (named morph for a view transition): what is named, caught as it runs */
+const morphing = page => page.evaluate(() => new Promise(r => {
   const t0 = performance.now();
   const step = () => {
-    const on = document.getAnimations().some(a => a.effect && a.effect.pseudoElement === '::view-transition-group(hero)');
-    if (on) return r([...document.querySelectorAll('*')].filter(e => e.style.viewTransitionName === 'hero').map(e => e.id || e.className));
+    const on = document.getAnimations().some(a => a.effect && a.effect.pseudoElement === '::view-transition-group(morph)');
+    if (on) return r([...document.querySelectorAll('*')].filter(e => e.style.viewTransitionName === 'morph').map(e => e.id || e.className));
     if (performance.now() - t0 < 3000) requestAnimationFrame(step); else r(null);
   };
   step();
@@ -106,7 +106,7 @@ test('the Coach grows out of its card on Home, and shrinks back into it on the w
   const r = /** @type {{x:number,y:number,width:number,height:number}} */ (await card.boundingBox());
   /* tapped anywhere in it, it grows from the whole card: the card becomes the page (one shape on the move, not one
      fading over the other) */
-  const h1 = hero(page);
+  const h1 = morphing(page);
   await card.locator('.co-wc').click();
   await expect(page).toHaveURL(/\/coach$/);
   expect(await h1).toEqual(['view']);
@@ -116,7 +116,7 @@ test('the Coach grows out of its card on Home, and shrinks back into it on the w
   expect(g.nav).toBe('grow');
   for (const [k, v] of [['t', r.y], ['l', r.x], ['r', r.x + r.width], ['b', r.y + r.height]]) expect(Math.abs(g[k] - v), k).toBeLessThanOrEqual(2);
   /* its close button goes back, into the card where it is now */
-  const h2 = hero(page);
+  const h2 = morphing(page);
   await page.locator('.co-top [data-act="coach-close"]').click();
   await expect(page).toHaveURL(/\/$/);
   expect((await h2) || []).toHaveLength(1);
