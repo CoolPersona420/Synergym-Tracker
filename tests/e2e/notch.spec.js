@@ -51,3 +51,24 @@ test('sideways: the greeting stays phone-sized and the dock keeps clear of the n
   expect(g.bottom).toBeLessThan(nav.y - 60);
   for (const t of await things(page, '#nav *')) { expect(t.left, t.what).toBeGreaterThanOrEqual(59); expect(t.right, t.what).toBeLessThanOrEqual(852 - 59); expect(t.bottom, t.what).toBeLessThanOrEqual(393 - 21); }
 });
+
+test('upright: scrolled to the end of every tab, nothing you can read or press is under the blur behind the dock', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'phone', 'an iPhone');
+  const page = await app(browser, 402, 874, { top: 62, bottom: 34 });
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 }); });
+  await login(page, new FakeSupabase(benchHistory()), 'A');
+  await page.waitForTimeout(800);
+  for (const v of ['today', 'splits', 'exercises', 'history', 'prefs']) {
+    await page.click(`#nav .nav-i[data-v="${v}"]`); await page.waitForTimeout(900);
+    for (let k = 0; k < 5; k++) { await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(200); }
+    await page.waitForTimeout(500);
+    /* the band reaches from the foot of the screen to well above the dock; at the end of the page everything ends above it */
+    const band = await page.locator('#app > .dock-veil').evaluate(el => el.getBoundingClientRect().top);
+    expect(band, v).toBeLessThan(874 - 140);
+    for (const t of await things(page, '#view *')) expect(t.bottom, `${v}: ${t.what}`).toBeLessThanOrEqual(band);
+  }
+  /* the blur's layers run past the screen's sides, so their own soft edges are never on screen */
+  const layers = await page.evaluate(() => [...document.querySelectorAll('.dock-veil > i')].map(i => { const r = i.getBoundingClientRect(); return [r.left, r.right]; }));
+  for (const [l, r] of layers) { expect(l).toBeLessThan(-16); expect(r).toBeGreaterThan(402 + 16); }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(402);
+});

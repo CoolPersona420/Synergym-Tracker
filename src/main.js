@@ -877,7 +877,10 @@ function sizeDash() {
   const below = (dots ? dots.offsetHeight + 14 : 0) + (edit ? edit.offsetHeight + 22 : 0);
   /* the dock and the new-session button floating above it (from layout, not its entrance animation), so Edit home
      never ends up under the button */
-  const top = nav && !nav.hidden ? nav.getBoundingClientRect().top + Math.min(0, fab && fab.offsetParent === nav ? fab.offsetTop : 0) : innerHeight;
+  let top = nav && !nav.hidden ? nav.getBoundingClientRect().top + Math.min(0, fab && fab.offsetParent === nav ? fab.offsetTop : 0) : innerHeight;
+  /* and the band behind the dock where the page blurs, which reaches higher: at the end of the page nothing is under it */
+  const veil = $('#app > .dock-veil');
+  if (nav && !nav.hidden && veil && getComputedStyle(veil).display !== 'none') top = Math.min(top, innerHeight - veil.offsetHeight);
   const dock = nav && !nav.hidden ? innerHeight - top + 12 : 24;
   const rs = getComputedStyle(document.documentElement), safe = parseFloat(rs.paddingTop) || 0, min = 15 * 16;
   /* the page ends just past the dock and that button, so at the end Edit home sits right above them (style.css) */

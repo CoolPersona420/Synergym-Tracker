@@ -1822,7 +1822,8 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   .dock-veil{display:block;position:fixed;z-index:19;left:0;right:0;bottom:0;height:calc(8.25rem + env(safe-area-inset-bottom,0px));pointer-events:none;
     background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 30%,transparent) 40%,color-mix(in srgb,var(--bg) 70%,transparent));
     transition:translate .45s var(--ease),visibility 0s}
-  .dock-veil > i{position:absolute;inset:0}
+  /* each layer runs past the screen's sides, so the fading edge a blur has at its own sides is never on screen */
+  .dock-veil > i{position:absolute;inset:0 -2rem}
   .dock-veil > i:nth-child(1){-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);-webkit-mask-image:linear-gradient(transparent,#000 15%,#000 35%,transparent 50%);mask-image:linear-gradient(transparent,#000 15%,#000 35%,transparent 50%)}
   .dock-veil > i:nth-child(2){-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(transparent 15%,#000 35%,#000 50%,transparent 65%);mask-image:linear-gradient(transparent 15%,#000 35%,#000 50%,transparent 65%)}
   .dock-veil > i:nth-child(3){-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);-webkit-mask-image:linear-gradient(transparent 35%,#000 50%,#000 65%,transparent 80%);mask-image:linear-gradient(transparent 35%,#000 50%,#000 65%,transparent 80%)}

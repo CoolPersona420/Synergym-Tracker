@@ -86,7 +86,7 @@ test('phone: a floating icon dock, no bar behind it, with the session button bes
   expect((await geo()).left).toBeGreaterThan(10);
 });
 
-test('phone: Home widgets are all the same size and, scrolled all the way up, fill the screen down to the dock and its floating button', async ({ page }, info) => {
+test('phone: Home widgets are all the same size and, scrolled all the way up, fill the screen down to the blur behind the dock', async ({ page }, info) => {
   phoneOnly(info);
   const fake = new FakeSupabase({ ...benchHistory(), profile: { widgets: ['week:s', 'intensity:l', 'recent:m', 'bw:s'] } });
   await login(page, fake, 'A');
@@ -95,14 +95,15 @@ test('phone: Home widgets are all the same size and, scrolled all the way up, fi
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toMatch(/^y( proximity)?$/);
   expect(await page.locator('.hero .display').evaluate(el => getComputedStyle(el).animationName)).toBe('none');
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(400);
-  const r = await page.evaluate(() => { const cards = [...document.querySelectorAll('#dash > .w')].map(c => ({ width: c.offsetWidth, height: c.offsetHeight })); const edit = document.querySelector('#view .home-edit').getBoundingClientRect(), nav = document.querySelector('#nav').getBoundingClientRect(); return { w: cards.map(c => Math.round(c.width)), h: cards.map(c => Math.round(c.height)), top: Math.round(document.querySelector('#dash > .w').getBoundingClientRect().top), gap: Math.round(Math.min(nav.top, document.querySelector('#nav .nav-train').getBoundingClientRect().top) - edit.bottom) }; });
+  const r = await page.evaluate(() => { const cards = [...document.querySelectorAll('#dash > .w')].map(c => ({ width: c.offsetWidth, height: c.offsetHeight })); const edit = document.querySelector('#view .home-edit').getBoundingClientRect(), nav = document.querySelector('#nav').getBoundingClientRect(); return { w: cards.map(c => Math.round(c.width)), h: cards.map(c => Math.round(c.height)), top: Math.round(document.querySelector('#dash > .w').getBoundingClientRect().top), gap: Math.round(Math.min(nav.top, document.querySelector('#nav .nav-train').getBoundingClientRect().top, document.querySelector('#app > .dock-veil').getBoundingClientRect().top) - edit.bottom) }; });
   expect(new Set(r.w).size).toBe(1);
   expect(new Set(r.h).size).toBe(1);
   expect(r.h[0]).toBeGreaterThanOrEqual(240);
   /* a card from just under the top of the screen (the status bar, on a phone that has one)... */
   expect(r.top).toBeGreaterThanOrEqual(8);
   expect(r.top).toBeLessThan(24);
-  /* ...down to the new-session button floating above the dock, and not under it */
+  /* ...down to the band behind the dock where the page blurs (it reaches above the dock and its new-session button), and
+     not into it: Edit home ends sharp, just above it */
   expect(r.gap).toBeLessThan(60);
   expect(r.gap).toBeGreaterThanOrEqual(0);
   /* only Home snaps */
