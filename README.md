@@ -222,17 +222,19 @@ small preview of the app in its own colours, and a pick colours the whole app at
   and two from Hokusai's *Great Wave* (Great Wave and Lotus). Every theme has the same glass:
   light catches the top edge of cards and pools softly up from the bottom of them, and the floating controls are
   Liquid Glass tinted with the theme's own colours.
-- **Liquid motion:** buttons give under your finger like a drop of water and wobble back. A panel pours out of the
-  button you tap (the drop squashes, streams to where the panel sits, spreads to fill it and settles with a wobble) and
-  stays that button's colour while it's open: Start a session is a solid red panel from the red +, Add exercise opens
-  where its + is, the rest timer's card and the theme picker grow out of their buttons. Every panel opens at its
-  button: it drops down from one near the top of the screen and rises from one near the bottom, and a question it
-  asks opens in the same place. Menus and questions are compact, beside the button. Put away, it drains back into
-  the button, following it if the page has moved. Sections open and close with a little give, switches and segmented
-  controls stretch toward where they're going, and toasts drop in (`src/ui/liquid.js`). With Reduce motion or on a
-  slow device there's no motion, but panels still take their button's colour. Every iPhone counts as fast: Safari
-  never says how fast a phone is, so the app no longer guesses from what it does say. The motion and the glass are
-  checked in Chrome, in Safari's engine (WebKit) and in Firefox.
+- **Liquid motion:** buttons give under your finger like a drop of water and wobble back. A panel comes out of the
+  button you tap on a spring (it swings out to where the panel sits, a touch past and back, with what's in it growing
+  as it comes; every frame is worked out by the app, so it moves the same in every browser) and stays that button's
+  colour while it's open: Start a session is a solid red panel from the red +, Add exercise opens where its + is, the
+  rest timer's card and the theme picker grow out of their buttons. Every panel opens at its button: it drops down
+  from one near the top of the screen and rises from one near the bottom, and a question it asks opens in the same
+  place. Menus and questions are compact, beside the button. Put away, it goes back into the button the same way,
+  landing with a small give, and follows it if the page has moved. A card on Home becomes its page: the card itself
+  grows to fill the screen (a shared-element view transition), and shrinks back into it. Sections open and close with
+  a little give, switches and segmented controls stretch toward where they're going, and toasts drop in
+  (`src/ui/liquid.js`). With Reduce motion or on a slow device there's no motion, but panels still take their button's
+  colour. Every iPhone counts as fast: Safari never says how fast a phone is, so the app no longer guesses from what
+  it does say. The motion and the glass are checked in Chrome, in Safari's engine (WebKit) and in Firefox.
 - **Round buttons:** one of each kind. The floating buttons (Start a session's +, Add exercise's +, the rest button)
   are one size with the same glass rim and give; every panel is put away with the same ✕ at its top right; back, more and expand are the same 40 px glass circles. A panel that opens
   at its button has no handle, and slides along just enough to stay usable where the button leaves too little room.

@@ -16,9 +16,12 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
   a button near the top of the screen it drops down from it; from one near the bottom it rises from it. A question
   it asks (Delete split?, Discard this session?) opens in the same place, and menus and questions are compact,
   their buttons stacked. A session's ⋯ menu opens at the ⋯ at the top, and so does Discard at the foot of a session.
-- **Cards grow into their page:** tap a widget or the Coach on Home and its page grows out of the card to fill the
-  screen. Go back and it shrinks into the card again, wherever the card now sits. Opened from a link or the dock, a
-  page rises in as before.
+  Panels move like real things: one swings out of its button on a spring, going a touch past and settling, with
+  what's in it growing as it comes, and closed it goes back into the button the same way, landing with a small give.
+- **Cards grow into their page:** tap a widget or the Coach on Home and the card itself becomes the page: it grows
+  to fill the screen on a spring, its corners straightening and the page coming through as it goes, while Home
+  sinks back behind it. Go back and the page shrinks into the card again, wherever the card now sits. Opened from a
+  link or the dock, a page rises in as before.
 - **Sounds for the big moments, and instant themes:** starting a session, finishing one, discarding or deleting one
   and changing theme each have a sound of their own, and a big moment's sound replaces the tap's. Tap a theme and
   the whole app takes its colours at once, background included, with nothing fading across.

@@ -971,7 +971,8 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-in-back}
 
 @media (prefers-reduced-motion:reduce){
   ::view-transition-old(root),::view-transition-new(root),html[data-nav="back"]::view-transition-old(root),html[data-nav="back"]::view-transition-new(root),
-  html[data-nav="grow"]::view-transition-old(root),html[data-nav="grow"]::view-transition-new(root),html[data-nav="shrink"]::view-transition-old(root),html[data-nav="shrink"]::view-transition-new(root){animation:none}
+  html[data-nav="grow"]::view-transition-old(root),html[data-nav="grow"]::view-transition-new(root),html[data-nav="shrink"]::view-transition-old(root),html[data-nav="shrink"]::view-transition-new(root),
+  ::view-transition-group(hero),::view-transition-image-pair(hero),::view-transition-old(hero),::view-transition-new(hero),html[data-nav]::view-transition-group(hero),html[data-nav]::view-transition-image-pair(hero),html[data-nav]::view-transition-old(hero),html[data-nav]::view-transition-new(hero){animation:none}
   #splash .wolf,#splash .wordmark,#splash.out .spl-in{animation:none}
   #splash.out{animation:fade-out .4s both}
 }
@@ -1111,16 +1112,49 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-rise-back}
 @keyframes vt-rise{from{clip-path:inset(100% 0 0 0 round 50% 50% 0 0 / 14% 14% 0 0);--vt-y:6%;filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 round 0);--vt-y:0%;filter:blur(0)}}
 @keyframes vt-sink-back{to{transform:scale(.94) translateY(2%);filter:brightness(.55) blur(calc(3px * var(--mb,1)))}}
 @keyframes vt-rise-back{from{clip-path:inset(0 0 100% 0 round 0 0 50% 50% / 0 0 14% 14%);--vt-y:-6%;filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 round 0);--vt-y:0%;filter:blur(0)}}
-/* an expanded view (a widget or the Coach, full screen) grows out of the card or button it was opened from, the page
-   under it easing back, and on the way back shrinks into that card again as the page comes forward (main.js route,
-   growAt: --g-t/r/b/l are the card's box, --g-ox/oy its middle) */
-html[data-nav="grow"]::view-transition-old(root){animation:vt-sink .72s var(--ease-io) both}
-html[data-nav="grow"]::view-transition-new(root){animation:vt-grow .72s var(--ease-io) both;transform-origin:var(--g-ox) var(--g-oy)}
-html[data-nav="shrink"]::view-transition-old(root){z-index:1;animation:vt-shrink .6s var(--ease-io) both;transform-origin:var(--g-ox) var(--g-oy)}
-html[data-nav="shrink"]::view-transition-new(root){animation:vt-unsink .6s var(--ease-io) both}
-@keyframes vt-grow{from{clip-path:inset(var(--g-t) var(--g-r) var(--g-b) var(--g-l) round var(--g-rad));scale:.94;filter:blur(calc(4px * var(--mb,1)))}
-  to{clip-path:inset(0 round 0);scale:1;filter:blur(0)}}
-@keyframes vt-shrink{80%{opacity:1}to{clip-path:inset(var(--g-t) var(--g-r) var(--g-b) var(--g-l) round var(--g-rad));scale:.94;filter:blur(calc(3px * var(--mb,1)));opacity:0}}
+/* an expanded view (a widget or the Coach, full screen) is the card it was opened from, grown: the card and the page
+   are one shape for the change (view-transition-name: hero, main.js route) that springs from the card's box to the
+   page's, overshooting a touch and settling, its corners straightening. The card's face fades as the page's comes up
+   in the same shape, drawn to its width, so the page's top is there in the card from the start. It lifts off with a
+   shadow, and the page behind eases back into the dark around it. Back, it springs into the card again, wherever the
+   card now sits, as the page behind comes forward. The springs are a damped spring's curve (2% and 0.5% over). */
+:root{--spring-open:linear(0, 0.002 0.8%, 0.01 1.7%, 0.035 3.3%, 0.074 5%, 0.148 7.5%, 0.265 10.8%, 0.478 16.7%, 0.589 20%, 0.687 23.3%, 0.771 26.7%, 0.839 30%, 0.894 33.3%, 0.935 36.7%, 0.973 40.8%, 0.997 45%, 1.014 50.8%, 1.02 59.2%, 1.001 95%, 1);
+  --spring-close:linear(0, 0.002 0.8%, 0.02 2.5%, 0.052 4.2%, 0.094 5.8%, 0.17 8.3%, 0.455 16.7%, 0.559 20%, 0.651 23.3%, 0.73 26.7%, 0.795 30%, 0.848 33.3%, 0.9 37.5%, 0.937 41.7%, 0.967 46.7%, 0.99 53.3%, 1.003 62.5%, 1.004 82.5%, 1)}
+::view-transition-group(hero){z-index:3;animation-duration:.7s;animation-timing-function:var(--spring-open)}
+html[data-nav="shrink"]::view-transition-group(hero){animation-duration:.62s;animation-timing-function:var(--spring-close)}
+/* the shape: solid all the way (a page's own background is the screen's, not its), round where the card is */
+::view-transition-image-pair(hero){overflow:clip;animation:vt-hero-open .7s cubic-bezier(.25,.8,.25,1) both}
+html[data-nav="shrink"]::view-transition-image-pair(hero){animation:vt-hero-close .62s cubic-bezier(.3,.7,.2,1) both}
+::view-transition-old(hero),::view-transition-new(hero){mix-blend-mode:normal}
+::view-transition-old(hero){animation:vt-face-out .7s ease both}
+::view-transition-new(hero){animation:vt-face-in .7s ease both}
+html[data-nav="shrink"]::view-transition-old(hero){animation:vt-face-out-late .62s ease both}
+html[data-nav="shrink"]::view-transition-new(hero){animation:vt-face-in-late .62s ease both}
+/* a card with nowhere to go back to (gone from Home) just fades */
+::view-transition-old(hero):only-child{animation:fade-out .3s ease both}
+::view-transition-new(hero):only-child{animation:vt-face-in .3s ease both}
+@keyframes vt-hero-open{from{border-radius:var(--g-rad);background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0/.06)}
+  40%{background:var(--bg);box-shadow:0 22px 60px rgb(0 0 0/.24)}
+  75%{border-radius:0;background:var(--bg)}
+  to{border-radius:0;background:transparent;box-shadow:0 0 0 rgb(0 0 0/0)}}
+@keyframes vt-hero-close{from{border-radius:0;background:var(--bg);box-shadow:0 0 0 rgb(0 0 0/0)}
+  45%{box-shadow:0 22px 60px rgb(0 0 0/.24)}
+  70%{background:var(--surface)}
+  to{border-radius:var(--g-rad);background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0/.06)}}
+/* one face clears before the other is fully up, so the two are never read at once */
+@keyframes vt-face-out{from{opacity:1}28%,to{opacity:0}}
+@keyframes vt-face-in{from,16%{opacity:0}48%,to{opacity:1}}
+@keyframes vt-face-out-late{from{opacity:1}32%,to{opacity:0}}
+@keyframes vt-face-in-late{from,20%{opacity:0}52%,to{opacity:1}}
+/* the page behind: it eases back around the card, and comes forward again around it */
+html[data-nav="grow"]::view-transition-old(root){animation:vt-sink .7s var(--ease-io) both;transform-origin:var(--g-ox) var(--g-oy)}
+html[data-nav="grow"]::view-transition-new(root){animation:vt-late-in .7s linear both}
+html[data-nav="shrink"]::view-transition-old(root){z-index:1;animation:vt-early-out .62s linear both}
+html[data-nav="shrink"]::view-transition-new(root){animation:vt-unsink .62s cubic-bezier(.3,.7,.2,1) both;transform-origin:var(--g-ox) var(--g-oy)}
+/* the screen's edges (the status bar, below a short page) take the page's colour once the card has all but filled it,
+   and give it back as the page starts to shrink */
+@keyframes vt-late-in{from,25%{opacity:0}50%,to{opacity:1}}
+@keyframes vt-early-out{from,6%{opacity:1}40%,to{opacity:0}}
 @keyframes vt-unsink{from{transform:scale(.94);filter:brightness(.55) blur(calc(3px * var(--mb,1)))}}
 
 /* scrolling: content below the fold rises in as it arrives */
@@ -1158,6 +1192,7 @@ html[data-nav="shrink"]::view-transition-new(root){animation:vt-unsink .6s var(-
     #view.enter #dash > .rv{animation:rise .9s var(--ease) both,card-focus linear both;animation-timeline:auto,view(inline);animation-delay:calc(var(--i,0) * 62ms),0s}
     #view.enter.vt-in #dash > .rv{animation-name:rise-in,card-focus}
     html[data-nav^="tab-"] #view.enter.vt-in #dash > .rv{animation-name:none,card-focus}
+    html[data-nav="grow"] #view.enter.vt-in #dash > .rv,html[data-nav="shrink"] #view.enter.vt-in #dash > .rv{animation-name:none,card-focus}
     @keyframes card-focus{0%{scale:.9}38%,62%{scale:1}100%{scale:.9}}
   }
 }
@@ -1278,6 +1313,8 @@ html[data-nav="tab-back"]::view-transition-new(root){animation:tab-in-l .46s var
 @keyframes tab-in-r{from{transform:translateX(100%);filter:blur(calc(6px * var(--mb,1)))}55%{filter:blur(0)}}
 @keyframes tab-in-l{from{transform:translateX(-100%);filter:blur(calc(6px * var(--mb,1)))}55%{filter:blur(0)}}
 html[data-nav^="tab-"] #view.enter.vt-in .rv{animation-name:none}
+/* a card grown into its page, or a page shrunk into its card, moves as one piece: nothing in it rises on its own */
+html[data-nav="grow"] #view.enter.vt-in .rv,html[data-nav="shrink"] #view.enter.vt-in .rv{animation-name:none}
 .no-vt #view.enter{animation:fade .35s var(--ease) both}
 @media (prefers-reduced-motion:reduce){
   html[data-nav]::view-transition-old(root),html[data-nav]::view-transition-new(root){animation-duration:.01s!important}
@@ -3387,9 +3424,9 @@ html.th-now,html.th-now *,html.th-now *::before,html.th-now *::after{transition:
    script too. What's left for CSS: the toast, a deleted row, sections' arrows and a switch's knob. */
 html.lq :is(.btn,.chip,.opt,.fab:not(.rest-fab),.iconbtn,.xbtn,.row,.ss-set,.lb-d,.st-day,.stepper button,.rir-bar button,.cal-days button,.transport .tb,.tfin,.dl-tog,.th-cur,.thx-c,.lb-jump,.mp-m,.guide-toc a,.rc-min):active{transform:none}
 html.lq .btn:not([disabled]):active{transform:translateY(1px)}
-/* a panel on its way between its button and where it sits is moved by two registered lengths the pour animates
+/* a panel on its way between its button and where it sits is moved and scaled by registered values the pour animates
    (liquid.js mv), plus how far the button has gone since (--lq-fx, --lq-fy), so it moves in step with its shape */
-.lq-mv{translate:calc(var(--lq-x) + var(--lq-fx,0px)) calc(var(--lq-y) + var(--lq-fy,0px))}
+.lq-mv{translate:calc(var(--lq-x) + var(--lq-fx,0px)) calc(var(--lq-y) + var(--lq-fy,0px));scale:var(--lq-s)}
 /* what a panel pours out of: the button's colour and icon over the panel as it starts, fading into it (and back) */
 .lq-tint{position:absolute;left:0;width:100%;z-index:30;pointer-events:none}
 .lq-ico{position:absolute;display:grid;place-items:center}

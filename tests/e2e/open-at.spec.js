@@ -82,6 +82,17 @@ const grown = page => page.evaluate(() => {
   return { nav: document.documentElement.dataset.nav, t: n('--g-t'), r: innerWidth - n('--g-r'), b: innerHeight - n('--g-b'), l: n('--g-l') };
 });
 const settled = page => page.waitForFunction(() => !document.documentElement.classList.contains('vt'));
+/* the card and the page are one thing on the move (a view transition's hero): what it has named, caught as it runs */
+const hero = page => page.evaluate(() => new Promise(r => {
+  const t0 = performance.now();
+  const step = () => {
+    const on = document.getAnimations().some(a => a.effect && a.effect.pseudoElement === '::view-transition-group(hero)');
+    if (on) return r([...document.querySelectorAll('*')].filter(e => e.style.viewTransitionName === 'hero').map(e => e.id || e.className));
+    if (performance.now() - t0 < 3000) requestAnimationFrame(step); else r(null);
+  };
+  step();
+}));
+const named = page => page.evaluate(() => [...document.querySelectorAll('*')].filter(e => e.style.viewTransitionName).length);
 
 test('the Coach grows out of its card on Home, and shrinks back into it on the way back', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'full screen on a phone; a page in the sidebar on a computer');
@@ -93,17 +104,24 @@ test('the Coach grows out of its card on Home, and shrinks back into it on the w
   const card = page.locator('[data-w="coach"]');
   await card.scrollIntoViewIfNeeded();
   const r = /** @type {{x:number,y:number,width:number,height:number}} */ (await card.boundingBox());
-  /* tapped anywhere in it, it grows from the whole card */
+  /* tapped anywhere in it, it grows from the whole card: the card becomes the page (one shape on the move, not one
+     fading over the other) */
+  const h1 = hero(page);
   await card.locator('.co-wc').click();
   await expect(page).toHaveURL(/\/coach$/);
+  expect(await h1).toEqual(['view']);
   await settled(page);
+  expect(await named(page)).toBe(0);
   const g = await grown(page);
   expect(g.nav).toBe('grow');
   for (const [k, v] of [['t', r.y], ['l', r.x], ['r', r.x + r.width], ['b', r.y + r.height]]) expect(Math.abs(g[k] - v), k).toBeLessThanOrEqual(2);
   /* its close button goes back, into the card where it is now */
+  const h2 = hero(page);
   await page.locator('.co-top [data-act="coach-close"]').click();
   await expect(page).toHaveURL(/\/$/);
+  expect((await h2) || []).toHaveLength(1);
   await settled(page);
+  expect(await named(page)).toBe(0);
   const s = await grown(page), r2 = /** @type {{x:number,y:number,width:number,height:number}} */ (await card.boundingBox());
   expect(s.nav).toBe('shrink');
   for (const [k, v] of [['t', r2.y], ['l', r2.x], ['r', r2.x + r2.width], ['b', r2.y + r2.height]]) expect(Math.abs(s[k] - v), k).toBeLessThanOrEqual(3);

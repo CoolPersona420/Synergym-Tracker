@@ -720,18 +720,24 @@ function route(enter = true) {
   else if (!EXPANDED.has(v)) growFrom = null;
   if (enter && changed && !SPL.el && document.startViewTransition && S.loaded && !document.hidden) {
     document.documentElement.dataset.nav = dir;
-    if (grew) growAt(grew);
-    /* every page, a widget opened full screen included, rises in the same way (style.css: vt-rise), and goes back down
-       the same way */
+    /* a card and the page it opens are one shape for the change, named hero on each side (style.css: hero): the card
+       before and the page after on the way in, the page before and the card after on the way back */
+    let hero = null; const name = (el, on) => { if (el) el.style.viewTransitionName = on ? 'hero' : ''; };
+    if (grew) { growAt(grew); hero = grew; }
+    else if (dir === 'shrink') hero = $('#view');
+    name(hero, true);
+    /* every other page rises in the same way (style.css: vt-rise), and goes back down the same way */
     if (lbSwap) document.documentElement.classList.add('lb-swap');
     /* the dock is named for the change only (style.css: html.vt .nav) */
     document.documentElement.classList.add('vt');
     const t = document.startViewTransition(() => {
+      name(hero, false); hero = null;
       render(true);
+      if (dir === 'grow') { hero = $('#view'); name(hero, true); }
       /* back to the card it grew from, where it is now that its page is drawn (and scrolled back to where it was) */
-      if (dir === 'shrink') { const el = $(`#view ${growFrom.sel}`); if (el && onScreen(el)) growAt(el); else document.documentElement.dataset.nav = 'back'; growFrom = null; }
+      if (dir === 'shrink') { const el = $(`#view ${growFrom.sel}`); if (el && onScreen(el)) { growAt(el); hero = el; name(el, true); } else document.documentElement.dataset.nav = 'back'; growFrom = null; }
     });
-    t.finished.finally(() => { document.documentElement.classList.remove('vt'); if (lbSwap) document.documentElement.classList.remove('lb-swap'); });
+    t.finished.finally(() => { name(hero, false); document.documentElement.classList.remove('vt'); if (lbSwap) document.documentElement.classList.remove('lb-swap'); });
   } else { if (dir === 'shrink') growFrom = null; render(enter); }
 }
 const EXPANDED = new Set(['widget', 'coach']);
@@ -4874,7 +4880,7 @@ function openThemes(from) {
   const frames = thxFrames(from);
   document.body.appendChild(thx); document.documentElement.classList.add('thx-open');
   const on = thx.querySelector('.thx-c.on'); if (on) thx.scrollTop = Math.max(0, on.offsetTop - (innerHeight - on.offsetHeight) / 2);
-  if (liquid() && from) pour(thx, { from, jelly: false, dur: 660 });
+  if (liquid() && from) pour(thx, { from, dur: 660 });
   else { if (from) tint(thx, from); const k = thx.animate(frames, thxTiming(.5)); k.onfinish = () => { if (thx) thx.style.clipPath = 'none'; }; }
   thx.querySelector('.thx-in').animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], thxTiming(.45, liquid() && from ? .3 : .06));
   setTimeout(() => thx && thx.querySelector('.xbtn')?.focus({ preventScroll: true }), 60);

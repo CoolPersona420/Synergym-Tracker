@@ -43,8 +43,8 @@ test('one close button everywhere: the same round ✕, top right, named Close', 
     await expect(x, what).toBeVisible();
     await expect(x, what).toHaveClass(/\bxbtn\b/);
     expect(await x.getAttribute('aria-label'), what).toMatch(/^Close/);
-    const b = await x.boundingBox();
-    expect(Math.round(b.width), what).toBe(40); expect(Math.round(b.height), what).toBe(40);
+    /* (a panel grows out of its button on a spring, what's in it scaled with it: measured once it has settled) */
+    await expect.poll(async () => { const b = await x.boundingBox(); return [Math.round(b.width), Math.round(b.height)]; }, what).toEqual([40, 40]);
     /* every panel, the tour included, is put away with a ✕ */
     expect(await x.locator('path').first().getAttribute('d'), what).toBe('M6 6l12 12M18 6L6 18');
     return x;

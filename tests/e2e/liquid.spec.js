@@ -163,7 +163,7 @@ test('an iPhone gets the motion: a panel moves with its shape and frosts once it
   await page.click('[data-act="sess-menu"]');
   const as = await pour, props = as.flatMap(a => a.props);
   expect(as.some(a => a.mv)).toBe(true);
-  expect(props).toEqual(expect.arrayContaining(['--lq-x', '--lq-y', 'clipPath', 'backdropFilter']));
+  expect(props).toEqual(expect.arrayContaining(['--lq-x', '--lq-y', '--lq-s', 'clipPath', 'backdropFilter']));
   await settled(page);
   expect((await look(page)).blur).toContain('blur(');
   await expect(sp(page)).not.toHaveClass(/\blq-mv\b/);
@@ -181,4 +181,37 @@ test('an iPhone gets the motion: a panel moves with its shape and frosts once it
   const kp = (await knob).flatMap(a => a.props);
   expect(kp).toContain('left'); expect(kp).not.toContain('transform'); expect(kp).not.toContain('translate');
   await tg.click();
+});
+
+/* the frames of the spring a panel moves on: how big what's in it is (--lq-s) and its outline, one by one */
+const springOf = (page, sel) => page.evaluate(sel => new Promise(r => {
+  const t0 = performance.now();
+  const step = () => {
+    const el = document.querySelector(sel), a = el && el.getAnimations().find(a => a.effect.getKeyframes().some(k => '--lq-s' in k));
+    if (a) return r(a.effect.getKeyframes().map(k => ({ s: parseFloat(k['--lq-s']), clip: k.clipPath })));
+    if (performance.now() - t0 < 3000) requestAnimationFrame(step); else r(null);
+  };
+  step();
+}), sel);
+
+test('a panel comes out of its button on a spring: from the button, a touch past, settling; and goes back into it the same way', async ({ page }) => {
+  await login(page, new FakeSupabase(benchHistory()), 'A');
+  await page.goto('/history'); await page.waitForTimeout(900);
+  const open = springOf(page, '#sheet .sp');
+  await page.click('[data-act="hf-month"]');
+  const o = await open; expect(o).not.toBeNull();
+  const s = o.map(k => k.s);
+  /* a frame about every 16 ms, worked out in the app, so it moves the same in every browser */
+  expect(s.length).toBeGreaterThan(20);
+  /* what's in it starts a little smaller and grows with it, a touch past full size, and settles there */
+  expect(s[0]).toBeCloseTo(.86, 2); expect(Math.max(...s)).toBeGreaterThan(1.005); expect(Math.max(...s)).toBeLessThan(1.05); expect(s.at(-1)).toBe(1);
+  /* then its outline lets its shadow out */
+  expect(o.at(-1).clip).toMatch(/^inset\(-48px/);
+  await settled(page);
+  /* closed, it goes back into the button and lands with a small give */
+  const close = springOf(page, '.lq-sheet .sp');
+  await page.keyboard.press('Escape');
+  const c = /** @type {{s:number}[]} */ (await close).map(k => k.s);
+  expect(c[0]).toBe(1); expect(Math.min(...c)).toBeLessThan(.86); expect(c.at(-1)).toBeCloseTo(.86, 2);
+  await expect(page.locator('.lq-sheet')).toHaveCount(0);
 });
