@@ -744,9 +744,22 @@ function selOf(el) {
 }
 /* its box, if any of it is on screen */
 function onScreen(el) { const r = el.getBoundingClientRect(); return r.width && r.height && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth ? r : null; }
+/* its box where it comes to rest: a card just drawn is still rising into place, a little bigger and lower, so its
+   entrance (and its page's) is skipped to its end while it's measured and put straight back, before anything is
+   drawn: nothing restarts and nothing finishes */
+function restBox(el) {
+  const held = [];
+  for (let n = el; n && n !== document.body; n = n.parentElement) for (const a of n.getAnimations()) {
+    const end = a.effect ? Number(a.effect.getComputedTiming().endTime) : NaN;
+    if (a.playState === 'running' && a.currentTime != null && Number.isFinite(end) && end > 1) { held.push([a, a.currentTime]); a.currentTime = end - 1; }
+  }
+  const r = el.getBoundingClientRect();
+  for (const [a, t] of held) a.currentTime = t;
+  return r;
+}
 /* the box a page grows from or shrinks into, for the change's own layers (style.css: vt-grow, vt-shrink) */
 function growAt(el) {
-  const r = el.getBoundingClientRect(), h = document.documentElement.style, px = v => Math.round(v) + 'px', cr = getComputedStyle(el).borderTopLeftRadius;
+  const r = restBox(el), h = document.documentElement.style, px = v => Math.round(v) + 'px', cr = getComputedStyle(el).borderTopLeftRadius;
   /* its corners: a round button's are a share of its size, which the page's own edge would take as a share of the screen */
   const rad = /%$/.test(cr) ? parseFloat(cr) / 100 * Math.min(r.width, r.height) : parseFloat(cr) || 0;
   h.setProperty('--g-t', px(r.top)); h.setProperty('--g-r', px(innerWidth - r.right)); h.setProperty('--g-b', px(innerHeight - r.bottom)); h.setProperty('--g-l', px(r.left));
@@ -3067,8 +3080,11 @@ const atButton = (el, open, pop = false) => { sheetAt = el; sheetPop = pop; try 
 /* what the tap being handled was on, if it was a tap (a page's own button, or a sheet's, which stands for its own) */
 function tapAt() {
   const e = window.event; if (!e || e.type !== 'click' || !(e.target instanceof Element)) return null;
-  const el = e.target.closest(TAPPABLE); if (!el) return null;
-  return el.closest('#sheet') ? (lastAt && lastAt.isConnected ? lastAt : null) : el;
+  /* the path the tap took, as it was when it landed: a menu's item has already gone with its menu by the time what it
+     opens asks where it was */
+  const path = e.composedPath(), el = /** @type {Element | undefined} */ (path.find(n => n instanceof Element && n.matches(TAPPABLE)));
+  if (!el) return null;
+  return path.includes($('#sheet')) ? (lastAt && lastAt.isConnected ? lastAt : null) : el;
 }
 /* the sheet's corner on the button's: it hangs down from a button in the top half of the screen and stands up from
    one in the bottom half, as wide as a sheet always is and kept on the screen. Where the button leaves too little room
