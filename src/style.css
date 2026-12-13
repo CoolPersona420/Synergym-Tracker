@@ -1817,8 +1817,8 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   body.fab-hint .nav-train .nl{transform:none}
   /* Behind the dock the page softens: a band at the foot of the screen that blurs more the lower it goes and fades
      into the page colour. Layers of blur, each stronger and lower than the last, make it grow smoothly instead of
-     starting at a line. It is part of the page, not the dock, so a page change carries it along whole and it stays
-     blurred throughout. */
+     starting at a line. It is part of the page, not the dock, and it stays put and blurred while the page changes
+     (below). */
   .dock-veil{display:block;position:fixed;z-index:19;left:0;right:0;bottom:0;height:calc(8.25rem + env(safe-area-inset-bottom,0px));pointer-events:none;
     background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 30%,transparent) 40%,color-mix(in srgb,var(--bg) 70%,transparent));
     transition:translate .45s var(--ease),visibility 0s}
@@ -1832,6 +1832,22 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   /* lite devices and less transparency: no blur, the band is the page colour, solid at the foot */
   html.lite .dock-veil{background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 75%,transparent) 40%,var(--bg) 80%)}
   html.lite .dock-veil > i{display:none}
+  /* while the page changes it is a picture, and Safari can't put a blur in a picture: the band and its layers are
+     lifted out of it for the change, the band's colour stays where it is, and each layer's blur goes on the change's
+     own layer at the same place, live over the pages moving under it */
+  html.vt .dock-veil{view-transition-name:veil}
+  html.vt .dock-veil > i:nth-child(1){view-transition-name:veil1}
+  html.vt .dock-veil > i:nth-child(2){view-transition-name:veil2}
+  html.vt .dock-veil > i:nth-child(3){view-transition-name:veil3}
+  html.vt .dock-veil > i:nth-child(4){view-transition-name:veil4}
+  ::view-transition-group(veil),::view-transition-group(veil1),::view-transition-group(veil2),::view-transition-group(veil3),::view-transition-group(veil4){animation:none}
+  ::view-transition-old(veil),::view-transition-old(veil1),::view-transition-old(veil2),::view-transition-old(veil3),::view-transition-old(veil4),
+  ::view-transition-new(veil1),::view-transition-new(veil2),::view-transition-new(veil3),::view-transition-new(veil4){display:none}
+  ::view-transition-new(veil){animation:none}
+  ::view-transition-group(veil1){-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);-webkit-mask-image:linear-gradient(transparent,#000 15%,#000 35%,transparent 50%);mask-image:linear-gradient(transparent,#000 15%,#000 35%,transparent 50%)}
+  ::view-transition-group(veil2){-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(transparent 15%,#000 35%,#000 50%,transparent 65%);mask-image:linear-gradient(transparent 15%,#000 35%,#000 50%,transparent 65%)}
+  ::view-transition-group(veil3){-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);-webkit-mask-image:linear-gradient(transparent 35%,#000 50%,#000 65%,transparent 80%);mask-image:linear-gradient(transparent 35%,#000 50%,#000 65%,transparent 80%)}
+  ::view-transition-group(veil4){-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(transparent 50%,#000 65%);mask-image:linear-gradient(transparent 50%,#000 65%)}
 }
 @media (max-width:47.99rem) and (prefers-reduced-transparency:reduce){
   .dock-veil{background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 75%,transparent) 40%,var(--bg) 80%)}

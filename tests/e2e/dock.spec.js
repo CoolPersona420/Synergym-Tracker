@@ -44,6 +44,38 @@ test('phone: behind the dock the page blurs, more toward the foot of the screen,
   await expect(veil).toBeHidden();
 });
 
+test('phone: changing tab, the band behind the dock stays put and blurred the whole way', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the phone dock');
+  await capable(page);
+  await login(page, many(), 'A');
+  await page.goto('/history');
+  await expect(page.locator('.nav-i.on')).toBeVisible();
+  await page.waitForTimeout(600);
+  /* a slow change, to look at it halfway */
+  await page.addStyleTag({ content: 'html[data-nav]::view-transition-old(root),html[data-nav]::view-transition-new(root){animation-duration:4s!important}' });
+  await page.click('#nav [data-v="exercises"]');
+  await expect(page.locator('html')).toHaveClass(/\bvt\b/);
+  await page.waitForTimeout(400);
+  /* while the page is a picture (and Safari leaves a blur out of a picture), the band and its layers are lifted out of
+     it, and each layer's blur is on the change's own layer, over the band's place */
+  const mid = await page.evaluate(() => {
+    const veil = document.querySelector('.dock-veil'), r = veil.getBoundingClientRect(), H = document.documentElement;
+    const g = n => getComputedStyle(H, `::view-transition-group(${n})`);
+    return { names: [veil, ...veil.children].map(e => getComputedStyle(e).viewTransitionName),
+      blur: [1, 2, 3, 4].map(k => g('veil' + k).backdropFilter), masked: [1, 2, 3, 4].every(k => /gradient/.test(g('veil' + k).maskImage)),
+      still: [1, 2, 3, 4].every(k => g('veil' + k).animationName === 'none'), old: getComputedStyle(H, '::view-transition-old(veil4)').display,
+      size: [Math.round(parseFloat(g('veil4').width)), Math.round(parseFloat(g('veil4').height))], box: [Math.round(r.width), Math.round(r.height)] };
+  });
+  expect(mid.names).toEqual(['veil', 'veil1', 'veil2', 'veil3', 'veil4']);
+  expect(mid.blur).toEqual(['blur(1px)', 'blur(3px)', 'blur(7px)', 'blur(14px)']);
+  expect(mid.masked).toBe(true); expect(mid.still).toBe(true); expect(mid.old).toBe('none');
+  expect(mid.size).toEqual(mid.box);
+  /* once it has changed, nothing is lifted out any more and the band blurs as before */
+  await expect(page.locator('html')).not.toHaveClass(/\bvt\b/, { timeout: 8000 });
+  expect(await page.evaluate(() => [...document.querySelectorAll('.dock-veil, .dock-veil > i')].map(e => getComputedStyle(e).viewTransitionName))).toEqual(['none', 'none', 'none', 'none', 'none']);
+  expect(await page.evaluate(() => [...document.querySelector('.dock-veil').children].map(i => getComputedStyle(i).backdropFilter))).toEqual(['blur(1px)', 'blur(3px)', 'blur(7px)', 'blur(14px)']);
+});
+
 test('phone: changing tab, the icon hops; the page change and a sheet blur as they move and leave no blur behind', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'the phone dock');
   await capable(page);
