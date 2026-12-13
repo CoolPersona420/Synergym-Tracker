@@ -708,16 +708,49 @@ function route(enter = true) {
   /* Calendar to List and back: the switch's pill glides from where it was, the page under the header slides
      sideways (Calendar is on the left, List on the right), as a tab change does, and nothing rises in again */
   if (lbSwap) { const m = $('#view .lb-mode'); S.lbPill = m ? [m.style.getPropertyValue('--x'), m.style.getPropertyValue('--w')] : null; S.lbSwap = true; dir = v === 'history' ? 'lb-fwd' : 'lb-back'; }
+  /* an expanded view (a widget or the Coach, full screen) grows out of the card or button it was opened from, and
+     shrinks back into it on the way back, if it's still there */
+  let grew = null;
+  if (EXPANDED.has(v) && dir === 'fwd') {
+    /* a widget's card as a whole, whatever in it was tapped */
+    const t = tapAt(), el = t && !t.closest('#nav') ? t.closest('.card.w[data-w]') || t : null;
+    grew = el && onScreen(el) ? el : null; growFrom = grew ? { view: from, sel: selOf(el) } : null; if (grew) dir = 'grow';
+  }
+  else if (EXPANDED.has(from) && dir === 'back' && growFrom && growFrom.view === v && growFrom.sel) dir = 'shrink';
+  else if (!EXPANDED.has(v)) growFrom = null;
   if (enter && changed && !SPL.el && document.startViewTransition && S.loaded && !document.hidden) {
     document.documentElement.dataset.nav = dir;
+    if (grew) growAt(grew);
     /* every page, a widget opened full screen included, rises in the same way (style.css: vt-rise), and goes back down
        the same way */
     if (lbSwap) document.documentElement.classList.add('lb-swap');
     /* the dock is named for the change only (style.css: html.vt .nav) */
     document.documentElement.classList.add('vt');
-    const t = document.startViewTransition(() => render(true));
+    const t = document.startViewTransition(() => {
+      render(true);
+      /* back to the card it grew from, where it is now that its page is drawn (and scrolled back to where it was) */
+      if (dir === 'shrink') { const el = $(`#view ${growFrom.sel}`); if (el && onScreen(el)) growAt(el); else document.documentElement.dataset.nav = 'back'; growFrom = null; }
+    });
     t.finished.finally(() => { document.documentElement.classList.remove('vt'); if (lbSwap) document.documentElement.classList.remove('lb-swap'); });
-  } else render(enter);
+  } else { if (dir === 'shrink') growFrom = null; render(enter); }
+}
+const EXPANDED = new Set(['widget', 'coach']);
+let growFrom = null;
+/* how to find a card or button again once its page is drawn anew */
+function selOf(el) {
+  const q = (k, v) => v == null ? '' : `[${k}="${CSS.escape(v)}"]`;
+  if (el.dataset.w) return q('data-w', el.dataset.w);
+  return el.dataset.act ? q('data-act', el.dataset.act) + q('data-id', el.dataset.id) + q('data-v', el.dataset.v) : null;
+}
+/* its box, if any of it is on screen */
+function onScreen(el) { const r = el.getBoundingClientRect(); return r.width && r.height && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth ? r : null; }
+/* the box a page grows from or shrinks into, for the change's own layers (style.css: vt-grow, vt-shrink) */
+function growAt(el) {
+  const r = el.getBoundingClientRect(), h = document.documentElement.style, px = v => Math.round(v) + 'px', cr = getComputedStyle(el).borderTopLeftRadius;
+  /* its corners: a round button's are a share of its size, which the page's own edge would take as a share of the screen */
+  const rad = /%$/.test(cr) ? parseFloat(cr) / 100 * Math.min(r.width, r.height) : parseFloat(cr) || 0;
+  h.setProperty('--g-t', px(r.top)); h.setProperty('--g-r', px(innerWidth - r.right)); h.setProperty('--g-b', px(innerHeight - r.bottom)); h.setProperty('--g-l', px(r.left));
+  h.setProperty('--g-rad', px(rad)); h.setProperty('--g-ox', px(r.left + r.width / 2)); h.setProperty('--g-oy', px(r.top + r.height / 2));
 }
 
 /* ================= rendering ================= */
@@ -3025,10 +3058,18 @@ const HOW = `<div class="sh-h"><h3>How the numbers work</h3>${xBtn()}</div><div 
 
 /* ================= sheets ================= */
 let sheetGen = 0;
-/* the button the next sheet opens at: Add exercise opens where its + button is, Start a session where the + is */
-let sheetAt = null, sheetPop = false;
-/* pop: a short menu, as wide as it needs to be, beside its button rather than across the screen */
+/* every sheet opens where the button that opened it is: the one atButton names (Discard at the foot of a session
+   opens at its ⋯), or else the one just tapped. A sheet opened from inside another (a menu's item, a question's
+   answer) opens where that one was (lastAt) */
+let sheetAt = null, sheetPop = false, lastAt = null;
+/* pop: a short menu or question, as wide as it needs to be, beside its button rather than across the screen */
 const atButton = (el, open, pop = false) => { sheetAt = el; sheetPop = pop; try { return open(); } finally { sheetAt = null; sheetPop = false; } };
+/* what the tap being handled was on, if it was a tap (a page's own button, or a sheet's, which stands for its own) */
+function tapAt() {
+  const e = window.event; if (!e || e.type !== 'click' || !(e.target instanceof Element)) return null;
+  const el = e.target.closest(TAPPABLE); if (!el) return null;
+  return el.closest('#sheet') ? (lastAt && lastAt.isConnected ? lastAt : null) : el;
+}
 /* the sheet's corner on the button's: it hangs down from a button in the top half of the screen and stands up from
    one in the bottom half, as wide as a sheet always is and kept on the screen. Where the button leaves too little room
    to use it (a phone on its side), it slides along just enough to be a usable height: its own height, or half the
@@ -3053,7 +3094,7 @@ let sheetFrom = null;
 /* run once when the sheet open now closes, however it closes (Done, ✕, the scrim, Escape, a swipe down) */
 let sheetAfter = null;
 /* a sheet opens at its top, not scrolled to where the last one was left (a hidden box keeps its scroll) */
-function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden, at = sheetAt, pop = sheetPop; sheetAt = null; sheetPop = false; if (was) sheetFrom = document.activeElement; const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; if (was) sp0.scrollTop = 0; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
+function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden, at = sheetAt || (was ? tapAt() : null), pop = sheetPop; sheetAt = null; sheetPop = false; if (was) { sheetFrom = document.activeElement; lastAt = at; } const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; if (was) sp0.scrollTop = 0; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
   /* a new sheet opens where its button is, if it has one (sheetAt), and pours out of what was tapped, in its colour
      (liquid.js); a sheet already open just changes what's in it */
   if (was) {
@@ -3151,9 +3192,11 @@ document.addEventListener('keydown', e => {
   const el = e.target; if ((e.key === 'Enter' || e.key === ' ') && el.getAttribute && el.getAttribute('role') === 'button' && el.dataset.act) { e.preventDefault(); el.click(); }
 });
 function confirmSheet(title, body, yes, fn, no = 'Cancel') {
+  sheetPop = true;
   openSheet(`<div class="sh-h"><h3>${esc(title)}</h3>${xBtn()}</div><p class="muted">${esc(body)}</p><div class="btns"><button class="btn ghost" data-act="close">${esc(no)}</button><button class="btn danger" id="cf-yes">${esc(yes)}</button></div>`, r => { r.querySelector('#cf-yes').onclick = () => { closeSheet(); fn(); }; });
 }
 function menuSheet(title, items, note = '') {
+  sheetPop = true;
   openSheet(`<div class="sh-h"><h3>${esc(title)}</h3>${xBtn()}</div>${note ? `<p class="muted sh-note">${esc(note)}</p>` : ''}<div class="menu">${items.map((it, i) => `<button data-mi="${i}" class="${it.warn ? 'warn' : ''}">${esc(it.label)}<span class="muted" style="font-size:13px">${esc(it.hint || '')}</span></button>`).join('')}</div>`,
     r => r.querySelectorAll('[data-mi]').forEach(b => b.onclick = () => { const it = items[+b.dataset.mi]; if (!it.stay) closeSheet(); it.fn(); }));
 }

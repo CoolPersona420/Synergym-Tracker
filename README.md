@@ -30,7 +30,7 @@
 </p>
 
 > **Version 0.5.4, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.5.4-alpha`)
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.5.5-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -105,7 +105,7 @@ frosted without the bending. Low-end devices, and anyone who turns on Reduce Tra
 
 Auto follows your device. Then Mono, eight classics, six from Sanzo Wada's *Dictionary of Color Combinations* and two
 from Hokusai's *Great Wave*. Titles take each theme's own colour. **Settings › Theme** opens them full screen, each as a
-small preview of the app in its own colours, and a pick spreads over the app in a circle from your finger.
+small preview of the app in its own colours, and a pick colours the whole app at once, background included.
 
 ## And more
 
@@ -184,7 +184,7 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   (how much stronger by each lift's best estimated 1RM, with sessions and volume against the same days; in a month's
   first five days it looks back at the month just gone),
   bodyweight trend, intensity, consistency (a year of it on a phone in two rows of half a year), volume, muscle focus, records, top lifts and your week's plan.
-  Each opens full screen with more detail. On a phone the widgets are a screen tall: scroll up and Home goes all the way
+  Each grows out of its card to fill the screen, with more detail, and shrinks back into the card when you go back. On a phone the widgets are a screen tall: scroll up and Home goes all the way
   up, a widget filling the screen from just under the clock, and it snaps there or back to the greeting.
 - **Consistency badge:** a wolf in a medal, six tiers from I to VI, from your consistency score (your weekly target met
   over your last 8 full weeks). The wolf wakes as you climb: asleep in a dotted ring at I, eyes open at II, red eyes at
@@ -216,8 +216,8 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   the calendar button beside the List's search shows one month; and **Ending** on the opened Consistency map looks back
   at the weeks up to any month, counted for that stretch.
 - **Editing or deleting a session:** swipe its row left in the Logbook (List or a day in the Calendar) for Edit and Delete (both beside
-  the row on hover on a computer). Delete is also in any session's ⋯ menu; a live session has **Discard session** under its notes. It always
-  asks first.
+  the row on hover on a computer). Delete is also in any session's ⋯ menu, which opens at the ⋯; a live session has **Discard session** under its notes. It always
+  asks first, right at the ⋯.
 - **Themes:** Auto (follows the device), ten named palettes, six from Sanzo Wada's *Dictionary of Color Combinations*
   and two from Hokusai's *Great Wave* (Great Wave and Lotus). Every theme has the same glass:
   light catches the top edge of cards and pools softly up from the bottom of them, and the floating controls are
@@ -225,7 +225,9 @@ small preview of the app in its own colours, and a pick spreads over the app in 
 - **Liquid motion:** buttons give under your finger like a drop of water and wobble back. A panel pours out of the
   button you tap (the drop squashes, streams to where the panel sits, spreads to fill it and settles with a wobble) and
   stays that button's colour while it's open: Start a session is a solid red panel from the red +, Add exercise opens
-  where its + is, the rest timer's card and the theme picker grow out of their buttons. Put away, it drains back into
+  where its + is, the rest timer's card and the theme picker grow out of their buttons. Every panel opens at its
+  button: it drops down from one near the top of the screen and rises from one near the bottom, and a question it
+  asks opens in the same place. Menus and questions are compact, beside the button. Put away, it drains back into
   the button, following it if the page has moved. Sections open and close with a little give, switches and segmented
   controls stretch toward where they're going, and toasts drop in (`src/ui/liquid.js`). With Reduce motion or on a
   slow device there's no motion, but panels still take their button's colour. Every iPhone counts as fast: Safari
@@ -235,8 +237,8 @@ small preview of the app in its own colours, and a pick spreads over the app in 
   are one size with the same glass rim and give; every panel is put away with the same ✕ at its top right; back, more and expand are the same 40 px glass circles. A panel that opens
   at its button has no handle, and slides along just enough to stay usable where the button leaves too little room.
 - **Feel:** on/off switches drag across as well as tap, and + and − steppers repeat while held.
-  **Sounds** (**Settings › Feel**, on by default, kept on the device): a soft click on taps and a tick for each
-  step of a dial or switch, made on the fly with no sound files; on iPhone they mix with your music and follow
+  **Sounds** (**Settings › Feel**, on by default, kept on the device): a soft click on taps, a tick for each
+  step of a dial or switch, and a sound of its own for starting, finishing and discarding a session and changing theme, made on the fly with no sound files; on iPhone they mix with your music and follow
   the silent switch. **Haptics** (same place): a light tap under your finger on the same. Android vibrates; on iPhone
   (iOS 18 or later) Safari's own switch tap stands in, as the web can't vibrate there.
 - **Android apps:** each [release](https://github.com/CoolPersona420/Synergym-Tracker/releases/latest) has three APKs.

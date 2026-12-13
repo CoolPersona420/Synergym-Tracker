@@ -970,7 +970,8 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-in-back}
 @keyframes fade-out{to{opacity:0}}
 
 @media (prefers-reduced-motion:reduce){
-  ::view-transition-old(root),::view-transition-new(root),html[data-nav="back"]::view-transition-old(root),html[data-nav="back"]::view-transition-new(root){animation:none}
+  ::view-transition-old(root),::view-transition-new(root),html[data-nav="back"]::view-transition-old(root),html[data-nav="back"]::view-transition-new(root),
+  html[data-nav="grow"]::view-transition-old(root),html[data-nav="grow"]::view-transition-new(root),html[data-nav="shrink"]::view-transition-old(root),html[data-nav="shrink"]::view-transition-new(root){animation:none}
   #splash .wolf,#splash .wordmark,#splash.out .spl-in{animation:none}
   #splash.out{animation:fade-out .4s both}
 }
@@ -1110,6 +1111,17 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-rise-back}
 @keyframes vt-rise{from{clip-path:inset(100% 0 0 0 round 50% 50% 0 0 / 14% 14% 0 0);--vt-y:6%;filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 round 0);--vt-y:0%;filter:blur(0)}}
 @keyframes vt-sink-back{to{transform:scale(.94) translateY(2%);filter:brightness(.55) blur(calc(3px * var(--mb,1)))}}
 @keyframes vt-rise-back{from{clip-path:inset(0 0 100% 0 round 0 0 50% 50% / 0 0 14% 14%);--vt-y:-6%;filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 round 0);--vt-y:0%;filter:blur(0)}}
+/* an expanded view (a widget or the Coach, full screen) grows out of the card or button it was opened from, the page
+   under it easing back, and on the way back shrinks into that card again as the page comes forward (main.js route,
+   growAt: --g-t/r/b/l are the card's box, --g-ox/oy its middle) */
+html[data-nav="grow"]::view-transition-old(root){animation:vt-sink .72s var(--ease-io) both}
+html[data-nav="grow"]::view-transition-new(root){animation:vt-grow .72s var(--ease-io) both;transform-origin:var(--g-ox) var(--g-oy)}
+html[data-nav="shrink"]::view-transition-old(root){z-index:1;animation:vt-shrink .6s var(--ease-io) both;transform-origin:var(--g-ox) var(--g-oy)}
+html[data-nav="shrink"]::view-transition-new(root){animation:vt-unsink .6s var(--ease-io) both}
+@keyframes vt-grow{from{clip-path:inset(var(--g-t) var(--g-r) var(--g-b) var(--g-l) round var(--g-rad));scale:.94;filter:blur(calc(4px * var(--mb,1)))}
+  to{clip-path:inset(0 round 0);scale:1;filter:blur(0)}}
+@keyframes vt-shrink{80%{opacity:1}to{clip-path:inset(var(--g-t) var(--g-r) var(--g-b) var(--g-l) round var(--g-rad));scale:.94;filter:blur(calc(3px * var(--mb,1)));opacity:0}}
+@keyframes vt-unsink{from{transform:scale(.94);filter:brightness(.55) blur(calc(3px * var(--mb,1)))}}
 
 /* scrolling: content below the fold rises in as it arrives */
 #view.enter .rv.rv-wait,.rv-wait{animation:none!important;opacity:0;transform:translateY(2.4rem)}

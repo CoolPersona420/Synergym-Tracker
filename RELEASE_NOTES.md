@@ -10,6 +10,23 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.5.5-alpha · 13 December 2026
+
+- **Everything opens where you tap:** a menu or panel now opens at the button that opened it, all over the app. From
+  a button near the top of the screen it drops down from it; from one near the bottom it rises from it. A question
+  it asks (Delete split?, Discard this session?) opens in the same place, and menus and questions are compact,
+  their buttons stacked. A session's ⋯ menu opens at the ⋯ at the top, and so does Discard at the foot of a session.
+- **Cards grow into their page:** tap a widget or the Coach on Home and its page grows out of the card to fill the
+  screen. Go back and it shrinks into the card again, wherever the card now sits. Opened from a link or the dock, a
+  page rises in as before.
+- **Sounds for the big moments, and instant themes:** starting a session, finishing one, discarding or deleting one
+  and changing theme each have a sound of their own, and a big moment's sound replaces the tap's. Tap a theme and
+  the whole app takes its colours at once, background included, with nothing fading across.
+- The blur behind the dock stays through a tab change, and at the end of a page nothing sits under it: the last
+  button always stops above the blur. In Chrome the blur no longer shows a faint mirror of the page at its sides.
+
+---
+
 ## 0.5.4-alpha · 12 December 2026
 
 - **Liquid motion on iPhone:** iPhones now get the liquid motion and the frosted glass. Safari gives every iPhone's
