@@ -67,8 +67,12 @@ test('upright: scrolled to the end of every tab, nothing you can read or press i
     expect(band, v).toBeLessThan(874 - 140);
     for (const t of await things(page, '#view *')) expect(t.bottom, `${v}: ${t.what}`).toBeLessThanOrEqual(band);
   }
-  /* the blur's layers run past the screen's sides, so their own soft edges are never on screen */
+  /* the blur's layers run past the screen's sides on an iPhone (Safari's engine), so their own soft edges are never on
+     screen; in Chrome, which mirrors the page into a blur that runs off screen, they stop at the sides */
   const layers = await page.evaluate(() => [...document.querySelectorAll('.dock-veil > i')].map(i => { const r = i.getBoundingClientRect(); return [r.left, r.right]; }));
-  for (const [l, r] of layers) { expect(l).toBeLessThan(-16); expect(r).toBeGreaterThan(402 + 16); }
+  for (const [l, r] of layers) { expect(l).toBe(0); expect(r).toBe(402); }
+  const ios = await page.evaluate(() => { const out = []; const walk = rules => { for (const r of rules) { if (r.conditionText && /-webkit-touch-callout/.test(r.conditionText)) out.push(r.cssText); if (r.cssRules) walk(r.cssRules); } };
+    for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch { /* another origin */ } } return out.join(' '); });
+  expect(ios).toMatch(/\.dock-veil > i\s*\{\s*inset: 0px -2rem;?\s*\}/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(402);
 });
