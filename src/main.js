@@ -18,7 +18,7 @@ import { parseImport, SPLIT_MAX } from './lib/importer.js';
 import { ICON, brand, lockup, big, disp, countUp } from './ui/brand.js';
 import { THEMES, themePref, isDark, applyTheme, markDark, themePicker, themeCards, markTheme } from './ui/themes.js';
 import { haptic, hapticsOn, setHaptics, canHaptic } from './ui/haptics.js';
-import { sound, soundsOn, setSounds, prepareSound } from './ui/sound.js';
+import { sound, soundsOn, setSounds, prepareSound, hush } from './ui/sound.js';
 import { numberDial } from './ui/dial.js';
 import { switchDrag } from './ui/switchdrag.js';
 import { holdRepeat } from './ui/hold.js';
@@ -3026,8 +3026,9 @@ const HOW = `<div class="sh-h"><h3>How the numbers work</h3>${xBtn()}</div><div 
 /* ================= sheets ================= */
 let sheetGen = 0;
 /* the button the next sheet opens at: Add exercise opens where its + button is, Start a session where the + is */
-let sheetAt = null;
-const atButton = (el, open) => { sheetAt = el; try { return open(); } finally { sheetAt = null; } };
+let sheetAt = null, sheetPop = false;
+/* pop: a short menu, as wide as it needs to be, beside its button rather than across the screen */
+const atButton = (el, open, pop = false) => { sheetAt = el; sheetPop = pop; try { return open(); } finally { sheetAt = null; sheetPop = false; } };
 /* the sheet's corner on the button's: it hangs down from a button in the top half of the screen and stands up from
    one in the bottom half, as wide as a sheet always is and kept on the screen. Where the button leaves too little room
    to use it (a phone on its side), it slides along just enough to be a usable height: its own height, or half the
@@ -3039,21 +3040,24 @@ function placeSheet(sh, sp, at) {
   const rb = r ? r.top + r.height : 0;
   if (!r || !r.width || rb < 0 || r.top > innerHeight) return;
   sh.classList.add('at');
+  /* never under the status bar or over the home bar of an iPhone (the page's padding is their size) */
+  const rs = getComputedStyle(document.documentElement), top0 = 8 + (parseFloat(rs.paddingTop) || 0), bot0 = 8 + (parseFloat(rs.paddingBottom) || 0);
   const w = sp.offsetWidth, x = Math.max(8, Math.min(r.left + r.width - w, innerWidth - 8 - w));
-  const need = Math.min(sp.scrollHeight, Math.max(320, innerHeight / 2), innerHeight - 16), px = v => Math.round(v) + 'px';
+  const need = Math.min(sp.scrollHeight, Math.max(320, innerHeight / 2), innerHeight - top0 - bot0), px = v => Math.round(v) + 'px';
   sh.style.setProperty('--at-x', px(x));
-  if (r.top + r.height / 2 < innerHeight / 2) { const t = Math.max(8, Math.min(r.top, innerHeight - 8 - need)); sh.classList.add('hang'); sh.style.setProperty('--at-t', px(t)); sh.style.setProperty('--at-h', px(innerHeight - t - 8)); }
-  else { const b = Math.max(8, Math.min(innerHeight - rb, innerHeight - 8 - need)); sh.style.setProperty('--at-b', px(b)); sh.style.setProperty('--at-h', px(innerHeight - b - 8)); }
+  if (r.top + r.height / 2 < innerHeight / 2) { const t = Math.max(top0, Math.min(r.top, innerHeight - bot0 - need)); sh.classList.add('hang'); sh.style.setProperty('--at-t', px(t)); sh.style.setProperty('--at-h', px(innerHeight - t - bot0)); }
+  else { const b = Math.max(bot0, Math.min(innerHeight - rb, innerHeight - top0 - need)); sh.style.setProperty('--at-b', px(b)); sh.style.setProperty('--at-h', px(innerHeight - b - top0)); }
 }
 /* the button a sheet was opened from gets the keyboard back when it closes */
 let sheetFrom = null;
 /* run once when the sheet open now closes, however it closes (Done, ✕, the scrim, Escape, a swipe down) */
 let sheetAfter = null;
 /* a sheet opens at its top, not scrolled to where the last one was left (a hidden box keeps its scroll) */
-function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden, at = sheetAt; sheetAt = null; if (was) sheetFrom = document.activeElement; const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; if (was) sp0.scrollTop = 0; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
+function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden, at = sheetAt, pop = sheetPop; sheetAt = null; sheetPop = false; if (was) sheetFrom = document.activeElement; const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; if (was) sp0.scrollTop = 0; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
   /* a new sheet opens where its button is, if it has one (sheetAt), and pours out of what was tapped, in its colour
      (liquid.js); a sheet already open just changes what's in it */
   if (was) {
+    sh.classList.toggle('pop', pop);
     placeSheet(sh, sp0, at);
     /* after whatever fills it in the same moment (a day picker draws its days right after opening), before it's drawn */
     if (liquid()) { sp0.style.animation = 'none'; sp0.style.visibility = 'hidden'; const g = sheetGen;
@@ -3073,7 +3077,7 @@ function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.rem
       drain(c, { src, scrim: sc, clear: true, done: () => w.remove() });
     } else if (src) unhide({ _lqFrom: src });
     undye(sp); }
-  $('#sheet').hidden = true; $('#sheet').classList.remove('at', 'hang'); $('#sheet-body').innerHTML = ''; document.body.style.overflow = ''; const sp = $('#sheet .sp'); sp.style.transform = sp.style.transition = sp.style.animation = ''; const sc = $('#sheet .scrim'); sc.style.opacity = sc.style.transition = '';
+  $('#sheet').hidden = true; $('#sheet').classList.remove('at', 'hang', 'pop'); $('#sheet-body').innerHTML = ''; document.body.style.overflow = ''; const sp = $('#sheet .sp'); sp.style.transform = sp.style.transition = sp.style.animation = ''; const sc = $('#sheet .scrim'); sc.style.opacity = sc.style.transition = '';
   const after = sheetAfter; sheetAfter = null; if (after) after();
   const from = sheetFrom; sheetFrom = null; if (from && from.isConnected && from !== document.body && matchMedia('(pointer:fine)').matches) try { from.focus({ preventScroll: true }); } catch {}
   if (UPD.ready) setTimeout(updMaybe, 400); }
@@ -3151,7 +3155,7 @@ function confirmSheet(title, body, yes, fn, no = 'Cancel') {
 }
 function menuSheet(title, items, note = '') {
   openSheet(`<div class="sh-h"><h3>${esc(title)}</h3>${xBtn()}</div>${note ? `<p class="muted sh-note">${esc(note)}</p>` : ''}<div class="menu">${items.map((it, i) => `<button data-mi="${i}" class="${it.warn ? 'warn' : ''}">${esc(it.label)}<span class="muted" style="font-size:13px">${esc(it.hint || '')}</span></button>`).join('')}</div>`,
-    r => r.querySelectorAll('[data-mi]').forEach(b => b.onclick = () => { const it = items[+b.dataset.mi]; closeSheet(); it.fn(); }));
+    r => r.querySelectorAll('[data-mi]').forEach(b => b.onclick = () => { const it = items[+b.dataset.mi]; if (!it.stay) closeSheet(); it.fn(); }));
 }
 function exerciseForm(title, ex, onSave, extra = '') {
   let m = ex.muscle || '', k = ex.kind || 'w';
@@ -3295,6 +3299,7 @@ function picked(ex) {
 /* ================= actions: sessions ================= */
 function newSession(extra = {}) {
   const s = { id: uuid(), name: null, startedAt: Date.now(), endedAt: null, notes: '', items: [], splitId: null, splitDay: null, ...extra };
+  cue('start', 14);
   S.sessions.set(s.id, s); queue('s:' + s.id, 0); go('session', s.id);
 }
 function startSession(force = false) {
@@ -3652,7 +3657,7 @@ function finish() {
   if (!any) return confirmSheet('Nothing logged', 'This session has no sets with reps and no cardio with a time. Delete it instead?', 'Delete session', () => delSession(s.id), 'Keep logging');
   /* as it was, for Undo finish: unticked hints and empty sets come back too */
   const was = clone(s.items), rest = isRestToday();
-  tidySets(s); s.endedAt = Date.now(); restOff(); S.link = null;
+  tidySets(s); s.endedAt = Date.now(); restOff(); S.link = null; cue('finish', [10, 70, 22]);
   if (rest) { S.profile.restDays = (S.profile.restDays || []).filter(k => k !== dayKey(Date.now())); queue('p', 300); }
   queue('s:' + s.id, 0); compute();
   /* the page under the summary keeps its logging look until Done, then settles (finSettle) */
@@ -3792,6 +3797,7 @@ function delSession(id) {
   const s = S.sessions.get(id); if (!s) return;
   /* while it's being edited, what was saved is what goes */
   const saved = S.edit && S.edit.id === id ? S.edit.orig : s, here = S.view === 'session' && S.arg === id;
+  cue('discard', 18);
   if (S.edit && S.edit.id === id) S.edit = null;
   if (S.lbCtx === id) S.lbCtx = null;
   S.sessions.delete(id); queue('s:' + id, 0); if (!s.endedAt) { restOff(); S.link = null; }
@@ -3832,7 +3838,7 @@ function endEdit() {
   } });
 }
 /* Discard: a new draft has nothing to go back to, so the page goes back too */
-function discardEdit() { const fresh = S.edit && !S.edit.orig; endEdit(); if (fresh) back(); else render(false); }
+function discardEdit() { const fresh = S.edit && !S.edit.orig; cue('discard', 18); endEdit(); if (fresh) back(); else render(false); }
 /* a tap on something a finished session keeps locked points at Edit, or, opened outside the Logbook, at ⋯ › Change */
 function nudgeEdit() {
   const b = $('#view .s-edit'); if (!b) return lbHint();
@@ -4245,12 +4251,12 @@ function swapItem(s, it, ex, split) {
 }
 function sessMenu() {
   const s = cur(); if (!s) return;
-  if (editing(s)) return menuSheet(sessName(s), [{ label: 'Save', fn: saveEditSheet }, { label: 'Change date and time', fn: editDate }, { label: S.edit.orig ? 'Discard changes' : 'Discard this session', warn: true, fn: discardEdit }, ...(S.edit.orig ? [{ label: 'Delete session', warn: true, fn: () => askDelete(s.id) }] : [])]);
+  if (editing(s)) return menuSheet(sessName(s), [{ label: 'Save', fn: saveEditSheet }, { label: 'Change date and time', fn: editDate }, { label: S.edit.orig ? 'Discard changes' : 'Discard this session', warn: true, fn: discardEdit }, ...(S.edit.orig ? [{ label: 'Delete session', warn: true, stay: true, fn: () => askDelete(s.id) }] : [])]);
   menuSheet(sessName(s), [
     ...(s.endedAt ? [{ label: 'Edit session', hint: 'then save as today’s, or update this one', fn: startEdit }] : []),
     { label: 'Change date', fn: editDate },
     ...(s.endedAt ? [{ label: 'Repeat this session', fn: () => repeatSession(s.id) }, { label: 'Reopen as live', hint: 'resume logging', fn: () => { if (activeSession()) return toast('Another session is live'); s.endedAt = null; queue('s:' + s.id, 0); render(false); } }] : []),
-    { label: s.endedAt ? 'Delete session' : 'Discard session', warn: true, fn: () => askDelete(s.id) }
+    { label: s.endedAt ? 'Delete session' : 'Discard session', warn: true, stay: true, fn: () => askDelete(s.id) }
   ]);
 }
 
@@ -4608,8 +4614,11 @@ const ACT = {
   plates: el => { const s = cur(), it = s && s.items.find(x => x.id === el.dataset.item); const st = it && [...it.sets].reverse().find(x => (x.w ?? x.pw) > 0); plateSheet(st ? st.w ?? st.pw : (el.dataset.w ? +el.dataset.w : null)); },
   'bw-del': el => { S.profile.bwLog = unlogBw(S.profile.bwLog, el.dataset.d); const l = S.profile.bwLog; if (l.length) S.profile.bw = l[l.length - 1].kg; queue('p', 300); render(false); },
   'item-menu': el => itemMenu(el.dataset.item),
-  'sess-menu': sessMenu,
-  'sess-del': el => askDelete(el.dataset.id),
+  /* the session's menu drops from its ⋯; asking to discard from it turns the same panel into the question */
+  'sess-menu': el => atButton(el, sessMenu, true),
+  /* Discard at the foot of a session asks up at the ⋯, where the session's menu is, when that's on screen */
+  'sess-del': el => { const d = $('#view [data-act="sess-menu"]'), r = d && d.getBoundingClientRect();
+    atButton(r && r.bottom > 0 && r.top < innerHeight ? d : el, () => askDelete(el.dataset.id), true); },
   'row-del': el => { SW && SW.close(false); askDelete(el.dataset.id); },
   'row-edit': el => { SW && SW.close(false); editFromRow(el.dataset.id); },
   'sess-edit': startEdit,
@@ -4770,6 +4779,12 @@ function buzz(ms = 8, kind) {
   haptic(ms); sound(kind || feelKind(ms));
 }
 const OWN_FEEL = new Set(['done', 'd-step', 'rest-add']);
+/* the big moments have a sound of their own (ui/sound.js: start, finish, discard, theme) and a firmer haptic; when a
+   tap brought one on, it takes the place of the tap's click */
+function cue(kind, ms) {
+  if (FELT && window.event === FELT) hush();
+  haptic(ms); sound(kind);
+}
 const TAPPABLE = 'button, a[href], [data-act], [role="button"], [role="switch"], summary';
 /* listens after the slides (switches, dials, steppers held down), so the click a slide ends with, which they
    swallow, isn't felt as a tap */
@@ -4786,8 +4801,8 @@ function feelTaps() {
 }
 /* ---------- the full-screen theme picker ----------
    It grows out of the button that opened it to fill the screen, and shrinks back into it on closing. A pick changes
-   the whole app's colours in a circle spreading from the finger (a view transition), and the picker stays open to try
-   another. */
+   the whole app's colours at once, in the frame of the tap (nothing eases over from the old theme: pickTheme), with a
+   sound of its own, and the picker stays open to try another. */
 var thx = null; /* var: route() can ask before this line has run */
 function openThemes(from) {
   if (thx) return;
@@ -4823,19 +4838,14 @@ function thxFrames(from) {
   return [{ clipPath: `inset(${r.top}px ${W - r.right}px ${H - r.bottom}px ${r.left}px round ${rad}px)`, opacity: .6 }, { clipPath: `inset(0px 0px 0px 0px round 0px)`, opacity: 1 }];
 }
 const thxTiming = (s, delay = 0) => ({ duration: calm() ? 180 : s * 1000, delay: calm() ? 0 : delay * 1000, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });
-/* a pick: the new colours spread out from the finger over everything (where view transitions exist), then the tick
-   moves; then is what the pick saves */
+/* a pick is instant: the new colours are on everything (the page behind the picker included) in the same frame, with
+   nothing easing over from the old ones; then the tick moves, and then is what the pick saves */
 function pickTheme(el, e, then) {
   const t = el.dataset.t; if (t === themePref()) return;
-  const run = () => { applyTheme(t); then(t); render(false); if (thx) markTheme(thx); };
-  if (!document.startViewTransition || calm() || document.hidden) return run();
-  const b = el.getBoundingClientRect(), x = e && e.clientX ? e.clientX : b.left + b.width / 2, y = e && e.clientY ? e.clientY : b.top + b.height / 2;
-  const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  const h = document.documentElement; h.classList.add('th-vt');
-  let vt; try { vt = document.startViewTransition(run); } catch { h.classList.remove('th-vt'); return run(); }
-  vt.ready.then(() => h.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] },
-    { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
-  vt.finished.finally(() => h.classList.remove('th-vt'));
+  const h = document.documentElement; h.classList.add('th-now'); cue('theme', 6);
+  applyTheme(t); then(t); render(false); if (thx) markTheme(thx);
+  /* two frames on, once the new colours are on screen, things ease again */
+  void h.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => h.classList.remove('th-now')));
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && thx) { e.stopPropagation(); closeThemes(); } }, true);
 /* what changes a session; on a finished one these wait for Edit */

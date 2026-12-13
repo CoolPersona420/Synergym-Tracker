@@ -232,3 +232,63 @@ test('Settings: Rest length steps by 15 seconds between 15 s and 10 minutes, and
   await expect(page.locator('[data-act="d-sounds"]')).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => localStorage.getItem('sg-sounds'))).toBeNull();
 });
+
+test('the big moments sound like themselves: starting, finishing and discarding a session, and a new theme, each in place of the tap', async ({ page }) => {
+  test.setTimeout(60000);
+  /* every value a sound sets (its notes among them), and a tap taken back: its own bus faded to nothing */
+  await page.addInitScript(() => {
+    window.__au = [];
+    const set = AudioParam.prototype.setValueAtTime, fade = AudioParam.prototype.setTargetAtTime;
+    AudioParam.prototype.setValueAtTime = function (v, t) { window.__au.push(+(+v).toFixed(2)); return set.call(this, v, t); };
+    AudioParam.prototype.setTargetAtTime = function (v, t, c) { if (v === 0) window.__au.push('hush'); return fade.call(this, v, t, c); };
+  });
+  /* the notes each one is known by (ui/sound.js): the tap's body, the start's low thump, the finish's top C, the
+     discard's swish from high up, the theme's high D (notes the finish's chord
+     shares, like its G, would be heard in two) */
+  const TAP = 720, START = 150, FINISH = 1046.5, DISCARD = 3000, THEME = 2349.32, ALL = [START, FINISH, DISCARD, THEME];
+  const heard = async act => {
+    await page.evaluate(() => { window.__au = []; }); await act(); await page.waitForTimeout(200);
+    return page.evaluate(() => window.__au);
+  };
+  /* the tap first, taken back at once, then the moment's own sound and no other */
+  const only = (a, kind) => {
+    expect(a).toContain(kind);
+    for (const k of ALL) if (k !== kind) expect(a).not.toContain(k);
+    expect(a.indexOf(TAP)).toBeLessThan(a.indexOf('hush'));
+    expect(a.indexOf('hush')).toBeLessThan(a.indexOf(kind));
+  };
+  const fake = new FakeSupabase(benchHistory());
+  await login(page, fake, 'A');
+
+  /* opening the day picker is a tap; starting is its own */
+  expect(await heard(() => page.locator('[data-act="start-menu"]:visible').first().click())).toContain(TAP);
+  only(await heard(() => page.click('[data-st-foot="0"]')), START);
+  await page.waitForSelector('.s-top');
+  await page.click('[data-act="add-ex"]');
+  await page.locator('[data-act="pk-pick"]', { hasText: 'Bench Press' }).click();
+  await page.waitForSelector('.ex .sugg'); await page.waitForTimeout(1200);
+  await page.locator('.ex .set:not(.wu) [data-act="done"]').first().click();
+  only(await heard(() => page.click('[data-act="finish"]')), FINISH);
+  await page.click('#sheet [data-act="fin-done"]'); await expect(page.locator('#sheet')).toBeHidden();
+
+  /* a second session, then discarded from its ⋯ menu */
+  await page.goto('/'); await expect(page.locator('.nav-train')).toBeInViewport(); await page.waitForTimeout(600);
+  await page.locator('[data-act="start-menu"]:visible').first().click();
+  await page.click('#sheet #sec-go');
+  only(await heard(() => page.click('[data-st-foot="0"]')), START);
+  await page.waitForSelector('.s-top');
+  await page.click('[data-act="sess-menu"]');
+  await page.locator('#sheet [data-mi]', { hasText: 'Discard session' }).click();
+  only(await heard(() => page.click('#sheet #cf-yes')), DISCARD);
+  await expect.poll(() => !!live(fake)).toBe(false);
+
+  /* a new theme */
+  await page.click('#nav [data-v="prefs"]');
+  await page.locator('[data-act="th-pop"]').first().click();
+  only(await heard(() => page.locator('[data-act="d-theme"][data-t="nord"]').click()), THEME);
+
+  /* with Sounds off, none of them plays */
+  await page.evaluate(() => localStorage.setItem('sg-sounds', '0'));
+  const quiet = await heard(() => page.locator('[data-act="d-theme"][data-t="auto"]').click());
+  for (const k of [TAP, ...ALL]) expect(quiet).not.toContain(k);
+});

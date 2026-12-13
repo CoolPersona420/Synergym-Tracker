@@ -64,12 +64,13 @@ test('phone: changing tab, the band behind the dock stays put and blurred the wh
     return { names: [veil, ...veil.children].map(e => getComputedStyle(e).viewTransitionName),
       blur: [1, 2, 3, 4].map(k => g('veil' + k).backdropFilter), masked: [1, 2, 3, 4].every(k => /gradient/.test(g('veil' + k).maskImage)),
       still: [1, 2, 3, 4].every(k => g('veil' + k).animationName === 'none'), old: getComputedStyle(H, '::view-transition-old(veil4)').display,
-      size: [Math.round(parseFloat(g('veil4').width)), Math.round(parseFloat(g('veil4').height))], box: [Math.round(r.width), Math.round(r.height)] };
+      size: [Math.round(parseFloat(g('veil4').width)), Math.round(parseFloat(g('veil4').height))], box: [Math.round(veil.lastElementChild.getBoundingClientRect().width), Math.round(r.height)] };
   });
   expect(mid.names).toEqual(['veil', 'veil1', 'veil2', 'veil3', 'veil4']);
   expect(mid.blur).toEqual(['blur(1px)', 'blur(3px)', 'blur(7px)', 'blur(14px)']);
   expect(mid.masked).toBe(true); expect(mid.still).toBe(true); expect(mid.old).toBe('none');
-  expect(mid.size).toEqual(mid.box);
+  /* each over its layer's place, which runs past the screen's sides */
+  expect(mid.size).toEqual(mid.box); expect(mid.box[0]).toBeGreaterThan(await page.evaluate(() => innerWidth));
   /* once it has changed, nothing is lifted out any more and the band blurs as before */
   await expect(page.locator('html')).not.toHaveClass(/\bvt\b/, { timeout: 8000 });
   expect(await page.evaluate(() => [...document.querySelectorAll('.dock-veil, .dock-veil > i')].map(e => getComputedStyle(e).viewTransitionName))).toEqual(['none', 'none', 'none', 'none', 'none']);

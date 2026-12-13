@@ -170,6 +170,42 @@ test('Ocean is retired: it is gone from the theme picker, and someone who had it
   await expect(page.locator('[data-act="d-theme"][data-t="auto"]')).toHaveAttribute('aria-selected', 'true');
 });
 
+test('a theme applies at once: in the very task of the tap every colour is already the new theme\'s, with no reveal and nothing easing over', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__vt = 0;
+    if (document.startViewTransition) { const vt = document.startViewTransition.bind(document); document.startViewTransition = f => { window.__vt++; return vt(f); }; }
+  });
+  await login(page, new FakeSupabase(benchHistory()), 'A');
+  await page.goto('/settings'); await page.waitForTimeout(600);
+  await page.click('[data-act="th-pop"]'); await page.waitForTimeout(900);
+  /* the colours of the page's layer and of everything drawn (picker included), in one go */
+  const paint = () => page.evaluate(() => {
+    const out = [getComputedStyle(document.documentElement, '::after').backgroundColor];
+    for (const el of [...document.querySelectorAll('body *')].slice(0, 600)) { const c = getComputedStyle(el); out.push(c.color, c.backgroundColor, c.borderTopColor); }
+    return out;
+  });
+  for (const t of ['nord', 'wada-ivory', 'dracula']) {
+    const was = await paint();
+    const now = await page.evaluate(t => {
+      document.querySelector(`[data-act="d-theme"][data-t="${t}"]`).click();
+      const out = [getComputedStyle(document.documentElement, '::after').backgroundColor];
+      for (const el of [...document.querySelectorAll('body *')].slice(0, 600)) { const c = getComputedStyle(el); out.push(c.color, c.backgroundColor, c.borderTopColor); }
+      return { out, theme: document.documentElement.dataset.theme, on: document.querySelector(`.thx-c[data-t="${t}"]`).getAttribute('aria-selected') };
+    }, t);
+    expect(now.theme).toBe(t);
+    expect(now.on).toBe('true');
+    expect(now.out[0]).not.toBe(was[0]);
+    await page.waitForTimeout(700);
+    const settled = await paint();
+    expect(now.out[0], t).toBe(settled[0]);
+    /* every colour is where it ends up (a stray few that animate on their own, like a spinner, aside) */
+    const off = now.out.filter((c, i) => c !== settled[i]).length;
+    expect(off, t).toBeLessThanOrEqual(2);
+    await expect(page.locator('html')).not.toHaveClass(/th-now/);
+  }
+  expect(await page.evaluate(() => window.__vt)).toBe(0);
+});
+
 test('every theme paints its page background on one fixed layer, so the safe areas and scroll bounce match it', async ({ page }) => {
   await login(page, new FakeSupabase(benchHistory()), 'A');
   const themes = ['light', 'dark', 'solarized-light', 'solarized-dark', 'gruvbox-light', 'gruvbox-dark', 'nord', 'dracula', 'sage', 'volt', 'wada-indigo', 'wada-ivory', 'wada-tyrian', 'wada-glaucous', 'wada-naples', 'wada-olive', 'kanagawa', 'lotus'];

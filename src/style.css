@@ -3309,9 +3309,8 @@ html.thx-open,html.thx-open body{overflow:hidden}
 .thx-n{font-weight:650;font-size:.95rem;margin:.55rem .15rem 0}
 .thx-d{font-size:.8rem;color:var(--ink-2);margin:.1rem .15rem 0;line-height:1.3}
 .thx-f{font-size:.8rem;margin:1.6rem .15rem 0}
-/* a theme change: the new colours grow from the finger in a circle (main.js: pickTheme), nothing else moves */
-html.th-vt::view-transition-old(root),html.th-vt::view-transition-new(root){animation:none!important;mix-blend-mode:normal}
-html.th-vt::view-transition-old(root){z-index:0}html.th-vt::view-transition-new(root){z-index:1}
+/* picking a theme: for the frame it changes in, no colour eases over from the old theme (main.js pickTheme) */
+html.th-now,html.th-now *,html.th-now *::before,html.th-now *::after{transition:none!important}
 
 /* ================= Go to month (main.js: monthSheet) ================= */
 /* the Calendar's month name opens it */
@@ -3419,6 +3418,14 @@ html.lq .btn:not([disabled]):active{transform:translateY(1px)}
 /* a sheet opened where its button is (main.js placeSheet): its corner on the button's */
 .sheet.at .sp{position:absolute;margin:0;left:var(--at-x);top:var(--at-t,auto);bottom:var(--at-b,auto);max-height:min(88vh,var(--at-h,88vh))}
 html.kb-open .sheet.at .sp{top:8px;bottom:auto;max-height:calc(var(--vv-h,100vh) - 16px)}
+/* a short menu by its button (the session's ⋯): only as wide as it needs, its corner on the button's */
+/* a short menu by its button (the session's ⋯): only as wide as it needs, its corner on the button's. Hanging from the
+   top it has no home bar under it to clear. A question in it answers with two whole-width buttons, the one that acts
+   first and the way back under it, as an iPhone asks */
+.sheet.at.pop .sp{width:min(18.5rem,calc(100vw - 16px))}
+.sheet.at.hang .sp{--sp-pb:var(--s0)}
+.sheet.pop .btns{flex-direction:column-reverse;align-items:stretch;gap:8px}
+.sheet.pop .btns .btn{width:100%;justify-content:center}
 /* the toast drops in, a little long as it falls and a little wide as it stops, and is pulled back up the same way */
 html.lq #toast{transform-origin:50% 0}
 html.lq #toast.show{animation:toast-in .8s both}

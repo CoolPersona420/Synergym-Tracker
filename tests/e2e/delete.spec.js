@@ -43,6 +43,51 @@ test('a live session has a Discard button that asks first', async ({ page }) => 
   await expect.poll(() => row(fake, id)).toBeUndefined();
 });
 
+test('phone: the session ⋯ menu opens from the ⋯ button, over its place and as wide as it needs; Discard asks right there, and so does the Discard link at the foot', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the phone layout');
+  const fake = new FakeSupabase(benchHistory());
+  await login(page, fake, 'A');
+  await page.locator('[data-act="start-menu"]:visible').first().click();
+  await page.locator('[data-st-foot]', { hasText: 'Empty session' }).click();
+  await expect(page).toHaveURL(/\/session\//);
+  const id = page.url().split('/').pop();
+  const dots = page.locator('#view [data-act="sess-menu"]');
+  /* where the panel is against the ⋯ button, once it has settled */
+  const where = async () => {
+    await expect(page.locator('#sheet')).toBeVisible(); await page.waitForTimeout(700);
+    return page.evaluate(() => {
+      const d = document.querySelector('#view [data-act="sess-menu"]').getBoundingClientRect(), sh = document.querySelector('#sheet'), p = sh.querySelector('.sp').getBoundingClientRect();
+      return { cls: [...sh.classList].filter(c => ['at', 'pop', 'hang'].includes(c)).sort(), right: Math.round(p.right - d.right),
+        covers: p.left <= d.left && p.right >= d.right - 2 && p.top <= d.top + 2 && p.bottom >= d.bottom, width: Math.round(p.width), W: innerWidth, top: Math.round(p.top) };
+    });
+  };
+  await dots.click();
+  const menu = await where();
+  expect(menu.cls).toEqual(['at', 'hang', 'pop']);
+  /* over the button's place, lined up with its right edge, and much narrower than the screen */
+  expect(menu.covers).toBe(true); expect(menu.right).toBeGreaterThanOrEqual(-2); expect(menu.right).toBeLessThan(24);
+  expect(menu.width).toBeLessThanOrEqual(300); expect(menu.width).toBeLessThan(menu.W - 60);
+  await page.locator('#sheet [data-mi]', { hasText: 'Discard session' }).click();
+  await expect(page.locator('#sheet h3')).toHaveText('Discard this session?');
+  /* the question takes the menu's place, at the button, and its answers stack full width: Discard on top */
+  const ask = await where();
+  expect(ask.cls).toEqual(['at', 'hang', 'pop']);
+  expect(Math.abs(ask.top - menu.top)).toBeLessThanOrEqual(2); expect(Math.abs(ask.width - menu.width)).toBeLessThanOrEqual(2);
+  const [yes, no] = await Promise.all([confirm(page).boundingBox(), page.locator('#sheet .btns [data-act="close"]').boundingBox()]);
+  expect(yes.y).toBeLessThan(no.y); expect(Math.round(yes.width)).toBe(Math.round(no.width)); expect(yes.width).toBeGreaterThan(menu.width - 64);
+  await page.locator('#sheet .btns [data-act="close"]').click();
+  await expect(page.locator('#sheet')).toBeHidden();
+  expect(row(fake, id)).toBeTruthy();
+  /* the Discard link at the foot of the page asks at the ⋯ button too, while that is on screen */
+  await page.click('[data-act="sess-del"]');
+  await expect(page.locator('#sheet h3')).toHaveText('Discard this session?');
+  const foot = await where();
+  expect(foot.cls).toEqual(['at', 'hang', 'pop']); expect(Math.abs(foot.top - menu.top)).toBeLessThanOrEqual(2);
+  await confirm(page).click();
+  await expect(page.locator('#toast')).toContainText('Session discarded');
+  await expect.poll(() => row(fake, id)).toBeUndefined();
+});
+
 test('deleting the session a 1RM set by hand came from takes it back to the estimate, with Keep 1RM', async ({ page }) => {
   const data = benchHistory(), ex = data.exercises[0], last = data.sessions[0];
   Object.assign(ex, { one_rm: 101.5, one_rm_at: last.ended_at });
