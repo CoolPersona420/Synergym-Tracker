@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with the consistency badge, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.5.4, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.5.5-alpha`)
+> **Version 0.6.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.6.0-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -222,16 +222,18 @@ small preview of the app in its own colours, and a pick colours the whole app at
   and two from Hokusai's *Great Wave* (Great Wave and Lotus). Every theme has the same glass:
   light catches the top edge of cards and pools softly up from the bottom of them, and the floating controls are
   Liquid Glass tinted with the theme's own colours.
-- **Liquid motion:** buttons give under your finger like a drop of water and wobble back. A panel comes out of the
-  button you tap on a spring (it swings out to where the panel sits, a touch past and back, with what's in it growing
-  as it comes; every frame is worked out by the app, so it moves the same in every browser) and stays that button's
+- **Liquid motion:** calm and subtle: everything settles once and nothing bounces. Buttons give a little under your
+  finger and ease back once. A panel comes out of the button you tap on a smooth spring that never goes past where it
+  lands (it starts exactly on the button, leads slightly along its long side, and what's in it softens into focus as
+  it comes; every frame is worked out by the app, so it moves the same in every browser) and stays that button's
   colour while it's open: Start a session is a solid red panel from the red +, Add exercise opens where its + is, the
   rest timer's card and the theme picker grow out of their buttons. Every panel opens at its button: it drops down
   from one near the top of the screen and rises from one near the bottom, and a question it asks opens in the same
   place. Menus and questions are compact, beside the button. Put away, it goes back into the button the same way,
-  landing with a small give, and follows it if the page has moved. A card on Home becomes its page: the card itself
-  grows to fill the screen (a shared-element view transition), and shrinks back into it. Sections open and close with
-  a little give, switches and segmented controls stretch toward where they're going, and toasts drop in
+  and follows it if the page has moved. Home's day card becomes the day picker: its day, name and arrow fly into
+  their places in the picker and back, the day you picked landing in the card. A card on Home becomes its page: the
+  card itself grows to fill the screen (a shared-element view transition), and shrinks back into it. Sections ease
+  open and shut, switches and segmented controls stretch toward where they're going, and toasts drop in
   (`src/ui/liquid.js`). With Reduce motion or on a slow device there's no motion, but panels still take their button's
   colour. Every iPhone counts as fast: Safari never says how fast a phone is, so the app no longer guesses from what
   it does say. The motion and the glass are checked in Chrome, in Safari's engine (WebKit) and in Firefox.
@@ -242,7 +244,8 @@ small preview of the app in its own colours, and a pick colours the whole app at
   **Sounds** (**Settings › Feel**, on by default, kept on the device): a soft click on taps, a tick for each
   step of a dial or switch, and a sound of its own for starting, finishing and discarding a session and changing theme, made on the fly with no sound files; on iPhone they mix with your music and follow
   the silent switch. **Haptics** (same place): a light tap under your finger on the same. Android vibrates; on iPhone
-  (iOS 18 or later) Safari's own switch tap stands in, as the web can't vibrate there.
+  (iOS 18 or later) Safari's own switch tap stands in, as the web can't vibrate there. On iOS 26.5 and later that tick
+  rides on your tap itself, so holding + or − and dragging a switch don't tick there yet.
 - **Android apps:** each [release](https://github.com/CoolPersona420/Synergym-Tracker/releases/latest) has three APKs.
   **Synergym-<version>.apk** wraps the live site full screen (a Trusted Web Activity): no address bar, and it updates
   with the website; Synergym links (a shared split, a calendar event's workout) open in it. **Synergym-Local-<version>.apk**

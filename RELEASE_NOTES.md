@@ -10,6 +10,23 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.6.0-alpha · 14 December 2026
+
+- **Calm, subtle motion:** everything settles once and nothing bounces. Panels, menus and sheets still grow out of
+  the button you tap, but on a smooth curve that never goes past where it lands, leading only slightly along their
+  long side, their corners rounding a few pixels, and what's in them softening into focus. Put away, they go back
+  into the button the same way. The rest card, the expanded views, sections, switches, segmented controls and the
+  pull-down panel move the same calm way, and a button eases back once when you let go.
+- **The day card becomes the day picker:** on Home, tap the day card and its day, name and arrow fly into their
+  places in the picker as it opens, and back into the card as it closes, with the day you picked landing in the card.
+  Every panel now starts exactly on its button, the same size and shape, instead of a little narrower.
+- **Haptics on newer iPhones:** on iOS 26.5 and later, taps tick under your finger again. The tick now rides on your
+  tap itself, so it works even when the tap redraws the page, and an icon inside a button no longer swallows the tap.
+  Holding + or − and dragging a switch don't tick there yet; they come next.
+- Every theme was checked with the new motion, in Chrome and in Safari's engine (WebKit).
+
+---
+
 ## 0.5.5-alpha · 13 December 2026
 
 - **Everything opens where you tap:** a menu or panel now opens at the button that opened it, all over the app. From
