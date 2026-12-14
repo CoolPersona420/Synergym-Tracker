@@ -148,14 +148,14 @@ test('widget sizes are offered on wider screens only', async ({ page }, info) =>
   await expect(page.locator('.wf-size')).toHaveCount(phone ? 0 : 1);
 });
 
-test('on a lite device (no blur) the band behind the phone dock is painted in the page colour, solid at the foot', async ({ page }, info) => {
+test('on a lite device the band behind the phone dock is the same fade into the page colour, solid at the foot', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'phone only');
   await login(page, new FakeSupabase({ ...benchHistory(), profile: { theme: 'nord' } }), 'A');
   await page.evaluate(() => document.documentElement.classList.add('lite'));
-  const v = await page.evaluate(() => { const el = document.querySelector('.dock-veil'); return { image: getComputedStyle(el).backgroundImage, layers: [...el.children].map(i => getComputedStyle(i).display) }; });
+  const v = await page.evaluate(() => { const el = document.querySelector('.dock-veil'); return { image: getComputedStyle(el).backgroundImage, bf: getComputedStyle(el).backdropFilter }; });
   expect(v.image).toContain('linear-gradient');
-  expect(v.image).toContain('rgb(46, 52, 64) 80%');
-  expect(v.layers).toEqual(['none', 'none', 'none', 'none']);
+  expect(v.image).toContain('rgb(46, 52, 64) 70%');
+  expect(v.bf).toBe('none');
 });
 
 test('Ocean is retired: it is gone from the theme picker, and someone who had it chosen gets Auto', async ({ page }) => {

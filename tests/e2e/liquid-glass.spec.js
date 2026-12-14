@@ -24,14 +24,14 @@ const look = (page, sel, pseudo = null) => page.evaluate(([s, p]) => {
   return { bg: c.backgroundColor, bf: c.backdropFilter || c.webkitBackdropFilter || 'none' };
 }, [sel, pseudo]);
 
-test('in Chromium the session bar and the toast are glass that bends at the rim, each with its own map; the dock floats over a band of blur', async ({ page }) => {
+test('in Chromium the session bar and the toast are glass that bends at the rim, each with its own map; the dock floats over a band where the page fades', async ({ page }) => {
   await capable(page);
   const { live, fake } = account(); await login(page, fake, 'A');
   await expect(page.locator('html')).toHaveClass(/\brefract\b/);
-  /* the dock has no glass: no layer, no map, no loupe; behind it the page blurs, more toward the foot */
+  /* the dock has no glass: no layer, no map, no loupe; behind it the page fades into its colour, with no blur */
   await expect(page.locator('#nav > .lg-dock')).toHaveCount(0);
   await expect(page.locator('#lg-defs filter#lg-dock, #lg-defs filter#lg-lens')).toHaveCount(0);
-  expect(await page.evaluate(() => [...document.querySelectorAll('.dock-veil > i')].map(i => getComputedStyle(i).backdropFilter))).toEqual(['blur(1px)', 'blur(3px)', 'blur(7px)', 'blur(14px)']);
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backdropFilter)).toBe('none');
   /* at rest the dock carries no page-transition name */
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#nav')).viewTransitionName)).toBe('none');
   await page.goto('/session/' + live.id);
@@ -52,7 +52,7 @@ test('the glass, and the band behind the dock, take their colour from the theme'
   /* Nord's surface, #3B4252, at about half strength */
   expect((await look(page, '#toast', '::before')).bg).toMatch(/^(rgba\(59, 66, 82, 0\.\d+\)|color\(srgb 0\.23\d* 0\.25\d* 0\.32\d* \/ 0\.\d+\))$/);
   /* the band fades into Nord's page colour, #2E3440 */
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backgroundImage)).toMatch(/rgba\(46, 52, 64, 0\.7\)|color\(srgb 0\.18\d* 0\.20\d* 0\.25\d* \/ 0\.7\)/);
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backgroundImage)).toMatch(/rgba\(46, 52, 64, 0\.8\)|color\(srgb 0\.18\d* 0\.20\d* 0\.25\d* \/ 0\.8\)/);
 });
 
 test('sheets are a floating pane of frosted glass on a phone', async ({ page }) => {
@@ -74,9 +74,9 @@ test('on iPhone the same glass is frosted, without the bending', async ({ browse
   await expect(page.locator('html')).not.toHaveClass(/\brefract\b/);
   await expect(page.locator('#lg-defs')).toHaveCount(0);
   /* Safari frosts a backdrop-filter's whole box whatever clip-path cuts it to, so there the session bar's glass is its
-     own box, not a larger clipped one; the band behind the dock blurs as anywhere */
-  const g = await look(page, '.dock-veil > i:last-child');
-  expect(g.bf).toContain('blur(14px)'); expect(g.bf).not.toContain('url(');
+     own box, not a larger clipped one; the band behind the dock is the same fade as anywhere */
+  const g = await look(page, '.dock-veil');
+  expect(g.bf).toBe('none');
   const tr = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('#toast'), '::before'); return [c.clipPath, c.top]; });
   expect(tr).toEqual(['none', '0px']);
   await ctx.close();
@@ -87,7 +87,7 @@ test('on a lite device the glass is solid: no blur, no bending', async ({ page }
   const { live, fake } = account(); await login(page, fake, 'A');
   await expect(page.locator('html')).toHaveClass(/\blite\b/);
   await expect(page.locator('html')).not.toHaveClass(/\brefract\b/);
-  expect(await page.evaluate(() => [...document.querySelectorAll('.dock-veil > i')].map(i => getComputedStyle(i).display))).toEqual(['none', 'none', 'none', 'none']);
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backdropFilter)).toBe('none');
   await page.goto('/session/' + live.id);
   await page.click('[data-act="sess-menu"]');
   expect((await look(page, '#sheet .sp')).bf).toBe('none');

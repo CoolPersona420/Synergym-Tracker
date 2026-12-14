@@ -1,7 +1,7 @@
 /* Slide along the dock, as on a Mac: press anywhere on the tabs and slide. The icons swell as your finger passes, the
    one under it most and its neighbours less, and they part to make room around it, so the one under your finger
-   stays under it. Its name floats above it, a light tick marks each tab you pass, and letting go opens that tab with
-   a little bounce. A plain tap still works as a tap (and bounces too). The + beside the tabs keeps its own hold
+   stays under it. Its name comes up out of it (as a panel comes out of its button), a light tick marks each tab you
+   pass, and letting go opens that tab with a little bounce. A plain tap still works as a tap (and bounces too). The + beside the tabs keeps its own hold
    gesture and isn't part of this.
    Each tab's swell is --ms on it and its shift --mx (style.css, "the dock floats"); the swell eases in as the drag
    starts and settles back when you let go. */
@@ -33,6 +33,9 @@ export function magnify(n, f, amt) {
   return { s, x: x.map(v => v * k) };
 }
 
+/* the system's own easing for things settling into place (liquid.js): quick, then easing in, never past */
+const E_OUT = 'cubic-bezier(.2,.8,.2,1)', E_IN = 'cubic-bezier(.4,0,.6,1)';
+
 export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, calm = () => false }) {
   let g = null, swallowUntil = 0, amt = 0, raf = 0, f = 0, cs = [], box = null, tip = null;
   const cells = () => [...nav.querySelectorAll('.nav-i')].filter(c => c.offsetWidth > 0);
@@ -46,6 +49,24 @@ export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, c
   const at = x => Math.max(0, Math.min(cs.length - 1, (x - box.mid[0]) / box.w));
   const light = k => cs.forEach((c, i) => c.classList.toggle('hot', i === k));
   const name = c => { const t = c.querySelector('.roll [data-t]'); return t ? t.dataset.t : c.getAttribute('aria-label') || ''; };
+  /* the name tag: its words in their own line, so a new name can cross-fade over the last one; the tag's width follows
+     the name (style.css: .nav-tip). fresh: put straight in, with no glide */
+  const say = (text, fresh) => {
+    const old = tip.querySelector(':scope > b:not(.out)');
+    if (old && old.textContent === text) return;
+    const b = document.createElement('b'); b.textContent = text; tip.append(b);
+    tip.style.width = b.offsetWidth + 'px';
+    const soft = !fresh && !calm() && b.animate;
+    if (old) {
+      if (!soft) old.remove();
+      else { old.classList.add('out'); old.animate([{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(3px)' }], { duration: 120, easing: E_IN, fill: 'forwards' }).onfinish = () => old.remove(); }
+    }
+    if (soft) b.animate([{ opacity: 0, filter: 'blur(3px)', transform: 'translateY(3px)' }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }], { duration: 220, delay: 40, easing: E_OUT, fill: 'backwards' });
+  };
+  /* it rises out of the icon, growing, and goes back down into it when the finger lifts */
+  const AWAY = [{ opacity: 0, transform: 'translateY(20px) scale(.4)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0px)' }];
+  const rise = () => { if (!calm() && tip.animate) tip.animate(AWAY, { duration: 300, easing: E_OUT }); };
+  const sink = () => { if (!calm() && tip.animate) tip.animate([...AWAY].reverse(), { duration: 200, easing: E_IN }); };
 
   const paint = () => {
     if (!cs.length || !box) return;
@@ -97,13 +118,18 @@ export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, c
       box = measure();
       tip = nav.querySelector(':scope > .nav-tip');
       if (!tip) { tip = document.createElement('span'); tip.className = 'nav-tip'; tip.setAttribute('aria-hidden', 'true'); nav.append(tip); }
-      nav.classList.add('drag', 'mag');
+      /* a new drag starts clean: no leftover leaving, and the tag put straight over the tab before it rises */
+      tip.getAnimations({ subtree: true }).forEach(a => a.cancel());
+      tip.replaceChildren(); tip.classList.add('jump');
+      f = at(e.clientX); g.last = Math.round(f); light(g.last); say(name(cs[g.last]), true); paint();
+      void tip.offsetWidth; tip.classList.remove('jump');
+      nav.classList.add('drag', 'mag'); rise(); buzz(6);
     }
     /* the dock can redraw under the finger (a refresh): find the tabs again */
     if (!cs[0].isConnected) { cs = cells(); box = measure(); }
     f = at(e.clientX);
     const k = Math.round(f);
-    if (k !== g.last) { g.last = k; light(k); if (tip) tip.textContent = name(cs[k]); buzz(6); }
+    if (k !== g.last) { g.last = k; light(k); say(name(cs[k])); buzz(6); }
     paint(); run();
   });
   const end = cancel => e => {
@@ -111,7 +137,7 @@ export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, c
     const s = g; g = null; if (!s.on) return;
     const k = Math.round(f), cell = cs[k];
     cs.forEach(c => c.classList.remove('hot'));
-    nav.classList.remove('drag');
+    nav.classList.remove('drag'); if (tip) sink();
     /* the swell settles back, and the tap a drag ends with isn't a tap */
     run();
     swallowUntil = performance.now() + 450;

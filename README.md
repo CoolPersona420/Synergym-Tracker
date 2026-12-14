@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with the consistency badge, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.6.1, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.6.1-alpha`)
+> **Version 0.6.2, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.6.2-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -86,11 +86,11 @@ green as it nears 100, and it sweeps on each time you open a session.
 
 ## Liquid Glass
 
-<img src="docs/readme/glass.webp" alt="Liquid Glass in four themes: the session bar with its rest button and a toast, a floating sheet, and the floating dock, its icons swelling under a finger over a blurred band" width="100%">
+<img src="docs/readme/glass.webp" alt="Liquid Glass in four themes: the session bar with its rest button and a toast, a floating sheet, and the floating dock, its icons swelling under a finger, the tab's name above them, over a band where the page fades" width="100%">
 
 The session bar and toasts are clear glass. On Android and computers (Chromium) they bend what lies behind them at the
 rim, like the edge of a thick lens. The phone dock has no bar at all: its icons float over a band at the foot of the
-screen where the page blurs and fades into the background, and sliding along them makes them swell like a Mac's dock.
+screen where the page fades into the background, and sliding along them makes them swell like a Mac's dock.
 Sheets and Today's plan are frosted panes that float above the page, and round buttons and chips are tinted glass. A
 sheet opened from a coloured button is solid in that colour, like the button, with the glass rim and sheen and its
 buttons and chips mixed from it. A sheet whose list scrolls under a header or a Save row (the exercise picker, Muscle
@@ -258,9 +258,9 @@ small preview of the app in its own colours, and a pick colours the whole app at
   target, streaks, charts and the today panel.
 - **Phone app:** install it to the Home Screen (the login page's **Install the app** shows how on each device, or opens the browser's own install prompt). It opens without a connection and never zooms. A floating dock
   holds the five tabs (Home, Splits, Exercises, Logbook, Settings), with the + session button beside it. It has no bar:
-  the icons hover over a band where the page blurs and fades, and the tab you're on shows by its darker, bolder icon.
+  the icons hover over a band where the page fades into its colour, and the tab you're on shows by its darker, bolder icon.
   Tap a tab, or press and slide along the icons: they swell like a Mac's dock as your finger passes, part to make
-  room, and show the tab's name above it, and the one you let go on opens with a little hop. It stays put while you
+  room, and the tab's name rises out of its icon above it, and the one you let go on opens with a little hop. It stays put while you
   scroll, and so does the session bar; tapping the tab you're on glides back to the top. Every switch in the app (Units, Week starts on, the Logbook's
   Calendar | List, the Coach tabs and more) slides the same way. On Settings the + steps aside and the tabs spread
   into its place, all of it moving by transform so it stays smooth while the phone is busy. Changing tab, the new page

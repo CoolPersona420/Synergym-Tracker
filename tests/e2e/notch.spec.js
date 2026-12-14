@@ -52,7 +52,7 @@ test('sideways: the greeting stays phone-sized and the dock keeps clear of the n
   for (const t of await things(page, '#nav *')) { expect(t.left, t.what).toBeGreaterThanOrEqual(59); expect(t.right, t.what).toBeLessThanOrEqual(852 - 59); expect(t.bottom, t.what).toBeLessThanOrEqual(393 - 21); }
 });
 
-test('upright: scrolled to the end of every tab, nothing you can read or press is under the blur behind the dock', async ({ browser }, info) => {
+test('upright: scrolled to the end of every tab, nothing you can read or press is under the band behind the dock', async ({ browser }, info) => {
   test.skip(info.project.name !== 'phone', 'an iPhone');
   const page = await app(browser, 402, 874, { top: 62, bottom: 34 });
   await page.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 }); });
@@ -67,12 +67,7 @@ test('upright: scrolled to the end of every tab, nothing you can read or press i
     expect(band, v).toBeLessThan(874 - 140);
     for (const t of await things(page, '#view *')) expect(t.bottom, `${v}: ${t.what}`).toBeLessThanOrEqual(band);
   }
-  /* the blur's layers run past the screen's sides on an iPhone (Safari's engine), so their own soft edges are never on
-     screen; in Chrome, which mirrors the page into a blur that runs off screen, they stop at the sides */
-  const layers = await page.evaluate(() => [...document.querySelectorAll('.dock-veil > i')].map(i => { const r = i.getBoundingClientRect(); return [r.left, r.right]; }));
-  for (const [l, r] of layers) { expect(l).toBe(0); expect(r).toBe(402); }
-  const ios = await page.evaluate(() => { const out = []; const walk = rules => { for (const r of rules) { if (r.conditionText && /-webkit-touch-callout/.test(r.conditionText)) out.push(r.cssText); if (r.cssRules) walk(r.cssRules); } };
-    for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch { /* another origin */ } } return out.join(' '); });
-  expect(ios).toMatch(/\.dock-veil > i\s*\{\s*inset: 0px -2rem;?\s*\}/);
+  /* the band spans the screen edge to edge, and nothing runs past its sides */
+  expect(await page.locator('#app > .dock-veil').evaluate(el => { const r = el.getBoundingClientRect(); return [r.left, r.right]; })).toEqual([0, 402]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(402);
 });

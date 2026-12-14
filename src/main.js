@@ -939,7 +939,7 @@ function sizeDash() {
   /* the dock and the new-session button floating above it (from layout, not its entrance animation), so Edit home
      never ends up under the button */
   let top = nav && !nav.hidden ? nav.getBoundingClientRect().top + Math.min(0, fab && fab.offsetParent === nav ? fab.offsetTop : 0) : innerHeight;
-  /* and the band behind the dock where the page blurs, which reaches higher: at the end of the page nothing is under it */
+  /* and the band behind the dock where the page fades, which reaches higher: at the end of the page nothing is under it */
   const veil = $('#app > .dock-veil');
   if (nav && !nav.hidden && veil && getComputedStyle(veil).display !== 'none') top = Math.min(top, innerHeight - veil.offsetHeight);
   const dock = nav && !nav.hidden ? innerHeight - top + 12 : 24;
@@ -1033,10 +1033,10 @@ function renderNav() {
   if (!fab) {
     nav.innerHTML = ''; fab = document.createElement('button'); fab.className = 'nav-train'; nav.appendChild(fab);
   }
-  /* behind the dock, a band where the page blurs and fades into its colour (style.css: .dock-veil), so the floating
+  /* behind the dock, a band where the page fades into its colour (style.css: .dock-veil), so the floating
      icons stand clear of it; it sits just under the dock, inside the app */
   if (!nav.previousElementSibling || !nav.previousElementSibling.classList.contains('dock-veil')) {
-    const veil = document.createElement('div'); veil.className = 'dock-veil'; veil.setAttribute('aria-hidden', 'true'); veil.innerHTML = '<i></i><i></i><i></i><i></i>'; nav.before(veil);
+    const veil = document.createElement('div'); veil.className = 'dock-veil'; veil.setAttribute('aria-hidden', 'true'); nav.before(veil);
   }
   /* the tabs are kept too, so they can glide when the dock stretches; only which one is on changes */
   const sig = coachOn() ? 'coach' : '-', tabs = [...nav.querySelectorAll(':scope > .nav-i')];

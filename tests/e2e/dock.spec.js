@@ -19,7 +19,7 @@ const capable = page => page.addInitScript(() => {
   Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
 });
 
-test('phone: behind the dock the page blurs, more toward the foot of the screen, and the band stays with the dock', async ({ page }, info) => {
+test('phone: behind the dock the page fades into its colour, solid at the foot of the screen, and the band stays with the dock', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'the phone dock');
   await capable(page);
   await login(page, many(), 'A');
@@ -29,10 +29,12 @@ test('phone: behind the dock the page blurs, more toward the foot of the screen,
   await expect(veil).toHaveCount(1);
   const v = await veil.evaluate(el => { const r = el.getBoundingClientRect(), n = document.querySelector('#nav').getBoundingClientRect(), c = getComputedStyle(el);
     return { top: r.top, bottom: innerHeight - r.bottom, navTop: n.top, z: +c.zIndex, nz: +getComputedStyle(document.querySelector('#nav')).zIndex, pe: c.pointerEvents,
-      blur: [...el.children].map(i => getComputedStyle(i).backdropFilter) }; });
+      bf: c.backdropFilter, layers: el.children.length, image: c.backgroundImage }; });
   /* it reaches from the foot of the screen to well above the icons, under the dock, and never takes a tap */
   expect(v.bottom).toBeLessThanOrEqual(0.5); expect(v.top).toBeLessThan(v.navTop - 40); expect(v.z).toBeLessThan(v.nz); expect(v.pe).toBe('none');
-  expect(v.blur).toEqual(['blur(1px)', 'blur(3px)', 'blur(7px)', 'blur(14px)']);
+  /* painted, not blurred: a fade from clear to the page colour, with nothing inside it */
+  expect(v.bf).toBe('none'); expect(v.layers).toBe(0);
+  expect(v.image).toMatch(/^linear-gradient\(rgba\(0, 0, 0, 0\), .* 70%\)$/);
   /* scrolling down, it stays at the foot of the screen with the dock, the whole way */
   expect(await scrollSteps(page, 40)).toBeGreaterThan(200);
   expect(await veil.evaluate(el => Math.round(innerHeight - el.getBoundingClientRect().bottom))).toBe(0);
@@ -44,7 +46,7 @@ test('phone: behind the dock the page blurs, more toward the foot of the screen,
   await expect(veil).toBeHidden();
 });
 
-test('phone: changing tab, the band behind the dock stays put and blurred the whole way', async ({ page }, info) => {
+test('phone: changing tab, the band behind the dock stays put the whole way', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'the phone dock');
   await capable(page);
   await login(page, many(), 'A');
@@ -56,25 +58,18 @@ test('phone: changing tab, the band behind the dock stays put and blurred the wh
   await page.click('#nav [data-v="exercises"]');
   await expect(page.locator('html')).toHaveClass(/\bvt\b/);
   await page.waitForTimeout(400);
-  /* while the page is a picture (and Safari leaves a blur out of a picture), the band and its layers are lifted out of
-     it, and each layer's blur is on the change's own layer, over the band's place */
+  /* while the page is a picture, the band is lifted out of it and held where it is: it neither moves nor fades */
   const mid = await page.evaluate(() => {
-    const veil = document.querySelector('.dock-veil'), r = veil.getBoundingClientRect(), H = document.documentElement;
-    const g = n => getComputedStyle(H, `::view-transition-group(${n})`);
-    return { names: [veil, ...veil.children].map(e => getComputedStyle(e).viewTransitionName),
-      blur: [1, 2, 3, 4].map(k => g('veil' + k).backdropFilter), masked: [1, 2, 3, 4].every(k => /gradient/.test(g('veil' + k).maskImage)),
-      still: [1, 2, 3, 4].every(k => g('veil' + k).animationName === 'none'), old: getComputedStyle(H, '::view-transition-old(veil4)').display,
-      size: [Math.round(parseFloat(g('veil4').width)), Math.round(parseFloat(g('veil4').height))], box: [Math.round(veil.lastElementChild.getBoundingClientRect().width), Math.round(r.height)] };
+    const veil = document.querySelector('.dock-veil'), r = veil.getBoundingClientRect(), H = document.documentElement, g = getComputedStyle(H, '::view-transition-group(veil)');
+    return { name: getComputedStyle(veil).viewTransitionName, still: g.animationName === 'none' && getComputedStyle(H, '::view-transition-new(veil)').animationName === 'none',
+      old: getComputedStyle(H, '::view-transition-old(veil)').display, size: [Math.round(parseFloat(g.width)), Math.round(parseFloat(g.height))], box: [Math.round(r.width), Math.round(r.height)] };
   });
-  expect(mid.names).toEqual(['veil', 'veil1', 'veil2', 'veil3', 'veil4']);
-  expect(mid.blur).toEqual(['blur(1px)', 'blur(3px)', 'blur(7px)', 'blur(14px)']);
-  expect(mid.masked).toBe(true); expect(mid.still).toBe(true); expect(mid.old).toBe('none');
-  /* each over its layer's place */
+  expect(mid.name).toBe('veil'); expect(mid.still).toBe(true); expect(mid.old).toBe('none');
   expect(mid.size).toEqual(mid.box);
-  /* once it has changed, nothing is lifted out any more and the band blurs as before */
+  /* once it has changed, nothing is lifted out any more, and the band is the same fade */
   await expect(page.locator('html')).not.toHaveClass(/\bvt\b/, { timeout: 8000 });
-  expect(await page.evaluate(() => [...document.querySelectorAll('.dock-veil, .dock-veil > i')].map(e => getComputedStyle(e).viewTransitionName))).toEqual(['none', 'none', 'none', 'none', 'none']);
-  expect(await page.evaluate(() => [...document.querySelector('.dock-veil').children].map(i => getComputedStyle(i).backdropFilter))).toEqual(['blur(1px)', 'blur(3px)', 'blur(7px)', 'blur(14px)']);
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).viewTransitionName)).toBe('none');
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backgroundImage)).toMatch(/^linear-gradient\(.* 70%\)$/);
 });
 
 test('phone: changing tab, the icon hops; the page change and a sheet blur as they move and leave no blur behind', async ({ page }, info) => {
@@ -119,16 +114,16 @@ test('phone: changing tab, the icon hops; the page change and a sheet blur as th
   await expect.poll(() => sp.evaluate(el => getComputedStyle(el).clipPath)).toBe('none');
 });
 
-test('phone: on a lite device the band is painted, not blurred, and nothing moves with motion blur', async ({ page }, info) => {
+test('phone: on a lite device the band is the same fade, and nothing moves with motion blur', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'the phone dock');
   await page.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 2 }); });
   await login(page, new FakeSupabase({ ...benchHistory(), profile: { theme: 'nord' } }), 'A');
   await expect(page.locator('html')).toHaveClass(/\blite\b/);
   const v = await page.evaluate(() => { const el = document.querySelector('.dock-veil'), c = getComputedStyle(el);
-    return { image: c.backgroundImage, layers: [...el.children].map(i => getComputedStyle(i).display), mb: getComputedStyle(document.documentElement).getPropertyValue('--mb').trim() }; });
+    return { image: c.backgroundImage, layers: el.children.length, mb: getComputedStyle(document.documentElement).getPropertyValue('--mb').trim() }; });
   /* Nord's page colour, solid at the foot */
-  expect(v.image).toContain('rgb(46, 52, 64) 80%');
-  expect(v.layers).toEqual(['none', 'none', 'none', 'none']);
+  expect(v.image).toContain('rgb(46, 52, 64) 70%');
+  expect(v.layers).toBe(0);
   expect(v.mb).toBe('0');
 });
 

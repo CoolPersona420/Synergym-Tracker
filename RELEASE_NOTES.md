@@ -10,6 +10,17 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.6.2-alpha · 14 December 2026
+
+- **No more blur behind the dock:** under the dock the page now fades smoothly into its own colour instead of blurring.
+  It looks the same in every theme and browser, can no longer vanish on a tab change or while you scroll, and costs
+  nothing to draw.
+- **The dock's name tag moves like the rest of the app:** slide along the dock and the tab's name rises out of its
+  icon, its words softening into focus, and settles once. It glides from tab to tab on the same calm curve, its width
+  following each name as they cross-fade, and sinks back into the icon when you let go.
+
+---
+
 ## 0.6.1-alpha · 14 December 2026
 
 - **Quicker morphs:** a panel coming out of its button, the day card turning into the day picker, a card growing

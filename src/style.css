@@ -1849,12 +1849,17 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   /* sliding, the tab's name has the space above the dock: the Start session hint steps out of its way */
   .nav.drag .nav-train .nl{opacity:0;transition-duration:.12s}
   .nav.drag .nav-i.hot{color:var(--ink)}
-  /* the name of the tab under the finger floats above it */
+  /* the name of the tab under the finger floats above it. It comes out of the icon and goes back into it the way a
+     panel comes out of its button (dockdrag.js): rising and growing from the icon, its words softening into focus,
+     settling once without going past. Sliding on, it glides to the next tab on the same calm curve, its width follows
+     the new name, and the names cross-fade instead of swapping. */
   .nav-tip{display:block;position:absolute;z-index:3;left:0;bottom:calc(100% + 14px);translate:calc(var(--tx,0px) - 50%) 0;padding:5px 11px;border-radius:999px;
-    font:600 .8rem/1.2 var(--font-body,system-ui);letter-spacing:.01em;white-space:nowrap;color:var(--bg);background:var(--ink);
-    box-shadow:0 8px 18px -8px rgba(0,0,0,.45);pointer-events:none;opacity:0;scale:.8;transform-origin:50% 100%;
-    transition:translate .14s var(--ease),opacity .2s,scale .25s var(--spring)}
-  .nav.drag .nav-tip{opacity:1;scale:1}
+    box-sizing:content-box;height:calc(.8rem * 1.2);font:600 .8rem/1.2 var(--font-body,system-ui);letter-spacing:.01em;white-space:nowrap;color:var(--bg);background:var(--ink);
+    box-shadow:0 8px 18px -8px rgba(0,0,0,.45);pointer-events:none;opacity:0;transform-origin:50% 100%;
+    transition:translate .3s var(--spring-open),width .3s var(--spring-open)}
+  .nav-tip > b{position:absolute;left:50%;top:5px;translate:-50% 0;font:inherit}
+  .nav-tip.jump{transition:none}
+  .nav.drag .nav-tip{opacity:1}
   /* the session button: at the right end of the dock's box, centred on the icons */
   .nav-train{left:auto;right:0;top:50%;bottom:auto;transform:translateY(-50%) scale(1);
     transition:transform .6s var(--spring) .42s,opacity .14s linear .42s,visibility 0s .42s}
@@ -1871,46 +1876,19 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   /* its first-run hint floats above it */
   .nav-train .nl{right:0;top:auto;bottom:calc(100% + 12px);transform:translateY(8px)}
   body.fab-hint .nav-train .nl{transform:none}
-  /* Behind the dock the page softens: a band at the foot of the screen that blurs more the lower it goes and fades
-     into the page colour. Layers of blur, each stronger and lower than the last, make it grow smoothly instead of
-     starting at a line. It is part of the page, not the dock, and it stays put and blurred while the page changes
-     (below). */
+  /* Behind the dock the page fades into its own colour: a band at the foot of the screen, clear at its top and solid at
+     the foot, so the floating icons stand clear of whatever scrolls under them. Only paint, no blur: nothing can drop it
+     (Safari lost a blur on a tab change or mid-scroll), it looks the same everywhere and costs nothing to draw. It is
+     part of the page, not the dock, and it holds still while the page changes (below). */
   .dock-veil{display:block;position:fixed;z-index:19;left:0;right:0;bottom:0;height:calc(8.25rem + env(safe-area-inset-bottom,0px));pointer-events:none;
-    background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 30%,transparent) 40%,color-mix(in srgb,var(--bg) 70%,transparent));
+    background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 80%,transparent) 40%,var(--bg) 70%);
     transition:translate .45s var(--ease),visibility 0s}
-  .dock-veil > i{position:absolute;inset:0}
-  /* on iPhone and iPad each layer runs past the screen's sides, so the fading edge a blur has at its own sides is never
-     on screen. Not in Chrome: it draws a mirror of the page into the part of a blur that runs off screen. */
-  @supports (-webkit-touch-callout:none){.dock-veil > i{inset:0 -2rem}}
-  .dock-veil > i:nth-child(1){-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);-webkit-mask-image:linear-gradient(transparent,#000 15%,#000 35%,transparent 50%);mask-image:linear-gradient(transparent,#000 15%,#000 35%,transparent 50%)}
-  .dock-veil > i:nth-child(2){-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(transparent 15%,#000 35%,#000 50%,transparent 65%);mask-image:linear-gradient(transparent 15%,#000 35%,#000 50%,transparent 65%)}
-  .dock-veil > i:nth-child(3){-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);-webkit-mask-image:linear-gradient(transparent 35%,#000 50%,#000 65%,transparent 80%);mask-image:linear-gradient(transparent 35%,#000 50%,#000 65%,transparent 80%)}
-  .dock-veil > i:nth-child(4){-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(transparent 50%,#000 65%);mask-image:linear-gradient(transparent 50%,#000 65%)}
   body.in-session .dock-veil,body.in-full .dock-veil{translate:0 100%;visibility:hidden;transition:translate .45s var(--ease),visibility 0s .45s}
   body.no-nav .dock-veil{display:none}
-  /* lite devices and less transparency: no blur, the band is the page colour, solid at the foot */
-  html.lite .dock-veil{background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 75%,transparent) 40%,var(--bg) 80%)}
-  html.lite .dock-veil > i{display:none}
-  /* while the page changes it is a picture, and Safari can't put a blur in a picture: the band and its layers are
-     lifted out of it for the change, the band's colour stays where it is, and each layer's blur goes on the change's
-     own layer at the same place, live over the pages moving under it */
+  /* while the page changes it is lifted out of the moving picture and stays where it is */
   html.vt .dock-veil{view-transition-name:veil}
-  html.vt .dock-veil > i:nth-child(1){view-transition-name:veil1}
-  html.vt .dock-veil > i:nth-child(2){view-transition-name:veil2}
-  html.vt .dock-veil > i:nth-child(3){view-transition-name:veil3}
-  html.vt .dock-veil > i:nth-child(4){view-transition-name:veil4}
-  ::view-transition-group(veil),::view-transition-group(veil1),::view-transition-group(veil2),::view-transition-group(veil3),::view-transition-group(veil4){animation:none}
-  ::view-transition-old(veil),::view-transition-old(veil1),::view-transition-old(veil2),::view-transition-old(veil3),::view-transition-old(veil4),
-  ::view-transition-new(veil1),::view-transition-new(veil2),::view-transition-new(veil3),::view-transition-new(veil4){display:none}
-  ::view-transition-new(veil){animation:none}
-  ::view-transition-group(veil1){-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);-webkit-mask-image:linear-gradient(transparent,#000 15%,#000 35%,transparent 50%);mask-image:linear-gradient(transparent,#000 15%,#000 35%,transparent 50%)}
-  ::view-transition-group(veil2){-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(transparent 15%,#000 35%,#000 50%,transparent 65%);mask-image:linear-gradient(transparent 15%,#000 35%,#000 50%,transparent 65%)}
-  ::view-transition-group(veil3){-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);-webkit-mask-image:linear-gradient(transparent 35%,#000 50%,#000 65%,transparent 80%);mask-image:linear-gradient(transparent 35%,#000 50%,#000 65%,transparent 80%)}
-  ::view-transition-group(veil4){-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(transparent 50%,#000 65%);mask-image:linear-gradient(transparent 50%,#000 65%)}
-}
-@media (max-width:47.99rem) and (prefers-reduced-transparency:reduce){
-  .dock-veil{background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 75%,transparent) 40%,var(--bg) 80%)}
-  .dock-veil > i{display:none}
+  ::view-transition-group(veil),::view-transition-new(veil){animation:none}
+  ::view-transition-old(veil){display:none}
 }
 @media (max-width:47.99rem) and (hover:hover){.nav-train:hover .nl{transform:none}}
 @media (prefers-reduced-motion:reduce){.nav-i,.nav-tip,.dock-veil,.nav-train,body.on-prefs .nav-train,body.in-full .nav-train,.nav-train .ring .ico{transition:none}}
