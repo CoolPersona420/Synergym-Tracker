@@ -1124,17 +1124,19 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-rise-back}
    card now sits, as the page behind comes forward. The springs are a critically damped spring's curve: quick at first,
    then easing in, never over. */
 :root{--spring-open:linear(0, 0.015 2%, 0.053 4%, 0.107 6%, 0.169 8%, 0.236 10%, 0.337 13%, 0.434 16%, 0.551 20%, 0.649 24%, 0.730 28%, 0.808 33%, 0.865 38%, 0.913 44%, 0.944 50%, 0.968 57%, 0.983 65%, 0.992 75%, 0.997 87%, 1);
-  --spring-close:var(--spring-open)}
-::view-transition-group(morph){z-index:3;animation-duration:.7s;animation-timing-function:var(--spring-open)}
-html[data-nav="shrink"]::view-transition-group(morph){animation-duration:.62s;animation-timing-function:var(--spring-close)}
+  --spring-close:var(--spring-open);
+  /* how long the card takes to become its page, and to go back into its card */
+  --morph-in:.56s;--morph-out:.5s}
+::view-transition-group(morph){z-index:3;animation-duration:var(--morph-in);animation-timing-function:var(--spring-open)}
+html[data-nav="shrink"]::view-transition-group(morph){animation-duration:var(--morph-out);animation-timing-function:var(--spring-close)}
 /* the shape: solid all the way (a page's own background is the screen's, not its), round where the card is */
-::view-transition-image-pair(morph){overflow:clip;animation:vt-morph-open .7s cubic-bezier(.25,.8,.25,1) both}
-html[data-nav="shrink"]::view-transition-image-pair(morph){animation:vt-morph-close .62s cubic-bezier(.3,.7,.2,1) both}
+::view-transition-image-pair(morph){overflow:clip;animation:vt-morph-open var(--morph-in) cubic-bezier(.25,.8,.25,1) both}
+html[data-nav="shrink"]::view-transition-image-pair(morph){animation:vt-morph-close var(--morph-out) cubic-bezier(.3,.7,.2,1) both}
 ::view-transition-old(morph),::view-transition-new(morph){mix-blend-mode:normal}
-::view-transition-old(morph){animation:vt-face-out .7s ease both}
-::view-transition-new(morph){animation:vt-face-in .7s ease both}
-html[data-nav="shrink"]::view-transition-old(morph){animation:vt-face-out-late .62s ease both}
-html[data-nav="shrink"]::view-transition-new(morph){animation:vt-face-in-late .62s ease both}
+::view-transition-old(morph){animation:vt-face-out var(--morph-in) ease both}
+::view-transition-new(morph){animation:vt-face-in var(--morph-in) ease both}
+html[data-nav="shrink"]::view-transition-old(morph){animation:vt-face-out-late var(--morph-out) ease both}
+html[data-nav="shrink"]::view-transition-new(morph){animation:vt-face-in-late var(--morph-out) ease both}
 /* a card with nowhere to go back to (gone from Home) just fades */
 ::view-transition-old(morph):only-child{animation:fade-out .3s ease both}
 ::view-transition-new(morph):only-child{animation:vt-face-in .3s ease both}
@@ -1152,10 +1154,10 @@ html[data-nav="shrink"]::view-transition-new(morph){animation:vt-face-in-late .6
 @keyframes vt-face-out-late{from{opacity:1}32%,to{opacity:0}}
 @keyframes vt-face-in-late{from,20%{opacity:0}52%,to{opacity:1}}
 /* the page behind: it eases back around the card, and comes forward again around it */
-html[data-nav="grow"]::view-transition-old(root){animation:vt-sink .7s var(--ease-io) both;transform-origin:var(--g-ox) var(--g-oy)}
-html[data-nav="grow"]::view-transition-new(root){animation:vt-late-in .7s linear both}
-html[data-nav="shrink"]::view-transition-old(root){z-index:1;animation:vt-early-out .62s linear both}
-html[data-nav="shrink"]::view-transition-new(root){animation:vt-unsink .62s cubic-bezier(.3,.7,.2,1) both;transform-origin:var(--g-ox) var(--g-oy)}
+html[data-nav="grow"]::view-transition-old(root){animation:vt-sink var(--morph-in) var(--ease-io) both;transform-origin:var(--g-ox) var(--g-oy)}
+html[data-nav="grow"]::view-transition-new(root){animation:vt-late-in var(--morph-in) linear both}
+html[data-nav="shrink"]::view-transition-old(root){z-index:1;animation:vt-early-out var(--morph-out) linear both}
+html[data-nav="shrink"]::view-transition-new(root){animation:vt-unsink var(--morph-out) cubic-bezier(.3,.7,.2,1) both;transform-origin:var(--g-ox) var(--g-oy)}
 /* the screen's edges (the status bar, below a short page) take the page's colour once the card has all but filled it,
    and give it back as the page starts to shrink */
 @keyframes vt-late-in{from,25%{opacity:0}50%,to{opacity:1}}

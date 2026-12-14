@@ -2418,7 +2418,7 @@ function closeRestPick() {
   if (!RP) return;
   /* it drains back into the rest button: a copy goes, so the picker itself is gone at once */
   if (liquid() && RP._lqFrom) { const c = RP.cloneNode(true); c.className = 'rp-ghost'; husk(c); c.setAttribute('aria-hidden', 'true'); c.inert = true;
-    document.body.append(c); drain(c, { src: RP._lqFrom, dur: 520, clear: true, done: () => c.remove() }); }
+    document.body.append(c); drain(c, { src: RP._lqFrom, dur: 420, clear: true, done: () => c.remove() }); }
   RP.remove(); RP = null;
 }
 /* it closes on a tap anywhere else, Escape, a scroll, or leaving the page */
@@ -2494,7 +2494,7 @@ function openRestCard(fab) {
   restCardTick(Date.now(), true); buzz(10);
   c.focus({ preventScroll: true });
   if (calm()) { c.classList.remove('flow'); c.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }); return; }
-  const H = c.offsetHeight, P = 700, $c = q => c.querySelector(q), arc = $c('.rc-ar'), blob = $c('.rc-blob');
+  const H = c.offsetHeight, P = 560, $c = q => c.querySelector(q), arc = $c('.rc-ar'), blob = $c('.rc-blob');
   const sh = [getComputedStyle(fab).boxShadow, getComputedStyle($c('.rc-face')).boxShadow], { xs, n } = settle(P);
   RC.anims = [
     /* pour: from the button as the finger left it, it runs left along the bar and rises to the card a moment behind */
@@ -2523,7 +2523,7 @@ function closeRestCard(instant) {
   if (instant || !c.isConnected) return done();
   if (calm()) { c.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.94)' }], { duration: 160, easing: 'ease-in', fill: 'forwards' }).onfinish = done; return; }
   const lit = restingIn(cur()), W = c.offsetWidth, H = c.offsetHeight, F = $('.rest-fab')?.offsetWidth || 52, $c = q => c.querySelector(q), blob = $c('.rc-blob');
-  const FO = 140, PU = 600, fab = $('.rest-fab'), sh = [fab ? getComputedStyle(fab).boxShadow : 'none', getComputedStyle($c('.rc-face')).boxShadow];
+  const FO = 140, PU = 480, fab = $('.rest-fab'), sh = [fab ? getComputedStyle(fab).boxShadow : 'none', getComputedStyle($c('.rc-face')).boxShadow];
   if (!lit) c.classList.add('rc-dry');
   c.classList.add('flow');
   rcParts(c).forEach((el, i) => el.animate([{ opacity: 1 }, { opacity: 0, transform: i ? 'translateY(4px)' : 'scale(.94)' }], { duration: FO, easing: 'ease-in', fill: 'forwards' }));
@@ -4912,7 +4912,7 @@ function openThemes(from) {
   const frames = thxFrames(from);
   document.body.appendChild(thx); document.documentElement.classList.add('thx-open');
   const on = thx.querySelector('.thx-c.on'); if (on) thx.scrollTop = Math.max(0, on.offsetTop - (innerHeight - on.offsetHeight) / 2);
-  if (liquid() && from) pour(thx, { from, dur: 660 });
+  if (liquid() && from) pour(thx, { from, dur: 530 });
   else { if (from) tint(thx, from); const k = thx.animate(frames, thxTiming(.5)); k.onfinish = () => { if (thx) thx.style.clipPath = 'none'; }; }
   thx.querySelector('.thx-in').animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], thxTiming(.45, liquid() && from ? .3 : .06));
   setTimeout(() => thx && thx.querySelector('.xbtn')?.focus({ preventScroll: true }), 60);
@@ -4924,7 +4924,7 @@ function closeThemes() {
   for (const c of $$('.thx-c', el)) c.removeAttribute('data-act');
   el.querySelector('.thx-in').animate([{ opacity: 1 }, { opacity: 0 }], thxTiming(.26));
   const done = () => { el.remove(); if (!thx) { document.documentElement.classList.remove('thx-open'); if (from) from.focus({ preventScroll: true }); } };
-  if (liquid() && from && el._lqFrom) { drain(el, { dur: 620, done }); return; }
+  if (liquid() && from && el._lqFrom) { drain(el, { dur: 500, done }); return; }
   const k = el.animate(thxFrames(from).reverse(), thxTiming(.42));
   k.onfinish = done; k.oncancel = done;
 }

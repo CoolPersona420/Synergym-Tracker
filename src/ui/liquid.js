@@ -361,7 +361,7 @@ export function tint(el, from) { try { if (el) dye(el, sourceOf(from)); } catch 
 /* pour a panel out of what was just tapped (or `from`: an element). kids (what's in it) come in as it opens. */
 /* (if anything goes wrong, nothing is left hidden: neither the button nor what it carried, here or in the panel) */
 export function pour(el, opts) { try { return pour1(el, opts || {}); } catch { stop(el); unhide(el); if (el) release(el.querySelectorAll('.lq-held')); return null; } }
-function pour1(el, { from, dur = 700, kids = [], carry }) {
+function pour1(el, { from, dur = 560, kids = [], carry }) {
   if (!liquid() || !el || !el.isConnected) return null;
   stop(el);
   const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return null;
@@ -414,7 +414,7 @@ export function drain(el, opts = {}) {
   let ok = false; const o = { ...opts, done: () => { if (ok) return; ok = true; const s = opts.src || el && el._lqFrom; show(s); if (s) { release(s.held); s.held = null; } opts.done && opts.done(); } };
   try { return drain1(el, o); } catch { o.done(); return null; }
 }
-function drain1(el, { src, dur = 640, scrim, done, clear, carry }) {
+function drain1(el, { src, dur = 520, scrim, done, clear, carry }) {
   if (!liquid() || !el || !el.isConnected) return done();
   src = src || el._lqFrom; stop(el); relink1(src);
   const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return done();

@@ -10,6 +10,13 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.6.1-alpha · 14 December 2026
+
+- **Quicker morphs:** a panel coming out of its button, the day card turning into the day picker, a card growing
+  into its page and the rest card all take about a fifth less time. They still settle once, without bouncing.
+
+---
+
 ## 0.6.0-alpha · 14 December 2026
 
 - **Calm, subtle motion:** everything settles once and nothing bounces. Panels, menus and sheets still grow out of
