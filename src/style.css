@@ -988,6 +988,9 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-in-back}
 html{overscroll-behavior-y:none}
 html.ios{overscroll-behavior-y:auto}
 button,a,label,input,select,textarea,[data-act]{touch-action:manipulation}
+/* a tap on a button's icon or picture is the button's own: on iPhone the haptic rides on the tap's click inside the
+   element tapped (src/ui/haptics.js), and an icon can't hold it */
+:is(button,a[href],[data-act],[role="button"],[role="switch"],summary) :is(svg,img,canvas,video){pointer-events:none}
 .ttl-c{display:none}
 @media (hover:none){
   /* no sticky hover states after a tap; no text selection or callouts on controls */
