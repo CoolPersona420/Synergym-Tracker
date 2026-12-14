@@ -9,6 +9,23 @@
    computers have nothing to feel. */
 import { haptic as play, engine } from 'vibration';
 
+/* Most taps here draw the page again in their click handler, which throws away the button tapped, and the label in
+   it with it, before the click is done: the label's switch was never flipped, and nothing was felt. So a label
+   taken out of the page along with what it was in is put straight back, at the end of the page, in time for the
+   click to finish on it, and only then: outside a click, a stray one would catch the next tap there. One the
+   library takes out itself (its tap is over) is left out, and forgotten. */
+if (engine === 'ios-relay' && typeof MutationObserver === 'function') {
+  let relay = null, clicking = false;
+  addEventListener('click', e => { if (!e.isTrusted) return; clicking = true; setTimeout(() => { clicking = false; }, 0); }, { capture: true, passive: true });
+  new MutationObserver(recs => {
+    for (const r of recs) {
+      for (const n of r.addedNodes) if (n.localName === 'vibration-relay') relay = n;
+      for (const n of r.removedNodes) if (n === relay && !relay.isConnected) relay = null;
+    }
+    if (clicking && relay && !relay.isConnected) document.body.append(relay);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+}
+
 const KEY = 'sg-haptics';
 const coarse = typeof matchMedia === 'function' ? matchMedia('(pointer:coarse)') : { matches: false };
 
