@@ -3433,6 +3433,11 @@ html.lq .btn:not([disabled]):active{transform:translateY(1px)}
 .lq-ico svg{width:100%;height:100%}
 /* the button while it is the panel */
 .lq-hide{opacity:0!important;transition:none!important}
+/* what a panel carries across (liquid.js fly): copies of each end flying above it, the real ones hidden meanwhile */
+.lq-carry{position:fixed;inset:0;z-index:41;pointer-events:none;overflow:hidden}
+.lq-carry > *{will-change:transform,opacity}
+.lq-held{visibility:hidden!important}
+.lq-now,.lq-now *{transition:none!important}
 /* a panel in the colour of the button it came from (--dye, with --dye-ink its text): it and everything in it read the
    theme's tokens remade from those two, so cards, fields, lines and buttons inside still read on it. The Liquid Glass
    tokens built from them are built again here (a token made of others is fixed where it's declared), so its control

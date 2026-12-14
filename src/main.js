@@ -32,7 +32,7 @@ import { topPanel } from './ui/toppanel.js';
 import { swipeRows } from './ui/swiperow.js';
 import { dockDrag } from './ui/dockdrag.js';
 import { tactile } from './ui/tactile.js';
-import { liquidInit, liquid, pour, drain, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow, knobFlow } from './ui/liquid.js';
+import { liquidInit, liquid, pour, drain, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow, knobFlow, tapped } from './ui/liquid.js';
 import { segDrag } from './ui/segdrag.js';
 import { reorderDrag } from './ui/reorder.js';
 import { PLATES, BARS, platesFor, sideText } from './lib/plates.js';
@@ -3090,6 +3090,8 @@ let sheetGen = 0;
    opens at its ⋯), or else the one just tapped. A sheet opened from inside another (a menu's item, a question's
    answer) opens where that one was (lastAt) */
 let sheetAt = null, sheetPop = false, lastAt = null;
+/* parts of the button that are in the sheet too and fly between the two as it opens and closes (dayCarry) */
+let sheetCarry = null;
 /* pop: a short menu or question, as wide as it needs to be, beside its button rather than across the screen */
 const atButton = (el, open, pop = false) => { sheetAt = el; sheetPop = pop; try { return open(); } finally { sheetAt = null; sheetPop = false; } };
 /* what the tap being handled was on, if it was a tap (a page's own button, or a sheet's, which stands for its own) */
@@ -3125,7 +3127,7 @@ let sheetFrom = null;
 /* run once when the sheet open now closes, however it closes (Done, ✕, the scrim, Escape, a swipe down) */
 let sheetAfter = null;
 /* a sheet opens at its top, not scrolled to where the last one was left (a hidden box keeps its scroll) */
-function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden, at = sheetAt || (was ? tapAt() : null), pop = sheetPop; sheetAt = null; sheetPop = false; if (was) { sheetFrom = document.activeElement; lastAt = at; } const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; if (was) sp0.scrollTop = 0; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
+function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden, at = sheetAt || (was ? tapAt() : null), pop = sheetPop, carry = was ? sheetCarry : null; sheetAt = null; sheetPop = false; sheetCarry = null; if (was) { sheetFrom = document.activeElement; lastAt = at; } const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0._carry = carry; sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; if (was) sp0.scrollTop = 0; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
   /* a new sheet opens where its button is, if it has one (sheetAt), and pours out of what was tapped, in its colour
      (liquid.js); a sheet already open just changes what's in it */
   if (was) {
@@ -3133,20 +3135,20 @@ function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('
     placeSheet(sh, sp0, at);
     /* after whatever fills it in the same moment (a day picker draws its days right after opening), before it's drawn */
     if (liquid()) { sp0.style.animation = 'none'; sp0.style.visibility = 'hidden'; const g = sheetGen;
-      queueMicrotask(() => { sp0.style.visibility = ''; if (g === sheetGen && !sh.hidden) { placeSheet(sh, sp0, at); pour(sp0, { from: at || undefined, kids: [$('#sheet .grab'), ...$('#sheet-body').children] }); } }); }
+      queueMicrotask(() => { sp0.style.visibility = ''; if (g === sheetGen && !sh.hidden) { placeSheet(sh, sp0, at); pour(sp0, { from: at || undefined, kids: [$('#sheet .grab'), ...$('#sheet-body').children], carry: carry ? carry.open(sp0) : null }); } }); }
     else tint(sp0, at || undefined);
   }
   const f = $('#sheet-body').querySelector('input:not([type=hidden]),button'); if (f && matchMedia('(pointer:fine)').matches) f.focus(); }
 function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.remove('open'); w.setAttribute('aria-expanded', 'false'); }
   /* it drains back into the button it came from and turns back into it, unless a swipe has already taken it away. The
      sheet itself goes at once; what drains is a copy with nothing in it that can be pressed or found (liquid.js) */
-  { const sh = $('#sheet'), sp = $('#sheet .sp'), src = sp._lqFrom; sp._lqFrom = null; lqStop(sp);
+  { const sh = $('#sheet'), sp = $('#sheet .sp'), src = sp._lqFrom, carry = sp._carry; sp._lqFrom = sp._carry = null; lqStop(sp);
     if (!sh.hidden && !sp.style.transform && liquid() && src) {
       const w = document.createElement('div'), sc = sh.querySelector('.scrim').cloneNode(false), c = sp.cloneNode(true);
       w.className = sh.className + ' lq-sheet'; w.style.cssText = sh.style.cssText; w.setAttribute('aria-hidden', 'true'); w.inert = true;
       husk(sc); husk(c);
       c.style.animation = 'none'; w.append(sc, c); document.body.append(w); c.scrollTop = sp.scrollTop;
-      drain(c, { src, scrim: sc, clear: true, done: () => w.remove() });
+      drain(c, { src, scrim: sc, clear: true, done: () => w.remove(), carry: carry ? carry.close(c, sp) : null });
     } else if (src) unhide({ _lqFrom: src });
     undye(sp); }
   $('#sheet').hidden = true; $('#sheet').classList.remove('at', 'hang', 'pop'); $('#sheet-body').innerHTML = ''; document.body.style.overflow = ''; const sp = $('#sheet .sp'); sp.style.transform = sp.style.transition = sp.style.animation = ''; const sc = $('#sheet .scrim'); sc.style.opacity = sc.style.transition = '';
@@ -3453,6 +3455,27 @@ function startMenu(force = false) {
   const again = doneToday().length > 0;
   dayPicker({ title: again ? 'Second session today' : 'Start a session', note: 'The session is filled in from that day. Change anything once it starts.',
     onPick: (sp, i) => startFromSplit(sp, i, true), foot: [{ label: 'Empty session', fn: () => startSession(true) }] });
+}
+/* The Home day card, on a phone, and the day picker it opens share three things: its day and its name are a row's
+   (the day up next), and its chevron is the sheet's ✕. They fly between the two (liquid.js, carry): opening, from the
+   card into the sheet; closing, back from the day picked (or the one up next) into the card as it's drawn again. */
+function dayCarry(card) {
+  const r0 = card.getBoundingClientRect();
+  const parts = c => { const m = c && c.isConnected && c.querySelector('.wp-m'); return m && m.getClientRects().length ? { t: m.querySelector('.wp-t'), b: m.querySelector('.wp-txt b'), dd: m.querySelector('.dd') } : null; };
+  /* the card as it is now (Home may have been drawn again): the one nearest where it was */
+  const now = () => { if (card.isConnected) return card; let best = null, bd = Infinity;
+    for (const c of $$('.what-pick[data-act="next-pick"]')) { const r = c.getBoundingClientRect(), d = Math.abs(r.top - r0.top) + Math.abs(r.left - r0.left); if (r.width && d < bd) { bd = d; best = c; } }
+    return best; };
+  const pair = (w, x) => w ? [w.querySelector('.lbl'), w.querySelector('b'), x] : [];
+  return {
+    open(sp) { const p = parts(card); if (!p) return null; const [l, b, x] = pair(sp.querySelector('.st-day.next'), sp.querySelector('.sh-h .xbtn'));
+      return [[p.t, l], [p.b, b], [p.dd, x, 'turn']]; },
+    /* copy: the closing sheet's copy, sp the sheet itself (the day tapped is found in it, then in the copy) */
+    close(copy, sp) { if (!parts(now())) return null;
+      const t = tapped(), w = t && t.el instanceof Element ? t.el.closest('.st-day') : null, i = w ? [...sp.querySelectorAll('.st-day')].indexOf(w) : -1;
+      const [l, b, x] = pair(copy.querySelectorAll('.st-day')[i] || copy.querySelector('.st-day.next'), copy.querySelector('.sh-h .xbtn')), to = k => () => parts(now())?.[k];
+      return [[l, to('t')], [b, to('b')], [x, to('dd'), 'turn']]; }
+  };
 }
 function nextMenu() {
   const nx = nextSplitDay();
@@ -4789,7 +4812,7 @@ const ACT = {
   'w-opt': el => { const v = el.dataset.v; WOPT[el.dataset.id] = /^\d+$/.test(v) ? +v : v; try { localStorage.setItem('sg-wopt', JSON.stringify(WOPT)); } catch {} render(false); },
   'w-close': () => back(),
   'rest-today': () => setRestToday(true),
-  'next-pick': el => { el.classList.add('open'); el.setAttribute('aria-expanded', 'true'); nextMenu(); },
+  'next-pick': el => { el.classList.add('open'); el.setAttribute('aria-expanded', 'true'); sheetCarry = dayCarry(el); nextMenu(); },
   'rest-undo': () => setRestToday(false),
   'w-size': el => { const list = homeEntries(), e = list.find(x => x.id === el.dataset.id); if (!e) return; e.size = el.dataset.v; saveEntries(list); buzz(); render(false); },
   'edit-home': () => editHome(),

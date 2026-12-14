@@ -96,12 +96,23 @@ export function paintOf(el) {
   }
   return null;
 }
+/* the corners of a button with nothing painted (an outline, or nothing): those of whatever in it is its whole size
+   (the Home day card's chip), else round */
+function radOf(el, r) {
+  const half = Math.min(r.width, r.height) / 2;
+  if (!el.isConnected) return half;
+  for (const c of [el, ...el.querySelectorAll(':scope > *, :scope > * > *')].slice(0, 14)) {
+    const b = c.getBoundingClientRect(); if (Math.abs(b.width - r.width) > 2 || Math.abs(b.height - r.height) > 2) continue;
+    const v = parseFloat(getComputedStyle(c).borderTopLeftRadius); if (v > 0) return Math.min(v, half);
+  }
+  return half;
+}
 function sourceOf(from) {
   const t = from === undefined ? tapped() : from; if (!t) return null;
   const el = t.getBoundingClientRect ? t : t.el || null, p = el && paintOf(el);
   const r = p ? p.r : el && el.isConnected ? rectOf(el.getBoundingClientRect()) : t.r;
   if (!r || !inView(r)) return null;
-  const s = { el, r, paint: p && p.el, color: p && p.color, ink: p && p.ink, rad: p ? p.rad : Math.min(r.width, r.height) / 2, key: keyOf(el) };
+  const s = { el, r, paint: p && p.el, color: p && p.color, ink: p && p.ink, rad: p ? p.rad : el ? radOf(el, r) : Math.min(r.width, r.height) / 2, key: keyOf(el) };
   const svg = p && p.el.querySelector('svg'), ir = svg && svg.getBoundingClientRect();
   if (ir && ir.width > 4) s.icon = { html: svg.outerHTML, w: ir.width, h: ir.height, color: getComputedStyle(svg).color, dx: ir.left + ir.width / 2 - (r.left + r.width / 2), dy: ir.top + ir.height / 2 - (r.top + r.height / 2) };
   return s;
@@ -173,7 +184,10 @@ function relink1(s) {
 /* after the page is drawn again: the buttons open panels came from are found again and kept hidden */
 export function relink() { for (const s of [...poured]) relink1(s); }
 /* whatever a panel was poured from comes back (a panel that went without draining) */
-export function unhide(el) { if (el && el._lqFrom) show(el._lqFrom); else { for (const e of document.querySelectorAll('.lq-hide')) e.classList.remove('lq-hide'); poured.clear(); } }
+export function unhide(el) {
+  if (el && el._lqFrom) { show(el._lqFrom); release(el._lqFrom.held); el._lqFrom.held = null; }
+  else { for (const e of document.querySelectorAll('.lq-hide, .lq-held')) e.classList.remove('lq-hide', 'lq-held'); poured.clear(); }
+}
 const inView = r => r && r.width > 0 && r.left < innerWidth && r.left + r.width > 0 && r.top < innerHeight && r.top + r.height > 0;
 
 /* ---------- a panel out of its button ----------
@@ -222,51 +236,140 @@ function spring(z, dur) {
   }
   return { xs, n, cross };
 }
-/* what's in a panel is this big (of its own size) where it leaves the button */
+/* what's in a panel is this big (of its own size) where it leaves the button, or as big as it has to be to be the
+   button's whole shape there (a button nearly as wide as its panel: smaller, the panel started narrower than it) */
 const K0 = .86;
 /* the panel (box R, corners rad) e of the way from the button (box S, corners srad; e 0) to itself (e 1): moved and
    scaled from its top left so that its outline, cut in its own space, lands where it should on the screen, and what's
    in it is as near the middle of that as the panel lets it be. full: the whole panel, a touch bigger or smaller about
    the place it's going (past 1, on a spring); pad lets the outline out past its edges (for its shadow). at: the point
-   in the panel that sits on the button's middle at the start. */
-function shape(R, S, srad, rad) {
+   in the panel that sits on the button's middle at the start.
+   Like a drop, it doesn't grow evenly: along the way it has furthest to go, its edge runs ahead and the sides catch
+   up (on the way back that edge leads the shrinking), and its corners swell rounder while it's moving fastest. Both
+   meet the panel exactly where its shape first fills it, so nothing jumps there. way: 1 pouring, -1 draining. */
+const ahead = e => e > 0 && e < 1 ? e ** .78 : e, behind = e => e > 0 && e < 1 ? e ** 1.28 : e;
+function shape(R, S, srad, rad, way = 1) {
   const W = R.width, H = R.height, cx = S.left + S.width / 2 - R.left, cy = S.top + S.height / 2 - R.top;
+  const tall = H / Math.max(1, S.height) >= W / Math.max(1, S.width), long = way > 0 ? ahead : behind, short = way > 0 ? behind : ahead;
+  const k0 = clamp(Math.max(K0, S.width / W, S.height / H), .1, 1);
+  const fx = tall ? short : long, fy = tall ? long : short;
   const frame = (e, full, pad = 0) => {
-    const vw = Math.max(4, lerp(S.width, W, e)), vh = Math.max(4, lerp(S.height, H, e));
-    const vx = lerp(S.left - R.left, 0, e) + vw / 2, vy = lerp(S.top - R.top, 0, e) + vh / 2;
+    const ex = full ? e : fx(e), ey = full ? e : fy(e);
+    const vw = Math.max(4, lerp(S.width, W, ex)), vh = Math.max(4, lerp(S.height, H, ey));
+    const vx = lerp(S.left - R.left, 0, ex) + vw / 2, vy = lerp(S.top - R.top, 0, ey) + vh / 2;
     let k = 1, lx = W / 2, ly = H / 2, hw = W / 2, hh = H / 2, r = rad;
     if (full) k = (vw / W + vh / H) / 2;
     else {
-      k = Math.max(.1, lerp(K0, 1, e)); hw = Math.min(vw / k, W) / 2; hh = Math.min(vh / k, H) / 2;
+      k = Math.max(.1, lerp(k0, 1, e), Math.min(1, vw / W), Math.min(1, vh / H)); hw = Math.min(vw / k, W) / 2; hh = Math.min(vh / k, H) / 2;
       lx = clamp(lerp(cx, W / 2, e), hw, W - hw); ly = clamp(lerp(cy, H / 2, e), hh, H - hh);
-      r = Math.min(Math.max(0, lerp(srad, rad, e)) / k, hw, hh);
+      const swell = e > 0 && e < 1 ? Math.sin(Math.PI * e) * Math.min(26, Math.min(vw, vh) * .12) : 0;
+      r = Math.min((Math.max(0, lerp(srad, rad, e)) + swell) / k, hw, hh);
     }
     return { ...mv(vx - k * lx, vy - k * ly, k), clipPath: `inset(${px(ly - hh - pad)} ${px(W - lx - hw - pad)} ${px(H - ly - hh - pad)} ${px(lx - hw - pad)} round ${px(r + pad)})` };
   };
-  const hw = Math.min(S.width / K0, W) / 2, hh = Math.min(S.height / K0, H) / 2;
-  return { frame, at: [clamp(cx, hw, W - hw), clamp(cy, hh, H - hh)] };
+  const hw = Math.min(S.width / k0, W) / 2, hh = Math.min(S.height / k0, H) / 2;
+  return { frame, k0, at: [clamp(cx, hw, W - hw), clamp(cy, hh, H - hh)] };
 }
 /* the button's icon over the panel, where the shape starts: it melts as the panel pours and wells back as it drains.
    A panel in its own colours (not the button's) gets the button's colour over it too, fading the same way. Placed
-   and sized against what's in the panel being K0 of its size there, so it lies exactly on the button's own. */
-function skin(el, s, at) {
+   and sized against what's in the panel being k0 of its size there, so it lies exactly on the button's own. */
+function skin(el, s, at, k0, icon = true) {
   if (!s || !s.color) return null;
   const t = document.createElement('div'); t.className = 'lq-tint'; t.setAttribute('aria-hidden', 'true');
   Object.assign(t.style, { background: el.classList.contains('lq-dye') ? 'transparent' : s.color, top: el.scrollTop + 'px', height: el.clientHeight + 'px' });
   let i = null;
-  if (s.icon) {
+  if (s.icon && icon) {
     i = document.createElement('div'); i.className = 'lq-ico'; i.innerHTML = s.icon.html;
-    Object.assign(i.style, { width: s.icon.w + 'px', height: s.icon.h + 'px', left: at[0] + s.icon.dx / K0 - s.icon.w / 2 + 'px', top: at[1] + s.icon.dy / K0 - s.icon.h / 2 + 'px', color: s.icon.color });
+    Object.assign(i.style, { width: s.icon.w + 'px', height: s.icon.h + 'px', left: at[0] + s.icon.dx / k0 - s.icon.w / 2 + 'px', top: at[1] + s.icon.dy / k0 - s.icon.h / 2 + 'px', color: s.icon.color });
     t.append(i);
   }
   el.append(t); return { t, i };
 }
 
+/* ---------- what a panel carries ----------
+   Parts of a button that have a place in its panel too (the Home day card's day and name are the day picker's row;
+   its chevron is the sheet's ✕) don't vanish into the panel: each one flies on the panel's own spring from where it
+   is to where it goes and turns into it on the way, a copy of each end (frozen as it looks) fading into the other.
+   The real ones are hidden meanwhile: where it lands until it has, the button's until the panel drains back into it.
+   carry: [from, to, how] pairs; how 'turn' for an icon (it turns about its middle), else text (it keeps its left edge
+   and grows to the other's size). */
+const LOOK = ['display', 'box-sizing', 'width', 'height', 'min-width', 'max-width', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+  'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-style', 'border-right-style', 'border-bottom-style',
+  'border-left-style', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'border-top-left-radius',
+  'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius', 'background-color', 'background-image', 'background-size',
+  'background-position', 'background-repeat', 'box-shadow', 'color', '-webkit-text-fill-color', 'font-family', 'font-size', 'font-weight', 'font-style',
+  'font-stretch', 'font-variant-numeric', 'font-feature-settings', 'font-variation-settings', 'letter-spacing', 'word-spacing', 'line-height',
+  'text-transform', 'text-align', 'text-overflow', 'text-shadow', 'text-decoration-line', 'white-space', 'overflow-x', 'overflow-y', 'vertical-align',
+  'flex-direction', 'flex-wrap', 'align-items', 'justify-content', 'justify-items', 'row-gap', 'column-gap', 'flex-grow', 'flex-shrink', 'flex-basis',
+  'align-self', 'grid-template-columns', 'grid-template-rows', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'];
+const INK = ['color', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'];
+/* a copy of el that looks as it does now (or as it will once its transitions have run: done), on its own */
+function frozen(el, done) {
+  if (done) el.classList.add('lq-now');
+  try {
+    const c = /** @type {Element} */ (el.cloneNode(true));
+    const walk = (a, b, top) => {
+      const cs = getComputedStyle(a), deep = !top && a instanceof SVGElement && !(a instanceof SVGSVGElement);
+      let t = ''; for (const p of deep ? INK : LOOK) { const v = cs.getPropertyValue(p); if (v) t += `${p}:${v};`; }
+      for (const n of [...b.attributes]) if (/^(id|class|style|role|tabindex|for|name|data-.*|aria-.*)$/.test(n.name)) b.removeAttribute(n.name);
+      b.setAttribute('style', t);
+      for (let i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i], false);
+    };
+    walk(el, c, true);
+    return c;
+  } finally { if (done) el.classList.remove('lq-now'); }
+}
+/* each end of a pair, measured and copied, and the real ones hidden (the from ends handed back to whoever brings
+   them back). within: where both ends have to be for it to be seen at all */
+function prep(carry, within) {
+  const out = [];
+  for (const [a, b, how] of carry || []) {
+    if (!a || !b || !a.isConnected || !b.isConnected) continue;
+    const ra = rectOf(a.getBoundingClientRect()), rb = rectOf(b.getBoundingClientRect());
+    if (ra.width < 1 || rb.width < 1 || !inView(ra) || !inView(rb) || (within && !within(ra, rb))) continue;
+    const turn = how === 'turn', size = e => turn ? e.getBoundingClientRect().width : parseFloat(getComputedStyle(e).fontSize) || 1;
+    out.push({ a, b, ra, rb, turn, k: size(b) / Math.max(1, size(a)), ga: frozen(a, false), gb: frozen(b, true) });
+  }
+  for (const p of out) { p.a.classList.add('lq-held'); p.b.classList.add('lq-held'); }
+  return out.length ? out : null;
+}
+const release = els => { for (const e of els || []) e.classList.remove('lq-held'); };
+/* fly them on the spring xs (n steps over dur ms): the copy of where it starts fades out between fade[0] and fade[1]
+   of the way through, the copy of where it lands in between fade[2] and fade[3]. A part's path bends a little, the
+   way it has furthest to go leading. Returns the animations and the layer they're on. */
+function fly(ps, xs, n, dur, fade) {
+  const layer = document.createElement('div'); layer.className = 'lq-carry'; layer.setAttribute('aria-hidden', 'true'); layer.inert = true;
+  const ramp = (t, a, b) => clamp((t - a) / (b - a), 0, 1), smooth = v => v * v * (3 - 2 * v);
+  const anims = [];
+  for (const p of ps) {
+    /* where each is held: its left edge's middle (text) or its middle (an icon) */
+    const pin = r => p.turn ? [r.left + r.width / 2, r.top + r.height / 2] : [r.left, r.top + r.height / 2];
+    const [x0, y0] = pin(p.ra), [x1, y1] = pin(p.rb), across = Math.abs(x1 - x0) >= Math.abs(y1 - y0);
+    const fx = across ? ahead : behind, fy = across ? behind : ahead;
+    for (const [g, r, k0, k1, r0, r1, op] of [[p.ga, p.ra, 1, p.k, 0, 90, t => 1 - smooth(ramp(t, fade[0], fade[1]))],
+      [p.gb, p.rb, 1 / p.k, 1, -90, 0, t => smooth(ramp(t, fade[2], fade[3]))]]) {
+      /* text gets a pixel more than it had: a box a hair narrower than its words (its size rounded) cuts them short */
+      Object.assign(g.style, { position: 'absolute', left: px(r.left), top: px(r.top), width: px(r.width + (p.turn ? 0 : 1)), height: px(r.height), margin: '0', boxSizing: 'border-box' });
+      layer.append(g);
+      const [ax, ay] = pin(r), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const ks = xs.map((e, i) => {
+        const t = i / n, k = lerp(k0, k1, e), x = lerp(x0, x1, fx(e)), y = lerp(y0, y1, fy(e));
+        const tx = x - cx - k * (ax - cx), ty = y - cy - k * (ay - cy);
+        return { transform: `translate(${px(tx)},${px(ty)}) scale(${num(k)})${p.turn ? ` rotate(${num(lerp(r0, r1, e))}deg)` : ''}`, opacity: num(op(t)), offset: t };
+      });
+      anims.push(g.animate(ks, { duration: dur, fill: 'both' }));
+    }
+  }
+  document.body.append(layer);
+  return { anims, layer };
+}
+
 /* without the motion (Reduce motion, a slow device): the panel only takes the colour of what was tapped (or `from`) */
 export function tint(el, from) { try { if (el) dye(el, sourceOf(from)); } catch { /* its own colours, then */ } }
 /* pour a panel out of what was just tapped (or `from`: an element). kids (what's in it) come in as it opens. */
-export function pour(el, opts) { try { return pour1(el, opts || {}); } catch { stop(el); unhide(el); return null; } }
-function pour1(el, { from, dur = 700, kids = [] }) {
+/* (if anything goes wrong, nothing is left hidden: neither the button nor what it carried, here or in the panel) */
+export function pour(el, opts) { try { return pour1(el, opts || {}); } catch { stop(el); unhide(el); if (el) release(el.querySelectorAll('.lq-held')); return null; } }
+function pour1(el, { from, dur = 700, kids = [], carry }) {
   if (!liquid() || !el || !el.isConnected) return null;
   stop(el);
   const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return null;
@@ -274,8 +377,11 @@ function pour1(el, { from, dur = 700, kids = [] }) {
   const s = src ? src.r : { left: R.left + R.width / 2 - 26, top: R.top + R.height - 52, width: 52, height: 52 };
   el._lqFrom = src || { r: s }; dye(el, src);
   const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, srad = src ? src.rad : 26;
+  /* what it carries is measured where it lands before anything moves (only what lands inside it) */
+  const cp = prep(carry, (_, r) => r.top >= R.top - 1 && r.top + r.height <= R.top + R.height + 1);
+  if (cp) el._lqFrom.held = [...el._lqFrom.held || [], ...cp.map(p => p.a)];
   /* a spring with a little give: it goes about 2.5% past and settles */
-  const { frame, at } = shape(R, s, srad, rad), { xs, n, cross } = spring(.76, dur);
+  const { frame, at, k0 } = shape(R, s, srad, rad), { xs, n, cross } = spring(.76, dur);
   /* once it's first the whole panel, its outline lets out past the edges so its shadow comes in */
   const ks = xs.map((e, i) => { const t = i / n, full = t >= cross; return { ...frame(e, full, full ? 48 * (t - cross) / (1 - cross || 1) : 0), offset: t }; });
   moving(el, true);
@@ -283,15 +389,21 @@ function pour1(el, { from, dur = 700, kids = [] }) {
   /* its glass frosts once it's the whole panel (Safari) */
   const fr = frost(el, true, cross, Math.min(1, cross + .12), dur); if (fr) anims.push(fr);
   /* the button turns into the panel: its icon melts (and a panel not in its colour takes over from it) */
-  const sk = skin(el, src, at);
+  const sk = skin(el, src, at, k0, !cp);
   if (sk) {
     hide(src);
     anims.push(sk.t.animate([{ opacity: 1 }, { opacity: 1, offset: .04, easing: 'cubic-bezier(.3,0,.4,1)' }, { opacity: 0, offset: .3 }, { opacity: 0 }], { duration: dur, fill: 'forwards' }));
-    if (sk.i) anims.push(sk.i.animate([{ opacity: 1, scale: num(1 / K0), easing: 'cubic-bezier(.4,0,.7,.5)' }, { opacity: 0, scale: num(.6 / K0), offset: .16 }, { opacity: 0, scale: num(.6 / K0) }], { duration: dur, fill: 'forwards' }));
+    if (sk.i) anims.push(sk.i.animate([{ opacity: 1, scale: num(1 / k0), easing: 'cubic-bezier(.4,0,.7,.5)' }, { opacity: 0, scale: num(.6 / k0), offset: .16 }, { opacity: 0, scale: num(.6 / k0) }], { duration: dur, fill: 'forwards' }));
   }
   /* what's in it comes in while it opens, not after */
   kids.slice(0, 10).forEach((c, i) => anims.push(c.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
     { duration: 300, delay: dur * .1 + i * 24, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' })));
+  /* what it carries flies across; the button's ends come back when it drains, the panel's when they've landed */
+  if (cp) {
+    const f = fly(cp, xs, n, dur, [.02, .26, .08, .36]); anims.push(...f.anims);
+    const end = () => { f.layer.remove(); release(cp.map(p => p.b)); };
+    a.addEventListener('finish', end); a.addEventListener('cancel', end);
+  }
   el._lq = anims;
   a.addEventListener('finish', () => { if (el._lq !== anims) return; moving(el, false); sk && sk.t.remove(); });
   return a;
@@ -308,10 +420,10 @@ export function stop(el) {
    copy of a panel that has to go at once (main.js copies a closing sheet without anything that can be pressed or
    found in it). Its contents fade first; scrim fades out alongside. */
 export function drain(el, opts = {}) {
-  let ok = false; const o = { ...opts, done: () => { if (ok) return; ok = true; show(opts.src || el && el._lqFrom); opts.done && opts.done(); } };
+  let ok = false; const o = { ...opts, done: () => { if (ok) return; ok = true; const s = opts.src || el && el._lqFrom; show(s); if (s) { release(s.held); s.held = null; } opts.done && opts.done(); } };
   try { return drain1(el, o); } catch { o.done(); return null; }
 }
-function drain1(el, { src, dur = 640, scrim, done, clear }) {
+function drain1(el, { src, dur = 640, scrim, done, clear, carry }) {
   if (!liquid() || !el || !el.isConnected) return done();
   src = src || el._lqFrom; stop(el); relink1(src);
   const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return done();
@@ -326,7 +438,7 @@ function drain1(el, { src, dur = 640, scrim, done, clear }) {
   const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, half = Math.min(s.width, s.height) / 2;
   const srad = src && src.rad != null ? Math.min(src.rad, half) : half;
   /* a firmer spring: it lands in the button with a small give (about 1.5%) */
-  const { frame, at } = shape(R, s, srad, rad), { xs, n } = spring(.8, dur), sk = away ? null : skin(el, src, at);
+  const { frame, at, k0 } = shape(R, s, srad, rad, -1), { xs, n } = spring(.8, dur), sk = away ? null : skin(el, src, at, k0, !carry || !carry.length);
   /* its shadow goes first; with nothing to go back to it gathers into a drop and fades as it sinks, and a panel
      with no colour of the button's to turn into fades as it lands */
   const ks = xs.map((d, i) => {
@@ -345,7 +457,7 @@ function drain1(el, { src, dur = 640, scrim, done, clear }) {
   /* and it turns back into the button: its colour comes back over it (over a panel not in it), then its icon */
   if (sk) {
     anims.push(sk.t.animate([{ opacity: 0 }, { opacity: 0, offset: .08, easing: 'cubic-bezier(.4,0,.6,1)' }, { opacity: 1, offset: .3 }, { opacity: 1 }], { duration: dur, fill: 'forwards' }));
-    if (sk.i) anims.push(sk.i.animate([{ opacity: 0, scale: num(.6 / K0) }, { opacity: 0, scale: num(.6 / K0), offset: .26, easing: 'cubic-bezier(.2,.8,.3,1)' }, { opacity: 1, scale: num(1 / K0), offset: .6 }, { opacity: 1, scale: num(1 / K0) }], { duration: dur, fill: 'forwards' }));
+    if (sk.i) anims.push(sk.i.animate([{ opacity: 0, scale: num(.6 / k0) }, { opacity: 0, scale: num(.6 / k0), offset: .26, easing: 'cubic-bezier(.2,.8,.3,1)' }, { opacity: 1, scale: num(1 / k0), offset: .6 }, { opacity: 1, scale: num(1 / k0) }], { duration: dur, fill: 'forwards' }));
   }
   if (scrim && scrim.isConnected) { const o = getComputedStyle(scrim).opacity; anims.push(scrim.animate([{ opacity: o }, { opacity: 0 }], { duration: dur * .7, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' })); }
   el._lq = anims;
@@ -364,9 +476,20 @@ function drain1(el, { src, dur = 640, scrim, done, clear }) {
     };
     requestAnimationFrame(follow);
   }
-  a.onfinish = done; a.oncancel = done;
+  /* what it carried flies back: once whatever closing it does to the page is done (a day picked draws Home again, so
+     where it lands is only there then) */
+  let f = null, cp = null;
+  if (carry && carry.length && !away) queueMicrotask(() => {
+    if (el._lq !== anims || !el.isConnected) return;
+    try {
+      cp = prep(carry.map(([x, y, how]) => [x, typeof y === 'function' ? y() : y, how]), r => r.top >= R.top - 1 && r.top + r.height <= R.top + R.height + 1);
+      if (cp) { f = fly(cp, xs, n, dur, [.02, .24, .06, .32]); anims.push(...f.anims); }
+    } catch { if (cp) release(cp.map(p => p.b)); cp = null; }
+  });
+  const end = () => { if (f) f.layer.remove(); if (cp) release(cp.map(p => p.b)); done(); };
+  a.onfinish = end; a.oncancel = end;
   /* whatever happens, the button comes back */
-  setTimeout(done, dur + 500);
+  setTimeout(end, dur + 500);
   return a;
 }
 
