@@ -1067,7 +1067,8 @@ button,a,label,input,select,textarea,[data-act]{touch-action:manipulation}
 /* ======================================================================
    Organic pass: transparent main board, ambient light, softer motion
    ====================================================================== */
-:root{--spring:cubic-bezier(.34,1.56,.64,1)}
+/* things ease out to rest and stay there: nothing goes past where it's going and comes back */
+:root{--spring:cubic-bezier(.22,1,.36,1)}
 
 /* main board: no slab, it sits on the page itself */
 .hero{background:transparent;--hero-ink:var(--ink);--hero-ink-2:var(--ink-2);--hero-accent:var(--muted);--hero-line:var(--line);--hero-deep:var(--bg)}
@@ -1117,12 +1118,13 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-rise-back}
 @keyframes vt-rise-back{from{clip-path:inset(0 0 100% 0 round 0 0 50% 50% / 0 0 14% 14%);--vt-y:-6%;filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 round 0);--vt-y:0%;filter:blur(0)}}
 /* an expanded view (a widget or the Coach, full screen) is the card it was opened from, grown: the card and the page
    are one shape for the change (view-transition-name: morph, main.js route) that springs from the card's box to the
-   page's, overshooting a touch and settling, its corners straightening. The card's face fades as the page's comes up
+   page's and settles there without going past, its corners straightening. The card's face fades as the page's comes up
    in the same shape, drawn to its width, so the page's top is there in the card from the start. It lifts off with a
    shadow, and the page behind eases back into the dark around it. Back, it springs into the card again, wherever the
-   card now sits, as the page behind comes forward. The springs are a damped spring's curve (2% and 0.5% over). */
-:root{--spring-open:linear(0, 0.002 0.8%, 0.01 1.7%, 0.035 3.3%, 0.074 5%, 0.148 7.5%, 0.265 10.8%, 0.478 16.7%, 0.589 20%, 0.687 23.3%, 0.771 26.7%, 0.839 30%, 0.894 33.3%, 0.935 36.7%, 0.973 40.8%, 0.997 45%, 1.014 50.8%, 1.02 59.2%, 1.001 95%, 1);
-  --spring-close:linear(0, 0.002 0.8%, 0.02 2.5%, 0.052 4.2%, 0.094 5.8%, 0.17 8.3%, 0.455 16.7%, 0.559 20%, 0.651 23.3%, 0.73 26.7%, 0.795 30%, 0.848 33.3%, 0.9 37.5%, 0.937 41.7%, 0.967 46.7%, 0.99 53.3%, 1.003 62.5%, 1.004 82.5%, 1)}
+   card now sits, as the page behind comes forward. The springs are a critically damped spring's curve: quick at first,
+   then easing in, never over. */
+:root{--spring-open:linear(0, 0.015 2%, 0.053 4%, 0.107 6%, 0.169 8%, 0.236 10%, 0.337 13%, 0.434 16%, 0.551 20%, 0.649 24%, 0.730 28%, 0.808 33%, 0.865 38%, 0.913 44%, 0.944 50%, 0.968 57%, 0.983 65%, 0.992 75%, 0.997 87%, 1);
+  --spring-close:var(--spring-open)}
 ::view-transition-group(morph){z-index:3;animation-duration:.7s;animation-timing-function:var(--spring-open)}
 html[data-nav="shrink"]::view-transition-group(morph){animation-duration:.62s;animation-timing-function:var(--spring-close)}
 /* the shape: solid all the way (a page's own background is the screen's, not its), round where the card is */
@@ -1585,7 +1587,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   #view.enter .auth-box > *,.auth-box.swap > *,.auth-box.swap form > *,.auth-logo .w-eyes,.auth-box .msg.err,.auth-box form .btn:disabled{animation:none!important}
   .auth-tabs.pill::before{transition:none}
 }
-.auth-tabs.pill::before{transition:left .6s cubic-bezier(.34,1.18,.64,1),width .6s cubic-bezier(.34,1.18,.64,1)}
+.auth-tabs.pill::before{transition:left .5s var(--spring),width .5s var(--spring)}
 
 /* ---------- import: the overwrite warning ---------- */
 .imp-warn{margin-top:4px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--bad) 12%,transparent);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent);color:var(--ink);line-height:1.45}
@@ -1853,7 +1855,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   .nav.drag .nav-tip{opacity:1;scale:1}
   /* the session button: at the right end of the dock's box, centred on the icons */
   .nav-train{left:auto;right:0;top:50%;bottom:auto;transform:translateY(-50%) scale(1);
-    transition:transform .6s cubic-bezier(.34,1.3,.5,1) .42s,opacity .14s linear .42s,visibility 0s .42s}
+    transition:transform .6s var(--spring) .42s,opacity .14s linear .42s,visibility 0s .42s}
   .nav-train .ring{width:var(--fw);height:var(--fw);box-shadow:0 .7rem 1.5rem -.2rem rgba(0,0,0,.32),var(--gloss)}
   /* gone on Settings (and under a full-screen widget), it minimizes: it shrinks and drifts a little to the right,
      as if stepping off the end of the dock, the + turning a quarter, solid until nearly gone; then the tabs spread

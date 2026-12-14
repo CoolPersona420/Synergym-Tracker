@@ -10,7 +10,7 @@ const OVER = 64;
 /* past fully open, the panel gives only a little, firmly, and never more than STRETCH: it stays tucked under the top
    of the screen (it reaches OVER above it), so pulling on it never opens a gap there */
 const STRETCH = 36;
-const OPEN = { k: 300, z: 0.8 }, SHUT = { k: 360, z: 1 };
+const OPEN = { k: 300, z: 1 }, SHUT = { k: 360, z: 1 };
 /* how far the content trails the panel's edge while it moves (0 slides with it, 1 stays put) */
 const PARALLAX = 0.72;
 

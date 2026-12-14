@@ -1,11 +1,12 @@
-/* Liquid motion, the same idea as the rest button pouring out into its card, all over the app:
-   - a button gives under your finger like a drop of water (a little wider, a little shorter) and wobbles back when
-     you let go;
-   - a panel (a sheet, the rest-length picker, the theme picker) pours out of what you tapped: the drop squashes,
-     streams to where the panel sits, spreads out to fill it and settles with a wobble; then its contents rise in. It
-     keeps the button's colour while it's open;
-   - when it goes, it drains back the same way into the button it came from (or down, if that's gone);
-   - a section opens and closes with a little give, as if it were full of water.
+/* Liquid motion, the same idea as the rest button pouring out into its card, all over the app, kept calm: things
+   settle once, never bounce.
+   - a button gives under your finger like a drop of water (a little wider, a little shorter) and eases back when you
+     let go;
+   - a panel (a sheet, the rest-length picker, the theme picker) grows out of what you tapped, its edge the way it has
+     furthest to go a touch ahead, and settles; its contents soften into place as it does. It keeps the button's colour
+     while it's open;
+   - when it goes, it shrinks back the same way into the button it came from (or down, if that's gone);
+   - a section opens and closes smoothly to its new height.
    Everything is drawn with clip-path and scale, so the page under it never moves. With Reduce motion or on a slow
    device none of this runs and the plain fades in style.css stay. */
 import { webkit } from '../lib/env.js';
@@ -16,8 +17,8 @@ const clamp = (v, a, b) => Math.min(Math.max(v, a), Math.max(a, b));
 const lerp = (a, b, t) => a + (b - a) * t;
 export const liquid = () => !calmFn();
 
-/* a wobble settling */
-const E_JEL = 'cubic-bezier(.33,0,.4,1)';
+/* easing out to rest, never past it */
+const E_OUT = 'cubic-bezier(.2,.8,.2,1)';
 
 export function liquidInit({ isCalm }) {
   calmFn = isCalm;
@@ -54,26 +55,21 @@ function down(e) {
   if (!b || b.disabled || b.matches(OWN) || b.getAttribute('aria-disabled') === 'true') return;
   if (!held.has(b) && getComputedStyle(b).scale !== 'none') return;
   const w = b.offsetWidth, h = b.offsetHeight; if (!w || !h) return;
-  /* a few pixels each way whatever the size: a chip squashes visibly, a wide button only just */
-  const ex = Math.min(.07 * w, 6) / w, ey = Math.min(.12 * h, 5) / h;
+  /* a few pixels each way whatever the size: a chip gives visibly, a wide button only just */
+  const ex = Math.min(.05 * w, 4) / w, ey = Math.min(.08 * h, 3) / h;
   const old = held.get(b); if (old) old.a.cancel();
   const a = b.animate([{ scale: `${1 + ex} ${1 - ey}` }], { duration: 130, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' });
   const st = { a, ex, ey }; held.set(b, st);
   const up = () => { removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); letGo(b, st); };
   addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
 }
-/* let go: it springs back past round and wobbles to rest, as much as it was squashed */
+/* let go: it eases back to round, once */
 function letGo(b, st) {
   if (held.get(b) !== st) return; held.delete(b);
   const s = getComputedStyle(b).scale, [cx, cy = cx] = s === 'none' ? [1, 1] : s.split(' ').map(Number);
   st.a.cancel();
-  const fx = cx - 1, fy = 1 - cy; if (Math.abs(fx) < .002 && Math.abs(fy) < .002) return;
-  b.animate([
-    { scale: `${cx} ${cy}`, easing: 'cubic-bezier(.2,.7,.3,1)' },
-    { scale: `${1 - .5 * fx} ${1 + .55 * fy}`, offset: .28, easing: E_JEL },
-    { scale: `${1 + .2 * fx} ${1 - .22 * fy}`, offset: .55, easing: E_JEL },
-    { scale: `${1 - .06 * fx} ${1 + .07 * fy}`, offset: .8, easing: E_JEL },
-    { scale: '1 1' }], { duration: 520 });
+  if (Math.abs(cx - 1) < .002 && Math.abs(1 - cy) < .002) return;
+  b.animate([{ scale: `${cx} ${cy}` }, { scale: '1 1' }], { duration: 340, easing: E_OUT });
 }
 
 /* ---------- what a panel pours out of ----------
@@ -191,11 +187,12 @@ export function unhide(el) {
 const inView = r => r && r.width > 0 && r.left < innerWidth && r.left + r.width > 0 && r.top < innerHeight && r.top + r.height > 0;
 
 /* ---------- a panel out of its button ----------
-   A panel comes out of what was tapped the way a real thing would: on a spring. Its outline (a rounded clip) starts as
-   the button and swings out to the panel, going a touch past and settling back; what's in it comes along, a little
+   A panel comes out of what was tapped the way a real thing would: on a spring held back just enough that it arrives
+   without going past. Its outline (a rounded clip) starts as the button and grows into the panel; what's in it comes
+   along, a little
    smaller at first and reaching full size as the outline does, so nothing stands still while its frame moves. The
    button's colour and icon lie over it at first and melt into it. Draining is the same thing backwards, landing in the
-   button with a small give. Every frame of the spring is worked out here and handed over as keyframes (straight lines
+   button and staying there. Every frame of the spring is worked out here and handed over as keyframes (straight lines
    between them, a frame every 16 ms), so it moves the same in every browser, whether or not it knows spring curves. */
 const px = n => Math.round(n * 10) / 10 + 'px';
 /* Safari moves an element on a thread of its own but cuts its shape (clip-path) on the page's, so the moment the page
@@ -223,48 +220,43 @@ function frost(el, comes, a, b, dur) {
   const k = v => ({ backdropFilter: v, webkitBackdropFilter: v }), [p, q] = comes ? [k('none'), k(f)] : [k(f), k('none')];
   return el.animate([p, { ...p, offset: a }, { ...q, offset: b }, q], { duration: dur, fill: comes ? 'backwards' : 'forwards' });
 }
-/* a weight on a spring let go from rest toward 1, settling in dur ms: z is how much it's held back (1 arrives without
-   going past; less goes a little past and comes back). How far it is at each of n + 1 even steps, and when (0 to 1 of
-   the way through) it first gets there. */
-function spring(z, dur) {
-  const q = Math.sqrt(1 - z * z), w = Math.log(1 / q / .0015) / (z * dur / 1000), wd = w * q, c = z / q;
-  const n = Math.max(12, Math.round(dur / 16)), xs = []; let cross = 1;
+/* a weight on a spring let go from rest toward 1, held back just enough that it arrives without going past (critically
+   damped), within .15% of there by dur ms: quick at first, then easing in. How far it is at each of n + 1 even steps,
+   and when (0 to 1 of the way through) it's all but there (99%). */
+const U = 8.78;   /* (1 + U)·e^-U = .0015 */
+export function spring(dur) {
+  const n = Math.max(12, Math.round(dur / 16)), xs = []; let near = 1;
   for (let i = 0; i <= n; i++) {
-    const t = i / n * dur / 1000, x = i === n ? 1 : 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + c * Math.sin(wd * t));
-    if (cross === 1 && i < n && x >= 1) cross = i / n;
+    const u = U * i / n, x = i === n ? 1 : 1 - (1 + u) * Math.exp(-u);
+    if (near === 1 && x >= .99) near = i / n;
     xs.push(x);
   }
-  return { xs, n, cross };
+  return { xs, n, near };
 }
 /* what's in a panel is this big (of its own size) where it leaves the button, or as big as it has to be to be the
    button's whole shape there (a button nearly as wide as its panel: smaller, the panel started narrower than it) */
 const K0 = .86;
 /* the panel (box R, corners rad) e of the way from the button (box S, corners srad; e 0) to itself (e 1): moved and
    scaled from its top left so that its outline, cut in its own space, lands where it should on the screen, and what's
-   in it is as near the middle of that as the panel lets it be. full: the whole panel, a touch bigger or smaller about
-   the place it's going (past 1, on a spring); pad lets the outline out past its edges (for its shadow). at: the point
-   in the panel that sits on the button's middle at the start.
-   Like a drop, it doesn't grow evenly: along the way it has furthest to go, its edge runs ahead and the sides catch
-   up (on the way back that edge leads the shrinking), and its corners swell rounder while it's moving fastest. Both
-   meet the panel exactly where its shape first fills it, so nothing jumps there. way: 1 pouring, -1 draining. */
-const ahead = e => e > 0 && e < 1 ? e ** .78 : e, behind = e => e > 0 && e < 1 ? e ** 1.28 : e;
+   in it is as near the middle of that as the panel lets it be. pad lets the outline out past its edges (for its
+   shadow). at: the point in the panel that sits on the button's middle at the start.
+   It doesn't grow quite evenly: along the way it has furthest to go, its edge is a touch ahead and the sides catch up
+   (on the way back that edge leads the shrinking), and its corners round a little while it moves fastest. Both are
+   gone by the time it's the panel, so nothing jumps there. way: 1 pouring, -1 draining. */
+const ahead = e => e > 0 && e < 1 ? e ** .9 : e, behind = e => e > 0 && e < 1 ? e ** 1.1 : e;
 function shape(R, S, srad, rad, way = 1) {
   const W = R.width, H = R.height, cx = S.left + S.width / 2 - R.left, cy = S.top + S.height / 2 - R.top;
   const tall = H / Math.max(1, S.height) >= W / Math.max(1, S.width), long = way > 0 ? ahead : behind, short = way > 0 ? behind : ahead;
   const k0 = clamp(Math.max(K0, S.width / W, S.height / H), .1, 1);
   const fx = tall ? short : long, fy = tall ? long : short;
-  const frame = (e, full, pad = 0) => {
-    const ex = full ? e : fx(e), ey = full ? e : fy(e);
+  const frame = (e, pad = 0) => {
+    const ex = fx(e), ey = fy(e);
     const vw = Math.max(4, lerp(S.width, W, ex)), vh = Math.max(4, lerp(S.height, H, ey));
     const vx = lerp(S.left - R.left, 0, ex) + vw / 2, vy = lerp(S.top - R.top, 0, ey) + vh / 2;
-    let k = 1, lx = W / 2, ly = H / 2, hw = W / 2, hh = H / 2, r = rad;
-    if (full) k = (vw / W + vh / H) / 2;
-    else {
-      k = Math.max(.1, lerp(k0, 1, e), Math.min(1, vw / W), Math.min(1, vh / H)); hw = Math.min(vw / k, W) / 2; hh = Math.min(vh / k, H) / 2;
-      lx = clamp(lerp(cx, W / 2, e), hw, W - hw); ly = clamp(lerp(cy, H / 2, e), hh, H - hh);
-      const swell = e > 0 && e < 1 ? Math.sin(Math.PI * e) * Math.min(26, Math.min(vw, vh) * .12) : 0;
-      r = Math.min((Math.max(0, lerp(srad, rad, e)) + swell) / k, hw, hh);
-    }
+    const k = Math.max(.1, lerp(k0, 1, e), Math.min(1, vw / W), Math.min(1, vh / H)), hw = Math.min(vw / k, W) / 2, hh = Math.min(vh / k, H) / 2;
+    const lx = clamp(lerp(cx, W / 2, e), hw, W - hw), ly = clamp(lerp(cy, H / 2, e), hh, H - hh);
+    const swell = e > 0 && e < 1 ? Math.sin(Math.PI * e) * Math.min(6, Math.min(vw, vh) * .03) : 0;
+    const r = Math.min((Math.max(0, lerp(srad, rad, e)) + swell) / k, hw, hh);
     return { ...mv(vx - k * lx, vy - k * ly, k), clipPath: `inset(${px(ly - hh - pad)} ${px(W - lx - hw - pad)} ${px(H - ly - hh - pad)} ${px(lx - hw - pad)} round ${px(r + pad)})` };
   };
   const hw = Math.min(S.width / k0, W) / 2, hh = Math.min(S.height / k0, H) / 2;
@@ -380,14 +372,13 @@ function pour1(el, { from, dur = 700, kids = [], carry }) {
   /* what it carries is measured where it lands before anything moves (only what lands inside it) */
   const cp = prep(carry, (_, r) => r.top >= R.top - 1 && r.top + r.height <= R.top + R.height + 1);
   if (cp) el._lqFrom.held = [...el._lqFrom.held || [], ...cp.map(p => p.a)];
-  /* a spring with a little give: it goes about 2.5% past and settles */
-  const { frame, at, k0 } = shape(R, s, srad, rad), { xs, n, cross } = spring(.76, dur);
-  /* once it's first the whole panel, its outline lets out past the edges so its shadow comes in */
-  const ks = xs.map((e, i) => { const t = i / n, full = t >= cross; return { ...frame(e, full, full ? 48 * (t - cross) / (1 - cross || 1) : 0), offset: t }; });
+  /* once it's all but the whole panel, its outline lets out past the edges so its shadow comes in */
+  const { frame, at, k0 } = shape(R, s, srad, rad), { xs, n, near } = spring(dur);
+  const ks = xs.map((e, i) => { const t = i / n; return { ...frame(e, t > near ? 48 * (t - near) / (1 - near || 1) : 0), offset: t }; });
   moving(el, true);
   const a = el.animate(ks, { duration: dur, fill: 'backwards' }), anims = [a];
   /* its glass frosts once it's the whole panel (Safari) */
-  const fr = frost(el, true, cross, Math.min(1, cross + .12), dur); if (fr) anims.push(fr);
+  const fr = frost(el, true, near, Math.min(1, near + .12), dur); if (fr) anims.push(fr);
   /* the button turns into the panel: its icon melts (and a panel not in its colour takes over from it) */
   const sk = skin(el, src, at, k0, !cp);
   if (sk) {
@@ -395,9 +386,9 @@ function pour1(el, { from, dur = 700, kids = [], carry }) {
     anims.push(sk.t.animate([{ opacity: 1 }, { opacity: 1, offset: .04, easing: 'cubic-bezier(.3,0,.4,1)' }, { opacity: 0, offset: .3 }, { opacity: 0 }], { duration: dur, fill: 'forwards' }));
     if (sk.i) anims.push(sk.i.animate([{ opacity: 1, scale: num(1 / k0), easing: 'cubic-bezier(.4,0,.7,.5)' }, { opacity: 0, scale: num(.6 / k0), offset: .16 }, { opacity: 0, scale: num(.6 / k0) }], { duration: dur, fill: 'forwards' }));
   }
-  /* what's in it comes in while it opens, not after */
-  kids.slice(0, 10).forEach((c, i) => anims.push(c.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
-    { duration: 300, delay: dur * .1 + i * 24, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' })));
+  /* what's in it comes in while it opens, not after, softening into focus */
+  kids.slice(0, 10).forEach((c, i) => anims.push(c.animate([{ opacity: 0, transform: 'translateY(4px)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0px)' }],
+    { duration: 320, delay: dur * .08 + i * 22, easing: E_OUT, fill: 'backwards' })));
   /* what it carries flies across; the button's ends come back when it drains, the panel's when they've landed */
   if (cp) {
     const f = fly(cp, xs, n, dur, [.02, .26, .08, .36]); anims.push(...f.anims);
@@ -437,12 +428,12 @@ function drain1(el, { src, dur = 640, scrim, done, clear, carry }) {
   const away = !s; if (away) s = { left: R.left + R.width / 2 - 26, top: R.top + R.height - 52, width: 52, height: 52 };
   const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, half = Math.min(s.width, s.height) / 2;
   const srad = src && src.rad != null ? Math.min(src.rad, half) : half;
-  /* a firmer spring: it lands in the button with a small give (about 1.5%) */
-  const { frame, at, k0 } = shape(R, s, srad, rad, -1), { xs, n } = spring(.8, dur), sk = away ? null : skin(el, src, at, k0, !carry || !carry.length);
+  /* it lands in the button and stays */
+  const { frame, at, k0 } = shape(R, s, srad, rad, -1), { xs, n } = spring(dur), sk = away ? null : skin(el, src, at, k0, !carry || !carry.length);
   /* its shadow goes first; with nothing to go back to it gathers into a drop and fades as it sinks, and a panel
      with no colour of the button's to turn into fades as it lands */
   const ks = xs.map((d, i) => {
-    const t = i / n, kf = { ...frame(1 - d, false, 48 * Math.max(0, 1 - t / .1)), offset: t };
+    const t = i / n, kf = { ...frame(1 - d, 48 * Math.max(0, 1 - t / .1)), offset: t };
     if (away) kf.opacity = clamp((1 - t) / .55, 0, 1); else if (!sk) kf.opacity = clamp((.7 - t) / .35, 0, 1);
     return kf;
   });
@@ -504,10 +495,8 @@ const inner = d => [...d.children].filter(c => c.tagName !== 'SUMMARY');
 function open(d) {
   const h0 = d.getBoundingClientRect().height; stop(d); d._shut = false; d.classList.remove('lq-shut');
   d.open = true; const h1 = d.getBoundingClientRect().height; if (Math.abs(h1 - h0) < 2) return;
-  const o = Math.min(14, (h1 - h0) * .08);
   d.style.overflow = 'clip';
-  const a = d.animate([{ height: h0 + 'px', easing: 'cubic-bezier(.3,0,.2,1)' }, { height: h1 + o + 'px', offset: .46, easing: E_JEL },
-    { height: h1 - o * .4 + 'px', offset: .7, easing: E_JEL }, { height: h1 + o * .12 + 'px', offset: .87, easing: E_JEL }, { height: h1 + 'px' }], { duration: 560 });
+  const a = d.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 440, easing: 'cubic-bezier(.3,.7,.2,1)' });
   const anims = [a, ...inner(d).map((c, i) => c.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
     { duration: 320, delay: 90 + i * 45, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }))];
   d._lq = anims; a.onfinish = () => { if (d._lq === anims) { d._lq = null; d.style.overflow = ''; } };
@@ -517,41 +506,39 @@ function shut(d) {
   d.open = false; const h0 = d.getBoundingClientRect().height; d.open = true;
   if (h1 - h0 < 2) { d.open = false; return; }
   d._shut = true; d.classList.add('lq-shut'); d.style.overflow = 'clip';
-  const u = Math.min(6, (h1 - h0) * .05);
   const anims = inner(d).map(c => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-in', fill: 'forwards' }));
-  const a = d.animate([{ height: h1 + 'px', easing: 'cubic-bezier(.5,0,.3,1)' }, { height: h0 - u + 'px', offset: .7, easing: E_JEL },
-    { height: h0 + u * .35 + 'px', offset: .87, easing: E_JEL }, { height: h0 + 'px' }], { duration: 440 });
+  const a = d.animate([{ height: h1 + 'px' }, { height: h0 + 'px' }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' });
   anims.unshift(a); d._lq = anims;
   a.onfinish = () => { if (d._lq !== anims) return; for (const x of anims) x.cancel(); d._lq = null; d._shut = false; d.classList.remove('lq-shut'); d.style.overflow = ''; d.open = false; };
 }
 
 /* ---------- switches ---------- */
-/* a segmented control's pill moving from [x0, w0] to [x, w]: its leading edge runs ahead, then the rest catches up
-   and wobbles (the pill is the control's ::before, placed by --x and --w). It moves by left, not transform, as the
+/* a segmented control's pill moving from [x0, w0] to [x, w]: its leading edge is a little ahead, then the rest
+   catches up and it settles (the pill is the control's ::before, placed by --x and --w). It moves by left, not transform, as the
    switch's knob does: Safari would move it on a thread of its own and stretch it on the page's, so whenever the page
    was busy (it just changed) its two edges came apart */
 export function pillFlow(seg, [x0, w0], [x, w]) {
   if (!liquid() || !seg.animate) return false;
   const right = x > x0, lead = right ? Math.max(x + w, x0 + w0) : Math.min(x, x0);
-  /* the leading edge gets there first, the trailing edge has gone a quarter of the way */
-  const tx = right ? lerp(x0, x, .22) : x, tw = right ? lead - tx : lerp(x0 + w0, x + w, .22) - x;
+  /* the leading edge gets there first, the trailing edge has gone more than half the way */
+  const tx = right ? lerp(x0, x, .55) : x, tw = right ? lead - tx : lerp(x0 + w0, x + w, .55) - x;
   try {
-    const a = seg.animate([{ left: x0 + 'px', width: w0 + 'px', easing: 'cubic-bezier(.4,0,.6,1)' },
-      { left: tx + 'px', width: tw + 'px', offset: .4, easing: 'cubic-bezier(.3,1.45,.5,1)' },
-      { left: x + 'px', width: w + 'px' }], { duration: 560, pseudoElement: '::before' });
+    const a = seg.animate([{ left: x0 + 'px', width: w0 + 'px', easing: 'cubic-bezier(.4,0,.7,.6)' },
+      { left: tx + 'px', width: tw + 'px', offset: .45, easing: 'cubic-bezier(.2,.5,.2,1)' },
+      { left: x + 'px', width: w + 'px' }], { duration: 440, pseudoElement: '::before' });
     /* the pill's own slide (a CSS transition) stays off while this runs: a transition would win over it */
     seg.classList.add('nt'); a.onfinish = a.oncancel = () => seg.classList.remove('nt');
     return true;
   } catch { return false; }
 }
-/* a switch's knob, to on or off: it stretches toward where it's going, then the back catches up */
+/* a switch's knob, to on or off: it stretches a little toward where it's going, then the back catches up */
 export function knobFlow(t, on) {
   if (!liquid() || !t.animate) return false;
   const [a, b] = on ? ['0rem', '1.2rem'] : ['1.2rem', '0rem'];
   try {
-    const k = t.animate([{ left: `calc(3px + ${a})`, width: '1.55rem', easing: 'cubic-bezier(.4,0,.6,1)' },
-      { left: `calc(3px + ${on ? '.12rem' : '0rem'})`, width: '2.5rem', offset: .38, easing: 'cubic-bezier(.3,1.4,.5,1)' },
-      { left: `calc(3px + ${b})`, width: '1.55rem' }], { duration: 520, pseudoElement: '::after' });
+    const k = t.animate([{ left: `calc(3px + ${a})`, width: '1.55rem', easing: 'cubic-bezier(.4,0,.7,.6)' },
+      { left: `calc(3px + ${on ? '.5rem' : '0rem'})`, width: '2.25rem', offset: .42, easing: 'cubic-bezier(.2,.5,.2,1)' },
+      { left: `calc(3px + ${b})`, width: '1.55rem' }], { duration: 420, pseudoElement: '::after' });
     t.classList.add('lq-k'); k.onfinish = k.oncancel = () => t.classList.remove('lq-k');
     return true;
   } catch { return false; }

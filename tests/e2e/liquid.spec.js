@@ -194,7 +194,7 @@ const springOf = (page, sel) => page.evaluate(sel => new Promise(r => {
   step();
 }), sel);
 
-test('a panel comes out of its button on a spring: from the button, a touch past, settling; and goes back into it the same way', async ({ page }) => {
+test('a panel comes out of its button on a spring that never goes past: from the button to its size, and back into it the same way', async ({ page }) => {
   await login(page, new FakeSupabase(benchHistory()), 'A');
   await page.goto('/history'); await page.waitForTimeout(900);
   const open = springOf(page, '#sheet .sp');
@@ -203,15 +203,17 @@ test('a panel comes out of its button on a spring: from the button, a touch past
   const s = o.map(k => k.s);
   /* a frame about every 16 ms, worked out in the app, so it moves the same in every browser */
   expect(s.length).toBeGreaterThan(20);
-  /* what's in it starts a little smaller and grows with it, a touch past full size, and settles there */
-  expect(s[0]).toBeCloseTo(.86, 2); expect(Math.max(...s)).toBeGreaterThan(1.005); expect(Math.max(...s)).toBeLessThan(1.05); expect(s.at(-1)).toBe(1);
+  /* what's in it starts a little smaller and grows with it to full size, only ever growing: no bounce */
+  expect(s[0]).toBeCloseTo(.86, 2); expect(Math.max(...s)).toBe(1); expect(s.at(-1)).toBe(1);
+  s.slice(1).forEach((v, i) => expect(v).toBeGreaterThanOrEqual(s[i] - 1e-4));
   /* then its outline lets its shadow out */
   expect(o.at(-1).clip).toMatch(/^inset\(-48px/);
   await settled(page);
-  /* closed, it goes back into the button and lands with a small give */
+  /* closed, it goes back into the button and stays there, only ever shrinking */
   const close = springOf(page, '.lq-sheet .sp');
   await page.keyboard.press('Escape');
   const c = /** @type {{s:number}[]} */ (await close).map(k => k.s);
-  expect(c[0]).toBe(1); expect(Math.min(...c)).toBeLessThan(.86); expect(c.at(-1)).toBeCloseTo(.86, 2);
+  expect(c[0]).toBe(1); expect(Math.min(...c)).toBeCloseTo(.86, 2); expect(c.at(-1)).toBeCloseTo(.86, 2);
+  c.slice(1).forEach((v, i) => expect(v).toBeLessThanOrEqual(c[i] + 1e-4));
   await expect(page.locator('.lq-sheet')).toHaveCount(0);
 });
