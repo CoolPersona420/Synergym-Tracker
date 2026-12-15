@@ -250,8 +250,8 @@ small preview of the app in its own colours, and a pick colours the whole app at
   on iPhone they mix with your music and follow the silent switch. **Haptics** (same place) feel the same on every
   phone: one crisp tick for each tap, once, the one tick an iPhone can play. On iPhone (iOS 18 or later) Safari's own
   switch tap gives it, as the web can't vibrate there, riding on your tap itself; Android vibrates the same tick, and
-  waits for the sound to reach your ear so the two land together. Android adds only what an iPhone can't feel at all:
-  the buzz at the end of a rest, for your pocket, and a tick for each step as you slide a dial or switch.
+  waits for the sound to reach your ear so the two land together. Nothing else is felt, on any phone: no buzz at a
+  rest's end and no tick per step of a slide, as an iPhone can't play them (the rest's end is heard instead).
 - **Android apps:** each [release](https://github.com/CoolPersona420/Synergym-Tracker/releases/latest) has three APKs.
   **Synergym-<version>.apk** wraps the live site full screen (a Trusted Web Activity): no address bar, and it updates
   with the website; Synergym links (a shared split, a calendar event's workout) open in it. **Synergym-Local-<version>.apk**

@@ -76,6 +76,32 @@ test('Android: every tap is felt as the same one tick, once, as an iPhone feels 
   expect(await since()).toEqual([[10]]);
 });
 
+test('Android: the end of a rest is heard, not felt, as on an iPhone', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'phones only: a computer has nothing to feel');
+  await page.addInitScript(() => {
+    window.__pat = [];
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, value: p => { window.__pat.push(p); return true; } });
+  });
+  await login(page, new FakeSupabase(benchHistory()), 'A');
+  await page.goto('/settings');
+  const less = page.locator('[data-act="d-step"][data-k="rest"][data-d="-15"]');
+  for (let i = 0; i < 8; i++) await less.click();
+  await expect(page.locator('.stepper:has([data-k="rest"]) span')).toContainText('15');
+  await page.goto('/');
+  await page.locator('[data-act="start-menu"]:visible').first().click();
+  await page.click('[data-st-foot="0"]'); await page.waitForSelector('.s-top');
+  await page.click('[data-act="add-ex"]');
+  await page.locator('[data-act="pk-pick"]', { hasText: 'Bench Press' }).click();
+  await page.waitForSelector('.ex .sugg'); await page.waitForTimeout(1200);
+  await page.locator('.ex .set:not(.wu) [data-act="done"]').first().click();
+  await expect(page.locator('.tsum.rest')).toBeVisible();
+  await page.evaluate(() => { window.__pat = []; });
+  /* the countdown and the end: nothing felt */
+  await expect(page.locator('.tsum.rest small')).toHaveText('go', { timeout: 20000 });
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => window.__pat)).toEqual([]);
+});
+
 /* Safari on iOS 26.5+, as far as the vibration library can tell: no navigator.vibrate, the switch control, and a
    label clicked from a script that doesn't pass a trusted click on (true of Chromium already). A tick is the hidden
    switch being flipped by the tap's own click, which shows as an input event from the library's relay. */

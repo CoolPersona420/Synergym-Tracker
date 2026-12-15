@@ -20,8 +20,8 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
   quite the same, and each is as loud as the sound it replaces.
 - **One feel on every phone:** every tap is now felt as the same crisp tick on iPhone and Android, the one tick an
   iPhone can play, and once per tap. On Android it waits for the sound to reach your ear, so the two land together.
-  Android adds only what an iPhone can't feel at all: the buzz at the end of a rest, for your pocket, and a tick for
-  each step as you slide a dial or switch.
+  Nothing else is felt on any phone: Android no longer buzzes at the end of a rest or ticks as you slide a dial, as
+  an iPhone can't; the rest's end is heard (**Settings › Rest sound**).
 - **Small touches:** unticking a set lifts the plate off with a light clink, the countdown's last clack is higher, and
   a dial spun fast ticks lighter, as a real one does. Still no sound files: it's all made on the phone.
 

@@ -6,8 +6,8 @@
    under the finger as it lifts, inside the element tapped: the tap's click lands on it and goes on through the page
    as usual, and when a handler asks for a haptic, the label gets a hidden switch for that same click to flip. One
    tick per tap; a timer can't play one there. Older iPhones, iPads and computers have nothing to feel.
-   Android and iOS 18 to 26.4 could play more, but are held to the same (see TAP below), so a tap feels the same on
-   every phone. */
+   Android and iOS 18 to 26.4 could play more (a buzz from a timer, a tick per step of a slide), but are held to
+   the same (GATE below), so a tap feels the same on every phone, and nothing else is felt on any. */
 import { haptic as play, engine } from 'vibration';
 
 /* Most taps here draw the page again in their click handler, which throws away the button tapped, and the label in
@@ -37,19 +37,12 @@ export const canHaptic = () => coarse.matches && engine !== 'none';
 
 /* The one tick every tap is felt as: crisp and short, as near an iPhone's as a vibration motor gets. */
 export const TICK = [{ duration: 10 }];
-/* What an iPhone can't feel at all, so only Android plays it: the end of a rest, firm enough for a pocket (each of
-   the last three seconds, the last firmer, then go: a clack, two bowls, their hum, as it sounds in ui/sound.js), and
-   each step of a slide (a dial, a switch, the dock), as the TICK. */
-export const REST = {
-  count: [{ duration: 24 }], last: [{ duration: 32 }],
-  go: [{ duration: 60 }, { delay: 110, duration: 90 }, { duration: 240, intensity: .25 }]
-};
-const ANDROID = engine === 'vibrate';
 
 /* Android, and iOS 18 to 26.4, as an iPhone from 26.5 plays it: a tap is felt once, with its click. A tick asked for
-   while the click is being handled plays then; one asked for between the finger coming down and the click plays with
-   the click (and not at all if none comes: a scroll); one asked for at any other time (a timer, typing) isn't felt. */
-const GATE = ANDROID || engine === 'ios-switch';
+   while the click is being handled plays then; one asked for between the finger coming down and the click (a slide,
+   a hold) plays with the click (and not at all if none comes: a scroll); one asked for at any other time (a timer,
+   the rest's end, typing) isn't felt. */
+const GATE = engine === 'vibrate' || engine === 'ios-switch';
 let touch = null, click = null;
 if (GATE && typeof addEventListener === 'function') {
   const o = { capture: true, passive: true };
@@ -58,26 +51,22 @@ if (GATE && typeof addEventListener === 'function') {
   addEventListener('click', e => {
     if (!e.isTrusted) return;
     click = { e, felt: !!touch?.asked }; touch = null;
-    if (click.felt) feel(TICK);
+    if (click.felt) feel();
   }, o);
 }
-function feel(p, lag = 0) {
-  if (lag > 0 && ANDROID) p = [{ ...p[0], delay: (p[0].delay || 0) + Math.round(lag * 1000) }, ...p.slice(1)];
+function feel(lag = 0) {
+  const p = lag > 0 && engine === 'vibrate' ? [{ ...TICK[0], delay: Math.round(lag * 1000) }] : TICK;
   try { play(p); } catch { /* not allowed here */ }
 }
 
-/* a tap's tick, whatever the tap was (kind: the sound it makes, ui/sound.js). lag (s): how late its sound reaches
-   the ear; Android waits as long, so the two land together (an iPhone's tick can't wait: it is the tap's own). On
-   Android, the rest's end (kind count, with its second n; go) and a slide's steps (slide) play whenever asked. */
-export function haptic(kind = 'tap', { lag = 0, n, slide = false } = {}) {
+/* a tap's tick, whatever the tap was. lag (s): how late its sound reaches the ear; Android waits as long, so the two
+   land together (an iPhone's tick can't wait: it is the tap's own). */
+export function haptic(lag = 0) {
   if (!coarse.matches || !hapticsOn()) return;
-  const rest = kind === 'count' || kind === 'go';
-  if (ANDROID && (rest || slide)) return feel(rest ? kind === 'go' ? REST.go : n === 1 ? REST.last : REST.count : TICK, lag);
-  if (rest) return;
   if (GATE) {
     if (!click || globalThis.event !== click.e) { if (touch) touch.asked = true; return; }
     if (click.felt) return;
     click.felt = true;
   }
-  feel(TICK, lag);
+  feel(lag);
 }

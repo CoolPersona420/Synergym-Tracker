@@ -1461,7 +1461,7 @@ function nextBlock(nx, done, a) {
 let TP = null, SW = null;
 function todayPanel() {
   TP = topPanel({
-    content: todayContent, hintText: todayHint, reduced, buzz: slid,
+    content: todayContent, hintText: todayHint, reduced, buzz,
     canPull: e => coarse.matches && S.view === 'today' && S.loaded && $('#sheet').hidden && scrollY <= 0 && !e.target.closest('.sheet,input,textarea')
   });
 }
@@ -3709,7 +3709,7 @@ function toggleDone(setId) {
 /* ---------- the rest timer ----------
    Ticking a working set starts it (Settings: on or off, and how long). It counts down in the session bar, where −15
    and +15 (hold them to keep going) change it; tapping the time skips it. The
-   last three seconds count down out loud and in the hand, and the end chimes and buzzes (Settings › Rest sound).
+   last three seconds count down out loud, and the end chimes (Settings › Rest sound).
    It's kept on this device while it runs, so reopening the app mid-rest carries on where it was. */
 const REST_KEY = 'sg-rest';
 function saveRest() { try { if (S.rest) localStorage.setItem(REST_KEY, JSON.stringify({ sid: S.rest.sid, end: S.rest.end, len: S.rest.len })); else localStorage.removeItem(REST_KEY); } catch { /* private mode */ } }
@@ -3729,10 +3729,10 @@ function restLeft(sec) {
   if (left > 0) { r.beeped = false; r.cd = null; }
   saveRest(); tick();
 }
-/* the end of a rest, and the three seconds before it: heard (if Rest sound is on) and felt */
+/* the end of a rest, and the three seconds before it: heard, if Rest sound is on (not felt: no phone can be sure to
+   play one from a timer, so none does) */
 function restCue(kind, n) {
   if (S.profile.sound) sound(kind, { force: true, n });
-  haptic(kind, { lag: S.profile.sound ? soundLag(true) : 0, n });
 }
 /* a set counts once it has reps; a ticked set takes the numbers it was hinted with */
 const logged = s => s.items.some(it => it.sets.some(st => setLogged(st) || (st.done && (+st.pr > 0 || +st.pt > 0))));
@@ -4821,7 +4821,7 @@ const ACT = {
   },
   'theme-flip': flipTheme,
   'd-theme': (el, e) => pickTheme(el, e, t => { S.profile.theme = t; queue('p', 300); }),
-  'd-haptics': () => { setHaptics(!hapticsOn()); render(false); haptic(); },
+  'd-haptics': () => { setHaptics(!hapticsOn()); render(false); haptic(soundLag()); },
   /* turned on, it says so with its own click (the tap that turned it on was still quiet) */
   'd-sounds': () => { const on = !soundsOn(); setSounds(on); render(false); if (on) sound('on'); },
   'd-set': el => { S.profile[el.dataset.k] = el.dataset.v; queue('p', 300); render(false); },
@@ -4859,29 +4859,26 @@ const ACT = {
   }
 };
 /* app feel: every tap is heard (ui/sound.js; Settings › Sounds) and felt (ui/haptics.js; Settings › Haptics) as one
-   thing, as the finger lifts: each moment has a sound of its own, and every one is felt as the same tick, the one
-   tick an iPhone can play, so a tap feels alike on every phone (on Android it waits for the sound to reach the ear,
-   so the two land together: soundLag). A dial or switch ticks at each step as it's slid, a round number ticks
-   harder, and the end of a range bumps: each heard as itself and, on Android, felt as the tick (slid). buzz(ms) is how the rest of the
-   app asks: up to 6 ms is a step's tick, up to 9 a tap, 10 or more a firm click, and a pattern (an array) a bump,
-   each its own sound. One tap is felt once: what its own handler asks for while the tap is being handled is already
-   covered (FELT), unless the tap is one that says for itself how it should sound (OWN_FEEL: ticking a set, a
-   stepper at the end of its range). */
+   thing, as the finger lifts: each moment has a sound of its own, and every tap is felt as the same one tick, the
+   one an iPhone can play, on every phone (on Android it waits for the sound to reach the ear, so the two land
+   together: soundLag). A dial or switch is heard at each step as it's slid, a round number deeper, and the end of a
+   range bumps. buzz(ms) is how the rest of the app asks: up to 6 ms is a step's tick, up to 9 a tap, 10 or more a
+   firm click, and a pattern (an array) a bump, each its own sound. One tap is heard once: what its own handler asks
+   for while the tap is being handled is already covered (FELT), unless the tap is one that says for itself how it
+   should sound (OWN_FEEL: ticking a set, a stepper at the end of its range). */
 const coarse = matchMedia('(pointer:coarse)');
 const feelKind = ms => Array.isArray(ms) ? 'bump' : ms <= 6 ? 'tick' : ms < 10 ? 'tap' : 'firm';
 let FELT = null;
 function buzz(ms = 8, kind) {
   if (FELT && window.event === FELT) return;
-  const k = kind || feelKind(ms); haptic(k, { lag: soundLag() }); sound(k);
+  const k = kind || feelKind(ms); haptic(soundLag()); sound(k);
 }
-/* a slide's step (a dial, a switch, the dock, a row): heard, and on Android felt as it goes */
-function slid(ms = 6) { const k = feelKind(ms); haptic(k, { lag: soundLag(), slide: true }); sound(k); }
 const OWN_FEEL = new Set(['done', 'd-step', 'rest-add']);
 /* the big moments have a sound of their own (ui/sound.js: start, finish, discard, theme), felt as the tap's tick; when
    a tap brought one on, it takes the place of the tap's click */
 function cue(kind) {
   if (FELT && window.event === FELT) hush();
-  haptic(kind, { lag: soundLag() }); sound(kind);
+  haptic(soundLag()); sound(kind);
 }
 const TAPPABLE = 'button, a[href], [data-act], [role="button"], [role="switch"], summary';
 /* listens after the slides (switches, dials, steppers held down), so the click a slide ends with, which they
@@ -4893,7 +4890,7 @@ function feelTaps() {
     if (el.dataset.act && OWN_FEEL.has(el.dataset.act)) return;
     /* a switch says which way it went */
     const kind = el.classList.contains('toggle') ? (el.classList.contains('on') ? 'off' : 'on') : 'tap';
-    haptic(kind, { lag: soundLag() }); sound(kind);
+    haptic(soundLag()); sound(kind);
     FELT = e;
   }, true);
 }
@@ -5445,16 +5442,16 @@ function boot() {
   /* pulling past the top or bottom stretches the page and springs back, as on iOS */
   /* the today panel listens first, so a pull it takes isn't also stretched by the rubber band */
   todayPanel();
-  SW = swipeRows({ enabled: () => coarse.matches && S.loaded && $('#sheet').hidden, buzz: slid, reduced });
-  dockDrag($('#nav'), { enabled: () => phoneDash() && S.loaded && $('#sheet').hidden, onPick: el => go(el.dataset.v), buzz: slid, calm });
+  SW = swipeRows({ enabled: () => coarse.matches && S.loaded && $('#sheet').hidden, buzz, reduced });
+  dockDrag($('#nav'), { enabled: () => phoneDash() && S.loaded && $('#sheet').hidden, onPick: el => go(el.dataset.v), buzz, calm });
   /* buttons press like keys and leave a drop of ink */
   tactile({ reduced });
   liquidInit({ isCalm: calm });
   /* every switch can be slid along too, and an on/off one dragged across */
-  segDrag({ buzz: slid });
-  switchDrag({ buzz: slid });
+  segDrag({ buzz });
+  switchDrag({ buzz });
   /* weight and reps: slide them to dial them (tap still types) */
-  numberDial({ enabled: () => S.view === 'session' && $('#sheet').hidden && !S.link, unit, buzz: slid, reduced });
+  numberDial({ enabled: () => S.view === 'session' && $('#sheet').hidden && !S.link, unit, buzz, reduced });
   /* steppers repeat while held */
   holdRepeat({ run: el => { const fn = ACT[el.dataset.act]; if (!fn) return false; try { return fn(el, null) !== false; } catch (err) { console.error(err); return false; } } });
   /* held: the rest button offers a length (before feelTaps, so the click a hold ends with isn't felt as a tap) */
@@ -5462,7 +5459,7 @@ function boot() {
   /* every tap is felt and heard (after the slides above, which swallow the click a slide ends with) */
   feelTaps();
   prepareSound({ awake: () => !!S.rest });
-  reorderDrag({ onMove: moveIn, enabled: () => !S.link && !S.spLink, buzz: slid, reduced });
+  reorderDrag({ onMove: moveIn, enabled: () => !S.link && !S.spLink, buzz, reduced });
   if (coarse.matches) rubberBand($('#view'), { ios: isIOS(), reduced, held: () => TP.dragging() });
   /* the app installed on an iPhone has no browser back: swipe in from the left edge instead */
   if (coarse.matches && isIOS() && navigator.standalone === true) edgeBack({ view: $('#view'), reduced, canBack: canSwipeBack, label: backLabel, onBack: () => { swipeNav = true; back(); }, held: () => TP.isOpen() || TP.dragging() });
