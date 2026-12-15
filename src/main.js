@@ -1461,7 +1461,7 @@ function nextBlock(nx, done, a) {
 let TP = null, SW = null;
 function todayPanel() {
   TP = topPanel({
-    content: todayContent, hintText: todayHint, reduced, buzz,
+    content: todayContent, hintText: todayHint, reduced, buzz: slid,
     canPull: e => coarse.matches && S.view === 'today' && S.loaded && $('#sheet').hidden && scrollY <= 0 && !e.target.closest('.sheet,input,textarea')
   });
 }
@@ -2470,8 +2470,6 @@ const rcPx = n => Math.round(n) + 'px';
 const rcBody = (el, ks, o) => el.animate(ks.map(([w, h, r, offset, easing]) => ({ width: rcPx(w), height: rcPx(h), borderRadius: rcPx(r), offset, ...(easing ? { easing } : {}) })), { fill: 'both', ...o });
 /* what's in the card, in the order it rises into view */
 const rcParts = c => [...c.querySelectorAll('.rc-ring,.rc-info,.rc-btns')];
-/* a soft knock when the liquid lands, if the card's still out (and still going the same way) */
-const rcLand = (R, ms, closing) => setTimeout(() => { if (RC === R && !!R.closing === closing) haptic('tick'); }, ms);
 /* the card's liquid e of the way from the button (f: its size, as wide as tall) to the card (w by h), at each step of
    the panels' spring (liquid.js), so it settles without going past: its width is ahead of its height (so it runs
    along the bar first, and going back, sinks to the bar first) */
@@ -2490,7 +2488,7 @@ function openRestCard(fab) {
   Object.assign(c.style, { right: innerWidth - R0 + 'px', bottom: innerHeight - B0 + 'px', width: W + 'px' });
   c.innerHTML = `${RC_LIQ}<div class="rc-face">${RC_FACE}</div>`;
   document.body.append(c);
-  const R = RC = { el: c, anims: [] }; fab.classList.add('rc-open');
+  RC = { el: c, anims: [] }; fab.classList.add('rc-open');
   restCardTick(Date.now(), true); buzz(10);
   c.focus({ preventScroll: true });
   if (calm()) { c.classList.remove('flow'); c.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }); return; }
@@ -2509,7 +2507,6 @@ function openRestCard(fab) {
     ...rcParts(c).map((el, i) => el.animate([{ opacity: 0, transform: i ? 'translateY(6px)' : 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: P * .74 + i * 50, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' })),
     arc.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: +arc.style.strokeDashoffset }], { duration: 900, delay: P * .76, easing: 'cubic-bezier(.3,.8,.2,1)', fill: 'backwards' })
   ];
-  rcLand(R, P * .6, false);
   RC.anims[RC.anims.length - 1].finished.then(() => { if (RC?.el === c && !RC.closing) c.classList.remove('flow'); }, () => {});
 }
 /* back into the button, the opening run backwards: what's in the card sinks away, the card gives way to the liquid
@@ -2532,7 +2529,6 @@ function closeRestCard(instant) {
   rcBody(blob, rcFlow(F, W, H, n, xs.map(d => 1 - d)), { duration: PU, delay: FO });
   blob.animate([{ boxShadow: sh[1] }, { boxShadow: sh[1], offset: .3 }, { boxShadow: sh[0] }], { duration: PU, delay: FO, easing: 'ease-in-out', fill: 'both' });
   $c('.rc-ico').animate([{ opacity: 0, transform: 'scale(.55)' }, { opacity: 0, transform: 'scale(.55)', offset: .55, easing: 'cubic-bezier(.2,.8,.3,1)' }, { opacity: 1, transform: 'none' }], { duration: PU, delay: FO, fill: 'both' });
-  rcLand(R, FO + PU * .6, true);
   const last = $c('.rc-liq').animate([{ '--liq': rcVar(c, '--accent') }, { '--liq': rcVar(c, '--accent'), offset: .5 }, { '--liq': lit ? rcVar(c, '--accent') : rcVar(c, '--surface') }], { duration: FO + PU, fill: 'forwards' });
   last.onfinish = done;
 }
@@ -4863,12 +4859,14 @@ const ACT = {
   }
 };
 /* app feel: every tap is heard (ui/sound.js; Settings › Sounds) and felt (ui/haptics.js; Settings › Haptics) as one
-   thing, at the moment the finger lifts: each moment's haptic is shaped like its sound and, on Android, waits for the
-   sound to reach the ear so the two land together (soundLag). A dial or switch ticks at each step, a round
-   number ticks harder, and the end of a range bumps. buzz(ms) is how the rest of the app asks: up to 6 ms is a step's
-   tick, up to 9 a tap, 10 or more a firm click, and a pattern (an array) a bump. One tap is felt once: what its own
-   handler asks for while the tap is being handled is already covered (FELT), unless the tap is one that says for
-   itself how it should feel (OWN_FEEL: ticking a set, a stepper at the end of its range). */
+   thing, as the finger lifts: each moment has a sound of its own, and every one is felt as the same tick, the one
+   tick an iPhone can play, so a tap feels alike on every phone (on Android it waits for the sound to reach the ear,
+   so the two land together: soundLag). A dial or switch ticks at each step as it's slid, a round number ticks
+   harder, and the end of a range bumps: each heard as itself and, on Android, felt as the tick (slid). buzz(ms) is how the rest of the
+   app asks: up to 6 ms is a step's tick, up to 9 a tap, 10 or more a firm click, and a pattern (an array) a bump,
+   each its own sound. One tap is felt once: what its own handler asks for while the tap is being handled is already
+   covered (FELT), unless the tap is one that says for itself how it should sound (OWN_FEEL: ticking a set, a
+   stepper at the end of its range). */
 const coarse = matchMedia('(pointer:coarse)');
 const feelKind = ms => Array.isArray(ms) ? 'bump' : ms <= 6 ? 'tick' : ms < 10 ? 'tap' : 'firm';
 let FELT = null;
@@ -4876,9 +4874,11 @@ function buzz(ms = 8, kind) {
   if (FELT && window.event === FELT) return;
   const k = kind || feelKind(ms); haptic(k, { lag: soundLag() }); sound(k);
 }
+/* a slide's step (a dial, a switch, the dock, a row): heard, and on Android felt as it goes */
+function slid(ms = 6) { const k = feelKind(ms); haptic(k, { lag: soundLag(), slide: true }); sound(k); }
 const OWN_FEEL = new Set(['done', 'd-step', 'rest-add']);
-/* the big moments have a sound of their own (ui/sound.js: start, finish, discard, theme) and a firmer haptic; when a
-   tap brought one on, it takes the place of the tap's click */
+/* the big moments have a sound of their own (ui/sound.js: start, finish, discard, theme), felt as the tap's tick; when
+   a tap brought one on, it takes the place of the tap's click */
 function cue(kind) {
   if (FELT && window.event === FELT) hush();
   haptic(kind, { lag: soundLag() }); sound(kind);
@@ -5445,16 +5445,16 @@ function boot() {
   /* pulling past the top or bottom stretches the page and springs back, as on iOS */
   /* the today panel listens first, so a pull it takes isn't also stretched by the rubber band */
   todayPanel();
-  SW = swipeRows({ enabled: () => coarse.matches && S.loaded && $('#sheet').hidden, buzz, reduced });
-  dockDrag($('#nav'), { enabled: () => phoneDash() && S.loaded && $('#sheet').hidden, onPick: el => go(el.dataset.v), buzz, calm });
+  SW = swipeRows({ enabled: () => coarse.matches && S.loaded && $('#sheet').hidden, buzz: slid, reduced });
+  dockDrag($('#nav'), { enabled: () => phoneDash() && S.loaded && $('#sheet').hidden, onPick: el => go(el.dataset.v), buzz: slid, calm });
   /* buttons press like keys and leave a drop of ink */
   tactile({ reduced });
   liquidInit({ isCalm: calm });
   /* every switch can be slid along too, and an on/off one dragged across */
-  segDrag({ buzz });
-  switchDrag({ buzz });
+  segDrag({ buzz: slid });
+  switchDrag({ buzz: slid });
   /* weight and reps: slide them to dial them (tap still types) */
-  numberDial({ enabled: () => S.view === 'session' && $('#sheet').hidden && !S.link, unit, buzz, reduced });
+  numberDial({ enabled: () => S.view === 'session' && $('#sheet').hidden && !S.link, unit, buzz: slid, reduced });
   /* steppers repeat while held */
   holdRepeat({ run: el => { const fn = ACT[el.dataset.act]; if (!fn) return false; try { return fn(el, null) !== false; } catch (err) { console.error(err); return false; } } });
   /* held: the rest button offers a length (before feelTaps, so the click a hold ends with isn't felt as a tap) */
@@ -5462,7 +5462,7 @@ function boot() {
   /* every tap is felt and heard (after the slides above, which swallow the click a slide ends with) */
   feelTaps();
   prepareSound({ awake: () => !!S.rest });
-  reorderDrag({ onMove: moveIn, enabled: () => !S.link && !S.spLink, buzz, reduced });
+  reorderDrag({ onMove: moveIn, enabled: () => !S.link && !S.spLink, buzz: slid, reduced });
   if (coarse.matches) rubberBand($('#view'), { ios: isIOS(), reduced, held: () => TP.dragging() });
   /* the app installed on an iPhone has no browser back: swipe in from the left edge instead */
   if (coarse.matches && isIOS() && navigator.standalone === true) edgeBack({ view: $('#view'), reduced, canBack: canSwipeBack, label: backLabel, onBack: () => { swipeNav = true; back(); }, held: () => TP.isOpen() || TP.dragging() });

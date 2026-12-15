@@ -7,7 +7,7 @@
    Each is made here (Web Audio, no sound files) the way a struck thing sounds: a contact (a few milliseconds of
    coloured noise) and the thing's own modes, partials at its own mostly inharmonic ratios, each dying away at its own
    rate, then a breath of a small room. Every play varies a little in pitch and level, as a real object does, and a
-   dial spun fast ticks lighter. The haptic each one is felt with is in ui/haptics.js (FEEL), shaped like it.
+   dial spun fast ticks lighter. Each is felt as the same tick (ui/haptics.js), the one an iPhone can play.
 
    Two settings: Settings › Feel › Sounds (the clicks and ticks, on by default, kept on this device) and Settings ›
    Rest sound (the rest timer's countdown and chime, kept with your profile).
@@ -141,7 +141,7 @@ const SOUNDS = {
   /* every fifth step: a deeper notch, with a wooden body */
   firm: t => { tickAt = t; vary(.03, .1); hit(t, { f: 5000, q: .8, vol: .06, dur: .003 }); strike(t, 2900, [[1, .045, .014], [1.73, .025, .009]]);
     strike(t, 1100, [[1, .06, .03], [2.2, .03, .018]]); mode(t, 240, .06, .04); },
-  /* the end of a range: a rubber stop, met twice (as the buzz is) */
+  /* the end of a range: a rubber stop, met twice */
   bump: t => { vary(.02, .08); for (const [d, k] of [[0, 1], [.052, .55]]) { hit(t + d, { f: 650, q: .7, vol: .2 * k, dur: .025, type: 'lowpass' }); strike(t + d, 205, [[1, .13 * k, .07], [1.87, .07 * k, .045], [3.1, .03 * k, .025]]); } },
   /* a switch: a latch. The lever passes over the cam, then seats: bright going on, dull going off */
   on: t => { vary(.02, .1); hit(t, { f: 3400, q: 1.2, vol: .045, dur: .003 }); const s = t + .018;

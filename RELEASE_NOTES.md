@@ -18,9 +18,10 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
   counting down a rest and temple bowls ending it, a taiko drum to start a session, bowls ringing out to finish one,
   a brush across paper to discard one, and a drop of water and a ring of glass for a new theme. No two presses sound
   quite the same, and each is as loud as the sound it replaces.
-- **Felt the way it sounds:** each moment's haptic is shaped like its sound and lands on its strikes: the latch's
-  two clicks, the end stop met twice, the drum's ka and DON, three bowls. On Android it waits for the sound to reach
-  your ear, so the two arrive together; on iPhone each tap still ticks once, the most Safari allows.
+- **One feel on every phone:** every tap is now felt as the same crisp tick on iPhone and Android, the one tick an
+  iPhone can play, and once per tap. On Android it waits for the sound to reach your ear, so the two land together.
+  Android adds only what an iPhone can't feel at all: the buzz at the end of a rest, for your pocket, and a tick for
+  each step as you slide a dial or switch.
 - **Small touches:** unticking a set lifts the plate off with a light clink, the countdown's last clack is higher, and
   a dial spun fast ticks lighter, as a real one does. Still no sound files: it's all made on the phone.
 

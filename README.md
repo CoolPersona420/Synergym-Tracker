@@ -247,11 +247,11 @@ small preview of the app in its own colours, and a pick colours the whole app at
   hyoshigi clappers counting down a rest and temple bowls ending it, a taiko drum to start a session, bowls ringing
   out to finish one, a brush across paper to discard one and a drop of water and a ring of glass for a new theme.
   They're made on the fly from how struck things ring, with no sound files, and no two presses sound quite the same;
-  on iPhone they mix with your music and follow the silent switch. **Haptics** (same place) are felt the way each one
-  sounds, pulse for pulse (the latch's two clicks, the stop met twice, ka and DON), and on Android wait for the sound
-  to reach your ear so the two land together. Android vibrates; on iPhone
-  (iOS 18 or later) Safari's own switch tap stands in, as the web can't vibrate there. On iOS 26.5 and later that tick
-  rides on your tap itself, so holding + or − and dragging a switch don't tick there yet.
+  on iPhone they mix with your music and follow the silent switch. **Haptics** (same place) feel the same on every
+  phone: one crisp tick for each tap, once, the one tick an iPhone can play. On iPhone (iOS 18 or later) Safari's own
+  switch tap gives it, as the web can't vibrate there, riding on your tap itself; Android vibrates the same tick, and
+  waits for the sound to reach your ear so the two land together. Android adds only what an iPhone can't feel at all:
+  the buzz at the end of a rest, for your pocket, and a tick for each step as you slide a dial or switch.
 - **Android apps:** each [release](https://github.com/CoolPersona420/Synergym-Tracker/releases/latest) has three APKs.
   **Synergym-<version>.apk** wraps the live site full screen (a Trusted Web Activity): no address bar, and it updates
   with the website; Synergym links (a shared split, a calendar event's workout) open in it. **Synergym-Local-<version>.apk**
