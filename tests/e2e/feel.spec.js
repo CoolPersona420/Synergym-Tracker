@@ -242,10 +242,9 @@ test('the big moments sound like themselves: starting, finishing and discarding 
     AudioParam.prototype.setValueAtTime = function (v, t) { window.__au.push(+(+v).toFixed(2)); return set.call(this, v, t); };
     AudioParam.prototype.setTargetAtTime = function (v, t, c) { if (v === 0) window.__au.push('hush'); return fade.call(this, v, t, c); };
   });
-  /* the notes each one is known by (ui/sound.js): the tap's body, the start's low thump, the finish's top C, the
-     discard's swish from high up, the theme's high D (notes the finish's chord
-     shares, like its G, would be heard in two) */
-  const TAP = 720, START = 150, FINISH = 1046.5, DISCARD = 3000, THEME = 2349.32, ALL = [START, FINISH, DISCARD, THEME];
+  /* the level each one is known by (ui/sound.js LEVEL: its bus is set to it as it starts, and nothing else a sound
+     sets comes near it): the tap, the start, the finish, the discard and the theme */
+  const TAP = .47, START = .6, FINISH = .79, DISCARD = .61, THEME = .58, ALL = [START, FINISH, DISCARD, THEME];
   const heard = async act => {
     await page.evaluate(() => { window.__au = []; }); await act(); await page.waitForTimeout(200);
     return page.evaluate(() => window.__au);

@@ -1,4 +1,4 @@
-/* Haptics: a light tap under the finger on key taps (Settings › Haptics, on by default, kept on this device).
+/* Haptics: each tap felt as it sounds (FEEL below; Settings › Haptics, on by default, kept on this device).
 
    The vibration library plays them. Android vibrates. iPhone has no web vibration: Safari's one haptic is the tick
    of a switch control (<input type="checkbox" switch>) being flipped, and since iOS 26.5 only a real tap's click
@@ -34,8 +34,33 @@ export function setHaptics(on) { try { on ? localStorage.removeItem(KEY) : local
 /* only phones and tablets that can play one */
 export const canHaptic = () => coarse.matches && engine !== 'none';
 
-/* one tap; ms is how long on Android, or an on/off pattern (iPhone's tick is fixed) */
-export function haptic(ms = 8) {
+/* What each moment feels like, shaped like its sound (ui/sound.js): when it lands, how hard, how it dies away.
+   Pulses of { delay, duration (ms), intensity (0 to 1) }: Android plays them as written, iPhone up to iOS 26.4 as a
+   tick a pulse, and from 26.5 one tick per tap. */
+export const FEEL = {
+  tap: [{ duration: 9, intensity: .6 }], // a key bottoming out
+  tick: [{ duration: 5 }], // a detent: the lightest there is
+  firm: [{ duration: 12, intensity: .8 }], // a deeper notch
+  bump: [{ duration: 16, intensity: .9 }, { delay: 36, duration: 10, intensity: .5 }], // a rubber stop, met twice
+  on: [{ duration: 4 }, { delay: 14, duration: 10 }], // a latch: over the cam, then seated, crisp
+  off: [{ duration: 4 }, { delay: 18, duration: 12, intensity: .7 }], // the same, seated dull
+  done: [{ duration: 18 }, { delay: 30, duration: 60, intensity: .2 }], // a plate's thunk, then its ring
+  lift: [{ duration: 6, intensity: .5 }], // the plate lifted off
+  count: [{ duration: 24 }], // a clapper's clack (firm enough for a pocket)
+  go: [{ duration: 60 }, { delay: 110, duration: 90 }, { duration: 240, intensity: .25 }], // a clack, two bowls, their hum
+  start: [{ duration: 6, intensity: .5 }, { delay: 84, duration: 36 }, { duration: 80, intensity: .25 }], // ka-DON
+  finish: [{ duration: 30 }, { delay: 110, duration: 16, intensity: .7 }, { delay: 114, duration: 16, intensity: .7 }, { duration: 200, intensity: .15 }], // three bowls
+  discard: [{ duration: 10, intensity: .6 }, { delay: 14, duration: 10, intensity: .5 }, { delay: 16, duration: 8 }, { delay: 22, duration: 6 }, { delay: 30, duration: 5 }], // a brush, thinning out
+  theme: [{ duration: 8, intensity: .7 }, { delay: 77, duration: 6 }] // two drops of water
+};
+
+/* a moment's feel (FEEL), or a plain tap of ms. lag (s): how late its sound reaches the ear; Android waits as long,
+   so the two land together (an iPhone's tick can't wait: it is the tap's own). n: the countdown's second, the last
+   one firmer. */
+export function haptic(kind = 'tap', { lag = 0, n } = {}) {
   if (!coarse.matches || !hapticsOn()) return;
-  try { play(ms); } catch { /* not allowed here */ }
+  let p = typeof kind === 'string' ? FEEL[kind] : kind; if (!p) return;
+  if (kind === 'count' && n === 1) p = [{ duration: 32 }];
+  if (lag > 0 && engine === 'vibrate' && Array.isArray(p) && typeof p[0] === 'object') p = [{ ...p[0], delay: (p[0].delay || 0) + Math.round(lag * 1000) }, ...p.slice(1)];
+  try { play(p); } catch { /* not allowed here */ }
 }

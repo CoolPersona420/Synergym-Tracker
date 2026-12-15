@@ -10,6 +10,22 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.7.0-alpha · 15 December 2026
+
+- **A sound kit made of real things:** every sound is now something being touched, in the app's own materials, in
+  place of the synth clicks and beeps. A key bottoming out under each tap, a watch crown's detent for each step of a
+  dial, a latch for a switch, an iron plate seated on the bar when you tick a set, wooden clappers (hyoshigi)
+  counting down a rest and temple bowls ending it, a taiko drum to start a session, bowls ringing out to finish one,
+  a brush across paper to discard one, and a drop of water and a ring of glass for a new theme. No two presses sound
+  quite the same, and each is as loud as the sound it replaces.
+- **Felt the way it sounds:** each moment's haptic is shaped like its sound and lands on its strikes: the latch's
+  two clicks, the end stop met twice, the drum's ka and DON, three bowls. On Android it waits for the sound to reach
+  your ear, so the two arrive together; on iPhone each tap still ticks once, the most Safari allows.
+- **Small touches:** unticking a set lifts the plate off with a light clink, the countdown's last clack is higher, and
+  a dial spun fast ticks lighter, as a real one does. Still no sound files: it's all made on the phone.
+
+---
+
 ## 0.6.2-alpha · 14 December 2026
 
 - **No more blur behind the dock:** under the dock the page now fades smoothly into its own colour instead of blurring.

@@ -18,7 +18,7 @@ import { parseImport, SPLIT_MAX } from './lib/importer.js';
 import { ICON, brand, lockup, big, disp, countUp } from './ui/brand.js';
 import { THEMES, themePref, isDark, applyTheme, markDark, themePicker, themeCards, markTheme } from './ui/themes.js';
 import { haptic, hapticsOn, setHaptics, canHaptic } from './ui/haptics.js';
-import { sound, soundsOn, setSounds, prepareSound, hush } from './ui/sound.js';
+import { sound, soundsOn, setSounds, prepareSound, hush, soundLag } from './ui/sound.js';
 import { numberDial } from './ui/dial.js';
 import { switchDrag } from './ui/switchdrag.js';
 import { holdRepeat } from './ui/hold.js';
@@ -2471,7 +2471,7 @@ const rcBody = (el, ks, o) => el.animate(ks.map(([w, h, r, offset, easing]) => (
 /* what's in the card, in the order it rises into view */
 const rcParts = c => [...c.querySelectorAll('.rc-ring,.rc-info,.rc-btns')];
 /* a soft knock when the liquid lands, if the card's still out (and still going the same way) */
-const rcLand = (R, ms, closing) => setTimeout(() => { if (RC === R && !!R.closing === closing) haptic(6); }, ms);
+const rcLand = (R, ms, closing) => setTimeout(() => { if (RC === R && !!R.closing === closing) haptic('tick'); }, ms);
 /* the card's liquid e of the way from the button (f: its size, as wide as tall) to the card (w by h), at each step of
    the panels' spring (liquid.js), so it settles without going past: its width is ahead of its height (so it runs
    along the bar first, and going back, sinks to the bar first) */
@@ -3375,7 +3375,7 @@ function picked(ex) {
 /* ================= actions: sessions ================= */
 function newSession(extra = {}) {
   const s = { id: uuid(), name: null, startedAt: Date.now(), endedAt: null, notes: '', items: [], splitId: null, splitDay: null, ...extra };
-  cue('start', 14);
+  cue('start');
   S.sessions.set(s.id, s); queue('s:' + s.id, 0); go('session', s.id);
 }
 function startSession(force = false) {
@@ -3681,7 +3681,7 @@ function tickNow(setId, on, then) {
 }
 function toggleDone(setId) {
   const s = cur(), f = s && findSet(s, setId); if (!f) return; const st = f.st;
-  if (st.done) { st.done = false; if (S.rirAsk === st.id) S.rirAsk = null; if (S.rirTip === st.id) S.rirTip = null; queue('s:' + s.id, 300); buzz(8); tickNow(st.id, false); return; }
+  if (st.done) { st.done = false; if (S.rirAsk === st.id) S.rirAsk = null; if (S.rirTip === st.id) S.rirTip = null; queue('s:' + s.id, 300); buzz(8, 'lift'); tickNow(st.id, false); return; }
   const ex = exOf(f.it.exId);
   if (f.wu) {
     if (st.w == null && st.pw != null) st.w = st.pw;
@@ -3734,9 +3734,9 @@ function restLeft(sec) {
   saveRest(); tick();
 }
 /* the end of a rest, and the three seconds before it: heard (if Rest sound is on) and felt */
-function restCue(kind) {
-  if (S.profile.sound) sound(kind, { force: true });
-  try { if (hapticsOn() && navigator.vibrate) navigator.vibrate(kind === 'go' ? [120, 60, 120] : 25); } catch { /* not allowed */ }
+function restCue(kind, n) {
+  if (S.profile.sound) sound(kind, { force: true, n });
+  haptic(kind, { lag: S.profile.sound ? soundLag(true) : 0, n });
 }
 /* a set counts once it has reps; a ticked set takes the numbers it was hinted with */
 const logged = s => s.items.some(it => it.sets.some(st => setLogged(st) || (st.done && (+st.pr > 0 || +st.pt > 0))));
@@ -3754,7 +3754,7 @@ function finish() {
   if (!any) return confirmSheet('Nothing logged', 'This session has no sets with reps and no cardio with a time. Delete it instead?', 'Delete session', () => delSession(s.id), 'Keep logging');
   /* as it was, for Undo finish: unticked hints and empty sets come back too */
   const was = clone(s.items), rest = isRestToday();
-  tidySets(s); s.endedAt = Date.now(); restOff(); S.link = null; cue('finish', [10, 70, 22]);
+  tidySets(s); s.endedAt = Date.now(); restOff(); S.link = null; cue('finish');
   if (rest) { S.profile.restDays = (S.profile.restDays || []).filter(k => k !== dayKey(Date.now())); queue('p', 300); }
   queue('s:' + s.id, 0); compute();
   /* the page under the summary keeps its logging look until Done, then settles (finSettle) */
@@ -3894,7 +3894,7 @@ function delSession(id) {
   const s = S.sessions.get(id); if (!s) return;
   /* while it's being edited, what was saved is what goes */
   const saved = S.edit && S.edit.id === id ? S.edit.orig : s, here = S.view === 'session' && S.arg === id;
-  cue('discard', 18);
+  cue('discard');
   if (S.edit && S.edit.id === id) S.edit = null;
   if (S.lbCtx === id) S.lbCtx = null;
   S.sessions.delete(id); queue('s:' + id, 0); if (!s.endedAt) { restOff(); S.link = null; }
@@ -3935,7 +3935,7 @@ function endEdit() {
   } });
 }
 /* Discard: a new draft has nothing to go back to, so the page goes back too */
-function discardEdit() { const fresh = S.edit && !S.edit.orig; cue('discard', 18); endEdit(); if (fresh) back(); else render(false); }
+function discardEdit() { const fresh = S.edit && !S.edit.orig; cue('discard'); endEdit(); if (fresh) back(); else render(false); }
 /* a tap on something a finished session keeps locked points at Edit, or, opened outside the Logbook, at ⋯ › Change */
 function nudgeEdit() {
   const b = $('#view .s-edit'); if (!b) return lbHint();
@@ -4862,8 +4862,9 @@ const ACT = {
     toast(`Welcome to Synergym${p.name ? ', ' + p.name : ''}`);
   }
 };
-/* app feel: every tap is felt (a light haptic tap, ui/haptics.js; Settings › Haptics) and heard (a soft click,
-   ui/sound.js; Settings › Sounds), at the moment the finger lifts. A dial or switch ticks at each step, a round
+/* app feel: every tap is heard (ui/sound.js; Settings › Sounds) and felt (ui/haptics.js; Settings › Haptics) as one
+   thing, at the moment the finger lifts: each moment's haptic is shaped like its sound and, on Android, waits for the
+   sound to reach the ear so the two land together (soundLag). A dial or switch ticks at each step, a round
    number ticks harder, and the end of a range bumps. buzz(ms) is how the rest of the app asks: up to 6 ms is a step's
    tick, up to 9 a tap, 10 or more a firm click, and a pattern (an array) a bump. One tap is felt once: what its own
    handler asks for while the tap is being handled is already covered (FELT), unless the tap is one that says for
@@ -4873,14 +4874,14 @@ const feelKind = ms => Array.isArray(ms) ? 'bump' : ms <= 6 ? 'tick' : ms < 10 ?
 let FELT = null;
 function buzz(ms = 8, kind) {
   if (FELT && window.event === FELT) return;
-  haptic(ms); sound(kind || feelKind(ms));
+  const k = kind || feelKind(ms); haptic(k, { lag: soundLag() }); sound(k);
 }
 const OWN_FEEL = new Set(['done', 'd-step', 'rest-add']);
 /* the big moments have a sound of their own (ui/sound.js: start, finish, discard, theme) and a firmer haptic; when a
    tap brought one on, it takes the place of the tap's click */
-function cue(kind, ms) {
+function cue(kind) {
   if (FELT && window.event === FELT) hush();
-  haptic(ms); sound(kind);
+  haptic(kind, { lag: soundLag() }); sound(kind);
 }
 const TAPPABLE = 'button, a[href], [data-act], [role="button"], [role="switch"], summary';
 /* listens after the slides (switches, dials, steppers held down), so the click a slide ends with, which they
@@ -4892,7 +4893,7 @@ function feelTaps() {
     if (el.dataset.act && OWN_FEEL.has(el.dataset.act)) return;
     /* a switch says which way it went */
     const kind = el.classList.contains('toggle') ? (el.classList.contains('on') ? 'off' : 'on') : 'tap';
-    haptic(kind === 'tap' ? 8 : 10); sound(kind);
+    haptic(kind, { lag: soundLag() }); sound(kind);
     FELT = e;
   }, true);
 }
@@ -4939,7 +4940,7 @@ const thxTiming = (s, delay = 0) => ({ duration: calm() ? 180 : s * 1000, delay:
    nothing easing over from the old ones; then the tick moves, and then is what the pick saves */
 function pickTheme(el, e, then) {
   const t = el.dataset.t; if (t === themePref()) return;
-  const h = document.documentElement; h.classList.add('th-now'); cue('theme', 6);
+  const h = document.documentElement; h.classList.add('th-now'); cue('theme');
   applyTheme(t); then(t); render(false); if (thx) markTheme(thx);
   /* two frames on, once the new colours are on screen, things ease again */
   void h.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => h.classList.remove('th-now')));
@@ -5010,7 +5011,7 @@ function tick() {
     /* the last three seconds, once each; then the "go" shows for a moment and clears, unless the rest was made
        longer or a new one started in the meantime */
     const sec = Math.ceil(left / 1000);
-    if (left > 0 && sec <= 3 && r.cd !== sec) { r.cd = sec; restCue('count'); }
+    if (left > 0 && sec <= 3 && r.cd !== sec) { r.cd = sec; restCue('count', sec); }
     if (left <= 0 && !r.beeped) {
       /* back in the app long after it ended (a phone in a pocket): it just clears, without a late chime */
       r.beeped = true; if (left > -5000) restCue('go');

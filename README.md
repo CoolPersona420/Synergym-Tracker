@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with the consistency badge, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.6.2, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.6.2-alpha`)
+> **Version 0.7.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.7.0-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -122,7 +122,7 @@ small preview of the app in its own colours, and a pick colours the whole app at
 - **Log sessions:** weight and reps per set (last time's numbers show as hints): type them, or slide a number
   sideways to dial it (a ruler rises over the row, a click for every 2.5 kg, 5 lb or rep; no top, so weight stops
   only at 0). A tick finishes a set and shows the instant it's tapped. A rest timer counts down in the session bar:
-  −15 and +15 (hold to keep going), tap the time to skip it, a three-beat countdown and a chime at the end; it
+  −15 and +15 (hold to keep going), tap the time to skip it, a three-clack countdown and bowls at the end; it
   survives closing the app. A round rest button floating over the bar starts a rest any time and stops it; hold it
   (or right-click) to pick this rest's length. Also drop sets, and linked sets that are
   named automatically (superset, giant set, drop set, rest-pause, pyramid). **⋯ › Replace exercise** swaps an
@@ -241,9 +241,15 @@ small preview of the app in its own colours, and a pick colours the whole app at
   are one size with the same glass rim and give; every panel is put away with the same ✕ at its top right; back, more and expand are the same 40 px glass circles. A panel that opens
   at its button has no handle, and slides along just enough to stay usable where the button leaves too little room.
 - **Feel:** on/off switches drag across as well as tap, and + and − steppers repeat while held.
-  **Sounds** (**Settings › Feel**, on by default, kept on the device): a soft click on taps, a tick for each
-  step of a dial or switch, and a sound of its own for starting, finishing and discarding a session and changing theme, made on the fly with no sound files; on iPhone they mix with your music and follow
-  the silent switch. **Haptics** (same place): a light tap under your finger on the same. Android vibrates; on iPhone
+  **Sounds** (**Settings › Feel**, on by default, kept on the device) are real things being touched, in the app's
+  own materials: a key bottoming out under each tap, a watch crown's detent for each step of a dial (lighter when spun
+  fast), a latch for a switch, an iron plate seated on the bar when a set is ticked (and lifted off when unticked),
+  hyoshigi clappers counting down a rest and temple bowls ending it, a taiko drum to start a session, bowls ringing
+  out to finish one, a brush across paper to discard one and a drop of water and a ring of glass for a new theme.
+  They're made on the fly from how struck things ring, with no sound files, and no two presses sound quite the same;
+  on iPhone they mix with your music and follow the silent switch. **Haptics** (same place) are felt the way each one
+  sounds, pulse for pulse (the latch's two clicks, the stop met twice, ka and DON), and on Android wait for the sound
+  to reach your ear so the two land together. Android vibrates; on iPhone
   (iOS 18 or later) Safari's own switch tap stands in, as the web can't vibrate there. On iOS 26.5 and later that tick
   rides on your tap itself, so holding + or − and dragging a switch don't tick there yet.
 - **Android apps:** each [release](https://github.com/CoolPersona420/Synergym-Tracker/releases/latest) has three APKs.
