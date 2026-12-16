@@ -70,7 +70,8 @@ test('an exercise with no tags offers them; bodyweight works the same way', asyn
   const pull = { id: crypto.randomUUID(), name: 'Pull-up', muscle: 'Back', kind: 'bw' };
   const { live, item } = await setup(page, { extra: [pull] });
   const card = await add(page, live, 'Pull-up');
-  await expect(card.locator('.tline.empty')).toContainText('Tag it: grip, paused, rings');
+  await expect(card.locator('.tline.empty')).toHaveText('Tag');
+  await expect(card.locator('.tline.empty')).toHaveAttribute('aria-label', 'Tag it: grip, paused, rings');
   await card.locator('.tline.empty').click();
   await page.locator('.chip.sug', { hasText: 'Wide grip' }).click();
   await page.locator('[data-act="tg-close"]').click();

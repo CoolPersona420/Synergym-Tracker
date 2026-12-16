@@ -10,6 +10,26 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.7.1-alpha · 16 December 2026
+
+- **The rest button sits in the session bar:** it now sits just before Finish, so it no longer covers the tick boxes
+  of the sets under it. A tap still pours out the rest card (which now covers the bar edge to edge), and holding it
+  still picks this rest's length. On the narrowest phones the bar's −15 and +15 make way for the time while resting;
+  they're in the card.
+- **Quicker to tick and to open:** ticking a set in a long account freezes the screen for less than three quarters of
+  the time it did: the app sums up your past once and only re-counts today's session. The wolf is built into the page,
+  shows from the first frame and holds for 0.45 s instead of 0.75 s, so Home comes up sooner every time you open the app.
+- **Calmer screens:** an exercise's card is about 50 px shorter: "Tag" and "Note" are a quiet line, and Plates joins
+  the add buttons. Recent sets read on one line ("67.5 × 6, 6, 5, 6"), an exercise's totals are one ruled card, a lift you've
+  never logged says "not logged yet" instead of a dash, and text boxes grow as you write, with no resize grip.
+- **Clean sounds:** no click at the start of a sound any more (about one dial tick in five had one), and nothing can
+  clip when sounds pile up. The weight and reps dial now clicks like a camera lens's aperture ring: deeper every
+  5 kg, fuller every 10 kg (5 reps), lighter the faster it turns.
+- **No swipe back:** the installed iPhone app no longer goes back when you swipe in from the left edge, so a swipe
+  meant for the page can't leave it. The back arrow at the top is the way back.
+
+---
+
 ## 0.7.0-alpha · 15 December 2026
 
 - **A sound kit made of real things:** every sound is now something being touched, in the app's own materials, in

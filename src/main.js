@@ -2128,7 +2128,7 @@ function wave(s) {
 const gripFor = () => { const s = cur(); return s && !locked(s) && !S.link ? '<span class="grip" data-grip aria-hidden="true" title="Drag to reorder"></span>' : ''; };
 /* ---------- tags and the setup note, on an exercise's card ----------
    The tags line shows the exercise's tags in this session; tapping it opens the tags sheet. With none yet it offers
-   them. Tags are labels (the machine, the grip, a belt): they help you find sessions again and never change the
+   them in a quiet line, "Tag" and "Note" as plain words, so the card stays about the sets. Tags are labels (the machine, the grip, a belt): they help you find sessions again and never change the
    numbers. The setup note (seat, grip) is the exercise's own and shows under the line. A finished session shows its
    tags as they were, without the offers. */
 const TAG_ICO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg>';
@@ -2139,8 +2139,14 @@ function tagLine(ex, it) {
   const s = cur(), open = s && !locked(s), ls = itemTags(it), note = !ex.note && open ? `<button class="tl-note" data-act="ex-note" data-id="${ex.id}">${ICON.pen}Note</button>` : '';
   if (!open) return ls.length ? `<div class="tline ro">${tagChips(it)}</div>` : '';
   const go = `data-act="tags" data-id="${ex.id}" data-item="${it.id}"`;
-  if (!ls.length) return `<div class="tline-w"><button class="tline empty" ${go}>${TAG_ICO}<span class="tl">Tag it: ${tagHint(ex)}</span></button>${note}</div>`;
+  if (!ls.length) return `<div class="tline-w"><button class="tline empty" ${go} aria-label="Tag it: ${tagHint(ex)}" title="Tag it: ${tagHint(ex)}">${TAG_ICO}<span class="tl">Tag</span></button>${note}</div>`;
   return `<div class="tline-w"><div class="tline"><button class="tl-main" ${go} aria-label="Tags: ${esc(ls.join(', '))}. Change">${tagChips(it)}</button><button class="tl-go" ${go} aria-hidden="true" tabindex="-1">Change</button></div>${note}</div>`;
+}
+/* a session's sets on one line, the same weight said once: "67.5 × 6, 6, 5 · 70 × 3" */
+function setRun(sets) {
+  const g = [];
+  for (const st of sets) { const w = fmtW(+st.w || 0), l = g.at(-1); if (l && l.w === w) l.r.push(st.r); else g.push({ w, r: [st.r] }); }
+  return g.map(x => `<span class="hs-g"><b>${x.w}</b> <i>×</i> ${x.r.join('<i>,</i> ')}</span>`).join('<i class="hs-d"> · </i>');
 }
 /* the setup note: it stays with the exercise and shows on its card in every session */
 function noteLine(ex, page = false) {
@@ -2378,9 +2384,9 @@ function transport(s) {
   return `<div class="transport">${locked(s) ? '' : `<button class="tb" data-act="link-toggle" aria-label="Link sets into a superset, giant set or drop set" title="Link sets">${ICON.link}</button><span class="tdiv"></span>`}
   <div class="tsum" id="tsum" data-act="rest-tap"></div>
   <span id="trest" hidden style="display:flex;gap:2px"><button class="tb" data-act="rest-add" data-d="-15" data-hold aria-label="15 seconds less">−15</button><button class="tb" data-act="rest-add" data-d="15" data-hold aria-label="15 seconds more">+15</button></span>
-  ${live ? `<button class="tfin" data-act="finish"><i></i>Finish</button>` : `<button class="tfin" data-act="back">Done</button>`}${live ? restFabHTML(s) : ''}</div>`;
+  ${live ? `${restFabHTML(s)}<button class="tfin" data-act="finish"><i></i>Finish</button>` : `<button class="tfin" data-act="back">Done</button>`}</div>`;
 }
-/* the rest button floats on its own over the bar's right end (and slides away with it): a tap starts a rest of the
+/* the rest button sits in the bar, just before Finish, so it covers nothing on the page: a tap starts a rest of the
    usual length, whether or not ticking starts one, and pours the button out into the rest card (openRestCard); held,
    it offers a length for this rest */
 const restingIn = s => !!(S.rest && s && !s.endedAt && (!S.rest.sid || S.rest.sid === s.id));
@@ -2423,7 +2429,7 @@ addEventListener('scroll', () => closeRestPick(), { passive: true });
 addEventListener('popstate', () => closeRestPick());
 /* ---------- the rest card ----------
    A tap pours the rest button out into a card over the bar, the way a liquid moves, and the card stays the button's
-   colour: it runs left along the bar, rises up to the card's height a moment behind and settles, once, with no
+   colour: it runs out along the bar, rises up to the card's height a moment behind and settles, once, with no
    bounce; then what's in it rises into view. Inside, a ring around the time left empties as the rest runs; beside it,
    the set that comes next, when the rest ends, and −15, +15 and Skip. Minimise (the ✕), a tap anywhere else, Escape,
    a scroll or leaving the page runs it backwards: what's in it fades, the card sinks to the bar and draws back along
@@ -2462,28 +2468,32 @@ const rcVar = (el, v) => getComputedStyle(el).getPropertyValue(v).trim();
 /* the liquid's shape, as keyframes: [width, height, corner radius, offset, easing], sized from the card's
    bottom-right corner, where the button sits */
 const rcPx = n => Math.round(n) + 'px';
-const rcBody = (el, ks, o) => el.animate(ks.map(([w, h, r, offset, easing]) => ({ width: rcPx(w), height: rcPx(h), borderRadius: rcPx(r), offset, ...(easing ? { easing } : {}) })), { fill: 'both', ...o });
+const rcBody = (el, ks, o) => el.animate(ks.map(([w, h, r, offset, easing, x = 0, y = 0]) => ({ width: rcPx(w), height: rcPx(h), borderRadius: rcPx(r), right: rcPx(x), bottom: rcPx(y), offset, ...(easing ? { easing } : {}) })), { fill: 'both', ...o });
 /* what's in the card, in the order it rises into view */
 const rcParts = c => [...c.querySelectorAll('.rc-ring,.rc-info,.rc-btns')];
-/* the card's liquid e of the way from the button (f: its size, as wide as tall) to the card (w by h), at each step of
-   the panels' spring (liquid.js), so it settles without going past: its width is ahead of its height (so it runs
-   along the bar first, and going back, sinks to the bar first) */
-const rcFlow = (f, w, h, n, xs) => xs.map((e, i) => {
+/* the card's liquid e of the way from the button (f: its size, as wide as tall, dx in from the card's right edge and
+   dy up from its bottom) to the card (w by h), at each step of the panels' spring (liquid.js), so it settles without
+   going past: its width is ahead of its height (so it runs along the bar first, and going back, sinks to the bar
+   first) */
+const rcFlow = (f, w, h, n, xs, dx = 0, dy = 0) => xs.map((e, i) => {
   const ew = e ** .7, eh = e ** 1.5;
-  return [f + (w - f) * ew, f + (h - f) * eh, f / 2 + (28 - f / 2) * eh, i / n];
+  return [f + (w - f) * ew, f + (h - f) * eh, f / 2 + (28 - f / 2) * eh, i / n, undefined, dx * (1 - ew), dy * (1 - eh)];
 });
 function openRestCard(fab) {
   const s = cur(); if (RC || !s || !restingIn(s) || !fab?.isConnected || S.view !== 'session') return;
   closeRestPick();
-  /* the button's own box, not its pressed size: its centre stays put as it shrinks under a finger */
+  /* the button's own box, not its pressed size: its centre stays put as it shrinks under a finger. The card covers
+     the bar, edge to edge, and rises from it; the button is dx in from its right edge and dy up from its bottom */
   const bar = fab.closest('.transport').getBoundingClientRect(), f = fab.getBoundingClientRect(), F = fab.offsetWidth || f.width;
-  const R0 = (f.left + f.right) / 2 + F / 2, B0 = (f.top + f.bottom) / 2 + F / 2, k = Math.min(1, f.width / F), W = Math.round(R0 - bar.left - 4);
+  const R0 = (f.left + f.right) / 2 + F / 2, B0 = (f.top + f.bottom) / 2 + F / 2, k = Math.min(1, f.width / F), W = Math.round(bar.width);
+  const dx = Math.max(0, Math.round(bar.right - R0)), dy = Math.max(0, Math.round(bar.bottom - B0));
   const c = document.createElement('div');
   c.className = 'rest-card flow'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'Rest timer'); c.tabIndex = -1;
-  Object.assign(c.style, { right: innerWidth - R0 + 'px', bottom: innerHeight - B0 + 'px', width: W + 'px' });
+  Object.assign(c.style, { right: innerWidth - bar.right + 'px', bottom: innerHeight - bar.bottom + 'px', width: W + 'px' });
   c.innerHTML = `${RC_LIQ}<div class="rc-face">${RC_FACE}</div>`;
+  Object.assign(c.querySelector('.rc-ico').style, { right: dx + 'px', bottom: dy + 'px' });
   document.body.append(c);
-  RC = { el: c, anims: [] }; fab.classList.add('rc-open');
+  RC = { el: c, anims: [], dx, dy }; fab.classList.add('rc-open');
   restCardTick(Date.now(), true); buzz(10);
   c.focus({ preventScroll: true });
   if (calm()) { c.classList.remove('flow'); c.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }); return; }
@@ -2491,7 +2501,7 @@ function openRestCard(fab) {
   const sh = [getComputedStyle(fab).boxShadow, getComputedStyle($c('.rc-face')).boxShadow], { xs, n } = settle(P);
   RC.anims = [
     /* pour: from the button as the finger left it, it runs left along the bar and rises to the card a moment behind */
-    rcBody(blob, rcFlow(F * k, W, H, n, xs), { duration: P }),
+    rcBody(blob, rcFlow(F * k, W, H, n, xs, dx + F * (1 - k) / 2, dy + F * (1 - k) / 2), { duration: P }),
     /* its shadow deepens from the button's to the card's as it grows */
     blob.animate([{ boxShadow: sh[0] }, { boxShadow: sh[1], offset: .5 }, { boxShadow: sh[1] }], { duration: P, easing: 'ease-out', fill: 'both' }),
     /* the button's icon melts into the liquid as it squashes */
@@ -2521,7 +2531,7 @@ function closeRestCard(instant) {
   rcParts(c).forEach((el, i) => el.animate([{ opacity: 1 }, { opacity: 0, transform: i ? 'translateY(4px)' : 'scale(.94)' }], { duration: FO, easing: 'ease-in', fill: 'forwards' }));
   $c('.rc-face').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 60, delay: FO - 30, fill: 'forwards' });
   const { xs, n } = settle(PU);
-  rcBody(blob, rcFlow(F, W, H, n, xs.map(d => 1 - d)), { duration: PU, delay: FO });
+  rcBody(blob, rcFlow(F, W, H, n, xs.map(d => 1 - d), fab ? R.dx : 0, fab ? R.dy : 0), { duration: PU, delay: FO });
   blob.animate([{ boxShadow: sh[1] }, { boxShadow: sh[1], offset: .3 }, { boxShadow: sh[0] }], { duration: PU, delay: FO, easing: 'ease-in-out', fill: 'both' });
   $c('.rc-ico').animate([{ opacity: 0, transform: 'scale(.55)' }, { opacity: 0, transform: 'scale(.55)', offset: .55, easing: 'cubic-bezier(.2,.8,.3,1)' }, { opacity: 1, transform: 'none' }], { duration: PU, delay: FO, fill: 'both' });
   const last = $c('.rc-liq').animate([{ '--liq': rcVar(c, '--accent') }, { '--liq': rcVar(c, '--accent'), offset: .5 }, { '--liq': lit ? rcVar(c, '--accent') : rcVar(c, '--surface') }], { duration: FO + PU, fill: 'forwards' });
@@ -2720,14 +2730,15 @@ function exList() {
   if (arch.length) h += `<div class="mgroup"><button class="lbl" data-act="toggle-arch">${roll((S.showArchived ? 'Hide' : 'Show') + ' removed (' + arch.length + ')')}</button><span class="lbl">kept for history</span></div>${S.showArchived ? `<div class="list">${arch.map(exRow).join('')}</div>` : ''}`;
   return h;
 }
+/* a row of the Exercises list: a lift never logged says so under its name, with no number beside it */
 function exRow(e) {
   if (isCardio(e)) { const r = S.A.cr.ex.get(e.id);
-    return `<div class="exrow" style="grid-template-columns:minmax(0,1fr) auto auto"><button data-act="open-ex" data-id="${e.id}" style="min-width:0"><span class="n">${esc(e.name)}</span>${e.isDefault ? '' : '<span class="badge acc">custom</span>'}${e.archived ? '<span class="badge">removed</span>' : ''}<br><span class="sub">Cardio${r ? ` · ${plural(r.n, 'session')} · last ${fmtDate(r.last)}` : ''}</span></button>
-    <span class="v">${r ? fmtDur(r.long.v) : '—'}<br><span class="lbl">longest</span></span>
+    return `<div class="exrow" style="grid-template-columns:minmax(0,1fr) auto auto"><button data-act="open-ex" data-id="${e.id}" style="min-width:0"><span class="n">${esc(e.name)}</span>${e.isDefault ? '' : '<span class="badge acc">custom</span>'}${e.archived ? '<span class="badge">removed</span>' : ''}<br><span class="sub">Cardio · ${r ? `${plural(r.n, 'session')} · last ${fmtDate(r.last)}` : 'not logged yet'}</span></button>
+    ${r ? `<span class="v">${fmtDur(r.long.v)}<br><span class="lbl">longest</span></span>` : '<span></span>'}
     <button class="iconbtn" data-act="edit-ex" data-id="${e.id}" aria-label="Edit ${esc(e.name)}">${ICON.dots}</button></div>`; }
   const x = S.A.ex.get(e.id);
-  return `<div class="exrow" style="grid-template-columns:minmax(0,1fr) auto auto"><button data-act="open-ex" data-id="${e.id}" style="min-width:0"><span class="n">${esc(e.name)}</span>${e.isDefault ? '' : '<span class="badge acc">custom</span>'}${e.archived ? '<span class="badge">removed</span>' : ''}<br><span class="sub">${e.kind === 'bw' ? 'Bodyweight' : 'Weighted'}${x ? ` · ${plural(x.n, 'session')} · last ${fmtDate(x.last)}` : ''}</span></button>
-  <span class="v">${x ? fmtW(x.best) : '—'}<br><span class="lbl">e1RM</span></span>
+  return `<div class="exrow" style="grid-template-columns:minmax(0,1fr) auto auto"><button data-act="open-ex" data-id="${e.id}" style="min-width:0"><span class="n">${esc(e.name)}</span>${e.isDefault ? '' : '<span class="badge acc">custom</span>'}${e.archived ? '<span class="badge">removed</span>' : ''}<br><span class="sub">${e.kind === 'bw' ? 'Bodyweight' : 'Weighted'} · ${x ? `${plural(x.n, 'session')} · last ${fmtDate(x.last)}` : 'not logged yet'}</span></button>
+  ${x ? `<span class="v">${fmtW(x.best)}<br><span class="lbl">e1RM</span></span>` : '<span></span>'}
   <button class="iconbtn" data-act="edit-ex" data-id="${e.id}" aria-label="Edit ${esc(e.name)}">${ICON.dots}</button></div>`;
 }
 function vExercise() {
@@ -2753,9 +2764,9 @@ function vExercise() {
     <div class="card rv"><div class="card-h"><span class="lbl">e1RM by session${on}</span><span class="lbl">${x ? x.pts.length : 0} logged</span></div>${trend(x)}</div>
     ${recordsCard(ex, k)}
     ${exGoalCard(ex)}
-    <div class="kv span rv"><div><span class="lbl">Sessions</span><div class="term">${x ? x.n : 0}</div></div><div><span class="lbl">Volume</span><div class="term">${fmtVol(x ? x.vol : 0)}</div></div><div><span class="lbl">PRs</span><div class="term">${S.A.rec.events.filter(e => e.exId === ex.id).length}</div></div><div><span class="lbl">Last</span><div class="term">${x ? fmtDate(x.last) : '—'}</div></div></div>
+    <div class="kv kv-card span rv"><div><span class="lbl">Sessions</span><div class="term">${x ? x.n : 0}</div></div><div><span class="lbl">Volume</span><div class="term">${fmtVol(x ? x.vol : 0)}</div></div><div><span class="lbl">PRs</span><div class="term">${S.A.rec.events.filter(e => e.exId === ex.id).length}</div></div><div><span class="lbl">Last</span><div class="term date">${x ? fmtDate(x.last) : '—'}</div></div></div>
     <section class="card span rv"><div class="card-h"><span class="lbl">Recent sets${lf ? ` · ${esc(lf)}` : ''}</span>${labelUse().ex(ex.id).length ? `<button class="btn ghost sm" data-act="tags" data-id="${ex.id}">${roll('Edit tags')}</button>` : ''}</div>${labelFilter(ex, lf)}
-    ${hist.length ? hist.map(h => `<button class="hist-s" data-act="open" data-id="${h.s.id}" style="width:100%"><span class="term">${fmtDate(h.s.startedAt)}${dlTag(h.s)}</span><span class="sl">${itemTags(h.it).length ? `<span class="hs-t">${tagChips(h.it)}</span>` : ''}${h.sets.map(st => `${fmtW(+st.w || 0)}×${st.r}`).join(' · ')}</span></button>`).join('') : `<div class="empty">No sets logged for this exercise yet.</div>`}</section>
+    ${hist.length ? hist.map(h => `<button class="hist-s" data-act="open" data-id="${h.s.id}" style="width:100%"><span class="term">${fmtDate(h.s.startedAt)}${dlTag(h.s)}</span><span class="sl">${itemTags(h.it).length ? `<span class="hs-t">${tagChips(h.it)}</span>` : ''}${setRun(h.sets)}</span></button>`).join('') : `<div class="empty">No sets logged for this exercise yet.</div>`}</section>
   </div>`;
 }
 /* a cardio exercise: its records (longest, farthest, fastest), minutes per session, totals and recent bouts */
@@ -2773,7 +2784,7 @@ function vCardio(ex) {
     <section class="card span rv recs"><div class="card-h"><span class="lbl">Records</span>${r && S.A.cr.events.some(e => e.exId === ex.id) ? `<span class="lbl">last record ${fmtDate(S.A.cr.events.filter(e => e.exId === ex.id).pop().t)}</span>` : ''}</div>
       ${r ? `<div class="rec-top rec-3">${rec('Longest', r.long, r.long && fmtDur(r.long.v))}${rec('Farthest', r.far, r.far && `${fmtDist(r.far.v, du)} ${du}`)}${rec(how === 'ride' ? 'Fastest' : 'Best pace', r.fast, r.fast && fmtPace(pace(r.fast.t0, r.fast.d0, how, u)))}</div>` : '<div class="empty">Log a bout to start your records.</div>'}</section>
     <div class="card span rv"><div class="card-h"><span class="lbl">Minutes by session</span><span class="lbl">${r ? r.n : 0} logged</span></div>${trend(pts, v => Math.round(v), 'Minutes per session')}</div>
-    <div class="kv span rv"><div><span class="lbl">Sessions</span><div class="term">${r ? r.n : 0}</div></div><div><span class="lbl">Time</span><div class="term">${r ? fmtMin(r.t) : '0 min'}</div></div><div><span class="lbl">Distance</span><div class="term">${r && r.d ? `${fmtDist(r.d, du)} ${du}` : '—'}</div></div><div><span class="lbl">Last</span><div class="term">${r ? fmtDate(r.last) : '—'}</div></div></div>
+    <div class="kv kv-card span rv"><div><span class="lbl">Sessions</span><div class="term">${r ? r.n : 0}</div></div><div><span class="lbl">Time</span><div class="term">${r ? fmtMin(r.t) : '0 min'}</div></div><div><span class="lbl">Distance</span><div class="term">${r && r.d ? `${fmtDist(r.d, du)} ${du}` : '—'}</div></div><div><span class="lbl">Last</span><div class="term date">${r ? fmtDate(r.last) : '—'}</div></div></div>
     <section class="card span rv"><div class="card-h"><span class="lbl">Recent</span></div>
     ${bouts.length ? bouts.map(b => `<button class="hist-s" data-act="open" data-id="${b.s.id}" style="width:100%"><span class="term">${fmtDate(b.s.startedAt)}</span><span class="sl">${boutText(b.st)}</span></button>`).join('') : `<div class="empty">Nothing logged for ${esc(ex.name)} yet.</div>`}</section>
   </div>`;

@@ -135,12 +135,11 @@ export function splashConsume(el, done) {
 export const QS = { el: null, t0: 0 };
 export function quickIn() {
   if (QS.el || SPL.el) return;
-  /* the page already has it, on screen since the first frame (public/theme.js): its time counts from then */
+  /* the page already has it, on screen from the first frame (public/theme.js) */
   const pre = document.getElementById('qsplash');
   if (pre) {
     document.documentElement.classList.add('qs');
-    const fcp = performance.getEntriesByType?.('paint').find(e => e.name === 'first-contentful-paint');
-    QS.el = pre; QS.t0 = fcp ? fcp.startTime : window.__qs0 ?? performance.now();
+    QS.el = pre; QS.t0 = window.__qs0 ?? performance.now();
     setTimeout(() => quickOut(), Math.max(0, 3000 - (performance.now() - QS.t0)));
     return;
   }
@@ -151,12 +150,22 @@ export function quickIn() {
   QS.el = el; QS.t0 = performance.now();
   setTimeout(() => quickOut(), 3000);
 }
+/* held 0.45 s from when it was first painted: enough for the wolf to arrive and its eyes to flare (style.css), then
+   it zooms past. The app can be ready before that first paint; then the hold waits for it (or a second at most) */
+const FCP = 'first-contentful-paint';
+function painted(then) {
+  const e = performance.getEntriesByType?.('paint').find(x => x.name === FCP);
+  if (e) return then(e.startTime);
+  let done = false; const once = t => { if (!done) { done = true; then(t); } };
+  try { const po = new PerformanceObserver(l => { const x = l.getEntries().find(y => y.name === FCP); if (x) { po.disconnect(); once(x.startTime); } });
+    po.observe({ type: 'paint', buffered: true }); setTimeout(() => { po.disconnect(); once(performance.now()); }, 1000); }
+  catch { once(performance.now()); }
+}
 export function quickOut() {
   const el = QS.el; if (!el || el.dataset.out) return; el.dataset.out = '1';
-  const wait = Math.max(0, 750 - (performance.now() - QS.t0));
-  setTimeout(() => {
+  painted(t => setTimeout(() => {
     el.classList.add('out'); hooks.playEnter($('#view'));
     setTimeout(() => { el.remove(); if (QS.el === el) QS.el = null; }, 560);
-  }, wait);
+  }, Math.max(0, 450 - (performance.now() - Math.max(QS.t0, t)))));
 }
 export function quickDrop() { if (QS.el) { QS.el.remove(); QS.el = null; } }

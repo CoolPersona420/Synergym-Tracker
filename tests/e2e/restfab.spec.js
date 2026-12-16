@@ -1,7 +1,7 @@
-/* The rest button (0.5.3): a round button floating over the session bar's right end. A tap starts a rest of the usual
-   length if none runs, whether or not ticking a set starts one, and pours out the rest card (the ring, the next set,
-   −15/+15 and Skip); ✕, a tap elsewhere, Escape or a scroll put it back. Held, it offers a length for this rest. It
-   belongs to a live session only, and stays with the bar while you scroll. */
+/* The rest button (0.5.3; in the bar since 0.7.1): a round button in the session bar, just before Finish. A tap starts
+   a rest of the usual length if none runs, whether or not ticking a set starts one, and pours out the rest card (the
+   ring, the next set, −15/+15 and Skip); ✕, a tap elsewhere, Escape or a scroll put it back. Held, it offers a length
+   for this rest. It belongs to a live session only, and stays with the bar while you scroll. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
 

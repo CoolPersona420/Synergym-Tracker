@@ -30,9 +30,12 @@ for (const [w, h] of [[320, 568], [360, 780], [390, 844], [844, 390]]) {
     await page.goto('/'); await page.locator('[data-act="start-menu"]:visible').first().click(); await page.locator('[data-st-foot]', { hasText: 'Empty session' }).click();
     await page.waitForSelector('.s-top'); await page.click('[data-act="add-ex"]'); await page.locator('[data-act="pk-pick"]', { hasText: 'Bench Press' }).click();
     await check('session');
-    /* a ticked set: the rest timer joins the bar (its ±15 beside Finish), and the intensity becomes a real figure;
-       at its widest, three figures, the number, its meter and the + still share one row */
-    await page.locator('.ex .set:not(.wu) [data-act="done"]').first().click(); await expect(page.locator('#trest')).toBeVisible();
+    /* a ticked set: the rest timer joins the bar (its ±15 beside the rest button and Finish, but on the narrowest
+       phones they make way for the time, which always fits; they're in the rest card), and the intensity becomes a
+       real figure; at its widest, three figures, the number, its meter and the + still share one row */
+    await page.locator('.ex .set:not(.wu) [data-act="done"]').first().click(); await expect(page.locator('.tsum.rest')).toBeVisible();
+    if (w > 360) await expect(page.locator('#trest')).toBeVisible(); else await expect(page.locator('#trest')).toBeHidden();
+    expect(await page.locator('#tsum').evaluate(t => t.scrollWidth <= t.clientWidth + 1 && t.clientWidth > 40), 'the rest time fits').toBe(true);
     await check('session, resting');
     /* the rest button's lengths, held open */
     await page.locator('.rest-fab').click({ button: 'right' }); await expect(page.locator('.rest-pick')).toBeVisible();

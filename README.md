@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with the consistency badge, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.7.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.7.0-alpha`)
+> **Version 0.7.1, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.7.1-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -123,8 +123,8 @@ small preview of the app in its own colours, and a pick colours the whole app at
   sideways to dial it (a ruler rises over the row, a click for every 2.5 kg, 5 lb or rep; no top, so weight stops
   only at 0). A tick finishes a set and shows the instant it's tapped. A rest timer counts down in the session bar:
   −15 and +15 (hold to keep going), tap the time to skip it, a three-clack countdown and bowls at the end; it
-  survives closing the app. A round rest button floating over the bar starts a rest any time and stops it; hold it
-  (or right-click) to pick this rest's length. Also drop sets, and linked sets that are
+  survives closing the app. The round rest button in the bar, just before Finish, starts a rest any time and pours
+  out the rest card; hold it (or right-click) to pick this rest's length. Also drop sets, and linked sets that are
   named automatically (superset, giant set, drop set, rest-pause, pyramid). **⋯ › Replace exercise** swaps an
   exercise for another in the same place (the same
   muscle's listed first), keeping its sets; with sets already logged it asks whether to keep them and swap the
@@ -237,13 +237,13 @@ small preview of the app in its own colours, and a pick colours the whole app at
   (`src/ui/liquid.js`). With Reduce motion or on a slow device there's no motion, but panels still take their button's
   colour. Every iPhone counts as fast: Safari never says how fast a phone is, so the app no longer guesses from what
   it does say. The motion and the glass are checked in Chrome, in Safari's engine (WebKit) and in Firefox.
-- **Round buttons:** one of each kind. The floating buttons (Start a session's +, Add exercise's +, the rest button)
+- **Round buttons:** one of each kind. The floating buttons (Start a session's +, Add exercise's +)
   are one size with the same glass rim and give; every panel is put away with the same ✕ at its top right; back, more and expand are the same 40 px glass circles. A panel that opens
   at its button has no handle, and slides along just enough to stay usable where the button leaves too little room.
 - **Feel:** on/off switches drag across as well as tap, and + and − steppers repeat while held.
   **Sounds** (**Settings › Feel**, on by default, kept on the device) are real things being touched, in the app's
-  own materials: a key bottoming out under each tap, a watch crown's detent for each step of a dial (lighter when spun
-  fast), a latch for a switch, an iron plate seated on the bar when a set is ticked (and lifted off when unticked),
+  own materials: a key bottoming out under each tap, a camera lens's aperture ring for each step of the weight and
+  reps dial (deeper every 5 kg, lighter when spun fast), a watch crown's detent for each step of a slide, a latch for a switch, an iron plate seated on the bar when a set is ticked (and lifted off when unticked),
   hyoshigi clappers counting down a rest and temple bowls ending it, a taiko drum to start a session, bowls ringing
   out to finish one, a brush across paper to discard one and a drop of water and a ring of glass for a new theme.
   They're made on the fly from how struck things ring, with no sound files, and no two presses sound quite the same;

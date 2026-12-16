@@ -178,6 +178,8 @@ body::before{background-image:var(--page);background-size:100vw 120vh;background
 img{max-width:100%}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
 input,textarea,select{font:inherit;color:inherit}
+/* text boxes have no resize grip (a desktop leftover on a phone): they grow with what's written, where the browser
+   can (field-sizing), and scroll where it can't */
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 svg{display:block}
 h1,h2,h3,p{margin:0}
@@ -516,7 +518,7 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:var
 .grp{display:flex;align-items:center;gap:var(--s-1);padding:var(--s-1) var(--s0);border-radius:var(--r-md);background:var(--surface);border:1px solid var(--line);font-size:.85rem}
 .grp .gtag{font-size:11px;padding:3px 6px;margin:0}
 .grp .gx{margin-left:auto}
-.notes{width:100%;min-height:6rem;margin-top:var(--s0);border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface);padding:var(--s0);font-size:1rem;resize:vertical;outline:none}
+.notes{width:100%;min-height:6rem;margin-top:var(--s0);border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface);padding:var(--s0);font-size:1rem;resize:none;field-sizing:content;outline:none}
 .notes:focus{border-color:var(--accent)}
 .done-bar{display:flex;flex-wrap:wrap;gap:var(--s-1);margin-top:var(--s1)}
 /* a live session's quiet way out: discard it (it asks first) */
@@ -626,9 +628,19 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:var
 @media (min-width:48rem){.kv{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .kv div{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s0)}
 .kv .term{font-size:var(--t2);font-weight:800;margin-top:6px;letter-spacing:-.03em}
+/* an exercise's totals: one card ruled into cells, the rules being the 1px gaps between them; the date a size down
+   so it reads as a date, not a score */
+.kv.kv-card{gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.kv.kv-card > div{border:0;border-radius:0;background:var(--surface);padding:var(--s0) 1.15rem 1.1rem;min-width:0}
+.kv.kv-card .term{background:none;border:0;border-radius:0;padding:0;margin-top:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hist-s{padding:var(--s-1) 2px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s1);align-items:baseline}
 .hist-s .term{font-size:1rem}
 .hist-s .sl{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-2);line-height:1.6}
+/* each weight once, then its reps: the weight a little stronger, the × and commas faint */
+.hist-s .hs-g{white-space:nowrap}
+.hist-s .hs-g b{font-weight:600;color:var(--ink)}
+.hist-s .sl i{font-style:normal;opacity:.45}
+.hist-s .sl i.hs-d{opacity:.35}
 
 /* ---------- splits ---------- */
 .split-grid{display:grid;gap:var(--s0);grid-template-columns:minmax(0,1fr)}
@@ -642,7 +654,7 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:var
 .daybar span.next{box-shadow:0 0 0 2px var(--accent)}
 .sp-name{width:100%;border:0;background:transparent;font-size:var(--t3);font-weight:800;letter-spacing:-.03em;outline:none;padding:2px 0;border-radius:var(--r-sm)}
 .sp-name:focus{background:var(--surface)}
-.sp-desc{width:100%;border:0;background:transparent;resize:vertical;min-height:2.8rem;font-size:1rem;color:var(--ink-2);outline:none;padding:4px 0;border-radius:var(--r-sm)}
+.sp-desc{width:100%;border:0;background:transparent;resize:none;field-sizing:content;min-height:2.8rem;font-size:1rem;color:var(--ink-2);outline:none;padding:4px 0;border-radius:var(--r-sm)}
 .sp-desc:focus{background:var(--surface)}
 .days{display:grid;gap:var(--s0);grid-template-columns:minmax(0,1fr);margin-top:var(--s0)}
 @media (min-width:70rem){.days{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
@@ -862,6 +874,7 @@ body{font-weight:500}
 .kv .term{font-size:var(--t3);line-height:.9}
 /* the smallest phones: dates and volumes in the big display face overran their box */
 @media (max-width:22.5rem){.kv .term{font-size:var(--t2)}}
+.kv.kv-card .term.date{font-size:1.35rem;line-height:1.1;letter-spacing:.02em;margin-top:.95rem}
 .cons-meta b{font-size:var(--t3)}
 .exrow .v{font-size:1.9rem;line-height:.85}
 .day-type{font-size:1.5rem;text-transform:uppercase;line-height:1}
@@ -1907,12 +1920,14 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 }
 
 /* ---------- quick splash when the app opens on a phone ---------- */
+/* the quick splash: the wolf arrives (0.42 s), its eyes flare (at about 0.37 s), and at 0.45 s it zooms past
+   (src/ui/splash.js quickOut) */
 html:not(.qs) #qsplash.pre{display:none}
 #qsplash{position:fixed;inset:0;z-index:101;display:grid;place-items:center;background:var(--bg);background-image:var(--page);background-size:100vw 120vh;background-position:0 -10vh;background-repeat:no-repeat}
-#qsplash .qs-in{display:flex;flex-direction:column;align-items:center;gap:var(--s-1);animation:qs-in .55s var(--spring) both}
+#qsplash .qs-in{display:flex;flex-direction:column;align-items:center;gap:var(--s-1);animation:qs-in .42s var(--spring) both}
 #qsplash .wolf{width:6.6rem;height:6.6rem}
-#qsplash .wordmark{font-size:var(--t2);animation:qs-word .5s var(--ease) .12s both}
-#qsplash .w-eyes{transform-box:fill-box;transform-origin:50% 50%;animation:qs-eyes .7s cubic-bezier(.2,.9,.3,1) .18s both}
+#qsplash .wordmark{font-size:var(--t2);animation:qs-word .36s var(--ease) .08s both}
+#qsplash .w-eyes{transform-box:fill-box;transform-origin:50% 50%;animation:qs-eyes .6s cubic-bezier(.2,.9,.3,1) .1s both}
 #qsplash.out{animation:qs-fade .5s var(--ease) both;pointer-events:none}
 #qsplash.out .qs-in{animation:qs-zoom .5s cubic-bezier(.6,0,.4,1) both}
 @keyframes qs-in{from{opacity:0;transform:scale(.8)}}
@@ -2523,21 +2538,23 @@ html.ro-dragging,html.ro-dragging *{user-select:none;-webkit-user-select:none;cu
 .ex-note-add:hover,.ex-note:hover{color:var(--ink)}
 .ex-pnote{margin-top:var(--s0)}
 .ex-pnote .ex-note,.ex-pnote .ex-note-add{margin:0}
-.note-f{width:100%;resize:vertical;min-height:5.5rem;font:inherit;line-height:1.4}
+.note-f{width:100%;resize:none;field-sizing:content;min-height:5.5rem;font:inherit;line-height:1.4}
 
 /* ---------- tags: the line on a card, the tags sheet and the exercise page's filter ---------- */
 .tg-lead{font-size:.86rem;margin:var(--s-1) 0 var(--s0)}
 .tg-chips{margin-bottom:2px}
 .tline-w{display:flex;gap:6px;align-items:stretch;margin:-2px 0 var(--s-1)}
 .tline{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:5px 5px 5px 6px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--field)}
-.tline.empty{gap:8px;padding:8px 10px;border-style:dashed;background:transparent;color:var(--muted);font-size:.84rem;text-align:left}
+/* no tags yet: "Tag" and "Note" as two plain words with their icons, not boxes */
+.tline-w:has(.tline.empty){gap:18px;align-items:center}
+.tline.empty{flex:none;gap:7px;min-height:2.25rem;padding:0 2px;border:0;background:none;color:var(--muted);font-size:.84rem;text-align:left}
 .tline.empty .ico{width:15px;height:15px;flex:none}
 .tline.empty:hover{color:var(--ink)}
 .tline.ro{margin:-2px 0 var(--s-1);background:transparent;border-color:transparent;padding:0}
 .tl-main{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px;align-items:center;text-align:left;min-height:30px}
 .tl-go{flex:none;font-family:var(--font-mono);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);padding:7px 9px;border-radius:999px;white-space:nowrap}
-.tl-note{flex:none;display:flex;align-items:center;gap:5px;padding:0 11px;border-radius:var(--r-md);border:1px dashed var(--line);font-size:.8rem;color:var(--muted)}
-.tl-note .ico{width:13px;height:13px}
+.tl-note{flex:none;display:flex;align-items:center;gap:6px;min-height:2.25rem;padding:0 4px;border-radius:var(--r-md);font-size:.84rem;color:var(--muted)}
+.tl-note .ico{width:14px;height:14px}
 .tl-note:hover{color:var(--ink)}
 .tc{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:.8rem;font-weight:500;color:var(--ink-2);line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.addc{border:1px dashed var(--line);background:transparent;color:var(--ink-2)}
@@ -2573,7 +2590,9 @@ html.ro-dragging,html.ro-dragging *{user-select:none;-webkit-user-select:none;cu
 .set.wu.done{opacity:.8}
 .set.wu .sno{font-size:.9rem;color:var(--ink-2)}
 .wu-note{font-size:12px;color:var(--muted);margin:0 0 6px 4px}
-.ex-f{flex-wrap:wrap}
+/* the add buttons and Plates share one row; on the narrowest phones they wrap */
+.ex-f{flex-wrap:wrap;gap:6px}
+.ex-f .btn.sm{padding:0 .8rem}
 
 /* ---------- reps in reserve: the question under a set just ticked, and the answer under its number ---------- */
 .rir{grid-column:1/-1;margin:4px 0 8px;padding:var(--s-1) var(--s-1) var(--s-2);border-radius:var(--r-md);background:var(--surface-2);animation:rirIn .35s var(--ease) both}
@@ -2716,23 +2735,22 @@ html.lite{--mb:0}
 .transport{container:tbar/inline-size}
 @container tbar (max-width:22.5rem){.tsum.rest{flex-direction:column;align-items:center;gap:1px}.tsum.rest small{margin:0;line-height:1}}
 @container tbar (max-width:19rem){.tsum.rest{font-size:1.15rem}}
+/* on the narrowest phones the rest's −15 and +15 make room for its time: they're in the rest card, a tap away */
+@container tbar (max-width:21rem){#trest{display:none!important}}
 .tfin{box-shadow:var(--key);transition:transform .6s var(--spring),box-shadow .3s var(--ease)}
 .tfin:active{transform:scale(.95);box-shadow:var(--key-down);transition-duration:.08s}
 .tfin[data-act="finish"]{background:var(--ring);color:var(--ring-ink);padding:0 1.15rem}
 .tfin[data-act="finish"] i{background:currentColor;opacity:.92}
 @media (prefers-reduced-motion:reduce){.tsum .tl i{animation:none}}
-/* the rest button: a round glass button floating on its own over the bar's right end, carried along when the bar
-   slides away. It lights up in the accent while a rest runs. Held, it shows a row of lengths above it (.rest-pick). */
-.rest-fab{position:absolute;right:4px;bottom:calc(100% + 12px);width:3.25rem;height:3.25rem;border-radius:50%;display:grid;place-items:center;
-  color:var(--ink);background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-  box-shadow:0 .7rem 1.6rem -.3rem rgba(0,0,0,.3),0 .1rem .3rem rgba(0,0,0,.08),inset 0 1px 0 var(--rim-hi,rgba(255,255,255,.6)),inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent);
+/* the rest button: a round button in the session bar, just before Finish, a light tint of the ink so it reads as one.
+   It lights up in the accent while a rest runs. Held, it shows a row of lengths above it (.rest-pick). */
+.rest-fab{width:2.75rem;height:2.75rem;flex:none;border-radius:50%;display:grid;place-items:center;
+  color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent);
   -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;
   transition:transform .5s var(--spring),background .25s var(--ease),color .25s var(--ease)}
-.rest-fab .ico{width:24px;height:24px}
+.rest-fab .ico{width:22px;height:22px;stroke-width:var(--ico-sw)}
 .rest-fab.on{background:var(--accent);color:var(--on-accent)}
-.rest-fab:active,.rest-fab.held{transform:scale(.9);transition-duration:.12s}
-html.lite .rest-fab{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
-html.lite .rest-fab.on{background:var(--accent)}
+.rest-fab:active,.rest-fab.held{transform:scale(.88);transition-duration:.08s}
 .rest-pick,.rp-ghost{position:fixed;z-index:45;padding:12px 12px 12px;border-radius:22px;background:var(--surface);color:var(--ink);
   box-shadow:0 .7rem 2rem rgba(0,0,0,.2),0 0 0 1px var(--line);transform-origin:100% 100%;animation:rp-in .28s var(--spring) both}
 :is(.rest-pick,.rp-ghost) .rp-h{font:400 10px/1.2 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 4px 10px}
@@ -2756,12 +2774,12 @@ html.lite .rest-pick{animation:none}
 .rest-card{--liq:var(--accent)}
 .rc-liq{position:absolute;inset:0;pointer-events:none;display:none}
 .rest-card.flow .rc-liq{display:block}
-.rc-blob{position:absolute;right:0;bottom:0;display:block;width:3.25rem;height:3.25rem;border-radius:999px;background:var(--liq);
+.rc-blob{position:absolute;right:0;bottom:0;display:block;width:2.75rem;height:2.75rem;border-radius:999px;background:var(--liq);
   box-shadow:0 .7rem 1.6rem -.3rem rgba(0,0,0,.3),0 .1rem .3rem rgba(0,0,0,.08),inset 0 1px 0 var(--rim-hi,rgba(255,255,255,.6)),inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
 /* the button's icon, over the liquid where the button sits: it melts away as the button pours out, and wells back
    up as it's drawn in (the plain button's ink when the rest is gone) */
-.rc-ico{position:absolute;right:0;bottom:0;width:3.25rem;height:3.25rem;display:grid;place-items:center;color:var(--on-accent)}
-.rc-ico .ico{width:24px;height:24px}
+.rc-ico{position:absolute;right:0;bottom:0;width:2.75rem;height:2.75rem;display:grid;place-items:center;color:var(--on-accent)}
+.rc-ico .ico{width:22px;height:22px}
 .rest-card.rc-dry .rc-ico{color:var(--ink)}
 .rc-face{position:relative;z-index:1;border-radius:inherit;color:var(--rc-fg);padding:14px 14px 14px 16px;
   display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ring info" "ring btns";column-gap:16px;row-gap:10px;align-items:center;
@@ -3473,9 +3491,10 @@ html.lq .rsw.gone{transform:none;animation:rsw-drain .42s cubic-bezier(.5,0,.3,1
 .toggle.lq-k::after{transition:background .35s}
 
 /* ---------- round buttons: one of each kind ----------
-   Floating: the round buttons a panel pours out of and drains back into (Start session's +, Add exercise's +, the
-   rest timer): one size, one icon size, the same give under the finger, and the same floating glass: a drop shadow
-   with a rim of light, a sheen across the top and the warm/cool fringe. Each keeps its own colour.
+   Floating: the round buttons a panel pours out of and drains back into (Start session's +, Add exercise's +): one
+   size, one icon size, the same give under the finger, and the same floating glass: a drop shadow with a rim of
+   light, a sheen across the top and the warm/cool fringe. Each keeps its own colour. (The rest timer pours out too,
+   but from its place in the session bar.)
    Minimise: what puts an open panel away (a sheet, Themes, the coach, a widget opened full screen, the rest card): a ✕
    in a circle at its top right, wherever the panel came from.
    Icon: the header buttons (back, more, expand and the like): the same circle, icon size and stroke, with a tap area
@@ -3484,9 +3503,9 @@ html.lq .rsw.gone{transform:none;animation:rsw-drain .42s cubic-bezier(.5,0,.3,1
 :root{--fab:3.5rem;--fab-ico:24px;--ib:2.5rem;--ib-ico:20px;--ico-sw:1.8;
   --fab-glass:0 10px 24px -6px rgba(0,0,0,.32),0 2px 6px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.18),inset 0 12px 14px -10px rgba(255,255,255,.3),inset 0 2px 1px -.5px rgba(255,140,96,.25),inset 0 -2px 1px -.5px rgba(96,164,255,.25)}
 :root.is-dark{--fab-glass:0 10px 24px -6px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.12),inset 0 12px 14px -10px rgba(255,255,255,.14),inset 0 2px 1px -.5px rgba(255,140,96,.25),inset 0 -2px 1px -.5px rgba(96,164,255,.25)}
-.fab,.rest-fab{width:var(--fab);height:var(--fab);box-shadow:var(--fab-glass)}
+.fab{width:var(--fab);height:var(--fab);box-shadow:var(--fab-glass)}
 .fab:has(.fab-l){min-width:var(--fab);height:var(--fab)}
-.fab .ico,.rest-fab .ico,.nav-train .ring .ico{width:var(--fab-ico);height:var(--fab-ico);stroke-width:var(--ico-sw)}
+.fab .ico,.nav-train .ring .ico{width:var(--fab-ico);height:var(--fab-ico);stroke-width:var(--ico-sw)}
 @media (max-width:47.99rem){.nav-train .ring{width:var(--fab);height:var(--fab);box-shadow:var(--fab-glass)}}
 html.lq .rest-fab:active,html.lq .rest-fab.held,html.lq .fab:active{transform:none}
 .iconbtn,.xbtn,.rc-min{position:relative;width:var(--ib);height:var(--ib);border-radius:50%;display:grid;place-items:center;flex:none}
