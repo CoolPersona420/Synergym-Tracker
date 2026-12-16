@@ -1,6 +1,7 @@
 /* Weight and reps: type them, or dial them. Tap a number and the keyboard opens, as ever. Slide it sideways instead
    and a ruler rises above the row with the number on it: it follows your finger (slide left for more), clicks at
-   every step (2.5 kg or 5 lb, one rep) and harder at round numbers, and a flick coasts and settles on a step.
+   every step (2.5 kg or 5 lb, one rep), deeper every 5 kg and fuller every 10 kg (25 lb, 5 reps), as a lens's
+   aperture ring does (ui/sound.js), and a flick coasts and settles on a step.
    There is no top to it, only zero (one rep) at the bottom. Up and down is still a scroll.
 
    Each step writes the number into the field and tells the page it changed, exactly as typing does, so saving,
@@ -9,7 +10,9 @@
 const STEP = { kg: [2.5, 4, 2], lb: [5, 5, 0] };
 const fmt = v => String(Math.round(v * 100) / 100);
 
-export function numberDial({ enabled = () => true, unit = () => 'kg', buzz = () => {}, reduced = false }) {
+/* click(ev, dir): a step heard, ev step | mid (5 kg, 25 lb) | major (10 kg, 5 reps) | stop (pushed past the bottom),
+   dir which way it went (1 up, -1 down) */
+export function numberDial({ enabled = () => true, unit = () => 'kg', click = () => {}, reduced = false }) {
   let d = null, fly = 0, tape = null, cv = null, val = null, hideT = 0, swallowUntil = 0;
   const spec = inp => {
     if (inp.dataset.f === 'r') return { step: 1, major: 5, mid: 0, min: 1, px: 22, u: 'reps' };
@@ -67,11 +70,11 @@ export function numberDial({ enabled = () => true, unit = () => 'kg', buzz = () 
     if (!d.inp.isConnected) { const n = document.querySelector(`#view input[data-f="${d.inp.dataset.f}"][data-set="${d.inp.dataset.set}"]`); if (n) { n.classList.add('dialing'); d.inp = n; } }
     if (v !== d.v) {
       const i = Math.round(v / s.step);
-      buzz(i % s.major === 0 ? 12 : 6);
+      click(i % s.major === 0 ? 'major' : s.mid && i % s.mid === 0 ? 'mid' : 'step', Number.isNaN(d.v) ? 0 : Math.sign(v - d.v));
       d.v = v; d.inp.value = fmt(v); d.inp.dispatchEvent(new Event('input', { bubbles: true }));
     }
     /* pushed past the bottom: one bump, until it comes back */
-    if (p < s.min - s.step * .25) { if (!d.atMin) { d.atMin = true; buzz([12, 40, 12]); } } else if (p >= s.min) d.atMin = false;
+    if (p < s.min - s.step * .25) { if (!d.atMin) { d.atMin = true; click('stop', -1); } } else if (p >= s.min) d.atMin = false;
     draw();
   }
   const rubber = (x, s) => (1 - 1 / (x / s.step * .5 + 1)) * s.step * 1.6;

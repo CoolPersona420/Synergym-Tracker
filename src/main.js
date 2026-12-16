@@ -27,7 +27,6 @@ import { SPL, QS, setSplashHooks, splashIn, splashOut, quickIn, quickOut } from 
 import { TEMPLATES, recommendTemplate } from './data/templates.js';
 import { guideSections, tourSlides } from './ui/guide.js';
 import { rubberBand } from './ui/rubber.js';
-import { edgeBack } from './ui/edgeback.js';
 import { topPanel } from './ui/toppanel.js';
 import { swipeRows } from './ui/swiperow.js';
 import { dockDrag } from './ui/dockdrag.js';
@@ -651,18 +650,11 @@ function go(v, a = null, { replace = false } = {}) {
 }
 function back() {
   if (depth > 0) return history.back();
-  navDir = swipeNav ? 'swipe' : 'back'; swipeNav = false; go(upOf(S.view), null, { replace: true });
+  navDir = 'back'; go(upOf(S.view), null, { replace: true });
 }
 /* where Back goes when there's no history to go back through (a page opened straight from a link) */
 const upOf = v => ({ exercise: 'exercises', split: 'splits', shared: 'splits', guide: 'prefs' })[v] || 'today';
-/* set by the iPhone back swipe: the page has already slid away, so the next one comes in its own way */
-let swipeNav = false;
-addEventListener('popstate', e => { const d = e.state?.d || 0; navDir = swipeNav ? 'swipe' : d < depth ? 'back' : 'fwd'; swipeNav = false; depth = d; route(true); });
-/* the iPhone back swipe works on pages reached from another one; the dock's own pages are where you go back to */
-const SWIPE_BACK = new Set(['exercise', 'split', 'shared', 'session', 'guide', 'coach', 'widget']);
-const canSwipeBack = () => !!(S.user && S.loaded && S.profile.onboarded && SWIPE_BACK.has(S.view) && !S.link && $('#sheet').hidden);
-const VIEW_NAME = { today: 'Home', history: 'Logbook', exercises: 'Exercises', exercise: 'Exercise', splits: 'Splits', split: 'Split', shared: 'Split', session: 'Session', prefs: 'Settings', guide: 'Guide', coach: 'Coach', widget: 'Home', logbook: 'Logbook' };
-const backLabel = () => VIEW_NAME[depth > 0 && history.state?.from ? history.state.from : upOf(S.view)] || 'Back';
+addEventListener('popstate', e => { const d = e.state?.d || 0; navDir = d < depth ? 'back' : 'fwd'; depth = d; route(true); });
 /* page change: a curtain wipe through the View Transitions API where the browser has it
    (old page lifts away, new page is revealed from below; reversed when going back). */
 let navDir = 'fwd';
@@ -5451,7 +5443,8 @@ function boot() {
   segDrag({ buzz });
   switchDrag({ buzz });
   /* weight and reps: slide them to dial them (tap still types) */
-  numberDial({ enabled: () => S.view === 'session' && $('#sheet').hidden && !S.link, unit, buzz, reduced });
+  numberDial({ enabled: () => S.view === 'session' && $('#sheet').hidden && !S.link, unit, reduced,
+    click: (ev, dir) => { haptic(soundLag()); sound({ step: 'dial', mid: 'dialMid', major: 'dialMajor', stop: 'dialStop' }[ev], { dir }); } });
   /* steppers repeat while held */
   holdRepeat({ run: el => { const fn = ACT[el.dataset.act]; if (!fn) return false; try { return fn(el, null) !== false; } catch (err) { console.error(err); return false; } } });
   /* held: the rest button offers a length (before feelTaps, so the click a hold ends with isn't felt as a tap) */
@@ -5461,8 +5454,6 @@ function boot() {
   prepareSound({ awake: () => !!S.rest });
   reorderDrag({ onMove: moveIn, enabled: () => !S.link && !S.spLink, buzz, reduced });
   if (coarse.matches) rubberBand($('#view'), { ios: isIOS(), reduced, held: () => TP.dragging() });
-  /* the app installed on an iPhone has no browser back: swipe in from the left edge instead */
-  if (coarse.matches && isIOS() && navigator.standalone === true) edgeBack({ view: $('#view'), reduced, canBack: canSwipeBack, label: backLabel, onBack: () => { swipeNav = true; back(); }, held: () => TP.isOpen() || TP.dragging() });
   const mode = readMode();
   /* phones get a quick splash each time the app opens */
   if (coarse.matches && !reduced) quickIn();

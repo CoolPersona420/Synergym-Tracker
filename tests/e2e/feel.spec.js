@@ -34,6 +34,13 @@ const live = fake => fake.sessions.find(s => !s.ended_at);
 
 test('weight and reps: slide sideways to dial, tap to type; it saves, has no top, and reps stop at one', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'a finger on a phone');
+  /* the levels sounds set as they start (ui/sound.js LEVEL): the dial's own, a lens ring's, and not the slides' tick */
+  await page.addInitScript(() => {
+    window.__au = [];
+    const set = AudioParam.prototype.setValueAtTime;
+    AudioParam.prototype.setValueAtTime = function (v, t) { window.__au.push(+(+v).toFixed(2)); return set.call(this, v, t); };
+  });
+  const DIAL = .45, MID = .46, MAJOR = 1.09, STOP = 1.3, TICK = .36, FIRM = .44;
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await startBench(page);
@@ -44,6 +51,7 @@ test('weight and reps: slide sideways to dial, tap to type; it saves, has no top
 
   /* left is more: once it's clearly sideways (8 px), 15 px a step of 2.5 kg from there, starting at the number it
      suggests. The ruler shows while dialling, and the field is not opened for typing */
+  await page.evaluate(() => { window.__au = []; });
   let [x, y] = await mid(w);
   await t.down(x, y);
   await t.move(x - 10, y); await page.waitForTimeout(16);
@@ -52,6 +60,11 @@ test('weight and reps: slide sideways to dial, tap to type; it saves, has no top
   await expect(page.locator('.dial-tape.on')).toBeVisible();
   await expect(page.locator('.dial-tape .dt-v')).toHaveText('97.5 kg');
   await expect(w).toHaveValue('97.5');
+  /* heard as a lens ring: a click a step, deeper at 85 and 95, a thock at 90; never the slides' tick */
+  const au = await page.evaluate(() => window.__au.splice(0));
+  expect(au.filter(v => v === DIAL).length).toBeGreaterThanOrEqual(3);
+  expect(au).toContain(MID); expect(au).toContain(MAJOR);
+  expect(au).not.toContain(TICK); expect(au).not.toContain(FIRM);
   await page.waitForTimeout(150); await t.up();
   await expect(page.locator('.dial-tape.on')).toHaveCount(0);
   expect(await w.evaluate(el => document.activeElement === el)).toBe(false);
@@ -79,8 +92,11 @@ test('weight and reps: slide sideways to dial, tap to type; it saves, has no top
   /* reps: right is fewer, 22 px a rep, and one is the bottom, however far it goes */
   await r.fill('3'); await page.evaluate(() => document.activeElement.blur());
   [x, y] = await mid(r);
+  await page.evaluate(() => { window.__au = []; });
   await t.slide(x, y, 150, 0, 15);
   await expect(r).toHaveValue('1');
+  /* pushed past one: the ring's stop, once */
+  expect((await page.evaluate(() => window.__au)).filter(v => v === STOP)).toHaveLength(1);
   await expect.poll(() => live(fake)?.items[0].sets[0].r).toBe(1);
 });
 

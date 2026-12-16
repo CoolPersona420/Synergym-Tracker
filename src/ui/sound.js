@@ -1,5 +1,6 @@
-/* Sounds, made of real things being touched: a key bottoming out under a tap, a watch crown's detent for each step of a
-   dial, a latch for a switch, an iron plate seated on the bar for a set ticked off, wooden clappers (hyoshigi) counting
+/* Sounds, made of real things being touched: a key bottoming out under a tap, a camera lens's aperture ring for each
+   step of the weight and reps dial, a watch crown's detent for each step of a slide (the dock, a switch), a latch for a
+   switch, an iron plate seated on the bar for a set ticked off, wooden clappers (hyoshigi) counting
    down a rest and temple bowls (rin) ending it, a taiko drum to start a session, bowls ringing out to finish one, a
    brush across paper to discard one and a drop of water and a ring of glass for a new theme. The materials are the
    app's own: Japanese wood, bronze and paper from its themes, the gym's iron, and water and glass for Liquid Glass.
@@ -7,7 +8,7 @@
    Each is made here (Web Audio, no sound files) the way a struck thing sounds: a contact (a few milliseconds of
    coloured noise) and the thing's own modes, partials at its own mostly inharmonic ratios, each dying away at its own
    rate, then a breath of a small room. Every play varies a little in pitch and level, as a real object does, and a
-   dial spun fast ticks lighter. Each is felt as the same tick (ui/haptics.js), the one an iPhone can play.
+   dial spun fast clicks lighter. Each is felt as the same tick (ui/haptics.js), the one an iPhone can play.
 
    Two settings: Settings › Feel › Sounds (the clicks and ticks, on by default, kept on this device) and Settings ›
    Rest sound (the rest timer's countdown and chime, kept with your profile).
@@ -18,7 +19,7 @@
 
 const KEY = 'sg-sounds';
 let ctx = null, out = null, room = null, noise = null, grain = null, curve = null, dest = null, last = null, quietT = 0, keepAwake = () => false;
-let P = 1, L = 1, tickAt = -1;
+let P = 1, L = 1, tickAt = -1, dialAt = -1;
 
 export const soundsOn = () => { try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } };
 export function setSounds(on) { try { on ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, '0'); } catch { /* private mode */ } }
@@ -41,13 +42,24 @@ function stock(c) {
   }
   room = c.createConvolver(); room.buffer = ir; room.connect(out);
 }
+/* the ceiling's curve, for input halved (so it reaches twice full scale): straight up to -4 dBFS, then bending
+   smoothly towards -1 dBFS */
+export function ceiling() {
+  const n = 4097, c = new Float32Array(n), K = .63, C = .89;
+  for (let i = 0; i < n; i++) { const x = 2 * (i / (n - 1) * 2 - 1), a = Math.abs(x); c[i] = a <= K ? x : Math.sign(x) * (K + (C - K) * Math.tanh((a - K) / (C - K))); }
+  return c;
+}
 function make() {
   if (ctx) return ctx;
   const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext); if (!AC) return null;
   /* iPhone: mix with whatever is playing, and stay quiet when the phone is on silent */
   try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* older Safari */ }
   try { ctx = new AC({ latencyHint: 'interactive' }); } catch { try { ctx = new AC(); } catch { return null; } }
-  out = ctx.createGain(); out.gain.value = 1; out.connect(ctx.destination);
+  out = ctx.createGain(); out.gain.value = 1;
+  /* a ceiling: however many sounds pile up, nothing reaches the speaker over -1 dBFS (and nothing clips); a sound on
+     its own peaks well under -4 dBFS, where it starts, so it is never touched */
+  const pre = ctx.createGain(), cap = ctx.createWaveShaper(); pre.gain.value = .5; cap.curve = ceiling();
+  out.connect(pre); pre.connect(cap); cap.connect(ctx.destination);
   try { stock(ctx); } catch { ctx = null; return null; }
   return ctx;
 }
@@ -75,11 +87,14 @@ export function soundLag(force = false) {
 }
 
 /* ---------- what a sound is made of ---------- */
+/* a gain, silent until its sound sets it. (A new gain is 1 until told otherwise, and a source can start a sample before
+   the time its gain is set for: that one sample went out at full level, a click as loud as -5 dBFS on a tick.) */
+const amp = () => { const g = ctx.createGain(); g.gain.value = 0; return g; };
 /* no two the same: a little pitch (p) and level (l) of its own each time */
 const vary = (p, l) => { P = 1 + (Math.random() * 2 - 1) * p; L = 1 + (Math.random() * 2 - 1) * l; };
 /* the contact: a few milliseconds of coloured noise (a fingertip, a stick, a mallet, a plate meeting the collar) */
 function hit(t, { f, q = .8, vol, dur = .005, type = 'bandpass' }) {
-  const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+  const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = amp();
   src.buffer = noise; fl.type = type; fl.frequency.value = f * P; fl.Q.value = q;
   g.gain.setValueAtTime(vol * L, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   src.connect(fl); fl.connect(g); g.connect(dest); src.start(t, Math.random() * .35); src.stop(t + dur + .01);
@@ -87,7 +102,7 @@ function hit(t, { f, q = .8, vol, dur = .005, type = 'bandpass' }) {
 /* one way a struck thing rings: a partial at f dying away over `decay` s (to -40 dB), a touch sharp for its first
    moment as the struck thing is. `beat` splits it into two close pitches, so it shimmers as bronze and iron do. */
 function mode(t, f, vol, decay, beat = 0) {
-  const g = ctx.createGain(), k = beat ? .5 : 1, end = t + decay * 1.3;
+  const g = amp(), k = beat ? .5 : 1, end = t + decay * 1.5;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * L * k, t + .0012); g.gain.setTargetAtTime(.0001, t + .0012, decay / 4.6);
   g.connect(dest);
   for (const d of beat ? [-beat / 2, beat / 2] : [0]) {
@@ -100,24 +115,24 @@ function mode(t, f, vol, decay, beat = 0) {
 const strike = (t, f, modes) => { for (const [r, vol, decay, beat] of modes) mode(t, f * r, vol, decay, beat); };
 /* a drum skin: its pitch drops as it settles, warmed so a phone's small speaker still hears it */
 function drum(t, { f, f2, vol, decay }) {
-  const o = ctx.createOscillator(), g = ctx.createGain(), w = ctx.createWaveShaper();
+  const o = ctx.createOscillator(), g = amp(), w = ctx.createWaveShaper();
   o.frequency.setValueAtTime(f * P, t); o.frequency.exponentialRampToValueAtTime(f2 * P, t + .16);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * L, t + .003); g.gain.setTargetAtTime(.0001, t + .003, decay / 4.6);
-  w.curve = curve; o.connect(g); g.connect(w); w.connect(dest); o.start(t); o.stop(t + decay * 1.3);
+  w.curve = curve; o.connect(g); g.connect(w); w.connect(dest); o.start(t); o.stop(t + decay * 1.5);
 }
 /* a brush dragged across paper: noise whose colour falls, and the paper's grain, rough at first, thinning out */
 function brush(t, { f, f2, vol, dur }) {
   for (const [buf, v, type, a, h] of [[noise, vol, 'bandpass', .045, .5], [grain, vol * 2.2, 'highpass', .012, .25]]) {
-    const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = amp();
     src.buffer = buf; fl.type = type; fl.Q.value = .8;
     if (type === 'bandpass') { fl.frequency.setValueAtTime(f * P, t); fl.frequency.exponentialRampToValueAtTime(f2 * P, t + dur); } else fl.frequency.value = 2400;
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v * L, t + a); g.gain.setTargetAtTime(.0001, t + dur * h, dur * .16);
-    src.connect(fl); fl.connect(g); g.connect(dest); src.start(t, Math.random() * .1); src.stop(t + dur * 1.4);
+    src.connect(fl); fl.connect(g); g.connect(dest); src.start(t, Math.random() * .1); src.stop(t + dur * 1.6);
   }
 }
 /* a drop of water: a bubble's ring, rising fast */
 function drop(t, { f, f2, vol }) {
-  const o = ctx.createOscillator(), g = ctx.createGain();
+  const o = ctx.createOscillator(), g = amp();
   o.frequency.setValueAtTime(f * P, t); o.frequency.exponentialRampToValueAtTime(f2 * P, t + .05);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * L, t + .004); g.gain.setTargetAtTime(.0001, t + .012, .016);
   o.connect(g); g.connect(dest); o.start(t); o.stop(t + .12);
@@ -130,17 +145,36 @@ const bowl = (t, f, v, len = 1) => {
 /* hyoshigi: two hardwood clappers struck together, each a little different */
 const clack = (t, f, v) => { hit(t, { f: 4200, q: .7, vol: v * .8, dur: .004 }); strike(t, f, [[1, v, .1], [2.76, v * .45, .05], [5.4, v * .2, .025]]); strike(t, f * 1.075, [[1, v * .6, .08], [2.76, v * .25, .04]]); };
 
+/* the weight and reps dial: a camera lens's aperture ring, damped and low, a felt-lined thk rather than a tick. The
+   faster it turns, the lighter and shorter each click, smoothly (0 spun hard: a step every 20 ms or less; 1 turned
+   slowly: 120 ms or more), as a real ring's are; and a hair brighter turned up (dir 1), darker turned down (-1).
+   Returns how long its ring lasts, as a share. */
+function ring(t, dir, p, l) {
+  const k = Math.max(0, Math.min(1, (t - dialAt - .02) / .1)); dialAt = t;
+  vary(p, l); L *= .5 + .5 * k; P *= dir > 0 ? 1.015 : dir < 0 ? .985 : 1;
+  return .6 + .4 * k;
+}
+
 /* ---------- the sounds ---------- */
 const SOUNDS = {
   /* a button: a soft key travelling, then bottoming out, muffled (a thock) */
   tap: t => { vary(.03, .12); hit(t, { f: 900, q: .6, vol: .05, dur: .006, type: 'lowpass' }); const s = t + .005;
     hit(s, { f: 1900, q: .9, vol: .12, dur: .004 }); strike(s, 560, [[1, .09, .03], [2.43, .045, .02], [4.1, .02, .012]]); mode(s, 190, .07, .035); },
-  /* one step of a dial, the dock or a list: a watch crown's detent, tiny and dry, lighter when spun fast */
+  /* one step of a slide (the dock, a switch, a list): a watch crown's detent, tiny and dry, lighter when slid fast */
   tick: t => { const fast = t - tickAt < .05; tickAt = t; vary(.04, .15); if (fast) L *= .65;
     hit(t, { f: 7000, q: .7, vol: .03, dur: .002, type: 'highpass' }); strike(t, 3300, [[1, .034, fast ? .008 : .012], [1.73, .02, .008], [2.61, .012, .005]]); },
   /* every fifth step: a deeper notch, with a wooden body */
   firm: t => { tickAt = t; vary(.03, .1); hit(t, { f: 5000, q: .8, vol: .06, dur: .003 }); strike(t, 2900, [[1, .045, .014], [1.73, .025, .009]]);
     strike(t, 1100, [[1, .06, .03], [2.2, .03, .018]]); mode(t, 240, .06, .04); },
+  /* the dial, a step at a time (dir: which way it turned); every 5 kg (or 25 lb) a deeper click, every 10 kg (or 5
+     reps) a fuller thock, and pushed past zero, the ring's stop */
+  dial: (t, n, dir) => { const d = ring(t, dir, .03, .12); hit(t, { f: 1800, q: .7, vol: .05, dur: .004, type: 'lowpass' });
+    strike(t, 1250, [[1, .03, .009 * d], [2.1, .012, .006]]); mode(t, 420, .03, .012 * d); },
+  dialMid: (t, n, dir) => { const d = ring(t, dir, .03, .1); hit(t, { f: 1500, q: .7, vol: .06, dur: .005, type: 'lowpass' });
+    strike(t, 1050, [[1, .034, .011 * d], [2.1, .014, .007]]); mode(t, 340, .04, .016 * d); },
+  dialMajor: (t, n, dir) => { ring(t, dir, .02, .08); hit(t, { f: 1200, q: .7, vol: .09, dur: .006, type: 'lowpass' });
+    mode(t, 260, .06, .03); strike(t, 900, [[1, .03, .015], [2.1, .012, .008]]); },
+  dialStop: t => { vary(.02, .08); hit(t, { f: 500, q: .7, vol: .18, dur: .03, type: 'lowpass' }); mode(t, 150, .08, .06); mode(t, 330, .03, .03); },
   /* the end of a range: a rubber stop, met twice */
   bump: t => { vary(.02, .08); for (const [d, k] of [[0, 1], [.052, .55]]) { hit(t + d, { f: 650, q: .7, vol: .2 * k, dur: .025, type: 'lowpass' }); strike(t + d, 205, [[1, .13 * k, .07], [1.87, .07 * k, .045], [3.1, .03 * k, .025]]); } },
   /* a switch: a latch. The lever passes over the cam, then seats: bright going on, dull going off */
@@ -175,8 +209,8 @@ const SOUNDS = {
 };
 /* how loud each one is (matched by ear-weighted loudness to the sounds this kit replaced, the rest timer's a touch
    over), and how much of it reaches the room: the small things barely, the bowls and the drum the most */
-const LEVEL = { tap: .47, tick: .36, firm: .44, bump: .48, on: .66, off: .59, done: .91, lift: .57, count: .52, go: .63, start: .6, finish: .79, discard: .61, theme: .58 };
-const ROOM = { tap: .05, tick: 0, firm: .04, bump: .05, on: .04, off: .04, done: .12, lift: .08, count: .15, go: .3, start: .2, finish: .3, discard: .1, theme: .25 };
+const LEVEL = { tap: .47, tick: .36, firm: .44, dial: .45, dialMid: .46, dialMajor: 1.09, dialStop: 1.3, bump: .48, on: .66, off: .59, done: .91, lift: .57, count: .52, go: .63, start: .6, finish: .79, discard: .61, theme: .58 };
+const ROOM = { tap: .05, tick: 0, firm: .04, dial: 0, dialMid: 0, dialMajor: .03, dialStop: .04, bump: .05, on: .04, off: .04, done: .12, lift: .08, count: .15, go: .3, start: .2, finish: .3, discard: .1, theme: .25 };
 
 /* the tap a finger just made, taken back: a moment with its own sound plays that instead (main.js cue) */
 export function hush() {
@@ -185,17 +219,17 @@ export function hush() {
   last = null;
 }
 /* play a sound. The clicks follow the Sounds setting; the rest timer passes force, as it has its own (Rest sound).
-   n: which second of the countdown. */
-export function sound(kind, { force = false, n } = {}) {
+   n: which second of the countdown. dir: which way the dial turned. */
+export function sound(kind, { force = false, n, dir = 0 } = {}) {
   if (!force && !soundsOn()) return;
   const fn = SOUNDS[kind]; if (!fn) return;
   const c = ctx && ctx.state === 'running' ? ctx : wake(); if (!c) return;
   /* each sound on its own bus (so a tap can be taken back: hush), a little of it sent to the room */
   try {
     const t = c.currentTime + .004;
-    dest = c.createGain(); dest.gain.setValueAtTime(LEVEL[kind], t); dest.connect(out);
+    dest = amp(); dest.gain.setValueAtTime(LEVEL[kind], t); dest.connect(out);
     if (ROOM[kind]) { const s = c.createGain(); s.gain.value = ROOM[kind]; dest.connect(s); s.connect(room); }
-    last = { bus: dest, at: c.currentTime }; fn(t, n);
+    last = { bus: dest, at: c.currentTime }; fn(t, n, dir);
   } catch { /* the engine went away */ }
   rest();
 }

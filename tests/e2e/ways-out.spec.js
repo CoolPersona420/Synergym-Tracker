@@ -1,5 +1,5 @@
 /* Every sheet has a visible way out, and pages reached from another one have a Back button (the installed
-   iPhone app also swipes back from the edge: see swipe-back.spec.js). */
+   iPhone app has no swipe back: see swipe-back.spec.js). */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
 
