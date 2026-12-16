@@ -135,6 +135,15 @@ export function splashConsume(el, done) {
 export const QS = { el: null, t0: 0 };
 export function quickIn() {
   if (QS.el || SPL.el) return;
+  /* the page already has it, on screen since the first frame (public/theme.js): its time counts from then */
+  const pre = document.getElementById('qsplash');
+  if (pre) {
+    document.documentElement.classList.add('qs');
+    const fcp = performance.getEntriesByType?.('paint').find(e => e.name === 'first-contentful-paint');
+    QS.el = pre; QS.t0 = fcp ? fcp.startTime : window.__qs0 ?? performance.now();
+    setTimeout(() => quickOut(), Math.max(0, 3000 - (performance.now() - QS.t0)));
+    return;
+  }
   const el = document.createElement('div');
   el.id = 'qsplash'; el.setAttribute('aria-hidden', 'true');
   el.innerHTML = `<div class="qs-in"><svg class="wolf wolf-t" viewBox="44 40 312 330">${WOLF}</svg><span class="wordmark">SYNERGYM</span></div>`;

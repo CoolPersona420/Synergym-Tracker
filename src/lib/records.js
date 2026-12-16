@@ -45,23 +45,33 @@ function add(rec, w, r, s) {
    Returns each exercise's records (ex), the record each set set (bySet), every record in order (events),
    and each exercise's records as they stood when a session started (before, keyed "sessionId:exerciseId"). */
 export function scanRecords(sessions, { weightOf = st => +st.w || 0 } = {}) {
-  const ex = new Map(), bySet = new Map(), events = [], before = new Map();
-  for (const s of sessions) {
-    const had = new Set();
-    for (const it of s.items) if (ex.has(it.exId) && !had.has(it.exId)) { had.add(it.exId); const e = ex.get(it.exId); before.set(s.id + ':' + it.exId, { w: e.w, wr: e.wr, maxR: e.maxR, maxRw: e.maxRw }); }
-    for (const it of s.items) for (const st of it.sets) {
-      const r = Math.floor(+st.r || 0); if (r <= 0) continue;
-      const wv = weightOf(st, s, it); if (wv == null) continue;
-      const w = Math.max(0, +wv || 0);
-      let e = ex.get(it.exId); if (!e) { e = fresh(); ex.set(it.exId, e); }
-      if (had.has(it.exId)) {
-        const kind = classify(e, w, r);
-        if (kind) { const ev = { exId: it.exId, sid: s.id, setId: st.id, t: s.startedAt, kind, w, r, prevW: e.w, prevWr: e.wr, prevR: repsAtOrAbove(e, w) }; bySet.set(st.id, ev); events.push(ev); }
-      }
-      add(e, w, r, s);
+  const R = recordScan();
+  for (const s of sessions) recordStep(R, s, weightOf);
+  return R;
+}
+/* the same scan a session at a time: start empty, add each session in order (oldest first) */
+export const recordScan = () => ({ ex: new Map(), bySet: new Map(), events: [], before: new Map() });
+export function recordStep(R, s, weightOf = st => +st.w || 0) {
+  const { ex, bySet, events, before } = R, had = new Set();
+  for (const it of s.items) if (ex.has(it.exId) && !had.has(it.exId)) { had.add(it.exId); const e = ex.get(it.exId); before.set(s.id + ':' + it.exId, { w: e.w, wr: e.wr, maxR: e.maxR, maxRw: e.maxRw }); }
+  for (const it of s.items) for (const st of it.sets) {
+    const r = Math.floor(+st.r || 0); if (r <= 0) continue;
+    const wv = weightOf(st, s, it); if (wv == null) continue;
+    const w = Math.max(0, +wv || 0);
+    let e = ex.get(it.exId); if (!e) { e = fresh(); ex.set(it.exId, e); }
+    if (had.has(it.exId)) {
+      const kind = classify(e, w, r);
+      if (kind) { const ev = { exId: it.exId, sid: s.id, setId: st.id, t: s.startedAt, kind, w, r, prevW: e.w, prevWr: e.wr, prevR: repsAtOrAbove(e, w) }; bySet.set(st.id, ev); events.push(ev); }
     }
+    add(e, w, r, s);
   }
-  return { ex, bySet, events, before };
+}
+/* a copy of a scan that more sessions can be added to without changing the original; only the records of the
+   exercises named are changed by what's added, so only those are copied deeply */
+export function recordFork(R, exIds) {
+  const ex = new Map(R.ex);
+  for (const id of exIds) { const e = ex.get(id); if (e) ex.set(id, { ...e, reps: new Map(e.reps), front: e.front.slice() }); }
+  return { ex, bySet: new Map(R.bySet), events: R.events.slice(), before: new Map(R.before) };
 }
 
 /* one record per exercise per session: the strongest, and the later set on a tie */

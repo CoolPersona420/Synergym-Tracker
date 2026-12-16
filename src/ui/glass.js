@@ -72,7 +72,8 @@ export function glassRefresh() {
     if (!el || !el.offsetWidth) continue;
     const w = el.offsetWidth, h = el.offsetHeight, W = Math.round(w + 2 * M), H = Math.round(h + 2 * M);
     const r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 999, h / 2);
-    el.style.setProperty('--lg-r', r + 'px');
+    /* set only when it changes: setting it at all makes the page work its styles out again */
+    if (el.style.getPropertyValue('--lg-r') !== r + 'px') el.style.setProperty('--lg-r', r + 'px');
     filter(id, W, H, `${W}x${H}r${Math.round(r)}`, (x, y) => rimShift(W, H, x, y, { r }), REACH);
     if (ro) ro.observe(el);
   }

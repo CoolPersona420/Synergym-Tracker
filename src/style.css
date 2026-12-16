@@ -1907,6 +1907,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 }
 
 /* ---------- quick splash when the app opens on a phone ---------- */
+html:not(.qs) #qsplash.pre{display:none}
 #qsplash{position:fixed;inset:0;z-index:101;display:grid;place-items:center;background:var(--bg);background-image:var(--page);background-size:100vw 120vh;background-position:0 -10vh;background-repeat:no-repeat}
 #qsplash .qs-in{display:flex;flex-direction:column;align-items:center;gap:var(--s-1);animation:qs-in .55s var(--spring) both}
 #qsplash .wolf{width:6.6rem;height:6.6rem}

@@ -94,27 +94,37 @@ export const CARDIO_LABEL = { long: 'Longest', far: 'Farthest', fast: 'Fastest' 
    needs one before it to beat (the first time distance is logged sets it). how(exId): the exercise's measure,
    or null for anything that isn't cardio. */
 export function scanCardio(list, how) {
-  const ex = new Map(), events = [], bySet = new Map(), bySess = new Map();
-  for (const s of list) {
-    const tot = { t: 0, d: 0, et: 0, e: 0 };
-    for (const it of s.items) {
-      const h = how(it.exId); if (!h) continue;
-      let r = ex.get(it.exId), st0 = 0, sd0 = 0;
-      for (const st of it.sets) {
-        const t = +st.t || 0, d = +st.d || 0; if (!(t > 0)) continue;
-        if (!r) { r = { long: null, far: null, fast: null, n: 0, t: 0, d: 0, last: 0, pts: [], first: s.id }; ex.set(it.exId, r); }
-        const base = r.first === s.id;
-        st0 += t; sd0 += d; tot.t += t; tot.d += d; if (+st.e > 0) { tot.et += t; tot.e += +st.e * t; }
-        const hit = [], at = { v: 0, t: s.startedAt, sid: s.id, setId: st.id };
-        if (!r.long || t > r.long.v) { if (r.long && !base) hit.push(['long', t, r.long.v]); r.long = { ...at, v: t }; }
-        if (d > 0 && (!r.far || d > r.far.v)) { if (r.far && !base) hit.push(['far', d, r.far.v]); r.far = { ...at, v: d }; }
-        const sp = d >= FAST_MIN[h] ? t / d : 0;
-        if (sp > 0 && (!r.fast || sp < r.fast.v)) { if (r.fast && !base) hit.push(['fast', sp, r.fast.v]); r.fast = { ...at, v: sp, t0: t, d0: d }; }
-        if (hit.length) { const evs = hit.map(([kind, v, prev]) => ({ exId: it.exId, sid: s.id, setId: st.id, t: s.startedAt, kind, v, prev })); events.push(...evs); bySet.set(st.id, evs); }
-      }
-      if (r && st0 > 0) { r.n++; r.t += st0; r.d += sd0; r.last = s.startedAt; r.pts.push({ t: s.startedAt, sid: s.id, v: st0, d: sd0 }); }
+  const C = cardioScan();
+  for (const s of list) cardioStep(C, s, how);
+  return C;
+}
+/* the same scan a session at a time: start empty, add each session in order (oldest first) */
+export const cardioScan = () => ({ ex: new Map(), events: [], bySet: new Map(), bySess: new Map() });
+export function cardioStep(C, s, how) {
+  const { ex, events, bySet, bySess } = C, tot = { t: 0, d: 0, et: 0, e: 0 };
+  for (const it of s.items) {
+    const h = how(it.exId); if (!h) continue;
+    let r = ex.get(it.exId), st0 = 0, sd0 = 0;
+    for (const st of it.sets) {
+      const t = +st.t || 0, d = +st.d || 0; if (!(t > 0)) continue;
+      if (!r) { r = { long: null, far: null, fast: null, n: 0, t: 0, d: 0, last: 0, pts: [], first: s.id }; ex.set(it.exId, r); }
+      const base = r.first === s.id;
+      st0 += t; sd0 += d; tot.t += t; tot.d += d; if (+st.e > 0) { tot.et += t; tot.e += +st.e * t; }
+      const hit = [], at = { v: 0, t: s.startedAt, sid: s.id, setId: st.id };
+      if (!r.long || t > r.long.v) { if (r.long && !base) hit.push(['long', t, r.long.v]); r.long = { ...at, v: t }; }
+      if (d > 0 && (!r.far || d > r.far.v)) { if (r.far && !base) hit.push(['far', d, r.far.v]); r.far = { ...at, v: d }; }
+      const sp = d >= FAST_MIN[h] ? t / d : 0;
+      if (sp > 0 && (!r.fast || sp < r.fast.v)) { if (r.fast && !base) hit.push(['fast', sp, r.fast.v]); r.fast = { ...at, v: sp, t0: t, d0: d }; }
+      if (hit.length) { const evs = hit.map(([kind, v, prev]) => ({ exId: it.exId, sid: s.id, setId: st.id, t: s.startedAt, kind, v, prev })); events.push(...evs); bySet.set(st.id, evs); }
     }
-    if (tot.t > 0) bySess.set(s.id, { t: tot.t, d: tot.d, e: tot.et ? tot.e / tot.et : 0 });
+    if (r && st0 > 0) { r.n++; r.t += st0; r.d += sd0; r.last = s.startedAt; r.pts.push({ t: s.startedAt, sid: s.id, v: st0, d: sd0 }); }
   }
-  return { ex, events, bySet, bySess };
+  if (tot.t > 0) bySess.set(s.id, { t: tot.t, d: tot.d, e: tot.et ? tot.e / tot.et : 0 });
+}
+/* a copy of a scan that more sessions can be added to without changing the original (only the exercises named
+   are changed by what's added, so only those are copied deeply) */
+export function cardioFork(C, exIds) {
+  const ex = new Map(C.ex);
+  for (const id of exIds) { const r = ex.get(id); if (r) ex.set(id, { ...r, pts: r.pts.slice() }); }
+  return { ex, events: C.events.slice(), bySet: new Map(C.bySet), bySess: new Map(C.bySess) };
 }

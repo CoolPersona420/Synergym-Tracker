@@ -12,7 +12,7 @@ import { installHow } from './lib/install.js';
 import { bundled, inTwa, site, newer, nativeSave, nativeBoot, offlineApp, RELEASES } from './lib/native.js';
 import { $, $$, esc, uuid, sid, pad, sleep, clone, fmtDate, fmtTime, mmss, dayKey, plural, weekStart, shiftWeek, setWeekStart, weekStartDay, roll, toast } from './lib/util.js';
 import { num, cleanSession, cleanDays, cleanKind } from './lib/sanitize.js';
-import { CARDIO, METRICS, howOf, defaultMetrics, parseTime, fmtDur, fmtMin, distUnit, fmtDist, parseDist, pace, fmtPace, effortInt, effortWord, scanCardio, CARDIO_LABEL } from './lib/cardio.js';
+import { CARDIO, METRICS, howOf, defaultMetrics, parseTime, fmtDur, fmtMin, distUnit, fmtDist, parseDist, pace, fmtPace, effortInt, effortWord, CARDIO_LABEL } from './lib/cardio.js';
 import { DEFAULT_PROFILE, profFromDb, profToDb } from './lib/profile.js';
 import { parseImport, SPLIT_MAX } from './lib/importer.js';
 import { ICON, brand, lockup, big, disp, countUp } from './ui/brand.js';
@@ -35,7 +35,8 @@ import { liquidInit, liquid, pour, drain, stop as lqStop, unhide, undye, relink,
 import { segDrag } from './ui/segdrag.js';
 import { reorderDrag } from './ui/reorder.js';
 import { PLATES, BARS, platesFor, sideText } from './lib/plates.js';
-import { scanRecords, bestPerSession, repTable, PR_LABEL } from './lib/records.js';
+import { bestPerSession, repTable, PR_LABEL } from './lib/records.js';
+import { statsRun, statsStep, statsFork } from './lib/stats.js';
 import { backupJSON, csvText, csvHead } from './lib/exporter.js';
 import { logBw, unlogBw, bwSeries, bwChange, weekSummary } from './lib/body.js';
 import { monthSummary, monthStart } from './lib/month.js';
@@ -263,7 +264,7 @@ async function loadAll() {
   S.shared = (sh.error ? [] : sh.data || []).map(r => ({ id: r.split_id, name: r.name, description: r.description || '', days: cleanDays(r.days), from: r.from_username, sharedAt: Date.parse(r.shared_at) }));
   S.lastFetch = S.sharedAt = Date.now();
 }
-async function refresh() { if (S.local || S.syncing) return; try { const was = dataSig(); await loadAll(); if (dataSig() !== was) { snapSoon(500); soft(); } } catch (e) { console.warn(e); } }
+async function refresh() { if (S.local || S.syncing) return; try { const was = dataNow(); await loadAll(); if (!sameData(dataNow(), was)) { snapSoon(500); soft(); } } catch (e) { console.warn(e); } }
 /* ---------- instant start: a copy of the account on this device ----------
    An online account opens from the copy at once, then what the server has replaces it in the background. The copy
    is written after each load from the server, a few seconds after changes, and when the app goes to the background;
@@ -275,11 +276,20 @@ function snapNow() {
   writeSnap(S.user.id, { profile: S.profile, library: S.library, sessions: [...S.sessions.values()], splits: [...S.splits.values()], shared: S.shared });
 }
 function snapSoon(ms = 1500) { if (S.local || !S.user || !S.loaded) return; clearTimeout(snapT); snapT = setTimeout(snapNow, ms); }
-/* a fingerprint of the account's data, keys in a fixed order, to tell whether the server's copy differs from this
-   device's: when it doesn't, the page isn't drawn again (nothing would change, but focus and animations would) */
-function dataSig() {
-  const sorted = (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v;
-  try { return JSON.stringify([S.profile, S.library, [...S.sessions.values()], [...S.splits.values()], S.shared], sorted); } catch { return String(Math.random()); }
+/* whether the server's copy of the account differs from this device's: when it doesn't, the page isn't drawn again
+   (nothing would change, but focus and animations would). dataNow() keeps hold of the data as it is (a load swaps in
+   new objects rather than changing these), and sameData() compares two holds the way their JSON would, in any key
+   order, stopping at the first difference: no copy of the account is made, and nothing runs before the first frame. */
+const dataNow = () => [S.profile, S.library, [...S.sessions.values()], [...S.splits.values()], S.shared];
+function sameData(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return Number.isNaN(a) && Number.isNaN(b);
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (!sameData(a[i], b[i])) return false; return true; }
+  let n = 0;
+  for (const k in a) { if (a[k] === undefined || typeof a[k] === 'function') continue; n++; if (!sameData(a[k], b[k])) return false; }
+  for (const k in b) if (b[k] !== undefined && typeof b[k] !== 'function') n--;
+  return n === 0;
 }
 function applySnap(d) {
   S.profile = { ...DEFAULT_PROFILE, ...d.profile };
@@ -357,51 +367,35 @@ function cleanOf(s, sus = suspects()) {
   if (!sus.size || !s.items.some(it => it.sets.some(st => sus.has(st.id)))) return s;
   return { ...s, items: s.items.map(it => it.sets.some(st => sus.has(st.id)) ? { ...it, sets: it.sets.filter(st => !sus.has(st.id)) } : it) };
 }
+/* the history (every session but the live one), worked out once and kept until something in it changes: queue()
+   bumps DATA_REV for every save but a live session's, and a load swaps in new Maps. A tick then adds just the live
+   session to a copy of it. Sets that look like typos are judged against all sessions, the live one included, so
+   when a tick changes which past sets look like typos, the history is worked out again. */
+const HIST = { k: null, T: null, sus: null };
+const susOutside = (sus, sid) => { const o = []; for (const [id, x] of sus) if (x.sid !== sid) o.push(id); return o.sort().join(' '); };
 function compute() {
   const ck = [S.sessions, S.sessions.size, S.library, S.library.length, EDITS];
   if (S.A && same(CMP.k, ck)) return S.A;
   CMP.k = ck;
-  const exMap = new Map(S.library.map(e => [e.id, e]));
-  const sus = suspects(), list = [...S.sessions.values()].map(s => cleanOf(s, sus)).sort((a, b) => a.startedAt - b.startedAt);
-  const best = new Map(), seen = new Map(), A = { sess: new Map(), set: new Map(), ex: new Map(), sus };
-  /* weight and rep PRs; a live session's faded weights count, as they do when a set is ticked */
-  const rec = scanRecords(list, { weightOf: (st, s, it) => { const w = +(s.endedAt ? st.w : st.w ?? st.pw) || 0; return exMap.get(it.exId)?.kind === 'bw' || w > 0 ? w : null; } }), prBy = new Map();
-  for (const e of rec.events) { if (!prBy.has(e.sid)) prBy.set(e.sid, new Set()); prBy.get(e.sid).add(e.exId); }
-  A.rec = rec; A.splitUse = new Map();
-  /* cardio: records (longest, farthest, fastest) and each session's time, distance and effort */
-  A.cr = scanCardio(list, id => { const e = exMap.get(id); return e && e.kind === 'c' ? howOf(e.name) : null; });
-  for (const e of A.cr.events) { if (!prBy.has(e.sid)) prBy.set(e.sid, new Set()); prBy.get(e.sid).add(e.exId); }
-  for (const s of list) if (s.splitId) A.splitUse.set(s.splitId, (A.splitUse.get(s.splitId) || 0) + 1);
-  for (const s of list) {
-    const sb_ = new Map(), sbSet = new Map(), exVol = new Map();
-    for (const it of s.items) { const ex = exMap.get(it.exId); for (const st of it.sets) { const sc = e1rm(loadOf(st, ex), +st.r || 0); if (sc > (sb_.get(it.exId) || 0)) { sb_.set(it.exId, sc); sbSet.set(it.exId, st); } } }
-    const prs = [...(prBy.get(s.id) || [])]; let calib = false;
-    for (const [ex, sc] of sb_) { const prev = best.get(ex) || 0; if (sc > prev) best.set(ex, sc); if ((seen.get(ex) || 0) < 2) calib = true; }
-    let vol = 0, wsum = 0, isum = 0, sets = 0;
-    for (const it of s.items) {
-      /* a 1RM set by hand counts from when it was set */
-      const ex = exMap.get(it.exId), so = savedOrm(it.exId), orm = so && so.at && so.at <= (s.endedAt || Date.now()) ? so.kg : 0, ref = Math.max(best.get(it.exId) || 0, orm);
-      for (const st of it.sets) {
-        const r = +st.r || 0; if (r <= 0) continue; sets++;
-        const v = (+st.w || 0) * r; vol += v; exVol.set(it.exId, (exVol.get(it.exId) || 0) + v);
-        const l = loadOf(st, ex), sc = e1rm(l, r); if (!(sc > 0) || !(ref > 0)) continue;
-        const pct = sc / ref * 100; A.set.set(st.id, pct); const wt = l * r; wsum += wt; isum += pct * wt;
-      }
+  const exMap = new Map(S.library.map(e => [e.id, e])), sus = suspects(), byStart = (a, b) => a.startedAt - b.startedAt;
+  const ctx = { exMap, savedOrm, loadOf, e1rm, effortInt,
+    /* weight and rep PRs; a live session's faded weights count, as they do when a set is ticked */
+    weightOf: (st, s, it) => { const w = +(s.endedAt ? st.w : st.w ?? st.pw) || 0; return exMap.get(it.exId)?.kind === 'bw' || w > 0 ? w : null; },
+    /* cardio: records (longest, farthest, fastest) and each session's time, distance and effort */
+    how: id => { const e = exMap.get(id); return e && e.kind === 'c' ? howOf(e.name) : null; } };
+  const all = [...S.sessions.values()], live = all.filter(s => !s.endedAt);
+  let T = null;
+  if (live.length === 1) {
+    const L = live[0], hk = [S.sessions, S.sessions.size, S.library, S.library.length, DATA_REV, L.id], out = susOutside(sus, L.id);
+    if (!HIST.T || !same(HIST.k, hk) || HIST.sus !== out) {
+      HIST.T = statsRun(all.filter(s => s !== L).map(s => cleanOf(s, sus)).sort(byStart), ctx); HIST.k = hk; HIST.sus = out;
     }
-    for (const [ex, top] of sb_) {
-      if (!(top > 0)) continue; seen.set(ex, (seen.get(ex) || 0) + 1);
-      let e = A.ex.get(ex); if (!e) { e = { pts: [], best: 0, bestSet: null, bestT: 0, last: 0, n: 0, vol: 0, top1: 0, top1Sid: null, top2: 0 }; A.ex.set(ex, e); }
-      e.pts.push({ t: s.startedAt, sid: s.id, v: top, pr: prs.includes(ex) });
-      /* the two best sessions, for "best estimate apart from this session" without going through them all */
-      if (top > e.top1) { e.top2 = e.top1; e.top1 = top; e.top1Sid = s.id; } else if (top > e.top2) e.top2 = top;
-      if (top > e.best) { e.best = top; e.bestSet = sbSet.get(ex); e.bestT = s.startedAt; }
-      e.last = s.startedAt; e.n++; e.vol += exVol.get(ex) || 0;
-    }
-    /* a session of cardio alone takes its intensity from the effort logged */
-    const c = A.cr.bySess.get(s.id);
-    A.sess.set(s.id, { vol, sets, int: wsum ? isum / wsum : c && c.e ? effortInt(c.e) : 0, prs, calib: calib && sets > 0, ex: s.items.length, ct: c ? c.t : 0, cd: c ? c.d : 0, ce: c ? c.e : 0 });
+    /* the live session is the newest; one that was moved back in time goes through it all */
+    if (L.startedAt > HIST.T.maxStart) { T = statsFork(HIST.T, L); statsStep(T, cleanOf(L, sus), ctx); }
   }
-  S.A = A; return A;
+  if (!T) T = statsRun(all.map(s => cleanOf(s, sus)).sort(byStart), ctx);
+  S.A = { sess: T.sess, set: T.set, ex: T.ex, sus, rec: T.rec, cr: T.cr, splitUse: T.splitUse };
+  return S.A;
 }
 /* the best estimated 1RM for a lift from finished sessions, leaving out one session if asked */
 function prevBestE1rm(exId, excludeSid) {
@@ -923,9 +917,15 @@ function wireCarousel() {
    style.css), a card fills the screen from just under the status bar down to the dots, Edit home and the dock */
 const phoneDash = () => matchMedia('(max-width:47.99rem)').matches;
 const DASH_TOP = 12;
+/* a style is set only when it changes: setting one, even to what it was, makes the page work its styles out again */
+const setVar = (el, k, v) => { if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v); };
+let dashH = '';
 function sizeDash() {
   const d = $('#dash'); if (!d) return;
   if (!phoneDash()) return d.style.removeProperty('--dash-h');
+  /* a newly drawn Home starts at the size worked out last time, set before anything is measured, so measuring lays
+     the page out once (setting it after would lay it out again) */
+  if (dashH && !d.style.getPropertyValue('--dash-h')) d.style.setProperty('--dash-h', dashH);
   const dots = $('#dash-dots'), edit = $('#view .home-edit'), nav = $('#nav'), fab = nav && $('.nav-train', nav);
   const below = (dots ? dots.offsetHeight + 14 : 0) + (edit ? edit.offsetHeight + 22 : 0);
   /* the dock and the new-session button floating above it (from layout, not its entrance animation), so Edit home
@@ -938,13 +938,16 @@ function sizeDash() {
   const rs = getComputedStyle(document.documentElement), safe = parseFloat(rs.paddingTop) || 0, min = 15 * 16;
   /* the page ends just past the dock and that button, so at the end Edit home sits right above them (style.css) */
   const em = edit ? parseFloat(getComputedStyle(edit).marginBottom) || 0 : 0;
-  $('#view').style.setProperty('--home-end', Math.max(16, Math.round(dock + 12 - em - (parseFloat(rs.paddingBottom) || 0))) + 'px');
-  d.style.setProperty('--dash-h', Math.max(min, Math.floor(innerHeight - safe - DASH_TOP - below - dock)) + 'px');
+  setVar($('#view'), '--home-end', Math.max(16, Math.round(dock + 12 - em - (parseFloat(rs.paddingBottom) || 0))) + 'px');
+  /* the first time, a close guess, so the page below is laid out near its final size */
+  if (!d.style.getPropertyValue('--dash-h')) d.style.setProperty('--dash-h', Math.max(min, Math.floor(innerHeight - safe - DASH_TOP - below - dock)) + 'px');
   /* then exactly: the page ends where a card, scrolled up to just under the status bar, leaves room for everything
-     under it (the dots, Edit home and the page's own space for the dock), so the end of the page is where it snaps */
+     under it (the dots, Edit home and the page's own space for the dock), so the end of the page is where it snaps.
+     None of that depends on the cards' own height, so it comes out the same whatever they're set to now */
   const card = d.firstElementChild; if (!card) return;
   const dTop = d.getBoundingClientRect().top + scrollY, rest = document.documentElement.scrollHeight - dTop - d.offsetHeight;
-  d.style.setProperty('--dash-h', Math.max(min, Math.floor(innerHeight - safe - DASH_TOP - rest - (d.offsetHeight - card.offsetHeight))) + 'px');
+  dashH = Math.max(min, Math.floor(innerHeight - safe - DASH_TOP - rest - (d.offsetHeight - card.offsetHeight))) + 'px';
+  setVar(d, '--dash-h', dashH);
 }
 addEventListener('resize', () => { if (S.view === 'today') sizeDash(); });
 /* the greeting can change height after it's drawn (its font arriving), so the widgets refit with it */
@@ -5398,13 +5401,13 @@ async function startApp() {
     applySnap(snap); restoreOutbox(); afterLoad();
     const t = S.profile.onboarded && pendingPublic();
     if (t) go('public', t, { replace: true }); else route(true);
-    const was = dataSig();
+    const was = dataNow();
     try { await loadAll(); }
     catch (e) { console.warn(e); if (S.user && S.user.id === uid) toast(navigator.onLine ? 'Couldn’t refresh. Showing what’s saved on this phone.' : 'Offline · showing what’s saved on this phone'); return; }
     if (!S.user || S.user.id !== uid) return;
     checkDevice(S.profile.activeSession);
     const offered = offerNewWidgets();
-    if (offered || dataSig() !== was) { applyProfile(); snapSoon(500); soft(); }
+    if (offered || !sameData(dataNow(), was)) { applyProfile(); snapSoon(500); soft(); }
     loadShared();
     return;
   }
@@ -5456,7 +5459,7 @@ function boot() {
   if (coarse.matches) rubberBand($('#view'), { ios: isIOS(), reduced, held: () => TP.dragging() });
   const mode = readMode();
   /* phones get a quick splash each time the app opens */
-  if (coarse.matches && !reduced) quickIn();
+  if (coarse.matches && !reduced) quickIn(); else $('#qsplash')?.remove();
   if (mode && mode.mode === 'local') startLocal(); else if (OFFLINE) startOfflineNew(); else route(true);
   if (mode && mode.mode === 'syncing') S.pendingSync = mode;
   if (!sb) return;
