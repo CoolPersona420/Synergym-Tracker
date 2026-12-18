@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with the consistency badge, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.7.1, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.7.1-alpha`)
+> **Version 0.7.2, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.7.2-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights

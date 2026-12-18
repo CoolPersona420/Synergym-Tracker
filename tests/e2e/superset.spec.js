@@ -9,7 +9,7 @@ test('a set’s menu links it with a set of another exercise, a new one, or a su
   const fake = new FakeSupabase(data);
   await login(page, fake, 'A');
   await page.locator('[data-act="start-menu"]:visible').first().click();
-  await page.locator('[data-st-foot]', { hasText: 'Empty session' }).click();
+  await page.locator('[data-st-foot]', { hasText: 'Blank session' }).click();
   await expect(page).toHaveURL(/\/session\//);
   const id = page.url().split('/').pop();
   for (const name of ['Bench Press', 'Leg Curl']) { await page.click('[data-act="add-ex"]'); await page.locator('[data-act="pk-pick"]', { hasText: name }).click(); }
@@ -47,7 +47,7 @@ test('with no other exercise in the session, Superset with… says to add one', 
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await page.locator('[data-act="start-menu"]:visible').first().click();
-  await page.locator('[data-st-foot]', { hasText: 'Empty session' }).click();
+  await page.locator('[data-st-foot]', { hasText: 'Blank session' }).click();
   await page.click('[data-act="add-ex"]'); await page.locator('[data-act="pk-pick"]', { hasText: 'Bench Press' }).click();
   await page.locator('[data-act="set-menu"]').first().click();
   await page.locator('#sheet button', { hasText: 'Superset with…' }).click();

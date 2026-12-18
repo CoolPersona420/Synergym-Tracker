@@ -31,7 +31,7 @@ test('a live session has a Discard button that asks first', async ({ page }) => 
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await page.locator('[data-act="start-menu"]:visible').first().click();
-  await page.locator('[data-st-foot]', { hasText: 'Empty session' }).click();
+  await page.locator('[data-st-foot]', { hasText: 'Blank session' }).click();
   await expect(page).toHaveURL(/\/session\//);
   const id = page.url().split('/').pop();
   await expect.poll(() => row(fake, id)).toBeTruthy();
@@ -48,7 +48,7 @@ test('phone: the session ⋯ menu opens from the ⋯ button, over its place and 
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await page.locator('[data-act="start-menu"]:visible').first().click();
-  await page.locator('[data-st-foot]', { hasText: 'Empty session' }).click();
+  await page.locator('[data-st-foot]', { hasText: 'Blank session' }).click();
   await expect(page).toHaveURL(/\/session\//);
   const id = page.url().split('/').pop();
   const dots = page.locator('#view [data-act="sess-menu"]');

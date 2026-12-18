@@ -37,7 +37,7 @@ async function onboardOffline(page, name = 'Alex') {
 async function logSet(page, exercise, w, r) {
   if (new URL(page.url()).pathname !== '/') { await page.click('#nav [data-act="nav"][data-v="today"]'); await page.waitForTimeout(400); }
   await page.locator('[data-act="start-menu"]:visible').first().click();
-  await page.locator('[data-st-foot]', { hasText: 'Empty session' }).click();
+  await page.locator('[data-st-foot]', { hasText: 'Blank session' }).click();
   await page.waitForSelector('.s-top');
   await page.click('[data-act="add-ex"]');
   await page.locator('[data-act="pk-pick"]', { hasText: exercise }).first().click();

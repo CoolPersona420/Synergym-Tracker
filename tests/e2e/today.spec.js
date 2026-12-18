@@ -62,7 +62,7 @@ test('Second session on Home starts straight away, no question asked', async ({ 
   await login(page, fake, 'A');
   await page.click('.hero-cta [data-act="second"]');
   await expect(page.locator('#sheet-body h3')).toHaveText('Second session today');
-  await page.locator('#sheet-body [data-st-foot]', { hasText: 'Empty session' }).click();
+  await page.locator('#sheet-body [data-st-foot]', { hasText: 'Blank session' }).click();
   await expect(page).toHaveURL(/\/session\//);
   await expect.poll(() => fake.sessions.length).toBe(2);
 });
@@ -192,7 +192,7 @@ test('on a rest day no session can be started until the rest day is undone', asy
   await expect.poll(() => fake.profiles[0].rest_days?.length || 0).toBe(0);
   await expect(startButton(page)).not.toHaveClass(/\brest\b/);
   await expect(page.locator('#sheet-body h3')).toHaveText('Start a session');
-  await page.locator('#sheet-body [data-st-foot]', { hasText: 'Empty session' }).click();
+  await page.locator('#sheet-body [data-st-foot]', { hasText: 'Blank session' }).click();
   await expect(page).toHaveURL(/\/session\//);
   await expect.poll(() => fake.sessions.length).toBe(2);
 });

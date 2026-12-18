@@ -3530,3 +3530,16 @@ html.lite .w-ex{background:var(--surface-2);box-shadow:none}
 @media (prefers-reduced-transparency:reduce){.w-ex{background:var(--surface-2)}}
 /* a panel that opens at its button (Start a session, Add exercise) is no bottom sheet: no handle to pull */
 .sheet.at .grab{visibility:hidden;height:0;margin:0 0 var(--s-1)}
+/* 0.7.2: a calmer list. A row's score sits in the body face at the title's size, its tag a small word under it
+   (red when it's a max, a PR or live), so a month of sessions reads by day and date, not as a wall of heavy numbers */
+#view .row-r{gap:3px}
+#view .row-r .d{font-family:inherit;font-weight:650;font-size:1.2rem;line-height:1;letter-spacing:0}
+#view .row-r .ichip{background:none;padding:0;border-radius:0;letter-spacing:.14em;color:var(--ink-2)}
+#view .row-r .ichip.hot{color:var(--accent)}
+/* a live session's heading: a pulsing dot in place of the word "live" */
+.live-d{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ring);margin-right:8px;vertical-align:1px;animation:pulse 1.6s infinite}
+/* a split's rest days as small dots, so its training days stand out */
+.daybar{align-items:center}
+.daybar span.rest{flex:0 0 .65rem;width:.65rem;min-width:.65rem;height:.65rem;padding:0;margin-inline:3px;border-radius:50%;font-size:0;line-height:0;background:var(--ink-2);opacity:.4}
+.daybar span.rest.next{margin-inline:5px}
+@media (prefers-reduced-motion:reduce){.live-d{animation:none}}

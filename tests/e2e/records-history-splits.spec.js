@@ -10,7 +10,7 @@ test('PRs show under a set as it is typed: weight, both, then reps', async ({ pa
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await page.locator('#nav .nav-train').click();
-  await page.locator('#sheet-body [data-st-foot]', { hasText: 'Empty session' }).click();
+  await page.locator('#sheet-body [data-st-foot]', { hasText: 'Blank session' }).click();
   await page.locator('[data-act="add-ex"]').first().click();
   await page.locator('#sheet-body .pk', { hasText: 'Bench Press' }).click();
   const card = page.locator('.ex', { hasText: 'Bench Press' });

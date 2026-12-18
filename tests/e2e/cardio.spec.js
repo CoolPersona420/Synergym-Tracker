@@ -14,7 +14,7 @@ function cardioHistory() {
 const sessRow = (fake, id) => fake.sessions.find(s => s.id === id);
 async function emptySession(page) {
   await page.locator('[data-act="start-menu"]:visible').first().click();
-  await page.locator('[data-st-foot]', { hasText: 'Empty session' }).click();
+  await page.locator('[data-st-foot]', { hasText: 'Blank session' }).click();
   await expect(page).toHaveURL(/\/session\//);
   return page.url().split('/').pop();
 }

@@ -10,6 +10,24 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.7.2-alpha · 18 December 2026
+
+- **Smoother on slower phones:** each page now lays itself out once as it's drawn, not up to four times. On a
+  slow phone, the longest freeze when starting a session drops from 0.58 s to 0.32 s, going back to Home from 0.27 s
+  to 0.13 s and changing tabs by about a third. The cards' rise runs on the phone's graphics chip, the typo check no
+  longer sorts every set you've logged on each tick, and the offline copy is saved when the phone is idle.
+- **A new session starts higher:** before your first set, the top shows a dash and "Fills in as you log sets"
+  instead of a big 0 and an empty chart, so the first exercise and its sets sit about 90 px higher. The number and
+  chart appear with the first set you log.
+- **A calmer Logbook:** a session's score is now set in the same face as its name, with its tag (MAX, HARD, LIVE) as
+  a small word under it instead of a black pill, so the day names and dates lead again. PR and lift lists match.
+- **The session's heading on one line:** a live session reads "Day 2 · Push Pull Legs · from 08.03" after a small
+  red dot. A finished session keeps its date.
+- **"Blank session":** the Home button that said "Empty", and "Empty session" in the start sheet, now say
+  "Blank session", with a small icon to match Rest day.
+- **Rest days as dots:** in Splits, a rest day is a small dot instead of a full grey "REST" pill, so the training
+  days stand out. Its name is still there for screen readers.
+
 ## 0.7.1-alpha · 16 December 2026
 
 - **The rest button sits in the session bar:** it now sits just before Finish, so it no longer covers the tick boxes

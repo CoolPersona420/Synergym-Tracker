@@ -1396,7 +1396,7 @@ function vToday() {
     const d = nx.sp.days[nx.i], first = done.find(s => s.splitId === nx.sp.id && s.splitDay === nx.i - 1);
     lines = [greet(nm), say(esc(cheer('second')))];
     cta = `${pickBtn(`${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}`, esc(d.type || 'Training'), '')}
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${first ? `<button class="btn line sm dt-done" data-act="open" data-id="${first.id}">${ICON.check}${ord(dayNum(nx.sp.days, nx.i - 1)[1])} session done</button>` : ''}<button class="btn line sm" data-act="start" data-force="1">Empty</button><button class="fab magnet" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}" aria-label="Start ${dayLabel(nx.sp.days, nx.i)}"><span class="fab-l" aria-hidden="true">Start ${ord(dayNum(nx.sp.days, nx.i)[1])} session</span>${ICON.plus}</button></div>`;
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${first ? `<button class="btn line sm dt-done" data-act="open" data-id="${first.id}">${ICON.check}${ord(dayNum(nx.sp.days, nx.i - 1)[1])} session done</button>` : ''}<button class="btn line sm" data-act="start" data-force="1">${ICON.blank}Blank session</button><button class="fab magnet" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}" aria-label="Start ${dayLabel(nx.sp.days, nx.i)}"><span class="fab-l" aria-hidden="true">Start ${ord(dayNum(nx.sp.days, nx.i)[1])} session</span>${ICON.plus}</button></div>`;
   } else if (done.length) {
     /* trained today: show it as done; the split's next day waits for the next visit */
     const last = done[0], tot = done.reduce((t, x) => { const q = S.A.sess.get(x.id); return q ? { sets: t.sets + q.sets, vol: t.vol + q.vol } : t; }, { sets: 0, vol: 0 });
@@ -1419,7 +1419,7 @@ function vToday() {
       : coachOn() && coach().deload.status === 'now' ? [greet(nm), say(esc(cheer('deload')))]
       : [greet(nm), say(esc(cheer('train', { lift: liftToBeat(d) })))];
     cta = `${pickBtn(`${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}${nx.picked ? ' · your pick' : ''}`, `${esc(d.type || 'Training')}`, `${d.exercises.slice(0, 3).map(x => esc(x.name)).join(' · ') || 'No exercises planned yet'}${d.exercises.length > 3 ? ` +${d.exercises.length - 3}` : ''}`)}
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn line sm" data-act="rest-today">${ICON.moon}Rest day</button><button class="btn line sm" data-act="start">Empty</button><button class="fab magnet" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}" aria-label="Start session"><span class="fab-l" aria-hidden="true">Start session</span>${ICON.plus}</button></div>`;
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn line sm" data-act="rest-today">${ICON.moon}Rest day</button><button class="btn line sm" data-act="start">${ICON.blank}Blank session</button><button class="fab magnet" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}" aria-label="Start session"><span class="fab-l" aria-hidden="true">Start session</span>${ICON.plus}</button></div>`;
   } else {
     lines = [greet(nm), say(esc(cheer(list.length ? 'free' : 'first')))];
     cta = `<div class="what"></div>
@@ -2131,12 +2131,13 @@ function vSession() {
     <input class="s-name" data-f="sname" value="${esc(s.name || '')}" placeholder="${esc(sessName({ ...s, name: null }))}" aria-label="Session name" maxlength="80"${ro ? ' readonly' : ''}>
     ${ro && S.lbCtx === s.id ? `<button class="btn line sm s-edit" data-act="sess-edit">${ICON.pen}Edit</button>` : ''}
     <button class="iconbtn" data-act="sess-menu" aria-label="Session options">${ICON.dots}</button></header>
-  <div class="s-meta lbl rv"><span>${fmtDate(s.startedAt)} · ${fmtTime(s.startedAt)}${sp ? ` · ${esc(sp.name)} · ${dayLabel(sp.days, s.splitDay ?? 0)}` : ''} · ${live ? 'live' : ed ? '<b class="ed-tag">editing</b>' : 'completed'}</span>${live || ed ? deloadTog(s) : dlTag(s)}</div>${sessCoachBand(s)}
+  <div class="s-meta lbl rv"><span>${live ? `<i class="live-d" aria-hidden="true"></i>${sp ? `${dayLabel(sp.days, s.splitDay ?? 0)} · ${esc(sp.name)} · ` : ''}from ${fmtTime(s.startedAt)}<span class="sr"> · live</span>`
+      : `${fmtDate(s.startedAt)} · ${fmtTime(s.startedAt)}${sp ? ` · ${esc(sp.name)} · ${dayLabel(sp.days, s.splitDay ?? 0)}` : ''} · ${ed ? '<b class="ed-tag">editing</b>' : 'completed'}`}</span>${live || ed ? deloadTog(s) : dlTag(s)}</div>${sessCoachBand(s)}
   <section class="s-hero rv"><div><div class="lbl">Session intensity</div>
-    <div class="s-int"><div class="bignum" id="sint">${big(Math.round(a.int))}<span class="dot${live ? ' live' : ''}"></span></div>${meterHTML(a.int)}</div>
-    <div class="tier" id="stier">${tierText(a)}</div></div>
+    <div class="s-int"><div class="bignum" id="sint">${big(intNum(a))}<span class="dot${live ? ' live' : ''}"></span></div>${meterHTML(a.int)}</div>
+    <div class="tier" id="stier">${tierText(a, live)}</div></div>
     <button class="fab magnet" data-act="add-ex" aria-label="Add exercise"><span class="fab-l" aria-hidden="true">Add exercise</span>${ICON.plus}</button></section>
-  <div class="wave rv" id="wave">${wave(s)}</div>
+  <div class="wave rv" id="wave"${waveOn(s) ? '' : ' hidden'}>${wave(s)}</div>
   <div class="strip rv" id="strip">${stripHTML(a)}</div>${ro ? finCard(s) : ''}
   <div class="items" data-ro-list="items">${s.items.map(it => isCardio(exOf(it.exId)) ? cardioCard(it) : exCard(it, gmap)).join('') || `<div class="empty rv"><b>No exercises yet.</b>Tap + to add one from your library.</div>`}</div>
   <div class="groups" id="gsum">${groupsHTML(groups)}</div>
@@ -2145,7 +2146,11 @@ function vSession() {
   ${live || ed ? '' : `<div class="done-bar rv"><button class="btn" data-act="repeat" data-id="${s.id}">${roll('Repeat this session')}</button><button class="btn ghost" data-act="sess-edit">${ICON.pen}${roll('Edit')}</button></div>`}
   ${transport(s)}`;
 }
-const tierText = a => `${!a.int && a.ct ? 'Cardio' : tier(a.int)}${a.prs.length ? ` · <em class="pr">${a.prs.length} PR</em>` : ''}${a.calib ? ' · calibrating' : ''}`;
+/* before its first working set a live session shows a dash and what will fill in, not a zero and an empty chart, so
+   its first exercise sits higher, set 1 on screen */
+const intNum = a => a.int ? Math.round(a.int) : '–';
+const waveOn = s => s.items.some(it => it.sets.some(st => (S.A.set.get(st.id) || 0) > 0 || (+st.t > 0 && st.e)));
+const tierText = (a, live = false) => `${!a.int && a.ct ? 'Cardio' : !a.int && live ? 'Fills in as you log sets' : tier(a.int)}${a.prs.length ? ` · <em class="pr">${a.prs.length} PR</em>` : ''}${a.calib ? ' · calibrating' : ''}`;
 const stripHTML = a => `${a.sets || !a.ct ? `<span><b>${fmtVol(a.vol)}</b></span><span><b>${a.sets}</b> set${a.sets === 1 ? '' : 's'}</span>` : ''}${a.ct ? `<span><b>${fmtMin(a.ct)}</b> cardio</span>` : ''}<span><b>${a.ex}</b> exercise${a.ex === 1 ? '' : 's'}</span>${a.prs.length ? `<span class="pr">${a.prs.length} record${a.prs.length === 1 ? '' : 's'}</span>` : ''}`;
 function wave(s) {
   const bars = []; for (const it of s.items) for (const st of it.sets) bars.push({ p: S.A.set.get(st.id) || (+st.t > 0 && st.e ? effortInt(st.e) : 0), d: st.done || !!s.endedAt });
@@ -2580,9 +2585,9 @@ const liveSoon = () => { clearTimeout(liveT); liveT = setTimeout(liveRefresh, 12
 function liveRefresh() {
   clearTimeout(liveT);
   const s = cur(); if (!s || S.view !== 'session') return; compute(); const a = S.A.sess.get(s.id);
-  const si = $('#sint'); if (si) { setMeter(a.int); const n = si.querySelector('.n'); if (n) { n.textContent = Math.round(a.int); rollTo(n, Math.round(a.int), 'sint:' + S.arg); } }
-  const t = $('#stier'); if (t) t.innerHTML = tierText(a);
-  const w = $('#wave'); if (w) w.innerHTML = wave(s);
+  const si = $('#sint'); if (si) { setMeter(a.int); const n = si.querySelector('.n'); if (n) { n.textContent = intNum(a); if (a.int) rollTo(n, Math.round(a.int), 'sint:' + S.arg); else rolled.set('sint:' + S.arg, 0); } }
+  const t = $('#stier'); if (t) t.innerHTML = tierText(a, !s.endedAt);
+  const w = $('#wave'); if (w) { w.innerHTML = wave(s); w.hidden = !waveOn(s); }
   const sp = $('#strip'); if (sp) sp.innerHTML = stripHTML(a);
   const groups = groupsOf(s), gmap = new Map(); for (const g of groups) for (const x of g.m) gmap.set(x.st.id, g);
   for (const it of s.items) for (const st of it.sets) {
@@ -2868,7 +2873,7 @@ function dayShort(name, n) {
   return DAY_SHORT[name.toLowerCase()] || name.slice(0, Math.min(3, max));
 }
 function dayBar(days, next = -1) {
-  return `<div class="daybar">${days.map((d, i) => `<span class="${isRestDay(d) ? '' : 'on'}${i === next ? ' next' : ''}${isSecond(days, i) ? ' twin' : ''}" title="${dayLabel(days, i)}: ${esc(d.type || 'Untitled')}">${esc(isRestDay(d) ? 'rest' : dayShort(d.type || dayLabel(days, i).toLowerCase(), days.length))}</span>`).join('')}</div>`;
+  return `<div class="daybar">${days.map((d, i) => `<span class="${isRestDay(d) ? 'rest' : 'on'}${i === next ? ' next' : ''}${isSecond(days, i) ? ' twin' : ''}" title="${dayLabel(days, i)}: ${esc(d.type || 'Untitled')}">${esc(isRestDay(d) ? 'rest' : dayShort(d.type || dayLabel(days, i).toLowerCase(), days.length))}</span>`).join('')}</div>`;
 }
 function vSplits() {
   const mine = [...S.splits.values()].sort((a, b) => b.updatedAt - a.updatedAt), nx = nextSplitDay(), inv = invites();
@@ -3486,7 +3491,7 @@ function startMenu(force = false) {
   if (!force && !planned && askSecond(() => startMenu(true))) return;
   const again = doneToday().length > 0;
   dayPicker({ title: again ? 'Second session today' : 'Start a session', note: 'The session is filled in from that day. Change anything once it starts.',
-    onPick: (sp, i) => startFromSplit(sp, i, true), foot: [{ label: 'Empty session', fn: () => startSession(true) }] });
+    onPick: (sp, i) => startFromSplit(sp, i, true), foot: [{ label: 'Blank session', fn: () => startSession(true) }] });
 }
 /* The Home day card, on a phone, and the day picker it opens share three things: its day and its name are a row's
    (the day up next), and its chevron is the sheet's ✕. They fly between the two (liquid.js, carry): opening, from the
@@ -4202,7 +4207,7 @@ function wireLogbook() {
 function logPastDay(k) {
   dayPicker({ title: `Log ${dayName(dayStart(k))} ${fmtDate(dayStart(k))}`, marks: false,
     note: 'The session is filled in from that day. Change anything, then Save.',
-    onPick: (sp, i) => backfill(k, { sp, i }), foot: [{ label: 'Empty session', fn: () => backfill(k) }] });
+    onPick: (sp, i) => backfill(k, { sp, i }), foot: [{ label: 'Blank session', fn: () => backfill(k) }] });
 }
 /* a new finished session on day k, at the time you usually train (after that day's other session, if any),
    kept inside the day and never in the future, opened as a draft */

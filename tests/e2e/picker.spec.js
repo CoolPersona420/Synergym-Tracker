@@ -6,7 +6,7 @@ test('each muscle group in the picker ends with "Other … exercise", which adds
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await page.locator('[data-act="start-menu"]:visible').first().click();
-  await page.locator('[data-st-foot]', { hasText: 'Empty session' }).click();
+  await page.locator('[data-st-foot]', { hasText: 'Blank session' }).click();
   await expect(page).toHaveURL(/\/session\//);
   const id = page.url().split('/').pop();
   await page.click('[data-act="add-ex"]');

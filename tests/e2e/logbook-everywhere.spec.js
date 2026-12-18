@@ -14,7 +14,7 @@ test('a session logged for yesterday from the Logbook shows up on Home, in Histo
   await openLogbook(page);
   await pickDay(page, ago(1));
   await page.click('[data-act="lb-log"]');
-  await page.locator('#sheet button', { hasText: 'Empty session' }).click();
+  await page.locator('#sheet button', { hasText: 'Blank session' }).click();
   await page.click('[data-act="add-ex"]');
   await page.locator(`[data-act="pk-pick"][data-id="${ex.id}"]`).click();
   await page.locator('#view [data-act="done"]').first().click();

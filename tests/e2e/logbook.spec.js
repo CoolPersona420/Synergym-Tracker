@@ -68,7 +68,7 @@ test('a missed day: pick it, log a session, and it counts', async ({ page }) => 
   const k = await pickDay(page, ago(1));
   await expect(page.locator('#lb-day')).toContainText('Nothing logged on this day.');
   await page.click('[data-act="lb-log"]');
-  await page.locator('#sheet button', { hasText: 'Empty session' }).click();
+  await page.locator('#sheet button', { hasText: 'Blank session' }).click();
   await expect(page.locator('.ed-bar')).toContainText('Logging');
   /* every feature: linking sets is there while logging */
   await expect(page.locator('.ed-bar [data-act="link-toggle"]')).toBeVisible();
@@ -99,7 +99,7 @@ test('a rest day, and a draft left unsaved goes away', async ({ page }) => {
   await page.click('[data-act="lb-rest"]');
   await expect(page.locator('#lb-day')).toContainText('Nothing logged on this day.');
   await page.click('[data-act="lb-log"]');
-  await page.locator('#sheet button', { hasText: 'Empty session' }).click();
+  await page.locator('#sheet button', { hasText: 'Blank session' }).click();
   await expect(page.locator('.ed-bar')).toBeVisible();
   await page.click('[data-act="edit-discard"]');
   await expect(page).toHaveURL(/\/logbook$/);

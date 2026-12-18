@@ -82,7 +82,7 @@ test('the session bar stays fixed while the page stretches', async ({ page }, in
   phoneOnly(info);
   await login(page, new FakeSupabase(benchHistory()), 'A');
   await page.locator('#nav .nav-train').click();
-  await page.locator('#sheet-body [data-st-foot]', { hasText: 'Empty session' }).click();
+  await page.locator('#sheet-body [data-st-foot]', { hasText: 'Blank session' }).click();
   await page.waitForSelector('.transport');
   await page.waitForTimeout(800);
   const bar = () => page.evaluate(() => document.querySelector('.transport').getBoundingClientRect().bottom);
