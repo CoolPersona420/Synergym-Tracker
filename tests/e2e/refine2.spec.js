@@ -73,9 +73,10 @@ test('a split\'s rest days are small dots, its training days stay labelled chips
   const bar = page.locator('.split-card .daybar').first();
   const rest = bar.locator('span.rest');
   await expect(rest).toHaveCount(1);
-  const [box, on] = await bar.evaluate(b => [b.querySelector('span.rest'), b.querySelector('span.on')].map(e => { const r = e.getBoundingClientRect(); return { width: r.width, height: r.height }; }));
-  expect(Math.abs(box.width - box.height)).toBeLessThan(1);
-  expect(box.width).toBeLessThan(on.width / 3);
+  /* measured once the page has settled in (it can draw again as the data arrives): a round dot, under a third of a
+     training day's width */
+  await expect.poll(() => bar.evaluate(b => { const r = b.querySelector('span.rest').getBoundingClientRect(), o = b.querySelector('span.on').getBoundingClientRect();
+    return o.width > 20 && Math.abs(r.width - r.height) < 1 && r.width > 4 && r.width < o.width / 3; })).toBe(true);
   /* its name is still there for screen readers and the tooltip */
   await expect(rest).toHaveAttribute('title', /Rest/);
 });
