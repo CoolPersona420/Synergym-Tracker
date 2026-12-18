@@ -245,13 +245,16 @@ body.no-nav .app{grid-template-columns:minmax(0,1fr)}
 .roll>span::after{content:attr(data-t);display:block}
 a:hover .roll>span,button:hover .roll>span{transform:translateY(-50%)}
 #view.enter .rv{animation:rise .9s var(--ease) both;animation-delay:calc(var(--i,0) * 62ms)}
-@keyframes rise{0%{opacity:0;transform:translateY(1.2rem) scale(.98,1.04);transform-origin:50% 100%}50%{opacity:1;transform:translateY(-1px) scale(1,.99);transform-origin:50% 100%}74%{transform:scale(1,1.004);transform-origin:50% 100%}}
+/* it squashes and stretches about its bottom edge: the two half-height moves around the scale put the pivot there, so
+   only transform and opacity animate and a phone's graphics chip runs it (a transform-origin in the keyframes kept the
+   whole rise on the page's own thread, every card, every frame) */
+@keyframes rise{0%{opacity:0;transform:translateY(1.2rem) translateY(50%) scale(.98,1.04) translateY(-50%)}50%{opacity:1;transform:translateY(-1px) translateY(50%) scale(1,.99) translateY(-50%)}74%{transform:translateY(0) translateY(50%) scale(1,1.004) translateY(-50%)}}
 /* when the page change is a view transition, the transition brings the page in: its parts only rise, never starting
    invisible, or the screen was left nearly empty for a moment between pages. Changing tab they don't rise at all: the
    page slides in as one piece (see the tab transitions) */
 #view.enter.vt-in .rv{animation-name:rise-in}
 /* what comes in rises like a liquid settling: a little tall as it comes up, a little squat as it lands, then still */
-@keyframes rise-in{0%{transform:translateY(1.2rem) scale(.98,1.04);transform-origin:50% 100%}50%{transform:translateY(-1px) scale(1,.99);transform-origin:50% 100%}74%{transform:scale(1,1.004);transform-origin:50% 100%}}
+@keyframes rise-in{0%{transform:translateY(1.2rem) translateY(50%) scale(.98,1.04) translateY(-50%)}50%{transform:translateY(-1px) translateY(50%) scale(1,.99) translateY(-50%)}74%{transform:translateY(0) translateY(50%) scale(1,1.004) translateY(-50%)}}
 .display .ln{display:block;overflow:hidden;padding:0 .08em .2em 0;margin-bottom:-.16em}
 .display .ln>span{display:inline-block}
 #view.enter .display .ln>span{animation:lineup 1s var(--ease) both;transform:skewX(-8deg);animation-delay:calc(var(--k,0) * 110ms + 80ms)}
@@ -952,6 +955,9 @@ header.top .ttl.no-logo > .muted{padding-left:0;font-size:.9rem;font-weight:600;
    named element is a backdrop root, and its glass could not frost what lies behind it */
 html.vt .nav{view-transition-name:nav}
 ::view-transition-old(nav),::view-transition-new(nav){animation:none}
+/* the page and the dock never change place or size in a page change, so their boxes don't animate: that animation
+   (of width and height) can't run on the graphics chip, and laid the page out again every frame of every change */
+::view-transition-group(root),::view-transition-group(nav){animation:none}
 ::view-transition-old(root){animation:vt-out .62s var(--ease-io) both}
 ::view-transition-new(root){animation:vt-in .62s var(--ease-io) both}
 html[data-nav="back"]::view-transition-old(root){animation-name:vt-out-back}
@@ -1446,10 +1452,10 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
    top or to the cards, a card then filling the screen from just under the status bar. The greeting scrolls away
    whole: no fading half-way, which left a ghost of it under the clock */
 @media (max-width:47.99rem){
-  html:has(#view #dash){scroll-snap-type:y proximity}
+  html.home{scroll-snap-type:y proximity}
   body{scroll-snap-align:start;scroll-margin-top:env(safe-area-inset-top,0px)}
   #view #dash{scroll-snap-align:start;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 12px)}
-  #view:has(#dash){padding-bottom:var(--home-end,9rem)}
+  #view.home{padding-bottom:var(--home-end,9rem)}
   .hero .display{animation:none!important}
 }
 .daybar span{display:block;line-height:2.1rem;text-align:center;padding:0 3px}

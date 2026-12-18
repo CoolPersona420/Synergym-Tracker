@@ -5,7 +5,9 @@ import { cleanMetrics } from './cardio.js';
 /* a number, or null for anything missing: +null and +'' are 0, which turned a set's empty weight and reps into
    0 kg × 0 whenever a session was loaded */
 export const num = v => { if (v == null || v === '' || typeof v === 'boolean') return null; v = +v; return isFinite(v) ? v : null; };
-export const safeId = v => String(v || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || sid();
+/* an id already clean (nearly every one) is kept as it is, without being rebuilt: a whole history is cleaned as the app opens */
+const SAFE_ID = /^[A-Za-z0-9_-]{1,40}$/;
+export const safeId = v => typeof v === 'string' && SAFE_ID.test(v) ? v : String(v || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || sid();
 export function cleanSet(o) {
   if (!o || typeof o !== 'object') return null;
   let w = num(o.w), r = num(o.r); const pw = num(o.pw), pr = num(o.pr), done = !!o.done;
@@ -14,7 +16,7 @@ export function cleanSet(o) {
   if (!done && r === 0) { r = null; if (w === 0) w = null; }
   const out = { id: safeId(o.id), w: w == null ? null : Math.max(0, w), r: r == null ? null : Math.max(0, Math.round(r)), pw, pr, done, g: o.g ? safeId(o.g) : null };
   /* a cardio bout: seconds, metres, heart rate, calories, effort, and the time and distance it was hinted with */
-  for (const [k, lo, hi, whole] of CARDIO_FIELDS) { const v = num(o[k]); if (v != null) out[k] = Math.min(hi, Math.max(lo, whole ? Math.round(v) : v)); }
+  for (let i = 0; i < CARDIO_FIELDS.length; i++) { const [k, lo, hi, whole] = CARDIO_FIELDS[i]; if (o[k] == null) continue; const v = num(o[k]); if (v != null) out[k] = Math.min(hi, Math.max(lo, whole ? Math.round(v) : v)); }
   /* reps left in the tank after a set (0 to 4, where 4 means 4 or more) */
   const rir = num(o.rir); if (rir != null && rir >= 0) out.rir = Math.min(4, Math.round(rir));
   /* a set far beyond the usual that its owner kept as it is (not a typo) */

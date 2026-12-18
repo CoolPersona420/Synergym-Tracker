@@ -9,25 +9,37 @@ export function findTypos(sessions, kindOf = () => 'w') {
   const base = new Map(), out = new Map(), list = [...sessions];
   for (const s of list) for (const it of s.items) {
     if (kindOf(it.exId) === 'c') continue;
-    let b = base.get(it.exId); if (!b) base.set(it.exId, b = { r: [], w: [] });
-    for (const st of it.sets) { const r = +st.r || 0; if (r > 0) { b.r.push(r); if (+st.w > 0) b.w.push(+st.w); } }
+    let b = base.get(it.exId); if (!b) base.set(it.exId, b = { r: [], nw: 0, w1: 0, w2: 0 });
+    for (const st of it.sets) { const r = +st.r || 0, w = +st.w || 0; if (r > 0) { b.r.push(r); if (w > 0) { b.nw++; if (w >= b.w1) { b.w2 = b.w1; b.w1 = w; } else if (w > b.w2) b.w2 = w; } } }
   }
-  for (const b of base.values()) { b.r.sort((x, y) => x - y); b.w.sort((x, y) => x - y); }
+  /* the usual reps are the middle of them, and the weights only matter at the top (the heaviest two), so nothing is
+     sorted: this runs again after every change, over every set ever logged */
+  for (const b of base.values()) b.med = nth(b.r, b.r.length >> 1);
   for (const s of list) for (const it of s.items) {
     const b = base.get(it.exId); if (!b) continue;
     for (const st of it.sets) {
       const r = +st.r || 0, w = +st.w || 0; if (st.ok || !(r > 0)) continue;
-      const nr = b.r.length - 1, med = b.r[b.r.length >> 1];
+      const nr = b.r.length - 1, med = b.med;
       if ((nr >= 3 && r >= 30 && r > 3 * med) || (nr < 3 && r >= 100)) {
         out.set(st.id, { sid: s.id, exId: it.exId, kind: 'r', v: r, usual: nr >= 3 ? med : null, fix: likelyMeant(r, nr >= 3 ? med : null, false) }); continue;
       }
       if (!(w > 0)) continue;
-      const nw = b.w.length - 1, top = b.w[b.w.length - 1] === w ? b.w[b.w.length - 2] : b.w[b.w.length - 1];
+      const nw = b.nw - 1, top = b.w1 === w ? b.w2 : b.w1;
       if ((nw >= 3 && top > 0 && w >= 40 && w > 2.5 * top) || (nw < 3 && w >= 500))
         out.set(st.id, { sid: s.id, exId: it.exId, kind: 'w', v: w, usual: nw >= 3 ? top : null, fix: likelyMeant(w, nw >= 3 ? top : null, true) });
     }
   }
   return out;
+}
+/* the k-th smallest of a list (it is reordered): what sorting it and taking [k] gives, in one pass on average */
+function nth(a, k) {
+  let lo = 0, hi = a.length - 1;
+  while (lo < hi) {
+    const p = a[(lo + hi) >> 1]; let i = lo, j = hi;
+    while (i <= j) { while (a[i] < p) i++; while (a[j] > p) j--; if (i <= j) { const t = a[i]; a[i] = a[j]; a[j] = t; i++; j--; } }
+    if (k <= j) hi = j; else if (k >= i) lo = i; else break;
+  }
+  return a[k];
 }
 /* what was probably meant: the number with one digit left out (or, for a weight, a tenth of it), whichever is
    nearest the usual, between half and twice it; null when there's no usual or no guess is close */

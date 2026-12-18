@@ -52,9 +52,11 @@ export function rimShift(W, H, x, y, { r = null } = {}) {
 }
 
 /* the filter: a neutral map under the drawn one, so nothing outside it moves */
+const urls = new Map();         /* size → its drawn map, so a shape back at a size it had before is not drawn again */
 function filter(id, W, H, key, draw, reach) {
   if (made.get(id) === key) return;
-  const url = canvasMap(W, H, draw); if (!url) return;
+  let url = urls.get(key);
+  if (!url) { url = canvasMap(W, H, draw); if (!url) return; if (urls.size > 11) urls.delete(urls.keys().next().value); urls.set(key, url); }
   made.set(id, key);
   let f = svg.querySelector('#' + id); if (f) f.remove();
   f = document.createElementNS(NS, 'filter');
@@ -65,7 +67,10 @@ function filter(id, W, H, key, draw, reach) {
   svg.appendChild(f);
 }
 
-/* draw (or redraw) the maps for whatever glass is on screen now */
+/* draw (or redraw) the maps for whatever glass is on screen now. It runs when a glass shape is first laid out or
+   changes size (the observer below, which the browser calls once the page is laid out, so measuring costs nothing);
+   glassWatch() hands it a newly drawn session bar */
+export function glassWatch() { const el = svg && ro && document.querySelector('#view .transport'); if (el) ro.observe(el); }
 export function glassRefresh() {
   if (!svg) return;
   for (const [el, id] of [[document.querySelector('#view .transport'), 'lg-tr'], [document.getElementById('toast'), 'lg-to']]) {
@@ -86,8 +91,7 @@ export function initGlass() {
   svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.id = 'lg-defs';
   svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
   document.body.appendChild(svg);
-  let t = 0;
-  ro = new ResizeObserver(() => { cancelAnimationFrame(t); t = requestAnimationFrame(glassRefresh); });
+  ro = new ResizeObserver(glassRefresh);
   const toast = document.getElementById('toast'); if (toast) ro.observe(toast);
   glassRefresh();
 }

@@ -46,7 +46,7 @@ import { nextFx } from './lib/titlefx.js';
 import { tierOf, TIERS, RULES, HOLD } from './lib/tier.js';
 import { badgeSVG, tierShift } from './ui/badge.js';
 import { linePool, pickLine } from './lib/greeting.js';
-import { initGlass, glassRefresh } from './ui/glass.js';
+import { initGlass, glassWatch } from './ui/glass.js';
 
 /* ================= config ================= */
 // The project URL and publishable key are public by design (every browser receives them; Row Level
@@ -275,7 +275,10 @@ function snapNow() {
   if (S.local || !S.user || !S.loaded || S.syncing) return;
   writeSnap(S.user.id, { profile: S.profile, library: S.library, sessions: [...S.sessions.values()], splits: [...S.splits.values()], shared: S.shared });
 }
-function snapSoon(ms = 1500) { if (S.local || !S.user || !S.loaded) return; clearTimeout(snapT); snapT = setTimeout(snapNow, ms); }
+/* the copy is the whole account, so it is written when the phone has a moment to spare (or within two seconds), not
+   in the middle of a tap or an animation */
+const whenIdle = f => typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 2000 }) : f();
+function snapSoon(ms = 1500) { if (S.local || !S.user || !S.loaded) return; clearTimeout(snapT); snapT = setTimeout(() => whenIdle(() => { if (snapT) snapNow(); }), ms); }
 /* whether the server's copy of the account differs from this device's: when it doesn't, the page isn't drawn again
    (nothing would change, but focus and animations would). dataNow() keeps hold of the data as it is (a load swaps in
    new objects rather than changing these), and sameData() compares two holds the way their JSON would, in any key
@@ -860,22 +863,29 @@ function render(enter) {
   /* a widget opened full screen comes in as the Coach does: its header, options and each section rise one after
      another (playEnter staggers every .rv) */
   if (S.view === 'widget') for (const el of $$('.wfull > .wf-top, .wfull > .wf-opts, .wf-body > *', v)) el.classList.add('rv');
-  fluidApply(v, fprev); relink();
-  if (keepX) KEEPX.forEach((q, i) => $$(q, v).forEach((el, j) => { if (keepX[i][j]) el.scrollLeft = keepX[i][j]; }));
+  /* everything that changes the page's layout is set first and only then is anything measured, so the new page is
+     laid out once: a measurement after a change makes the browser lay the whole page out again, there and then */
   v.classList.toggle('linking', !!S.link);
   nav.hidden = !app;
-  document.body.classList.toggle('no-nav', !app);
-  document.body.classList.toggle('bare', bare);
-  document.body.classList.toggle('in-session', app && S.view === 'session');
-  document.body.classList.toggle('on-prefs', app && (S.view === 'prefs' || S.view === 'guide'));
-  document.body.classList.toggle('in-full', app && (S.view === 'widget' || S.view === 'coach'));
+  const bc = document.body.classList, home = !!$('#dash', v);
+  bc.toggle('no-nav', !app); bc.toggle('bare', bare);
+  bc.toggle('in-session', app && S.view === 'session');
+  bc.toggle('on-prefs', app && (S.view === 'prefs' || S.view === 'guide'));
+  bc.toggle('in-full', app && (S.view === 'widget' || S.view === 'coach'));
+  document.documentElement.classList.toggle('home', home); v.classList.toggle('home', home);
+  if (home) seedDash($('#dash', v), v);
+  viewFlags(v);
+  if (!enter) v.classList.remove('enter');
+  fluidApply(v, fprev);
+  if (keepX) KEEPX.forEach((q, i) => $$(q, v).forEach((el, j) => { if (keepX[i][j]) el.scrollLeft = keepX[i][j]; }));
+  if (!enter && scrollY !== y) scrollTo(0, y);
+  relink();
   if (enter) {
     const hr = S.view === 'today' && S.homeRestore;
     if (hr) { const d = $('#dash', v); if (d) d.scrollLeft = hr.x; scrollTo(0, hr.y); S.homeRestore = null; } else scrollTo(0, 0);
     if (S.lbSwap) { S.lbSwap = false; v.classList.remove('enter'); lbGlide(v); }
-    else if (!SPL.el && !QS.el) playEnter(v);
+    else if (!SPL.el && !QS.el) playEnter(v, true);
   }
-  else { v.classList.remove('enter'); scrollTo(0, y); }
   if (app) renderNav();
   syncUI(); tick();
   wake(app && S.view === 'session' && cur() && !cur().endedAt);
@@ -885,7 +895,7 @@ function render(enter) {
   if (QS.el && ready) quickOut();
 }
 let rvObs = null;
-function playEnter(v) {
+function playEnter(v, fresh = false) {
   if (rvObs) { rvObs.disconnect(); rvObs = null; }
   const vh = innerHeight, late = [], io = 'IntersectionObserver' in window && !reduced;
   /* every position is read before anything is changed: reading after a change makes the browser lay the page out
@@ -898,7 +908,9 @@ function playEnter(v) {
   /* a page change that runs as a view transition fades the whole page in already (html.vt): its parts then only rise,
      at full strength (style.css: #view.vt-in), so the two fades don't stack and empty the screen between pages */
   v.classList.remove('enter'); v.classList.toggle('vt-in', document.documentElement.classList.contains('vt'));
-  void v.offsetWidth; v.classList.add('enter'); countUp(v);
+  /* a page just drawn starts its animations as it is first styled; one already on screen needs them restarted */
+  if (!fresh) void v.offsetWidth;
+  v.classList.add('enter'); countUp(v);
   if (!late.length) return;
   rvObs = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { e.target.classList.replace('rv-wait', 'rv-in'); rvObs.unobserve(e.target); } }, { rootMargin: '0px 0px -6% 0px' });
   late.forEach(el => rvObs.observe(el));
@@ -915,17 +927,26 @@ function wireCarousel() {
 }
 /* phones: the widget carousel is one card size, a screen tall: scrolled all the way up (the page snaps there,
    style.css), a card fills the screen from just under the status bar down to the dots, Edit home and the dock */
-const phoneDash = () => matchMedia('(max-width:47.99rem)').matches;
+const PHONE_MQ = matchMedia('(max-width:47.99rem)'), phoneDash = () => PHONE_MQ.matches;
 const DASH_TOP = 12;
 /* a style is set only when it changes: setting one, even to what it was, makes the page work its styles out again */
 const setVar = (el, k, v) => { if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v); };
-let dashH = '';
-function sizeDash() {
-  const d = $('#dash'); if (!d) return;
-  if (!phoneDash()) return d.style.removeProperty('--dash-h');
-  /* a newly drawn Home starts at the size worked out last time, set before anything is measured, so measuring lays
-     the page out once (setting it after would lay it out again) */
+/* the sizes are kept on the phone for its screen size, so even the first Home after opening the app is drawn at its
+   final size and laid out once */
+const DASH_KEY = 'sg-dash', vpKey = () => innerWidth + 'x' + innerHeight;
+let dashH = '', homeEnd = '', dashKept = null;
+/* a newly drawn Home starts at the size worked out last time, set as it is drawn, before anything is measured, so
+   the page is laid out once at its final size (setting it after would lay it out again) */
+function seedDash(d, v) {
+  if (!phoneDash()) return;
+  if (dashKept == null) try { dashKept = localStorage.getItem(DASH_KEY) || ''; const m = JSON.parse(dashKept || 'null'); if (m && m.vp === vpKey()) { dashH = m.h || ''; homeEnd = m.e || ''; } } catch { dashKept = ''; }
   if (dashH && !d.style.getPropertyValue('--dash-h')) d.style.setProperty('--dash-h', dashH);
+  if (homeEnd && !v.style.getPropertyValue('--home-end')) v.style.setProperty('--home-end', homeEnd);
+}
+function sizeDash() {
+  const d = $('#dash'), v = $('#view'); if (!d) return;
+  if (!phoneDash()) return d.style.removeProperty('--dash-h');
+  seedDash(d, v);
   const dots = $('#dash-dots'), edit = $('#view .home-edit'), nav = $('#nav'), fab = nav && $('.nav-train', nav);
   const below = (dots ? dots.offsetHeight + 14 : 0) + (edit ? edit.offsetHeight + 22 : 0);
   /* the dock and the new-session button floating above it (from layout, not its entrance animation), so Edit home
@@ -938,7 +959,8 @@ function sizeDash() {
   const rs = getComputedStyle(document.documentElement), safe = parseFloat(rs.paddingTop) || 0, min = 15 * 16;
   /* the page ends just past the dock and that button, so at the end Edit home sits right above them (style.css) */
   const em = edit ? parseFloat(getComputedStyle(edit).marginBottom) || 0 : 0;
-  setVar($('#view'), '--home-end', Math.max(16, Math.round(dock + 12 - em - (parseFloat(rs.paddingBottom) || 0))) + 'px');
+  homeEnd = Math.max(16, Math.round(dock + 12 - em - (parseFloat(rs.paddingBottom) || 0))) + 'px';
+  setVar(v, '--home-end', homeEnd);
   /* the first time, a close guess, so the page below is laid out near its final size */
   if (!d.style.getPropertyValue('--dash-h')) d.style.setProperty('--dash-h', Math.max(min, Math.floor(innerHeight - safe - DASH_TOP - below - dock)) + 'px');
   /* then exactly: the page ends where a card, scrolled up to just under the status bar, leaves room for everything
@@ -946,12 +968,17 @@ function sizeDash() {
      None of that depends on the cards' own height, so it comes out the same whatever they're set to now */
   const card = d.firstElementChild; if (!card) return;
   const dTop = d.getBoundingClientRect().top + scrollY, rest = document.documentElement.scrollHeight - dTop - d.offsetHeight;
-  dashH = Math.max(min, Math.floor(innerHeight - safe - DASH_TOP - rest - (d.offsetHeight - card.offsetHeight))) + 'px';
-  setVar(d, '--dash-h', dashH);
+  const h = Math.max(min, Math.floor(innerHeight - safe - DASH_TOP - rest - (d.offsetHeight - card.offsetHeight))) + 'px';
+  setVar(d, '--dash-h', h);
+  dashH = h; const keep = JSON.stringify({ vp: vpKey(), h, e: homeEnd });
+  if (keep !== dashKept) { dashKept = keep; try { localStorage.setItem(DASH_KEY, keep); } catch { /* storage off */ } }
 }
 addEventListener('resize', () => { if (S.view === 'today') sizeDash(); });
 /* the greeting can change height after it's drawn (its font arriving), so the widgets refit with it */
 const heroFit = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (S.view === 'today') sizeDash(); }) : null;
+/* a newly drawn Home is sized there too: the observer is called as soon as the page has been laid out (and before it
+   is shown), so measuring it costs nothing, where measuring straight after drawing made the browser lay it out early,
+   then again */
 /* small moments, kept slight (0.2–0.5 s) and skipped with Reduce motion or on a slow device: what appears after a
    change rises in (only what is new, so typing never makes the page move), a ticked set's check pops, the session
    bar nudges when its count changes, the session's intensity rolls to its new value, and what is removed folds away */
@@ -983,8 +1010,13 @@ function nudgeX(sel, dir) {
   if (!el || calm() || !el.animate) return;
   el.animate([{ transform: 'none' }, { transform: `translateX(${dir > 0 ? 4 : -4}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
 }
+/* the session's own looks: locked once finished, editing, and the finish summary's preview */
+function viewFlags(v) {
+  const sv = S.view === 'session' ? cur() : null; v.classList.toggle('s-locked', locked(sv)); v.classList.toggle('s-editing', editing(sv));
+  v.classList.toggle('fin-pre', !!sv && S.fin === sv.id && locked(sv) && !$('#sheet').hidden);
+}
 function afterRender(entered) {
-  glassRefresh();
+  glassWatch();
   if (S.loaded && S.user && S.profile.onboarded) goPending();
   markNew(entered);
   /* a ticked set's check pops; it began in the frame before this drawing (tickNow), so it carries on from there */
@@ -993,10 +1025,8 @@ function afterRender(entered) {
     if (c && !calm() && t < 480) { if (t > 0) c.style.animationDelay = `-${Math.round(t)}ms`; c.classList.add('a-pop'); }
   }
   { const n = S.view === 'session' && $('#sint .n'); if (n) rollTo(n, +n.textContent || 0, 'sint:' + S.arg); }
-  if (S.view === 'today') { sizeDash(); wireCarousel(); if (S.loaded && S.profile.onboarded) tierCheck(); }
+  if (S.view === 'today') { if (!heroFit || !$('#view .hero')) sizeDash(); wireCarousel(); if (S.loaded && S.profile.onboarded) tierCheck(); }
   if (S.view === 'logbook') wireLogbook();
-  { const sv = S.view === 'session' ? cur() : null, v = $('#view'); v.classList.toggle('s-locked', locked(sv)); v.classList.toggle('s-editing', editing(sv));
-    v.classList.toggle('fin-pre', !!sv && S.fin === sv.id && locked(sv) && !$('#sheet').hidden); }
   if (heroFit) { heroFit.disconnect(); const h = S.view === 'today' && $('#view .hero'); if (h) heroFit.observe(h); }
   if (S.view === 'today' && S.loaded && !S.hinted && coarse.matches && !reduced) {
     S.hinted = true;
