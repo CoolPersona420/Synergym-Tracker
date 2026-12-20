@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with the consistency badge, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.7.2, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.7.2-alpha`)
+> **Version 0.7.3, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.7.3-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -180,6 +180,13 @@ small preview of the app in its own colours, and a pick colours the whole app at
   starting again that day asks first, unless the split plans a second session. Two sessions a day at most.
 - **Rest days:** mark today as a rest day on Home; the start button turns into a moon and stars, and no
   session can be started until the rest day is undone.
+- **Catch-up:** open the app after a day with nothing logged and Home asks about it: the greeting names the gap
+  ("Friday's blank", "3 days blank") and the Up next place shows the last seven days as the Logbook calendar draws
+  them, each blank day outlined with a red dot. **Rest day** marks the picked day as rest (with Undo), **Log Friday**
+  opens Log a session for that day, a tap picks another day, and **All rest** marks them all. It looks back six days,
+  never before the first session or during a live one; ✕ hides it until tomorrow, and **Settings › Training › Ask
+  about days I didn't log** turns it off. It stores nothing new: rest days are the profile's existing `rest_days`,
+  and the switch and ✕ are kept on the device.
 - **Home:** a greeting with your name, which comes in a different way each time Home opens (a brush stroke, neon, a katana cut or a decode, in a shuffled order), and a second line that pushes you on, made from your own numbers: last time's set to beat on today's first lift, your place in the week, your streak, a tier close at hand, your goal and experience (after training it names a new PR, a finished week or what's next); your consistency badge, top right; the next session (once you've trained, today's session with its sets and volume), and widgets you choose and size: the coach, this week's summary, this month against last
   (how much stronger by each lift's best estimated 1RM, with sessions and volume against the same days; in a month's
   first five days it looks back at the month just gone),

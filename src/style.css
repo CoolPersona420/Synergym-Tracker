@@ -1228,7 +1228,7 @@ html[data-nav="shrink"]::view-transition-new(root){animation:vt-unsink var(--mor
 }
 @media (max-width:47.99rem){
   .hero{padding-top:var(--s-1)}
-  /* keep the "Empty" button clear of the floating + */
+  /* keep the Blank session button clear of the floating + */
   .hero-cta{flex-direction:column;align-items:flex-start;gap:var(--s-1)}
   .hero-cta .btn{margin-right:auto}
 }
@@ -3543,3 +3543,31 @@ html.lite .w-ex{background:var(--surface-2);box-shadow:none}
 .daybar span.rest{flex:0 0 .65rem;width:.65rem;min-width:.65rem;height:.65rem;padding:0;margin-inline:3px;border-radius:50%;font-size:0;line-height:0;background:var(--ink-2);opacity:.4}
 .daybar span.rest.next{margin-inline:5px}
 @media (prefers-reduced-motion:reduce){.live-d{animation:none}}
+/* 0.7.3: the catch-up. Home's Up next place asks about the days you didn't log: the last seven days as the Logbook's
+   calendar draws them (shade is effort, stripes are rest, the ring is today), the open days outlined with a red dot */
+.hero-cta .gap{width:100%;max-width:27rem;display:flex;flex-direction:column;gap:12px}
+.gap-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gap-acts{display:flex;align-items:center;gap:4px;flex:none}
+.gap-all{display:inline-flex;align-items:center;gap:6px;padding:8px 6px;background:none;border:0;font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);white-space:nowrap;cursor:pointer}
+.gap-all .ico{width:14px;height:14px}
+.gap .lb-wk,.gap .lb-grid{gap:8px}
+.gap .lb-wk{margin-bottom:4px}
+.gap .lb-d{font-size:.9rem}
+.gap .lb-d.open{background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 45%,transparent);cursor:pointer}
+.gap .lb-d.open::after{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ring)}
+.gap .lb-d.open.sel{box-shadow:inset 0 0 0 1.5px var(--ink),0 0 0 2px var(--surface),0 0 0 4.5px var(--accent)}
+.gap-q{margin:0;font-size:.88rem;color:var(--hero-ink-2)}
+.gap-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gap-row .btn,.hero-cta .gap-row .btn{flex:none;margin:0}
+/* on a wide screen the Logbook's days turn into tall cards; the strip keeps its square days */
+@media (min-width:75rem){
+  .gap .lb-wk .lbl{text-align:center;padding-left:0}
+  .gap .lb-d{aspect-ratio:1;height:auto;display:grid;place-items:center;place-content:center;padding:0;border-radius:12px;text-align:center;background:transparent}
+  .gap .lb-d.rd{background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--ink) 34%,transparent) 0 1.5px,transparent 1.5px 6px)}
+  .gap .lb-d.l1{background:color-mix(in srgb,var(--heat-ink) 30%,var(--heat0))}
+  .gap .lb-d.l2{background:color-mix(in srgb,var(--heat-ink) 55%,var(--heat0));color:var(--bg)}
+  .gap .lb-d.l3{background:color-mix(in srgb,var(--heat-ink) 78%,var(--heat0));color:var(--bg)}
+  .gap .lb-d.l4{background:var(--heat-ink);color:var(--bg)}
+  .gap .lb-d.rd::after{content:none}
+  .gap .lb-d.sel{transform:scale(1.04)}
+}

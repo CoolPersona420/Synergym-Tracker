@@ -9,7 +9,9 @@ const pick = (row, cols) => !cols || cols === '*' ? row : Object.fromEntries(col
 export class FakeSupabase {
   /* registered: false models an email nobody has signed up with yet; signing up creates the account the way
      the real database does (an empty profile and the starter exercises, with the server's own ids) */
-  constructor({ email = 'tester@example.com', password = 'Lift1234', profile = {}, exercises = [], sessions = [], splits = [], registered = true, defaults = ['Bench Press', 'Back Squat', 'Deadlift', 'Pull-up'], incoming = [], users = ['alex', 'sam', 'jo', 'lee'] } = {}) {
+  constructor({ email = 'tester@example.com', password = 'Lift1234', profile = {}, exercises = [], sessions = [], splits = [], registered = true, defaults = ['Bench Press', 'Back Squat', 'Deadlift', 'Pull-up'], incoming = [], users = ['alex', 'sam', 'jo', 'lee'], catchup = false } = {}) {
+    /* Home's catch-up (days with nothing logged) is off unless a test asks for it: most fixtures leave blank days */
+    this.catchup = catchup;
     this.uid = crypto.randomUUID(); this.email = email; this.password = password; this.registered = registered; this.defaults = defaults;
     /* split sharing: invitations sent to this account (as shared_with_me returns them), the ones it sent, and the other usernames that exist */
     this.incoming = incoming.map(x => ({ status: 'pending', message: null, shared_at: new Date().toISOString(), updated_at: new Date().toISOString(), description: '', ...x })); this.outgoing = []; this.users = users;
@@ -33,6 +35,7 @@ export class FakeSupabase {
     return { access_token: at, token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, refresh_token: 'r-' + sid, user };
   }
   async attach(page, name = 'device') {
+    if (!this.catchup) await page.addInitScript(() => { try { localStorage.setItem('sg-gap-ask', '0'); } catch { /* storage off */ } });
     await page.route(/\.supabase\.co\//, route => this.handle(route, name));
     await page.route(/\/_vercel\/insights\//, route => route.fulfill({ status: 204, body: '' }));
   }

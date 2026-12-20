@@ -10,6 +10,18 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.7.3-alpha · 20 December 2026
+
+- **Catch up on missed days:** open the app after a day or more with nothing logged and Home asks about it. The
+  greeting names it ("Friday's blank", or "3 days blank"), and where Up next sits, the last seven days show as the
+  Logbook's calendar draws them, with each blank day outlined and marked by a red dot.
+- **Rest or log, in one tap:** **Rest day** marks the picked day as rest, with **Undo** in the message; **Log
+  Friday** opens the Logbook's Log a session for that day, from your split or blank. Tap another outlined day to pick
+  it. With several blank days, **All rest** marks them all.
+- **Asks once a day, and only when it should:** ✕ puts it away until tomorrow. It looks back six days at most and
+  never before your first session, and stays quiet during a live session. **Settings › Training › Ask about days I
+  didn't log** turns it off on that device.
+
 ## 0.7.2-alpha · 18 December 2026
 
 - **Smoother on slower phones:** each page now lays itself out once as it's drawn, not up to four times. On a

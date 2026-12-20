@@ -1295,6 +1295,52 @@ function setRestToday(on) {
   S.profile.restDays = on ? [...cur, k].slice(-400) : cur; queue('p', 200); buzz(); render(false);
   toast(on ? 'Rest day logged. Recover well.' : 'Rest day removed');
 }
+/* ---------- catch-up: the days you didn't log ----------
+   Opened after a day with nothing logged, Home asks about it. Any of the six days before today with no session and no
+   rest day counts (never today, never before your first session), so every one is in the strip. The greeting names it, and the Up next place shows the last
+   seven days as the Logbook's calendar draws them, the open ones outlined, with Rest day and Log under them. Rest days
+   are stored as they always are; Log is the Logbook's own Log a session. ✕ puts it away until tomorrow, and Settings ›
+   Training can turn it off, on this device. */
+const GAP_X = 'sg-gap-x', GAP_ASK = 'sg-gap-ask';
+const gapAsk = () => { try { return localStorage.getItem(GAP_ASK) !== '0'; } catch { return true; } };
+function gapDays() {
+  /* only while today is open: once you've trained or rested today, Home leads with today */
+  if (!gapAsk() || activeSession() || isRestToday() || doneToday().length) return [];
+  try { if (localStorage.getItem(GAP_X) === dayKey(Date.now())) return []; } catch { /* storage off: ask */ }
+  const all = sorted(); if (!all.length) return [];
+  const first = dayStart(dayKey(all[all.length - 1].startedAt)), rd = new Set(S.profile.restDays || []), seen = new Set(all.map(x => dayKey(x.startedAt)));
+  const out = [], noon = new Date(); noon.setHours(12, 0, 0, 0);
+  for (let i = 6; i >= 1; i--) {
+    const d = new Date(noon); d.setDate(noon.getDate() - i); const k = dayKey(d);
+    if (dayStart(k) >= first && !seen.has(k) && !rd.has(k)) out.push(k);
+  }
+  return out;
+}
+const gapLine = open => open.length > 1 ? `${open.length} days blank.` : `${dayName(dayStart(open[0]))}’s blank.`;
+function gapHTML(open) {
+  const sel = open.includes(S.gapSel) ? S.gapSel : open[0], set = new Set(open), n = open.length;
+  const di = dayIntensity(), rd = new Set(S.profile.restDays || []), tk = dayKey(Date.now()), noon = new Date(); noon.setHours(12, 0, 0, 0);
+  let heads = '', cells = '';
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(noon); d.setDate(noon.getDate() - i); const k = dayKey(d), on = k === sel;
+    heads += `<span class="lbl">${DAYS[d.getDay()][0]}</span>`;
+    if (set.has(k)) { cells += `<button class="lb-d open${on ? ' sel' : ''}" data-act="gap-pick" data-k="${k}" aria-pressed="${on}" aria-label="${dayName(d.getTime())} ${d.getDate()} ${MONTHS[d.getMonth()]}, not logged"><span>${d.getDate()}</span></button>`; continue; }
+    const v = di.get(k), c = v != null ? (v >= 85 ? 'l4' : v >= 72 ? 'l3' : v >= 55 ? 'l2' : 'l1') : sessOn(k).length ? 'l1' : rd.has(k) ? 'rd' : '';
+    cells += `<span class="lb-d ${c}${k === tk ? ' today' : ''}" aria-hidden="true"><span>${d.getDate()}</span></span>`;
+  }
+  const t = dayStart(sel), nm = dayName(t);
+  return `<div class="gap" id="gap" role="group" aria-labelledby="gap-h">
+    <div class="gap-h"><span class="lbl" id="gap-h">Last 7 days · ${n} not logged</span><span class="gap-acts">${n > 1 ? `<button class="gap-all" data-act="gap-all">${ICON.moon}All rest</button>` : ''}${xBtn('gap-x', 'Not now')}</span></div>
+    <div class="gap-days"><div class="lb-wk" aria-hidden="true">${heads}</div><div class="lb-grid">${cells}</div></div>
+    <p class="gap-q">${nm} ${fmtDate(t)}: nothing logged.${n > 1 ? ' Tap a day to pick it.' : ''}</p>
+    <div class="gap-row"><button class="btn line sm" data-act="gap-rest" data-k="${sel}">${ICON.moon}Rest day</button><button class="btn line sm" data-act="gap-log" data-k="${sel}">${ICON.plus}Log ${nm}</button></div></div>`;
+}
+function gapRest(keys) {
+  const ks = new Set(keys);
+  S.profile.restDays = [...(S.profile.restDays || []).filter(k => !ks.has(k)), ...keys].slice(-400); queue('p', 200); buzz(); render(false);
+  toast(keys.length > 1 ? `${plural(keys.length, 'day')} marked as rest` : `${dayName(dayStart(keys[0]))} is a rest day`,
+    { label: 'Undo', fn: () => { S.profile.restDays = (S.profile.restDays || []).filter(k => !ks.has(k)); queue('p', 200); render(false); } });
+}
 function greet(hi) {
   const h = new Date().getHours(), tod = h < 5 || h >= 22 ? 'Up late' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening';
   return hi ? pick([`Hi ${hi}.`, `${tod}, ${hi}.`, `Hey ${hi}.`], 1) : pick(['Hi there.', `${tod}.`], 1);
@@ -1425,6 +1471,8 @@ function vToday() {
     cta = `<div class="what"></div>
       <div style="display:flex;gap:8px;align-items:center"><button class="btn line sm" data-act="rest-today">${ICON.moon}Rest day</button><button class="fab magnet" data-act="start-menu" aria-label="Start session"><span class="fab-l" aria-hidden="true">Start session</span>${ICON.plus}</button></div>`;
   }
+  const gaps = gapDays();
+  if (gaps.length) { lines = [greet(nm), say(esc(gapLine(gaps)))]; cta = gapHTML(gaps); }
   const ents = homeEntries(), spans = packSpans(ents.map(e => WSPAN[e.size])), ws = ents.map(e => e.id), T = tierNow();
   return pageTop('Home', '', false) + `
   <section class="hero rv">
@@ -3068,7 +3116,8 @@ function vPrefs() {
     row('Weekly target', `<span class="stepper"><button data-act="d-step" data-k="target" data-d="-1" data-hold aria-label="Fewer">−</button><span>${d.target}</span><button data-act="d-step" data-k="target" data-d="1" data-hold aria-label="More">+</button></span>`, 'Sessions per week for consistency') +
     row('Rest timer', `<button class="toggle${d.restOn ? ' on' : ''}" data-act="d-toggle" data-k="restOn" aria-pressed="${d.restOn}" aria-label="Rest timer"></button>`, 'Starts when you tick a set. The rest button starts one any time') +
     row('Rest length', `<span class="stepper"><button data-act="d-step" data-k="rest" data-d="-15" data-hold aria-label="Shorter">−</button><span>${mmss(d.rest * 1000)}</span><button data-act="d-step" data-k="rest" data-d="15" data-hold aria-label="Longer">+</button></span>`) +
-      row('Rest sound', `<button class="toggle${d.sound ? ' on' : ''}" data-act="d-toggle" data-k="sound" aria-pressed="${d.sound}" aria-label="Rest sound"></button>`, 'Counts down the last three seconds and chimes when rest ends'),
+      row('Rest sound', `<button class="toggle${d.sound ? ' on' : ''}" data-act="d-toggle" data-k="sound" aria-pressed="${d.sound}" aria-label="Rest sound"></button>`, 'Counts down the last three seconds and chimes when rest ends') +
+      row('Ask about days I didn’t log', `<button class="toggle${gapAsk() ? ' on' : ''}" data-act="d-gap" aria-pressed="${gapAsk()}" aria-label="Ask about days I didn’t log"></button>`, 'Home asks the next day: a rest day, or log what you did. Kept on this device'),
     'Your weekly target drives the consistency score and streak.')}
   ${group('Coach',
     row('Coach', `<button class="toggle${coachOn() ? ' on' : ''}" data-act="coach-switch" aria-pressed="${coachOn()}" aria-label="Coach"></button>`, 'Targets, today’s call, deloads, your split and goals') +
@@ -4851,6 +4900,12 @@ const ACT = {
   'rest-today': () => setRestToday(true),
   'next-pick': el => { el.classList.add('open'); el.setAttribute('aria-expanded', 'true'); sheetCarry = dayCarry(el); nextMenu(); },
   'rest-undo': () => setRestToday(false),
+  'gap-pick': el => { S.gapSel = el.dataset.k; buzz(6); const g = $('#gap'), open = gapDays(); if (g && open.length) { g.outerHTML = gapHTML(open); $(`#gap [data-k="${S.gapSel}"].lb-d`)?.focus(); } },
+  'gap-rest': el => gapRest([el.dataset.k]),
+  'gap-all': () => { const open = gapDays(); if (open.length) gapRest(open); },
+  'gap-log': el => logPastDay(el.dataset.k),
+  'gap-x': () => { try { localStorage.setItem(GAP_X, dayKey(Date.now())); } catch { /* storage off */ } buzz(6); render(false); },
+  'd-gap': () => { const on = !gapAsk(); try { localStorage.setItem(GAP_ASK, on ? '1' : '0'); } catch { /* storage off */ } render(false); },
   'w-size': el => { const list = homeEntries(), e = list.find(x => x.id === el.dataset.id); if (!e) return; e.size = el.dataset.v; saveEntries(list); buzz(); render(false); },
   'edit-home': () => editHome(),
   how: () => openSheet(HOW),
