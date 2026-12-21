@@ -1,14 +1,15 @@
-/* Liquid motion, the same idea as the rest button pouring out into its card, all over the app, kept calm: things
-   settle once, never bounce.
-   - a button gives under your finger like a drop of water (a little wider, a little shorter) and eases back when you
-     let go;
-   - a panel (a sheet, the rest-length picker, the theme picker) grows out of what you tapped, its edge the way it has
-     furthest to go a touch ahead, and settles; its contents soften into place as it does. It keeps the button's colour
-     while it's open;
-   - when it goes, it shrinks back the same way into the button it came from (or down, if that's gone);
+/* Morph fade, the one motion for the whole app: whatever opens grows out of what you tapped and fades into itself as
+   it does, and closes back into it the same way, a little quicker. Kept calm: one spring, a hint of give, never a
+   wobble.
+   - a button gives under your finger (a little wider, a little shorter) and eases back when you let go;
+   - a panel (a sheet, a picker, a menu) is the button scaled up, its proportions kept: its outline (a rounded clip)
+     starts as the button and opens to the panel on the spring, while the button's face dissolves in its first third
+     and the panel's contents fade up through the middle, each row rising into place a moment after the one above. It
+     keeps the button's colour while it's open;
+   - when it goes, it closes back into the button it came from (or sinks away, if that's gone);
    - a section opens and closes smoothly to its new height.
-   Everything is drawn with clip-path and scale, so the page under it never moves. With Reduce motion or on a slow
-   device none of this runs and the plain fades in style.css stay. */
+   Only transform, opacity and clip-path move, so the page under it never lays out again. With Reduce motion or on a
+   slow device none of this runs and the plain fades in style.css stay. */
 import { webkit } from '../lib/env.js';
 let calmFn = () => true;
 let last = null;
@@ -187,13 +188,10 @@ export function unhide(el) {
 const inView = r => r && r.width > 0 && r.left < innerWidth && r.left + r.width > 0 && r.top < innerHeight && r.top + r.height > 0;
 
 /* ---------- a panel out of its button ----------
-   A panel comes out of what was tapped the way a real thing would: on a spring held back just enough that it arrives
-   without going past. Its outline (a rounded clip) starts as the button and grows into the panel; what's in it comes
-   along, a little
-   smaller at first and reaching full size as the outline does, so nothing stands still while its frame moves. The
-   button's colour and icon lie over it at first and melt into it. Draining is the same thing backwards, landing in the
-   button and staying there. Every frame of the spring is worked out here and handed over as keyframes (straight lines
-   between them, a frame every 16 ms), so it moves the same in every browser, whether or not it knows spring curves. */
+   The button scaled up into the panel on one spring (mfSpring), its proportions kept, while the button's face fades
+   out and the panel's fades in (shape, skin, fadeIn below); closing is the same thing backwards, landing in the button
+   and staying there. Every frame of the spring is worked out here and handed over as keyframes (a frame every 16 ms),
+   so it moves the same in every browser, whether or not it knows spring curves. */
 const px = n => Math.round(n * 10) / 10 + 'px';
 /* Safari moves an element on a thread of its own but cuts its shape (clip-path) on the page's, so the moment the page
    was busy (as it is the moment a panel opens) the shape stood still while the panel went on, then jumped after it: a
@@ -222,7 +220,7 @@ function frost(el, comes, a, b, dur) {
 }
 /* a weight on a spring let go from rest toward 1, held back just enough that it arrives without going past (critically
    damped), within .15% of there by dur ms: quick at first, then easing in. How far it is at each of n + 1 even steps,
-   and when (0 to 1 of the way through) it's all but there (99%). */
+   and when (0 to 1 of the way through) it's all but there (99%). (The rest card's own moves use this.) */
 const U = 8.78;   /* (1 + U)·e^-U = .0015 */
 export function spring(dur) {
   const n = Math.max(12, Math.round(dur / 16)), xs = []; let near = 1;
@@ -233,36 +231,45 @@ export function spring(dur) {
   }
   return { xs, n, near };
 }
-/* what's in a panel is this big (of its own size) where it leaves the button, or as big as it has to be to be the
-   button's whole shape there (a button nearly as wide as its panel: smaller, the panel started narrower than it) */
-const K0 = .86;
-/* the panel (box R, corners rad) e of the way from the button (box S, corners srad; e 0) to itself (e 1): moved and
-   scaled from its top left so that its outline, cut in its own space, lands where it should on the screen, and what's
-   in it is as near the middle of that as the panel lets it be. pad lets the outline out past its edges (for its
-   shadow). at: the point in the panel that sits on the button's middle at the start.
-   It doesn't grow quite evenly: along the way it has furthest to go, its edge is a touch ahead and the sides catch up
-   (on the way back that edge leads the shrinking), and its corners round a little while it moves fastest. Both are
-   gone by the time it's the panel, so nothing jumps there. way: 1 pouring, -1 draining. */
-const ahead = e => e > 0 && e < 1 ? e ** .9 : e, behind = e => e > 0 && e < 1 ? e ** 1.1 : e;
-function shape(R, S, srad, rad, way = 1) {
-  const W = R.width, H = R.height, cx = S.left + S.width / 2 - R.left, cy = S.top + S.height / 2 - R.top;
-  const tall = H / Math.max(1, S.height) >= W / Math.max(1, S.width), long = way > 0 ? ahead : behind, short = way > 0 ? behind : ahead;
-  const k0 = clamp(Math.max(K0, S.width / W, S.height / H), .1, 1);
-  const fx = tall ? short : long, fy = tall ? long : short;
-  const frame = (e, pad = 0) => {
-    const ex = fx(e), ey = fy(e);
-    const vw = Math.max(4, lerp(S.width, W, ex)), vh = Math.max(4, lerp(S.height, H, ey));
-    const vx = lerp(S.left - R.left, 0, ex) + vw / 2, vy = lerp(S.top - R.top, 0, ey) + vh / 2;
-    const k = Math.max(.1, lerp(k0, 1, e), Math.min(1, vw / W), Math.min(1, vh / H)), hw = Math.min(vw / k, W) / 2, hh = Math.min(vh / k, H) / 2;
-    const lx = clamp(lerp(cx, W / 2, e), hw, W - hw), ly = clamp(lerp(cy, H / 2, e), hh, H - hh);
-    const swell = e > 0 && e < 1 ? Math.sin(Math.PI * e) * Math.min(6, Math.min(vw, vh) * .03) : 0;
-    const r = Math.min((Math.max(0, lerp(srad, rad, e)) + swell) / k, hw, hh);
-    return { ...mv(vx - k * lx, vy - k * ly, k), clipPath: `inset(${px(ly - hh - pad)} ${px(W - lx - hw - pad)} ${px(H - ly - hh - pad)} ${px(lx - hw - pad)} round ${px(r + pad)})` };
-  };
-  const hw = Math.min(S.width / k0, W) / 2, hh = Math.min(S.height / k0, H) / 2;
-  return { frame, k0, at: [clamp(cx, hw, W - hw), clamp(cy, hh, H - hh)] };
+/* The morph-fade spring: resp seconds for one swing, bounce how far short of critical damping (0 none, .06 a hint of
+   give that settles at once). Sampled every 16 ms until it is within .15% of rest, so it moves the same in every
+   browser, with or without CSS spring curves. ms: how long that takes. */
+export const RESP = .42, BOUNCE = .06;
+export function mfSpring(resp = RESP, bounce = BOUNCE) {
+  const w = 2 * Math.PI / resp, z = 1 - bounce, wd = w * Math.sqrt(Math.max(1e-6, 1 - z * z));
+  const x = t => z < 1 ? 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t)) : 1 - Math.exp(-w * t) * (1 + w * t);
+  let T = .05; for (let t = 0; t < 2; t += .004) if (Math.abs(1 - x(t)) > .0015) T = t;
+  const ms = Math.round(T * 1000), n = Math.max(12, Math.round(ms / 16)), xs = []; let near = 1;
+  for (let i = 0; i <= n; i++) { const v = i === n ? 1 : x(T * i / n); if (near === 1 && v >= .99) near = i / n; xs.push(v); }
+  return { xs, n, near, ms };
 }
-/* the button's icon over the panel, where the shape starts: it melts as the panel pours and wells back as it drains.
+/* the panel (box R, corners rad) e of the way from the button (box S, corners srad; e 0) to itself (e 1): scaled
+   from its top left, its proportions kept, so that at the start a strip at its top middle, the button's shape at
+   1/k0 of its size, lies exactly on the button; the outline (cut in the panel's own space) opens from that strip to
+   the whole panel as it grows. pad lets the outline out past its edges (for its shadow). at: the point in the panel
+   on the button's middle at the start. A spring with give takes e a hair past 1 and back: the panel swells by that
+   much and settles. */
+function shape(R, S, srad, rad) {
+  const W = R.width, H = R.height, k0 = clamp(Math.max(S.width / W, S.height / H), .04, 1);
+  const lw = S.width / k0, lh = S.height / k0, ox = (W - lw) / 2, x0 = S.left - R.left - k0 * ox, y0 = S.top - R.top;
+  const frame = (e, pad = 0) => {
+    const k = lerp(k0, 1, e), r = Math.max(0, lerp(srad / k0, rad, e));
+    const t = -pad, ri = lerp(W - ox - lw, 0, e) - pad, b = lerp(H - lh, 0, e) - pad, l = lerp(ox, 0, e) - pad;
+    return { ...mv(lerp(x0, 0, e), lerp(y0, 0, e), k), clipPath: `inset(${px(t)} ${px(ri)} ${px(b)} ${px(l)} round ${px(r + pad)})` };
+  };
+  return { frame, k0, at: [ox + lw / 2, lh / 2] };
+}
+/* what's in a panel fades up through the middle of its opening (18% to 66% of the way), each of the first few rows
+   rising into place on the spring a moment after the one above; on a small panel (a menu) it only fades */
+function fadeIn(kids, sp, small) {
+  const op = t => clamp((t - .18) / .48, 0, 1);
+  return kids.filter(Boolean).slice(0, 8).map((c, i) => {
+    const d = small ? 0 : 10 + i * 2;
+    return c.animate(sp.xs.map((e, j) => { const t = j / sp.n; return { opacity: num(op(t)), transform: d ? `translateY(${px((1 - e) * d)})` : 'none', offset: t }; }),
+      { duration: sp.ms, delay: small ? 0 : i * 18, fill: 'backwards' });
+  });
+}
+/* the button's face over the panel, where the shape starts: it fades as the panel opens and comes back as it closes.
    A panel in its own colours (not the button's) gets the button's colour over it too, fading the same way. Placed
    and sized against what's in the panel being k0 of its size there, so it lies exactly on the button's own. */
 function skin(el, s, at, k0, icon = true) {
@@ -326,6 +333,8 @@ function prep(carry, within) {
   return out.length ? out : null;
 }
 const release = els => { for (const e of els || []) e.classList.remove('lq-held'); };
+/* a carried part's path bends a little: the way it has furthest to go leads */
+const ahead = e => e > 0 && e < 1 ? e ** .9 : e, behind = e => e > 0 && e < 1 ? e ** 1.1 : e;
 /* fly them on the spring xs (n steps over dur ms): the copy of where it starts fades out between fade[0] and fade[1]
    of the way through, the copy of where it lands in between fade[2] and fade[3]. A part's path bends a little, the
    way it has furthest to go leading. Returns the animations and the layer they're on. */
@@ -358,38 +367,40 @@ function fly(ps, xs, n, dur, fade) {
 
 /* without the motion (Reduce motion, a slow device): the panel only takes the colour of what was tapped (or `from`) */
 export function tint(el, from) { try { if (el) dye(el, sourceOf(from)); } catch { /* its own colours, then */ } }
-/* pour a panel out of what was just tapped (or `from`: an element). kids (what's in it) come in as it opens. */
+/* open a panel out of what was just tapped (or `from`: an element). kids (what's in it) fade up as it opens. small:
+   a menu-sized panel, quicker and with a touch more give (else worked out from its size). */
 /* (if anything goes wrong, nothing is left hidden: neither the button nor what it carried, here or in the panel) */
 export function pour(el, opts) { try { return pour1(el, opts || {}); } catch { stop(el); unhide(el); if (el) release(el.querySelectorAll('.lq-held')); return null; } }
-function pour1(el, { from, dur = 560, kids = [], carry }) {
+function pour1(el, { from, kids = [], carry, small }) {
   if (!liquid() || !el || !el.isConnected) return null;
   stop(el);
   const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return null;
   const R = rectOf(b), src = sourceOf(from);
   const s = src ? src.r : { left: R.left + R.width / 2 - 26, top: R.top + R.height - 52, width: 52, height: 52 };
   el._lqFrom = src || { r: s }; dye(el, src);
+  if (small == null) small = R.width * R.height < innerWidth * innerHeight * .22;
   const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, srad = src ? src.rad : 26;
   /* what it carries is measured where it lands before anything moves (only what lands inside it) */
   const cp = prep(carry, (_, r) => r.top >= R.top - 1 && r.top + r.height <= R.top + R.height + 1);
   if (cp) el._lqFrom.held = [...el._lqFrom.held || [], ...cp.map(p => p.a)];
+  const sp = small ? mfSpring(RESP * .8, Math.min(.3, BOUNCE + .06)) : mfSpring(), { xs, n, near, ms: dur } = sp;
   /* once it's all but the whole panel, its outline lets out past the edges so its shadow comes in */
-  const { frame, at, k0 } = shape(R, s, srad, rad), { xs, n, near } = spring(dur);
+  const { frame, at, k0 } = shape(R, s, srad, rad);
   const ks = xs.map((e, i) => { const t = i / n; return { ...frame(e, t > near ? 48 * (t - near) / (1 - near || 1) : 0), offset: t }; });
   moving(el, true);
   const a = el.animate(ks, { duration: dur, fill: 'backwards' }), anims = [a];
   /* its glass frosts once it's the whole panel (Safari) */
   const fr = frost(el, true, near, Math.min(1, near + .12), dur); if (fr) anims.push(fr);
-  /* the button turns into the panel: its icon melts (and a panel not in its colour takes over from it) */
+  /* the button's face (its colour over a panel not in it, and its icon) dissolves in the first third */
   const sk = skin(el, src, at, k0, !cp);
   if (sk) {
     hide(src);
-    anims.push(sk.t.animate([{ opacity: 1 }, { opacity: 1, offset: .04, easing: 'cubic-bezier(.3,0,.4,1)' }, { opacity: 0, offset: .3 }, { opacity: 0 }], { duration: dur, fill: 'forwards' }));
-    if (sk.i) anims.push(sk.i.animate([{ opacity: 1, scale: num(1 / k0), easing: 'cubic-bezier(.4,0,.7,.5)' }, { opacity: 0, scale: num(.6 / k0), offset: .16 }, { opacity: 0, scale: num(.6 / k0) }], { duration: dur, fill: 'forwards' }));
+    anims.push(sk.t.animate([{ opacity: 1 }, { opacity: 0, offset: .34 }, { opacity: 0 }], { duration: dur, fill: 'forwards' }));
+    if (sk.i) anims.push(sk.i.animate([{ opacity: 1, scale: num(1 / k0) }, { opacity: 0, scale: num(1 / k0), offset: .34 }, { opacity: 0, scale: num(1 / k0) }], { duration: dur, fill: 'forwards' }));
   }
-  /* what's in it comes in while it opens, not after, softening into focus */
-  kids.slice(0, 10).forEach((c, i) => anims.push(c.animate([{ opacity: 0, transform: 'translateY(4px)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0px)' }],
-    { duration: 320, delay: dur * .08 + i * 22, easing: E_OUT, fill: 'backwards' })));
-  /* what it carries flies across; the button's ends come back when it drains, the panel's when they've landed */
+  /* and the panel's own face fades up through the middle */
+  anims.push(...fadeIn(kids, sp, small));
+  /* what it carries flies across; the button's ends come back when it closes, the panel's when they've landed */
   if (cp) {
     const f = fly(cp, xs, n, dur, [.02, .26, .08, .36]); anims.push(...f.anims);
     const end = () => { f.layer.remove(); release(cp.map(p => p.b)); };
@@ -414,7 +425,7 @@ export function drain(el, opts = {}) {
   let ok = false; const o = { ...opts, done: () => { if (ok) return; ok = true; const s = opts.src || el && el._lqFrom; show(s); if (s) { release(s.held); s.held = null; } opts.done && opts.done(); } };
   try { return drain1(el, o); } catch { o.done(); return null; }
 }
-function drain1(el, { src, dur = 520, scrim, done, clear, carry }) {
+function drain1(el, { src, scrim, done, clear, carry }) {
   if (!liquid() || !el || !el.isConnected) return done();
   src = src || el._lqFrom; stop(el); relink1(src);
   const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return done();
@@ -428,13 +439,15 @@ function drain1(el, { src, dur = 520, scrim, done, clear, carry }) {
   const away = !s; if (away) s = { left: R.left + R.width / 2 - 26, top: R.top + R.height - 52, width: 52, height: 52 };
   const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, half = Math.min(s.width, s.height) / 2;
   const srad = src && src.rad != null ? Math.min(src.rad, half) : half;
-  /* it lands in the button and stays */
-  const { frame, at, k0 } = shape(R, s, srad, rad, -1), { xs, n } = spring(dur), sk = away ? null : skin(el, src, at, k0, !carry || !carry.length);
-  /* its shadow goes first; with nothing to go back to it gathers into a drop and fades as it sinks, and a panel
-     with no colour of the button's to turn into fades as it lands */
+  /* the same move backwards, a little quicker and with no give: it lands in the button and stays */
+  const small = R.width * R.height < innerWidth * innerHeight * .22;
+  const { xs, n, ms: dur } = mfSpring((small ? RESP * .8 : RESP) * .85, 0);
+  const { frame, at, k0 } = shape(R, s, srad, rad), sk = away ? null : skin(el, src, at, k0, !carry || !carry.length);
+  /* its shadow goes first; with nothing to go back to it sinks as it fades, and a panel with no colour of the
+     button's to turn into fades as it lands */
   const ks = xs.map((d, i) => {
     const t = i / n, kf = { ...frame(1 - d, 48 * Math.max(0, 1 - t / .1)), offset: t };
-    if (away) kf.opacity = clamp((1 - t) / .55, 0, 1); else if (!sk) kf.opacity = clamp((.7 - t) / .35, 0, 1);
+    if (away) kf.opacity = num(clamp((1 - t) / .55, 0, 1)); else if (!sk) kf.opacity = num(clamp((.7 - t) / .35, 0, 1));
     return kf;
   });
   moving(el, true);
@@ -443,14 +456,17 @@ function drain1(el, { src, dur = 520, scrim, done, clear, carry }) {
   const fr = frost(el, false, 0, .06, dur); if (fr) anims.push(fr);
   /* what's in it fades as it starts to go, and is then taken out (clear), so nothing in the copy can be found */
   const inner = [...el.children].filter(c => !c.classList.contains('lq-tint'));
-  inner.forEach(c => anims.push(c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: 'ease-in', fill: 'forwards' })));
-  if (clear) setTimeout(() => { if (!el.isConnected) return; el.style.height = R.height + 'px'; el.style.overflow = 'hidden'; inner.forEach(c => c.remove()); if (sk) sk.t.style.top = '0px'; }, 140);
-  /* and it turns back into the button: its colour comes back over it (over a panel not in it), then its icon */
+  const out = Math.round(dur * .3);
+  inner.forEach(c => anims.push(c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: out, easing: 'linear', fill: 'forwards' })));
+  if (clear) setTimeout(() => { if (!el.isConnected) return; el.style.height = R.height + 'px'; el.style.overflow = 'hidden'; inner.forEach(c => c.remove()); if (sk) sk.t.style.top = '0px'; }, out + 10);
+  /* and the button's face comes back over it as it lands (20% to 70% of the way) */
   if (sk) {
-    anims.push(sk.t.animate([{ opacity: 0 }, { opacity: 0, offset: .08, easing: 'cubic-bezier(.4,0,.6,1)' }, { opacity: 1, offset: .3 }, { opacity: 1 }], { duration: dur, fill: 'forwards' }));
-    if (sk.i) anims.push(sk.i.animate([{ opacity: 0, scale: num(.6 / k0) }, { opacity: 0, scale: num(.6 / k0), offset: .26, easing: 'cubic-bezier(.2,.8,.3,1)' }, { opacity: 1, scale: num(1 / k0), offset: .6 }, { opacity: 1, scale: num(1 / k0) }], { duration: dur, fill: 'forwards' }));
+    const back = [{ opacity: 0 }, { opacity: 0, offset: .2 }, { opacity: 1, offset: .7 }, { opacity: 1 }];
+    anims.push(sk.t.animate(back, { duration: dur, fill: 'forwards' }));
+    if (sk.i) anims.push(sk.i.animate(back.map(f => ({ ...f, scale: num(1 / k0) })), { duration: dur, fill: 'forwards' }));
   }
-  if (scrim && scrim.isConnected) { const o = getComputedStyle(scrim).opacity; anims.push(scrim.animate([{ opacity: o }, { opacity: 0 }], { duration: dur * .7, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' })); }
+  /* (a copied scrim would start its own fade-in again from nothing: held where it is, then faded out) */
+  if (scrim && scrim.isConnected) { scrim.style.animation = 'none'; const o = getComputedStyle(scrim).opacity; anims.push(scrim.animate([{ opacity: o }, { opacity: 0 }], { duration: dur * .8, easing: 'linear', fill: 'forwards' })); }
   el._lq = anims;
   /* the button can move while it drains (the page scrolls to what was just added, or is drawn again): the panel
      follows it, so it lands where the button is now */

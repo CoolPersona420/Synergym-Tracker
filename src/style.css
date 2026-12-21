@@ -249,12 +249,6 @@ a:hover .roll>span,button:hover .roll>span{transform:translateY(-50%)}
    only transform and opacity animate and a phone's graphics chip runs it (a transform-origin in the keyframes kept the
    whole rise on the page's own thread, every card, every frame) */
 @keyframes rise{0%{opacity:0;transform:translateY(1.2rem) translateY(50%) scale(.98,1.04) translateY(-50%)}50%{opacity:1;transform:translateY(-1px) translateY(50%) scale(1,.99) translateY(-50%)}74%{transform:translateY(0) translateY(50%) scale(1,1.004) translateY(-50%)}}
-/* when the page change is a view transition, the transition brings the page in: its parts only rise, never starting
-   invisible, or the screen was left nearly empty for a moment between pages. Changing tab they don't rise at all: the
-   page slides in as one piece (see the tab transitions) */
-#view.enter.vt-in .rv{animation-name:rise-in}
-/* what comes in rises like a liquid settling: a little tall as it comes up, a little squat as it lands, then still */
-@keyframes rise-in{0%{transform:translateY(1.2rem) translateY(50%) scale(.98,1.04) translateY(-50%)}50%{transform:translateY(-1px) translateY(50%) scale(1,.99) translateY(-50%)}74%{transform:translateY(0) translateY(50%) scale(1,1.004) translateY(-50%)}}
 .display .ln{display:block;overflow:hidden;padding:0 .08em .2em 0;margin-bottom:-.16em}
 .display .ln>span{display:inline-block}
 #view.enter .display .ln>span{animation:lineup 1s var(--ease) both;transform:skewX(-8deg);animation-delay:calc(var(--k,0) * 110ms + 80ms)}
@@ -764,13 +758,12 @@ span.dex-min{justify-content:center}
 /* its padding is kept in --sp-pt/pr/pb/pl so the bars that stay put inside it (.pk-top, .sheet-foot, .tg-foot) reach
    exactly to its edges, whatever the screen */
 .sheet .sp{--sp-pt:var(--s-1);--sp-pr:var(--gr);--sp-pb:calc(var(--s1) + env(safe-area-inset-bottom,0px));--sp-pl:var(--gl);
-  position:relative;width:min(40rem,100%);max-height:88vh;overflow:auto;overscroll-behavior:contain;background:var(--bg);background-image:var(--page);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:var(--sp-pt) var(--sp-pr) var(--sp-pb) var(--sp-pl);animation:sheetup .5s var(--ease) both,sheet-mb .3s ease-out backwards}
+  position:relative;width:min(40rem,100%);max-height:88vh;overflow:auto;overscroll-behavior:contain;background:var(--bg);background-image:var(--page);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:var(--sp-pt) var(--sp-pr) var(--sp-pb) var(--sp-pl);animation:sheetup .5s var(--ease) both}
 .sheet .grab{width:2.6rem;height:4px;border-radius:4px;background:var(--line);margin:4px auto var(--s0)}
 @media (min-width:60rem){.sheet{align-items:center}.sheet .sp{--sp-pt:var(--s0);--sp-pr:var(--s1);--sp-pb:var(--s1);--sp-pl:var(--s1);--sp-r:var(--r-lg);border-radius:var(--sp-r);max-height:82vh}}
 @keyframes fade{from{opacity:0}}
 @keyframes sheetup{from{transform:translateY(2.6rem);opacity:0}}
 /* motion blur as it comes up, gone as it settles (its own animation, which leaves nothing behind once it ends) */
-@keyframes sheet-mb{from{filter:blur(calc(4px * var(--mb,1)))}}
 .sh-h{display:flex;justify-content:space-between;align-items:center;gap:var(--s-1);margin-bottom:var(--s0)}
 /* the one close button (xBtn in main.js): a ✕ in a round chip, top right of every sheet, the today panel, the
    Coach and full-screen widgets. 40px, with a 48px touch area. */
@@ -949,10 +942,8 @@ header.top .ttl.no-logo > .muted{padding-left:0;font-size:.9rem;font-weight:600;
 @media (max-width:47.99rem){.hm-n{font-size:1.618rem}}
 
 /* ---------- motion: one system for every screen size ----------
-   Curtain page transitions (View Transitions API), masked headline lines, staggered rise,
-   a mascot splash on load and after login. Only transform, opacity and clip-path animate, and filter for a touch of
-   motion blur: whatever moves fast (a page changing, a sheet coming up) smears a little, the way a
-   camera sees it, and comes sharp as it settles. Its blur only lasts while it moves (html.lite: none, below). */
+   Morph fade page changes (View Transitions API), masked headline lines, staggered rise, a mascot splash on load and
+   after login. Only transform, opacity and clip-path animate. */
 :root{--ease-io:cubic-bezier(.76,0,.24,1)}
 /* the dock holds still while the page changes: it is named only while a change runs (main.js: html.vt), since a
    named element is a backdrop root, and its glass could not frost what lies behind it */
@@ -961,14 +952,20 @@ html.vt .nav{view-transition-name:nav}
 /* the page and the dock never change place or size in a page change, so their boxes don't animate: that animation
    (of width and height) can't run on the graphics chip, and laid the page out again every frame of every change */
 ::view-transition-group(root),::view-transition-group(nav){animation:none}
-::view-transition-old(root){animation:vt-out .62s var(--ease-io) both}
-::view-transition-new(root){animation:vt-in .62s var(--ease-io) both}
-html[data-nav="back"]::view-transition-old(root){animation-name:vt-out-back}
-html[data-nav="back"]::view-transition-new(root){animation-name:vt-in-back}
-@keyframes vt-out{to{transform:translateY(-7%);filter:blur(calc(3px * var(--mb,1)))}}
-@keyframes vt-in{from{clip-path:inset(100% 0 0 0);transform:translateY(5%);filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 0 0 0);transform:none;filter:blur(0)}}
-@keyframes vt-out-back{to{transform:translateY(7%);filter:blur(calc(3px * var(--mb,1)))}}
-@keyframes vt-in-back{from{clip-path:inset(0 0 100% 0);transform:translateY(-5%);filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 0 0 0);transform:none;filter:blur(0)}}
+/* Morph fade, the app's one motion (liquid.js does the same for panels): a page change is the old page dimming away,
+   a touch smaller, in 140 ms, while the new one settles in from just below on the spring and fades up as it comes.
+   Back, it settles from just above. Only transform and opacity move: no blur, no clip, nothing laid out again. The
+   springs are worked out in liquid.js (mfSpring): --mf-open 420 ms with a hint of give, --mf-close a little quicker
+   with none, --mf-page the page's. */
+:root{--mf-open:linear(0,0.014,0.049,0.1,0.159,0.224,0.291,0.358,0.422,0.484,0.542,0.595,0.644,0.689,0.729,0.765,0.797,0.825,0.85,0.872,0.891,0.907,0.922,0.934,0.945,0.954,0.962,0.968,0.974,0.978,0.982,0.986,0.988,0.991,0.992,0.994,0.995,0.996,0.997,0.998,1);--mf-in:.47s;--mf-close:linear(0,0.021,0.072,0.14,0.218,0.298,0.377,0.451,0.521,0.584,0.641,0.692,0.736,0.775,0.809,0.838,0.863,0.885,0.903,0.919,0.932,0.943,0.952,0.96,0.967,0.972,0.977,0.981,0.984,0.987,0.989,0.991,0.993,0.994,0.995,0.996,0.997,0.997,0.998,0.998,1);--mf-out:.5s;--mf-page:linear(0,0.021,0.072,0.141,0.219,0.3,0.379,0.454,0.524,0.587,0.644,0.694,0.739,0.778,0.811,0.84,0.865,0.887,0.905,0.92,0.933,0.944,0.953,0.961,0.968,0.973,0.978,0.981,0.985,0.987,0.99,0.991,0.993,0.994,0.995,0.996,0.997,0.997,0.998,0.998,1);--mf-pg:.53s}
+::view-transition-old(root){animation:mf-out .14s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){animation:mf-rise var(--mf-pg) var(--mf-page) both,mf-show var(--mf-pg) linear both}
+html[data-nav="back"]::view-transition-new(root){animation-name:mf-drop,mf-show}
+@keyframes mf-out{to{opacity:0;transform:scale(.985)}}
+@keyframes mf-rise{from{transform:translateY(12px)}}
+@keyframes mf-drop{from{transform:translateY(-12px)}}
+/* the new page shows only once the old one has all but gone (from 110 ms), so the two are never seen at once */
+@keyframes mf-show{from,21%{opacity:0}52%,to{opacity:1}}
 
 /* press feedback, identical for touch and mouse */
 .iconbtn,.nav-i,.row,.opt{transition:transform .25s var(--ease),background .2s,color .3s,border-color .2s}
@@ -992,9 +989,7 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-in-back}
 @keyframes fade-out{to{opacity:0}}
 
 @media (prefers-reduced-motion:reduce){
-  ::view-transition-old(root),::view-transition-new(root),html[data-nav="back"]::view-transition-old(root),html[data-nav="back"]::view-transition-new(root),
-  html[data-nav="grow"]::view-transition-old(root),html[data-nav="grow"]::view-transition-new(root),html[data-nav="shrink"]::view-transition-old(root),html[data-nav="shrink"]::view-transition-new(root),
-  ::view-transition-group(morph),::view-transition-image-pair(morph),::view-transition-old(morph),::view-transition-new(morph),html[data-nav]::view-transition-group(morph),html[data-nav]::view-transition-image-pair(morph),html[data-nav]::view-transition-old(morph),html[data-nav]::view-transition-new(morph){animation:none}
+  ::view-transition-group(*),::view-transition-image-pair(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
   #splash .wolf,#splash .wordmark,#splash.out .spl-in{animation:none}
   #splash.out{animation:fade-out .4s both}
 }
@@ -1123,21 +1118,6 @@ body::before{content:"";position:fixed;inset:-25vmax;z-index:0;pointer-events:no
 @keyframes drift{to{transform:translate3d(4%,-3%,0) scale(1.08) rotate(4deg)}}
 .lite body::before,html.lite body::before{animation:none}
 
-/* page change: the new page rises with a soft curved edge while the old one sinks back. It rises by --vt-y, not
-   transform: Safari moves a transform on a thread of its own but cuts the edge (clip-path) on the page's, and the page
-   is busiest just as it changes, so the edge stood still while the page rose past it, then jumped. A registered length
-   is worked out with the edge, frame by frame (view transitions only exist where these can be registered). */
-@property --vt-x{syntax:'<length-percentage>';inherits:false;initial-value:0px}
-@property --vt-y{syntax:'<length-percentage>';inherits:false;initial-value:0px}
-::view-transition-new(root){translate:var(--vt-x) var(--vt-y)}
-::view-transition-old(root){animation:vt-sink .8s var(--ease-io) both}
-::view-transition-new(root){animation:vt-rise .8s var(--ease-io) both}
-html[data-nav="back"]::view-transition-old(root){animation-name:vt-sink-back}
-html[data-nav="back"]::view-transition-new(root){animation-name:vt-rise-back}
-@keyframes vt-sink{to{transform:scale(.94) translateY(-2%);filter:brightness(.55) blur(calc(3px * var(--mb,1)))}}
-@keyframes vt-rise{from{clip-path:inset(100% 0 0 0 round 50% 50% 0 0 / 14% 14% 0 0);--vt-y:6%;filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 round 0);--vt-y:0%;filter:blur(0)}}
-@keyframes vt-sink-back{to{transform:scale(.94) translateY(2%);filter:brightness(.55) blur(calc(3px * var(--mb,1)))}}
-@keyframes vt-rise-back{from{clip-path:inset(0 0 100% 0 round 0 0 50% 50% / 0 0 14% 14%);--vt-y:-6%;filter:blur(calc(5px * var(--mb,1)))}to{clip-path:inset(0 round 0);--vt-y:0%;filter:blur(0)}}
 /* an expanded view (a widget or the Coach, full screen) is the card it was opened from, grown: the card and the page
    are one shape for the change (view-transition-name: morph, main.js route) that springs from the card's box to the
    page's and settles there without going past, its corners straightening. The card's face fades as the page's comes up
@@ -1145,20 +1125,17 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-rise-back}
    shadow, and the page behind eases back into the dark around it. Back, it springs into the card again, wherever the
    card now sits, as the page behind comes forward. The springs are a critically damped spring's curve: quick at first,
    then easing in, never over. */
-:root{--spring-open:linear(0, 0.015 2%, 0.053 4%, 0.107 6%, 0.169 8%, 0.236 10%, 0.337 13%, 0.434 16%, 0.551 20%, 0.649 24%, 0.730 28%, 0.808 33%, 0.865 38%, 0.913 44%, 0.944 50%, 0.968 57%, 0.983 65%, 0.992 75%, 0.997 87%, 1);
-  --spring-close:var(--spring-open);
-  /* how long the card takes to become its page, and to go back into its card */
-  --morph-in:.56s;--morph-out:.5s}
+:root{--spring-open:var(--mf-open);--spring-close:var(--mf-close);--morph-in:var(--mf-in);--morph-out:var(--mf-out)}
 ::view-transition-group(morph){z-index:3;animation-duration:var(--morph-in);animation-timing-function:var(--spring-open)}
 html[data-nav="shrink"]::view-transition-group(morph){animation-duration:var(--morph-out);animation-timing-function:var(--spring-close)}
 /* the shape: solid all the way (a page's own background is the screen's, not its), round where the card is */
-::view-transition-image-pair(morph){overflow:clip;animation:vt-morph-open var(--morph-in) cubic-bezier(.25,.8,.25,1) both}
-html[data-nav="shrink"]::view-transition-image-pair(morph){animation:vt-morph-close var(--morph-out) cubic-bezier(.3,.7,.2,1) both}
+::view-transition-image-pair(morph){overflow:clip;animation:vt-morph-open var(--morph-in) linear both}
+html[data-nav="shrink"]::view-transition-image-pair(morph){animation:vt-morph-close var(--morph-out) linear both}
 ::view-transition-old(morph),::view-transition-new(morph){mix-blend-mode:normal}
-::view-transition-old(morph){animation:vt-face-out var(--morph-in) ease both}
-::view-transition-new(morph){animation:vt-face-in var(--morph-in) ease both}
-html[data-nav="shrink"]::view-transition-old(morph){animation:vt-face-out-late var(--morph-out) ease both}
-html[data-nav="shrink"]::view-transition-new(morph){animation:vt-face-in-late var(--morph-out) ease both}
+::view-transition-old(morph){animation:vt-face-out var(--morph-in) linear both}
+::view-transition-new(morph){animation:vt-face-in var(--morph-in) linear both}
+html[data-nav="shrink"]::view-transition-old(morph){animation:vt-face-out-late var(--morph-out) linear both}
+html[data-nav="shrink"]::view-transition-new(morph){animation:vt-face-in-late var(--morph-out) linear both}
 /* a card with nowhere to go back to (gone from Home) just fades */
 ::view-transition-old(morph):only-child{animation:fade-out .3s ease both}
 ::view-transition-new(morph):only-child{animation:vt-face-in .3s ease both}
@@ -1170,21 +1147,24 @@ html[data-nav="shrink"]::view-transition-new(morph){animation:vt-face-in-late va
   45%{box-shadow:0 22px 60px rgb(0 0 0/.24)}
   70%{background:var(--surface)}
   to{border-radius:var(--g-rad);background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0/.06)}}
-/* one face clears before the other is fully up, so the two are never read at once */
-@keyframes vt-face-out{from{opacity:1}28%,to{opacity:0}}
-@keyframes vt-face-in{from,16%{opacity:0}48%,to{opacity:1}}
-@keyframes vt-face-out-late{from{opacity:1}32%,to{opacity:0}}
-@keyframes vt-face-in-late{from,20%{opacity:0}52%,to{opacity:1}}
+/* morph fade: the card's face dissolves in the first third as the page's fades up through the middle; back, the page's
+   goes in the first third and the card's comes back between a fifth and seven tenths of the way */
+@keyframes vt-face-out{from{opacity:1}34%,to{opacity:0}}
+@keyframes vt-face-in{from,18%{opacity:0}66%,to{opacity:1}}
+@keyframes vt-face-out-late{from{opacity:1}30%,to{opacity:0}}
+@keyframes vt-face-in-late{from,20%{opacity:0}70%,to{opacity:1}}
 /* the page behind: it eases back around the card, and comes forward again around it */
-html[data-nav="grow"]::view-transition-old(root){animation:vt-sink var(--morph-in) var(--ease-io) both;transform-origin:var(--g-ox) var(--g-oy)}
+html[data-nav="grow"]::view-transition-old(root){animation:mf-dim var(--morph-in) linear both}
 html[data-nav="grow"]::view-transition-new(root){animation:vt-late-in var(--morph-in) linear both}
 html[data-nav="shrink"]::view-transition-old(root){z-index:1;animation:vt-early-out var(--morph-out) linear both}
-html[data-nav="shrink"]::view-transition-new(root){animation:vt-unsink var(--morph-out) cubic-bezier(.3,.7,.2,1) both;transform-origin:var(--g-ox) var(--g-oy)}
+html[data-nav="shrink"]::view-transition-new(root){animation:mf-undim var(--morph-out) linear both}
 /* the screen's edges (the status bar, below a short page) take the page's colour once the card has all but filled it,
    and give it back as the page starts to shrink */
 @keyframes vt-late-in{from,25%{opacity:0}50%,to{opacity:1}}
 @keyframes vt-early-out{from,6%{opacity:1}40%,to{opacity:0}}
-@keyframes vt-unsink{from{transform:scale(.94);filter:brightness(.55) blur(calc(3px * var(--mb,1)))}}
+/* the page behind dims as the card grows over it, and comes back as it goes */
+@keyframes mf-dim{to{filter:brightness(.7)}}
+@keyframes mf-undim{from{filter:brightness(.7)}}
 
 /* scrolling: content below the fold rises in as it arrives */
 #view.enter .rv.rv-wait,.rv-wait{animation:none!important;opacity:0;transform:translateY(2.4rem)}
@@ -1219,9 +1199,7 @@ html[data-nav="shrink"]::view-transition-new(root){animation:vt-unsink var(--mor
   @media (max-width:47.99rem){
     #dash > *{animation:card-focus linear both;animation-timeline:view(inline)}
     #view.enter #dash > .rv{animation:rise .9s var(--ease) both,card-focus linear both;animation-timeline:auto,view(inline);animation-delay:calc(var(--i,0) * 62ms),0s}
-    #view.enter.vt-in #dash > .rv{animation-name:rise-in,card-focus}
-    html[data-nav^="tab-"] #view.enter.vt-in #dash > .rv{animation-name:none,card-focus}
-    html[data-nav="grow"] #view.enter.vt-in #dash > .rv,html[data-nav="shrink"] #view.enter.vt-in #dash > .rv{animation-name:none,card-focus}
+    html[data-nav] #view.enter.vt-in #dash > .rv{animation-name:none,card-focus}
     @keyframes card-focus{0%{scale:.9}38%,62%{scale:1}100%{scale:.9}}
   }
 }
@@ -1327,26 +1305,11 @@ html[data-nav="shrink"]::view-transition-new(root){animation:vt-unsink var(--mor
 @keyframes pop-on{from{transform:scale(.86)}}
 .chip,.daysel button,.opt{transition:background .35s var(--ease),color .35s,border-color .35s,transform .45s var(--spring)}
 
-/* ---------- transitions: tabs slide sideways, widgets grow out of their card ---------- */
-/* changing tab, the new page slides in whole over the old one, which eases back a little and dims under its shadow:
-   the two never overlap and the screen is never empty (a crossfade did both, a ghost of one page on the other, then a
-   blink). Fast off the mark, then a long soft landing: settled to the eye in about a quarter of a second. The page
-   moves as one piece, so its parts don't also rise (below), or the motion would run two ways at once */
-:root{--ease-slide:cubic-bezier(.22,1,.36,1)}
-html[data-nav="tab-fwd"]::view-transition-old(root){animation:tab-out-l .46s var(--ease-slide) both}
-html[data-nav="tab-fwd"]::view-transition-new(root){animation:tab-in-r .46s var(--ease-slide) both;box-shadow:-18px 0 40px rgba(0,0,0,.14)}
-html[data-nav="tab-back"]::view-transition-old(root){animation:tab-out-r .46s var(--ease-slide) both}
-html[data-nav="tab-back"]::view-transition-new(root){animation:tab-in-l .46s var(--ease-slide) both;box-shadow:18px 0 40px rgba(0,0,0,.14)}
-@keyframes tab-out-l{to{transform:translateX(-24%);filter:brightness(.9) blur(calc(4px * var(--mb,1)))}}
-@keyframes tab-out-r{to{transform:translateX(24%);filter:brightness(.9) blur(calc(4px * var(--mb,1)))}}
-@keyframes tab-in-r{from{transform:translateX(100%);filter:blur(calc(6px * var(--mb,1)))}55%{filter:blur(0)}}
-@keyframes tab-in-l{from{transform:translateX(-100%);filter:blur(calc(6px * var(--mb,1)))}55%{filter:blur(0)}}
-html[data-nav^="tab-"] #view.enter.vt-in .rv{animation-name:none}
-/* a card grown into its page, or a page shrunk into its card, moves as one piece: nothing in it rises on its own */
-html[data-nav="grow"] #view.enter.vt-in .rv,html[data-nav="shrink"] #view.enter.vt-in .rv{animation-name:none}
+/* ---------- transitions: every page change is the same morph fade (above), widgets grow out of their card ----------
+   The page comes in as one piece, so its parts don't also rise, or the motion would run two ways at once */
+html[data-nav] #view.enter.vt-in .rv{animation-name:none}
 .no-vt #view.enter{animation:fade .35s var(--ease) both}
 @media (prefers-reduced-motion:reduce){
-  html[data-nav]::view-transition-old(root),html[data-nav]::view-transition-new(root){animation-duration:.01s!important}
   .seg.pill::before,.toggle::after{transition-duration:.01s}
 }
 .card.w .card-h{flex-wrap:nowrap;align-items:center}
@@ -2481,26 +2444,6 @@ html.lb-swap header.top{view-transition-name:lbbar}
 ::view-transition-group(lbhead),::view-transition-group(lbbar){animation:none}
 ::view-transition-old(lbhead),::view-transition-old(lbbar){display:none}
 ::view-transition-new(lbhead),::view-transition-new(lbbar){animation:none}
-html[data-nav="lb-fwd"]::view-transition-old(root){animation:tab-out-l .46s var(--ease-slide) both}
-html[data-nav="lb-fwd"]::view-transition-new(root){animation:tab-in-r .46s var(--ease-slide) both;box-shadow:-18px 0 40px rgba(0,0,0,.14)}
-html[data-nav="lb-back"]::view-transition-old(root){animation:tab-out-r .46s var(--ease-slide) both}
-html[data-nav="lb-back"]::view-transition-new(root){animation:tab-in-l .46s var(--ease-slide) both;box-shadow:18px 0 40px rgba(0,0,0,.14)}
-/* wide screens: the sidebar has no background of its own, so nothing may pass under it. The old page holds still (it
-   is what the sidebar sits on) and the new one slides over the content column only, cut at the sidebar's edge (.app's
-   15.5rem first column): the cut moves with the page, so on screen it stays put */
-@media (min-width:60rem){
-  html[data-nav]:is([data-nav^="tab-"],[data-nav^="lb-"])::view-transition-old(root){animation:none}
-  html[data-nav="tab-fwd"]::view-transition-new(root),html[data-nav="lb-fwd"]::view-transition-new(root){animation-name:tab-in-r-wide}
-  html[data-nav="tab-back"]::view-transition-new(root),html[data-nav="lb-back"]::view-transition-new(root){animation-name:tab-in-l-wide}
-  @keyframes tab-in-r-wide{
-    from{--vt-x:100%;clip-path:polygon(calc(15.5rem - 100%) 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,calc(15.5rem - 100%) 100%);filter:blur(calc(6px * var(--mb,1)))}
-    55%{filter:blur(0)}
-    to{--vt-x:0%;clip-path:polygon(15.5rem 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,15.5rem 100%)}}
-  @keyframes tab-in-l-wide{
-    from{--vt-x:-100%;clip-path:polygon(calc(15.5rem + 100%) 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,calc(15.5rem + 100%) 100%);filter:blur(calc(6px * var(--mb,1)))}
-    55%{filter:blur(0)}
-    to{--vt-x:0%;clip-path:polygon(15.5rem 0,calc(100% + 16rem) 0,calc(100% + 16rem) 100%,15.5rem 100%)}}
-}
 
 /* ---------- fingertip-sized tap areas: small controls keep their look and get an invisible hit area of about
    44px (Apple's and Google's minimum) on touch screens ---------- */
@@ -2715,8 +2658,6 @@ html.kb-open .sheet .scrim{bottom:calc(var(--vv-h,0px) - 100vh - 100px)}
 .nav-badge{animation:pop-on .5s var(--spring)}
 @media (prefers-reduced-motion:reduce){.a-in,.chk.a-pop,.tsum.a-bump,.nav-badge{animation:none}}
 html.lite .a-in,html.lite .chk.a-pop,html.lite .tsum.a-bump,html.lite .nav-badge{animation:none}
-/* motion blur (--mb scales it) costs too much on a low-end device */
-html.lite{--mb:0}
 
 /* =====================================================================================================================
    Revamp · "Ukiyo"

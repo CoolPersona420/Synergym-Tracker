@@ -2513,7 +2513,7 @@ function closeRestPick() {
   if (!RP) return;
   /* it drains back into the rest button: a copy goes, so the picker itself is gone at once */
   if (liquid() && RP._lqFrom) { const c = RP.cloneNode(true); c.className = 'rp-ghost'; husk(c); c.setAttribute('aria-hidden', 'true'); c.inert = true;
-    document.body.append(c); drain(c, { src: RP._lqFrom, dur: 420, clear: true, done: () => c.remove() }); }
+    document.body.append(c); drain(c, { src: RP._lqFrom, clear: true, done: () => c.remove() }); }
   RP.remove(); RP = null;
 }
 /* it closes on a tap anywhere else, Escape, a scroll, or leaving the page */
@@ -5025,7 +5025,7 @@ function openThemes(from) {
   const frames = thxFrames(from);
   document.body.appendChild(thx); document.documentElement.classList.add('thx-open');
   const on = thx.querySelector('.thx-c.on'); if (on) thx.scrollTop = Math.max(0, on.offsetTop - (innerHeight - on.offsetHeight) / 2);
-  if (liquid() && from) pour(thx, { from, dur: 530 });
+  if (liquid() && from) pour(thx, { from });
   else { if (from) tint(thx, from); const k = thx.animate(frames, thxTiming(.5)); k.onfinish = () => { if (thx) thx.style.clipPath = 'none'; }; }
   thx.querySelector('.thx-in').animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], thxTiming(.45, liquid() && from ? .3 : .06));
   setTimeout(() => thx && thx.querySelector('.xbtn')?.focus({ preventScroll: true }), 60);
@@ -5037,7 +5037,7 @@ function closeThemes() {
   for (const c of $$('.thx-c', el)) c.removeAttribute('data-act');
   el.querySelector('.thx-in').animate([{ opacity: 1 }, { opacity: 0 }], thxTiming(.26));
   const done = () => { el.remove(); if (!thx) { document.documentElement.classList.remove('thx-open'); if (from) from.focus({ preventScroll: true }); } };
-  if (liquid() && from && el._lqFrom) { drain(el, { dur: 500, done }); return; }
+  if (liquid() && from && el._lqFrom) { drain(el, { done }); return; }
   const k = el.animate(thxFrames(from).reverse(), thxTiming(.42));
   k.onfinish = done; k.oncancel = done;
 }
