@@ -3,8 +3,9 @@
    stays under it. Its name comes up out of it (as a panel comes out of its button), a light tick marks each tab you
    pass, and letting go opens that tab with a little bounce. A plain tap still works as a tap (and bounces too). The + beside the tabs keeps its own hold
    gesture and isn't part of this.
-   Each tab's swell is --ms on it and its shift --mx (style.css, "the dock floats"); the swell eases in as the drag
-   starts and settles back when you let go. */
+   Each tab's swell and shift are written straight into its transform, frame by frame, and only when they change: as
+   CSS variables they were inherited by every line of its icon, which then had to be laid out again each frame, and
+   that dropped most frames on a slow phone. The swell eases in as the drag starts and settles back when you let go. */
 const MAG = .75;     /* the tab under the finger grows to 1.75× */
 const REACH = 1.75;  /* how far the swell spreads each side, in tabs */
 const ROOM = 30;     /* px: the icon size the tabs part to make room for */
@@ -37,7 +38,7 @@ export function magnify(n, f, amt) {
 const E_OUT = 'cubic-bezier(.2,.8,.2,1)', E_IN = 'cubic-bezier(.4,0,.6,1)';
 
 export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, calm = () => false }) {
-  let g = null, swallowUntil = 0, amt = 0, raf = 0, f = 0, cs = [], box = null, tip = null;
+  let g = null, swallowUntil = 0, amt = 0, raf = 0, f = 0, cs = [], box = null, tip = null, wide = new Map();
   const cells = () => [...nav.querySelectorAll('.nav-i')].filter(c => c.offsetWidth > 0);
   /* the tabs' centres, measured before anything swells (a centre doesn't move when a pressed tab shrinks) */
   const measure = () => {
@@ -55,7 +56,7 @@ export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, c
     const old = tip.querySelector(':scope > b:not(.out)');
     if (old && old.textContent === text) return;
     const b = document.createElement('b'); b.textContent = text; tip.append(b);
-    tip.style.width = b.offsetWidth + 'px';
+    tip.style.width = (wide.get(text) ?? b.offsetWidth) + 'px';
     const soft = !fresh && !calm() && b.animate;
     if (old) {
       if (!soft) old.remove();
@@ -71,13 +72,19 @@ export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, c
   const paint = () => {
     if (!cs.length || !box) return;
     const { s, x } = magnify(cs.length, f, amt);
-    cs.forEach((c, i) => { c.style.setProperty('--ms', s[i].toFixed(3)); c.style.setProperty('--mx', x[i].toFixed(1) + 'px'); });
-    const k = Math.round(f);
-    if (tip) tip.style.setProperty('--tx', (box.mid[k] - box.nl + x[k]).toFixed(1) + 'px');
+    /* growing up from its foot, rising a little more as it grows (style.css: .nav.mag .nav-i) */
+    cs.forEach((c, i) => {
+      const t = s[i] === 1 && !x[i] ? '' : `translate(${x[i].toFixed(1)}px,${((1 - s[i]) * 10).toFixed(2)}px) scale(${s[i].toFixed(3)})`;
+      if (c._mt !== t) { c._mt = t; c.style.transform = t; }
+    });
+    /* the name tag glides to the tab under the finger; it's sent on only once it would move a whole pixel, since each
+       new place starts its glide again */
+    const k = Math.round(f), tx = box.mid[k] - box.nl + x[k];
+    if (tip && !(Math.abs(tx - tip._tx) < 1)) { tip._tx = tx; tip.style.setProperty('--tx', tx.toFixed(1) + 'px'); }
   };
   const clear = () => {
     cancelAnimationFrame(raf); raf = 0; amt = 0;
-    for (const c of cs) { c.style.removeProperty('--ms'); c.style.removeProperty('--mx'); }
+    for (const c of cs) { c._mt = ''; c.style.removeProperty('transform'); }
     nav.classList.remove('mag');
   };
   /* the swell eases toward 1 while dragging and back to 0 after. Time comes only from the frames' own stamps (the
@@ -120,7 +127,11 @@ export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, c
       if (!tip) { tip = document.createElement('span'); tip.className = 'nav-tip'; tip.setAttribute('aria-hidden', 'true'); nav.append(tip); }
       /* a new drag starts clean: no leftover leaving, and the tag put straight over the tab before it rises */
       tip.getAnimations({ subtree: true }).forEach(a => a.cancel());
-      tip.replaceChildren(); tip.classList.add('jump');
+      tip.replaceChildren(); tip.classList.add('jump'); tip._tx = NaN;
+      /* every tab's name is measured now, all at once: measured as each comes up, each would have the page lay itself
+         out again in the middle of a frame */
+      const bs = cs.map(c => { const b = document.createElement('b'); b.textContent = name(c); return b; });
+      tip.append(...bs); wide = new Map(bs.map(b => [b.textContent, b.offsetWidth])); tip.replaceChildren();
       f = at(e.clientX); g.last = Math.round(f); light(g.last); say(name(cs[g.last]), true); paint();
       void tip.offsetWidth; tip.classList.remove('jump');
       nav.classList.add('drag', 'mag'); rise(); buzz(6);

@@ -996,9 +996,11 @@ html[data-nav="back"]::view-transition-new(root){animation-name:vt-in-back}
   #splash.out{animation:fade-out .4s both}
 }
 
-/* low-end devices: no live blur behind the dock, skip painting off-screen rows */
+/* low-end devices: no live blur behind the dock */
 .lite .nav,.lite .transport{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}
-.lite .list>.row{content-visibility:auto;contain-intrinsic-size:auto 4.2rem}
+/* a long list skips the rows that are off the screen: drawing a frame then costs the same with ten sessions or a
+   thousand */
+.list>.row,.list>.rsw{content-visibility:auto;contain-intrinsic-size:auto 4.2rem}
 @media (min-width:48rem){.hero .hero-ctl{margin-top:var(--s1);padding-top:var(--s0);border-top:1px solid var(--hero-line);align-self:stretch;align-items:flex-start}.hero-ctl .restctl{padding-top:.45rem}}
 
 /* ---------- phones: feel like an installed app ---------- */
@@ -1119,6 +1121,10 @@ body::before{content:"";position:fixed;inset:-25vmax;z-index:0;pointer-events:no
   animation:drift 26s ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate3d(4%,-3%,0) scale(1.08) rotate(4deg)}}
 .lite body::before,html.lite body::before{animation:none}
+/* held still while a finger is down and the page it moved settles (main.js). Each one named: a class on the root
+   that reached everything under it would restyle the whole page each time a finger came down */
+html.held body::before,html.held .hero-tier .bd-turn,html.held .hero-tier .bd-breath,html.held .hero-tier .bd-eyes,
+html.held .hero-tier .bd-glow,html.held .hero-tier .bd-shine,html.held .hero-tier .bd-spark,html.held .hero-tier .bd-run{animation-play-state:paused}
 
 /* page change: the new page rises with a soft curved edge while the old one sinks back. It rises by --vt-y, not
    transform: Safari moves a transform on a thread of its own but cuts the edge (clip-path) on the page's, and the page
@@ -1861,9 +1867,10 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
      apart from them (tests/e2e/dock.spec.js checks each theme) */
   .nav{--dock-idle:color-mix(in srgb,var(--muted) 80%,var(--bg))}
   .nav-i:not(.on){color:var(--dock-idle)}
-  /* sliding along the dock: each tab swells and parts (--ms and --mx, from dockdrag.js), growing up from its foot and
-     rising a little more as it grows. The swell follows the finger frame by frame, so it has no transition of its own */
-  .nav.mag .nav-i{transform:translate(var(--mx,0px),calc((1 - var(--ms,1)) * 10px)) scale(var(--ms,1));transform-origin:50% 76%;transition:translate var(--st),color .3s}
+  /* sliding along the dock: each tab swells and parts (its transform, written by dockdrag.js), growing up from its foot
+     and rising a little more as it grows. The swell follows the finger frame by frame, so it has no transition of its
+     own, and the press squash doesn't apply while it does */
+  .nav.mag .nav-i{transform:none;transform-origin:50% 76%;transition:translate var(--st),color .3s}
   .nav.drag .nav-i.on:not(.hot){color:var(--dock-idle)}
   /* sliding, the tab's name has the space above the dock: the Start session hint steps out of its way */
   .nav.drag .nav-train .nl{opacity:0;transition-duration:.12s}

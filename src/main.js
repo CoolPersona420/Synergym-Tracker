@@ -1535,7 +1535,7 @@ let TP = null, SW = null;
 function todayPanel() {
   TP = topPanel({
     content: todayContent, hintText: todayHint, reduced, buzz,
-    canPull: e => coarse.matches && S.view === 'today' && S.loaded && $('#sheet').hidden && scrollY <= 0 && !e.target.closest('.sheet,input,textarea')
+    canPull: e => S.view === 'today' && S.loaded && $('#sheet').hidden && coarse.matches && scrollY <= 0 && !e.target.closest('.sheet,input,textarea')
   });
 }
 
@@ -2706,21 +2706,48 @@ function hfMatch(s, f) {
    view (or with the button). Searching or filtering starts again from the first page. */
 const H_PAGE = 60;
 let hShown = H_PAGE, hKey = '';
-function historyList() {
+/* what History shows: the sessions that match the search and filters, newest first, with each month's totals over all
+   of them (so a month split across pages still shows its whole count) */
+const hMonthOf = s => { const d = new Date(s.startedAt); return d.getFullYear() * 12 + d.getMonth(); };
+function hMatched() {
   const q = S.q.trim().toLowerCase(), f = S.hf, on = hfOn(f); let list = sorted();
-  const key = q + '|' + JSON.stringify(f); if (key !== hKey) { hKey = key; hShown = H_PAGE; }
   if (q) list = list.filter(s => sessName(s).toLowerCase().includes(q) || s.items.some(it => (exOf(it.exId)?.name || '').toLowerCase().includes(q) || itemTags(it).some(t => t.toLowerCase().includes(q))) || (s.notes || '').toLowerCase().includes(q) || ('deload'.startsWith(q) && q.length >= 3 && !!s.deload));
   if (on) list = list.filter(s => hfMatch(s, f));
-  if (!list.length) return `<div class="empty"><b>${q || on ? 'No sessions match.' : 'Nothing logged yet.'}</b>${on ? 'Try fewer filters, or a wider date range.' : q ? 'Try an exercise name, like “squat”.' : 'Your sessions will collect here, grouped by month.'}</div>`;
-  /* months are totalled over everything that matched, so a month split across pages still shows its whole count */
-  const mk = s => { const d = new Date(s.startedAt); return d.getFullYear() * 12 + d.getMonth(); }, tot = new Map();
-  for (const s of list) { const k = mk(s), t = tot.get(k) || { n: 0, vol: 0 }; t.n++; t.vol += S.A.sess.get(s.id)?.vol || 0; tot.set(k, t); }
-  const by = new Map(); for (const s of list.slice(0, hShown)) { const k = mk(s); if (!by.has(k)) by.set(k, []); by.get(k).push(s); }
-  let h = q || on ? `<div class="hf-n lbl">${plural(list.length, 'session')} found</div>` : '';
-  for (const [k, ss] of by) { const t = tot.get(k);
-    h += `<div class="month"><span class="lbl">${MONTHS[k % 12]} ${Math.floor(k / 12)}</span><span class="lbl">${plural(t.n, 'session')} · ${fmtVol(t.vol)}</span></div><div class="list">${ss.map(x => rowDel(x)).join('')}</div>`; }
-  if (list.length > hShown) h += `<div class="h-more"><button class="btn ghost sm" data-act="h-more">${roll(`Show older sessions (${list.length - hShown})`)}</button></div>`;
+  const tot = new Map();
+  for (const s of list) { const k = hMonthOf(s), t = tot.get(k) || { n: 0, vol: 0 }; t.n++; t.vol += S.A.sess.get(s.id)?.vol || 0; tot.set(k, t); }
+  return { q, on, list, tot, key: q + '|' + JSON.stringify(f) };
+}
+/* sessions grouped by month, each month a heading and its rows */
+function hGroups(ss, tot) {
+  const by = new Map(); for (const s of ss) { const k = hMonthOf(s); if (!by.has(k)) by.set(k, []); by.get(k).push(s); }
+  let h = ''; for (const [k, g] of by) { const t = tot.get(k);
+    h += `<div class="month"><span class="lbl">${MONTHS[k % 12]} ${Math.floor(k / 12)}</span><span class="lbl">${plural(t.n, 'session')} · ${fmtVol(t.vol)}</span></div><div class="list">${g.map(x => rowDel(x)).join('')}</div>`; }
   return h;
+}
+const hMoreBtn = n => `<div class="h-more"><button class="btn ghost sm" data-act="h-more">${roll(`Show older sessions (${n})`)}</button></div>`;
+function historyList() {
+  const { q, on, list, tot, key } = hMatched();
+  if (key !== hKey) { hKey = key; hShown = H_PAGE; }
+  if (!list.length) return `<div class="empty"><b>${q || on ? 'No sessions match.' : 'Nothing logged yet.'}</b>${on ? 'Try fewer filters, or a wider date range.' : q ? 'Try an exercise name, like “squat”.' : 'Your sessions will collect here, grouped by month.'}</div>`;
+  let h = q || on ? `<div class="hf-n lbl">${plural(list.length, 'session')} found</div>` : '';
+  h += hGroups(list.slice(0, hShown), tot);
+  if (list.length > hShown) h += hMoreBtn(list.length - hShown);
+  return h;
+}
+/* the next page goes on the end of what's there, its first rows into the last month's list when that month carries
+   on: the rows already drawn are left as they are, so a long scroll down the log doesn't stall (and lose its place)
+   each time a page comes in */
+function moreHList() {
+  const b = $('#hlist'), m = b && b.querySelector(':scope > .h-more'), last = b && [...b.querySelectorAll(':scope > .list')].pop();
+  const { list, tot, key } = hMatched(), from = hShown;
+  hShown += H_PAGE;
+  if (!m || !last || key !== hKey || from >= list.length) return drawHList();
+  const next = list.slice(from, hShown), k0 = hMonthOf(list[from - 1]);
+  let i = 0; while (i < next.length && hMonthOf(next[i]) === k0) i++;
+  if (i) last.insertAdjacentHTML('beforeend', next.slice(0, i).map(x => rowDel(x)).join(''));
+  if (i < next.length) m.insertAdjacentHTML('beforebegin', hGroups(next.slice(i), tot));
+  if (list.length > hShown) m.outerHTML = hMoreBtn(list.length - hShown); else m.remove();
+  wireHMore();
 }
 /* draw the list again, and load the next page by itself when its end scrolls into view */
 let hObs = null;
@@ -2731,7 +2758,7 @@ function drawHList() {
 function wireHMore() {
   if (hObs) { hObs.disconnect(); hObs = null; }
   const m = $('#hlist .h-more'); if (!m || !('IntersectionObserver' in window)) return;
-  hObs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { hObs.disconnect(); hObs = null; hShown += H_PAGE; drawHList(); } }, { rootMargin: '0px 0px 600px 0px' });
+  hObs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { hObs.disconnect(); hObs = null; moreHList(); } }, { rootMargin: '0px 0px 600px 0px' });
   hObs.observe(m);
 }
 const hfRefresh = () => { const a = $('#hfil'), t = $('.hf-tog'), mb = $('.hf-mon'); if (a) a.innerHTML = hfHTML(); drawHList(); if (mb) mb.classList.toggle('on', !!hfMonth(S.hf)); if (t) { const on = S.hf.open || hfOn(S.hf); t.classList.toggle('on', on); t.setAttribute('aria-expanded', on); } };
@@ -3256,14 +3283,31 @@ function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.rem
   };
   vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
 })();
+/* While a finger is on the screen, and until the page it moved comes to rest, the slow ambient motion (the light that
+   drifts behind everything, Home's badge) holds still (style.css: html.held). It moves on its own, but whenever
+   the page has to draw a frame for the finger, each moving part has to be worked out again too, which a slow phone
+   can't spare then. It carries on from where it stopped. */
+(() => {
+  const root = document.documentElement; let n = 0, t = 0;
+  const rest = () => { clearTimeout(t); t = setTimeout(() => { if (!n) root.classList.remove('held'); }, 350); };
+  const count = e => { n = e.touches.length; if (!n) rest(); };
+  addEventListener('touchstart', e => { n = e.touches.length; clearTimeout(t); if (!root.classList.contains('held')) root.classList.add('held'); }, { passive: true, capture: true });
+  addEventListener('touchend', count, { passive: true, capture: true });
+  addEventListener('touchcancel', count, { passive: true, capture: true });
+  /* a page still gliding after the finger lifts */
+  addEventListener('scroll', () => { if (!n && root.classList.contains('held')) rest(); }, { passive: true, capture: true });
+})();
 /* drag a sheet down from its top to dismiss it, like a native bottom sheet */
 (() => {
-  const sp = $('#sheet .sp'); let y0 = null, dy = 0, t0 = 0;
-  sp.addEventListener('touchstart', e => { if (sp.scrollTop > 0 || e.touches.length > 1 || e.target.closest('input,textarea,select,.range')) return; y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); }, { passive: true });
+  /* it follows the finger by its transform alone; what has to be stopped or switched off for that is done once, as
+     the drag starts, not on every move */
+  const sp = $('#sheet .sp'); let y0 = null, dy = 0, t0 = 0, on = false;
+  sp.addEventListener('touchstart', e => { if (sp.scrollTop > 0 || e.touches.length > 1 || e.target.closest('input,textarea,select,.range')) return; y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); on = false; }, { passive: true });
   sp.addEventListener('touchmove', e => {
     if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0);
     if (sp.scrollTop > 0) { y0 = null; dy = 0; sp.style.transform = ''; return; }
-    if (dy) lqStop(sp); sp.style.animation = 'none'; sp.style.transition = 'none'; sp.style.transform = dy ? `translateY(${dy}px)` : '';
+    if (dy && !on) { on = true; lqStop(sp); sp.style.animation = 'none'; sp.style.transition = 'none'; }
+    if (on) sp.style.transform = dy ? `translateY(${dy}px)` : '';
   }, { passive: true });
   sp.addEventListener('touchend', () => {
     if (y0 == null) return; const v = dy / Math.max(1, performance.now() - t0); y0 = null;
@@ -4237,11 +4281,12 @@ function wireLogbook() {
   const g = $('#lb-cal .lb-grid'); if (!g || g._sw) return; g._sw = 1;
   let st = null;
   g.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; st = { x: e.clientX, y: e.clientY, t: performance.now(), on: false }; });
+  /* what the drag needs (how wide the grid is, whether this is the last month) is found once as it starts */
   g.addEventListener('pointermove', e => {
     if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
-    if (!st.on) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return; st.on = true; g.style.transition = 'none'; }
-    const L = lbState(), atEnd = dx < 0 && L.m >= monthOf(Date.now());
-    g.style.transform = `translateX(${(atEnd ? dx * .25 : dx * .9).toFixed(1)}px)`; g.style.opacity = String(1 - Math.min(.5, Math.abs(dx) / g.clientWidth));
+    if (!st.on) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return; st.on = true; st.w = g.clientWidth || 1; st.last = lbState().m >= monthOf(Date.now()); g.style.transition = 'none'; }
+    const atEnd = dx < 0 && st.last;
+    g.style.transform = `translateX(${(atEnd ? dx * .25 : dx * .9).toFixed(1)}px)`; g.style.opacity = (1 - Math.min(.5, Math.abs(dx) / st.w)).toFixed(3);
   });
   const end = () => {
     if (!st) return; const s0 = st; st = null; if (!s0.on) return;
@@ -4778,7 +4823,7 @@ const ACT = {
   'add-set': el => addSet(el.dataset.item),
   'add-drop': el => addDrop(el.dataset.set),
   done: el => toggleDone(el.dataset.set),
-  'h-more': () => { hShown += H_PAGE; drawHList(); },
+  'h-more': () => moreHList(),
   'set-menu': el => setMenu(el.dataset.set),
   'add-wu': el => addWarmups(el.dataset.item),
   'sus-keep': el => { const s = cur(), f = s && findSet(s, el.dataset.set); if (!f || locked(s)) return; f.st.ok = true; queue('s:' + s.id, 300); buzz(8); render(false); toast('Kept as it is'); },
