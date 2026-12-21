@@ -97,7 +97,7 @@ test('Android: the end of a rest is heard, not felt, as on an iPhone', async ({ 
   await expect(page.locator('.tsum.rest')).toBeVisible();
   await page.evaluate(() => { window.__pat = []; });
   /* the countdown and the end: nothing felt */
-  await expect(page.locator('.tsum.rest small')).toHaveText('go', { timeout: 20000 });
+  await expect(page.locator('.tsum.rest small')).toHaveText('Go', { timeout: 20000 });
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => window.__pat)).toEqual([]);
 });

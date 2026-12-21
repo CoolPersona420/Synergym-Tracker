@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with the consistency badge, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.7.4, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.7.4-alpha`)
+> **Version 0.8.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.8.0-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -78,25 +78,24 @@
 ## Session intensity, as a meter
 
 <p align="center">
-  <img src="docs/readme/meter.gif" alt="Opening a session from the Logbook: its intensity counts up and the meter sweeps to full green at 100" width="380">
+  <img src="docs/readme/meter.gif" alt="Opening a session from the Logbook: its intensity counts up and the meter fills to 100" width="380">
 </p>
 
-Every session gets a score for how hard it was against your best. The meter beside it fills up to the score and turns
-green as it nears 100, and it sweeps on each time you open a session.
+Every session gets a score for how hard it was against your best. The meter beside it fills up to the score, in ink,
+and it sweeps on each time you open a session.
 
 ## Liquid Glass
 
-<img src="docs/readme/glass.webp" alt="Liquid Glass in four themes: the session bar with its rest button and a toast, a floating sheet, and the floating dock, its icons swelling under a finger, the tab's name above them, over a band where the page fades" width="100%">
+<img src="docs/readme/glass.webp" alt="Glass only where things float, in four themes: the session bar with its rest button and a toast above it, a session's menu as solid paper, and the floating dock, its icons swelling under a finger, the tab's name above them, over a band where the page fades" width="100%">
 
 The session bar and toasts are clear glass. On Android and computers (Chromium) they bend what lies behind them at the
 rim, like the edge of a thick lens. The phone dock has no bar at all: its icons float over a band at the foot of the
 screen where the page fades into the background, and sliding along them makes them swell like a Mac's dock.
-Sheets and Today's plan are frosted panes that float above the page, and round buttons and chips are tinted glass. A
-sheet opened from a coloured button is solid in that colour, like the button, with the glass rim and sheen and its
-buttons and chips mixed from it. A sheet whose list scrolls under a header or a Save row (the exercise picker, Muscle
-groups, Tags) is solid too, so it reads as one piece: the header is clear until the list runs under it, then the
-list fades away beneath it in the panel's own colour.
-A faint warm and cool fringe at each rim splits the light. Every tint comes from the theme. On iPhone the glass is
+Everything else is paper. Sheets, menus and Today's plan are solid panels in the theme's own colour, whatever button
+opened them, so nothing behind them shows through. A sheet whose list scrolls under a header or a Save row (the
+exercise picker, Muscle groups, Tags) reads as one piece: the header is clear until the list runs under it, then the
+list fades away beneath it in the panel's colour. Round buttons and chips are lightly tinted with one hairline edge,
+and cards are flat: no sheen, no glow, no coloured fringe. Every tint comes from the theme. On iPhone the glass is
 frosted without the bending. Low-end devices, and anyone who turns on Reduce Transparency, get solid surfaces.
 
 ## 19 themes
@@ -237,17 +236,17 @@ small preview of the app in its own colours, and a pick colours the whole app at
 - **Liquid motion:** calm and subtle: everything settles once and nothing bounces. Buttons give a little under your
   finger and ease back once. A panel comes out of the button you tap on a smooth spring that never goes past where it
   lands (it starts exactly on the button, leads slightly along its long side, and what's in it softens into focus as
-  it comes; every frame is worked out by the app, so it moves the same in every browser) and stays that button's
-  colour while it's open: Start a session is a solid red panel from the red +, Add exercise opens where its + is, the
-  rest timer's card and the theme picker grow out of their buttons. Every panel opens at its button: it drops down
+  it comes; every frame is worked out by the app, so it moves the same in every browser), and the button's colour
+  fades into the panel's own paper as it opens (**morph fade**: 420 ms, a spring that settles without wobbling): Start
+  a session grows out of the red +, Add exercise opens where its + is, the rest timer's card and the theme picker
+  grow out of their buttons. Pages change with the same fade and a small rise. Every panel opens at its button: it drops down
   from one near the top of the screen and rises from one near the bottom, and a question it asks opens in the same
   place. Menus and questions are compact, beside the button. Put away, it goes back into the button the same way,
   and follows it if the page has moved. Home's day card becomes the day picker: its day, name and arrow fly into
   their places in the picker and back, the day you picked landing in the card. A card on Home becomes its page: the
   card itself grows to fill the screen (a shared-element view transition), and shrinks back into it. Sections ease
-  open and shut, switches and segmented controls stretch toward where they're going, and toasts drop in
-  (`src/ui/liquid.js`). With Reduce motion or on a slow device there's no motion, but panels still take their button's
-  colour. Every iPhone counts as fast: Safari never says how fast a phone is, so the app no longer guesses from what
+  open and shut, switches and segmented controls stretch toward where they're going, and toasts rise in
+  above the dock (`src/ui/liquid.js`). With Reduce motion or on a slow device there's no motion: panels just appear. Every iPhone counts as fast: Safari never says how fast a phone is, so the app no longer guesses from what
   it does say. The motion and the glass are checked in Chrome, in Safari's engine (WebKit) and in Firefox.
 - **Round buttons:** one of each kind. The floating buttons (Start a session's +, Add exercise's +)
   are one size with the same glass rim and give; every panel is put away with the same ✕ at its top right; back, more and expand are the same 40 px glass circles. A panel that opens
@@ -281,9 +280,10 @@ small preview of the app in its own colours, and a pick colours the whole app at
   room, and the tab's name rises out of its icon above it, and the one you let go on opens with a little hop. It stays put while you
   scroll, and so does the session bar; tapping the tab you're on glides back to the top. Every switch in the app (Units, Week starts on, the Logbook's
   Calendar | List, the Coach tabs and more) slides the same way. On Settings the + steps aside and the tabs spread
-  into its place, all of it moving by transform so it stays smooth while the phone is busy. Changing tab, the new page
-  slides in whole over the one you leave, which eases back and dims, so the two never overlap and the screen is never
-  empty; a moving page carries a touch of motion blur that clears as it settles (on a computer the sidebar holds still and only the page beside it moves). Everything opened on top (a widget,
+  into its place, all of it moving by transform so it stays smooth while the phone is busy. Changing tab is a morph
+  fade: the page you leave fades out in a blink and the new one fades up into place (down, going back), so the two are
+  never seen at once. There is no blur, so it stays light on a low-end phone (on a computer the sidebar holds still and only
+  the page beside it moves). Everything opened on top (a widget,
   the Coach, an exercise) rises in instead, its sections one after another. It has a quick opening splash, and the page stretches and springs back at the top and bottom like
   iOS (native on iPhone, recreated on Android). Pages reached from another one have a back arrow at the top.
   - **Offline mode:** use it without an account, or take an account offline; going online merges and

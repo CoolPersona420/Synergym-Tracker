@@ -100,15 +100,15 @@ test('the split editor marks a day as a second session on the same day, and back
   await login(page, fake, 'A');
   await page.goto('/splits/' + fake.splits[0].id);
   const cards = page.locator('.days > .day');
-  await expect(cards.nth(1).locator('.day-n')).toHaveText('DAY 1 · 2ND SESSION');
+  await expect(cards.nth(1).locator('.day-n')).toHaveText('Day 1 · 2nd session');
   await expect(cards.nth(1)).toHaveClass(/second/);
-  await expect(cards.nth(2).locator('.day-n')).toHaveText('DAY 2');
+  await expect(cards.nth(2).locator('.day-n')).toHaveText('Day 2');
   await cards.nth(1).locator('[data-act="day-same"]').click();
-  await expect(cards.nth(1).locator('.day-n')).toHaveText('DAY 2');
-  await expect(cards.nth(2).locator('.day-n')).toHaveText('DAY 3');
+  await expect(cards.nth(1).locator('.day-n')).toHaveText('Day 2');
+  await expect(cards.nth(2).locator('.day-n')).toHaveText('Day 3');
   await expect.poll(() => fake.splits[0].days[1].same).toBe(false);
   await cards.nth(2).locator('[data-act="day-same"]').click();
-  await expect(cards.nth(2).locator('.day-n')).toHaveText('DAY 2 · 2ND SESSION');
+  await expect(cards.nth(2).locator('.day-n')).toHaveText('Day 2 · 2nd session');
   await expect.poll(() => fake.splits[0].days[2].same).toBe(true);
   /* the first day and days after a rest day can't be a second session */
   await expect(cards.nth(0).locator('[data-act="day-same"]')).toHaveCount(0);
@@ -120,8 +120,8 @@ test('moving a second session to the top makes it its own day', async ({ page })
   await page.goto('/splits/' + fake.splits[0].id);
   const cards = page.locator('.days > .day');
   await cards.nth(1).locator('[data-act="day-move"][data-d="-1"]').click();
-  await expect(cards.nth(0).locator('.day-n')).toHaveText('DAY 1');
-  await expect(cards.nth(1).locator('.day-n')).toHaveText('DAY 2');
+  await expect(cards.nth(0).locator('.day-n')).toHaveText('Day 1');
+  await expect(cards.nth(1).locator('.day-n')).toHaveText('Day 2');
   await expect.poll(() => fake.splits[0].days.some(d => d.same)).toBe(false);
 });
 
@@ -152,7 +152,7 @@ test('a split day can\'t be a third session of the same day', async ({ page }) =
   await login(page, fake, 'A');
   await page.goto('/splits/' + fake.splits[0].id);
   const cards = page.locator('.days > .day');
-  await expect(cards.nth(1).locator('.day-n')).toHaveText('DAY 1 · 2ND SESSION');
+  await expect(cards.nth(1).locator('.day-n')).toHaveText('Day 1 · 2nd session');
   await expect(cards.nth(2).locator('[data-act="day-same"]')).toHaveCount(0);
 });
 

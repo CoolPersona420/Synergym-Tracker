@@ -72,7 +72,7 @@ test('phone: changing tab, the band behind the dock stays put the whole way', as
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backgroundImage)).toMatch(/^linear-gradient\(.* 70%\)$/);
 });
 
-test('phone: changing tab, the icon hops; the page change and a sheet blur as they move and leave no blur behind', async ({ page }, info) => {
+test('phone: changing tab, the icon hops; the page fades up with no blur, a sheet pours from its button, and nothing is left blurred', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'the phone dock');
   await capable(page);
   await login(page, new FakeSupabase(benchHistory()), 'A');
@@ -85,7 +85,7 @@ test('phone: changing tab, the icon hops; the page change and a sheet blur as th
         const t = a.effect && a.effect.target, pe = a.effect && a.effect.pseudoElement;
         const kf = a.effect && a.effect.getKeyframes ? a.effect.getKeyframes() : [];
         const blur = kf.some(k => /blur/.test(k.filter || ''));
-        if (pe && /view-transition-new\(root\)/.test(pe) && blur) out.add('page-blur');
+        if (pe && /view-transition-new\(root\)/.test(pe)) out.add(blur ? 'page-blur' : 'page-fade');
         if (t && t.tagName === 'svg' && t.closest('.nav-i[data-v="history"]') && kf.some(k => k.translate && k.translate !== '0 0' && k.translate !== '0px 0px')) out.add('hop');
       }
       if (performance.now() - t0 < 900) requestAnimationFrame(step); else r([...out]);
@@ -94,37 +94,40 @@ test('phone: changing tab, the icon hops; the page change and a sheet blur as th
   }));
   await page.waitForTimeout(30);
   await page.click('#nav [data-v="history"]');
-  expect((await seen).sort()).toEqual(['hop', 'page-blur']);
+  expect((await seen).sort()).toEqual(['hop', 'page-fade']);
   await expect(page).toHaveURL(/\/history$/);
   await page.waitForTimeout(700);
   /* no dot: the new tab is marked by its icon alone, and nothing on the dock is left blurred */
   await expect(page.locator('#nav .nav-glow')).toHaveCount(0);
   await expect(page.locator('#nav .nav-i.on')).toHaveAttribute('data-v', 'history');
   expect(await page.evaluate(() => [...document.querySelectorAll('#nav .nav-i, #nav .nav-i svg')].every(e => getComputedStyle(e).filter === 'none' || !/blur/.test(getComputedStyle(e).filter)))).toBe(true);
-  /* a sheet pours out of its button (with liquid motion: a clip that grows from the button; without it, it comes up
-     blurred) and settles sharp, with no filter or clip left on it (a filter would keep anything glassy inside it from
-     seeing through) */
+  /* a sheet pours out of its button (a clip that grows from the button) and settles with no filter or clip left on
+     it (a filter would keep anything glassy inside it from seeing through) */
   await page.goto('/');
   await page.locator('[data-act="start-menu"]:visible').first().click();
   const sp = page.locator('#sheet .sp'); await expect(sp).toBeVisible();
   await page.waitForTimeout(40);
   const kf = await sp.evaluate(el => el.getAnimations().flatMap(a => a.effect.getKeyframes()).map(k => (k.filter || '') + ' ' + (k.clipPath || '')).join(' '));
-  expect(kf).toMatch(/blur|inset\(/);
+  expect(kf).toMatch(/inset\(/);
   await expect.poll(() => sp.evaluate(el => getComputedStyle(el).filter)).toBe('none');
   await expect.poll(() => sp.evaluate(el => getComputedStyle(el).clipPath)).toBe('none');
 });
 
-test('phone: on a lite device the band is the same fade, and nothing moves with motion blur', async ({ page }, info) => {
+test('phone: on a lite device the band is the same fade, and nothing in the app moves with motion blur', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'the phone dock');
   await page.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 2 }); });
   await login(page, new FakeSupabase({ ...benchHistory(), profile: { theme: 'nord' } }), 'A');
   await expect(page.locator('html')).toHaveClass(/\blite\b/);
   const v = await page.evaluate(() => { const el = document.querySelector('.dock-veil'), c = getComputedStyle(el);
-    return { image: c.backgroundImage, layers: el.children.length, mb: getComputedStyle(document.documentElement).getPropertyValue('--mb').trim() }; });
+    /* every @keyframes in the app, nested ones too; the brush title is a paint stroke, not motion */
+    const walk = rules => [...rules].flatMap(r => r.cssRules && !(r instanceof CSSKeyframesRule) ? walk(r.cssRules) : [r]);
+    const kf = [...document.styleSheets].flatMap(sh => { try { return walk(sh.cssRules); } catch { return []; } }).filter(r => r instanceof CSSKeyframesRule);
+    return { image: c.backgroundImage, layers: el.children.length, n: kf.length, blurs: kf.filter(r => r.name !== 'g-brush' && /blur\(/.test(r.cssText)).map(r => r.name) }; });
   /* Nord's page colour, solid at the foot */
   expect(v.image).toContain('rgb(46, 52, 64) 70%');
   expect(v.layers).toBe(0);
-  expect(v.mb).toBe('0');
+  expect(v.n).toBeGreaterThan(10);
+  expect(v.blurs).toEqual([]);
 });
 
 test('phone: in every theme the dock reads without its dot, and so do the dial\'s ruler and the rest time', async ({ page }, info) => {

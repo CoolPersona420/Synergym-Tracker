@@ -1,4 +1,4 @@
-/* The toast: frosted glass like the session bar; swipe it up to dismiss, a tap clears one without a button. */
+/* The toast: frosted glass like the session bar, above the dock; swipe it down to dismiss, a tap clears one without a button. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
 
@@ -41,15 +41,15 @@ test('the toast is glass like the session bar, with a solid action button', asyn
   expect(solid).toBeTruthy();
 });
 
-test('swiping the toast up dismisses it without undoing; a short pull springs back', async ({ page }) => {
+test('swiping the toast down dismisses it without undoing; a short pull springs back', async ({ page }) => {
   const { fake, live, lat } = await swapToast(page);
   /* a little pull: it comes back, still showing */
-  await drag(page, -12);
+  await drag(page, 12);
   await page.waitForTimeout(600);
   await expect(page.locator('#toast')).toHaveClass(/show/);
   await expect.poll(() => page.locator('#toast').evaluate(el => el.style.translate)).toBe('');
-  /* a real swipe up: gone, and the swap stays */
-  await drag(page, -70);
+  /* a real swipe down: gone, and the swap stays */
+  await drag(page, 70);
   await expect(page.locator('#toast')).not.toHaveClass(/show/);
   await expect(page.locator('#toast')).toBeHidden();
   await expect(page.locator('[data-item="L1"] h3')).toHaveText('Lat Pulldown');

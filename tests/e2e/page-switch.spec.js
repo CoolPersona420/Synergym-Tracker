@@ -1,28 +1,33 @@
 // @ts-check
-/* changing tab never empties the screen or ghosts one page over the other: the new page slides in whole over the old
-   one, which stays solid underneath, and moves as one piece (a crossfade, with the parts fading in too, made a blink on
-   every tab change) */
+/* changing page is a morph fade: the page you leave fades out in a blink, the new one fades up into place (down,
+   going back), and it shows only once the old one has all but gone, so the two are never seen at once. The page moves
+   as one piece: its parts are there at full strength and don't rise on their own. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login } from './fake-supabase.js';
 
 const tab = (page, v) => page.locator(`#nav .nav-i[data-v="${v}"]`);
 
-/* what the page looks like on the first frame of the change: the old page's animation, and the new page's first part */
+/* what the page looks like on the first frame of the change: the old page's animation, the new page's, and its first part */
 const firstFrame = page => page.evaluate(() => new Promise(res => {
   const look = () => {
     const vt = document.getAnimations().filter(a => /** @type {KeyframeEffect} */ (a.effect)?.pseudoElement?.startsWith('::view-transition'));
     if (!vt.length) return requestAnimationFrame(look);
-    const pick = n => vt.find(a => /** @type {KeyframeEffect} */ (a.effect).pseudoElement === `::view-transition-${n}(root)`);
-    const fades = a => !!a && /** @type {KeyframeEffect} */ (a.effect).getKeyframes().some(k => 'opacity' in k && Number(k.opacity) < 1);
-    const old = pick('old'), neu = pick('new');
+    const on = n => vt.filter(a => /** @type {KeyframeEffect} */ (a.effect).pseudoElement === `::view-transition-${n}(root)`);
+    const kf = a => /** @type {KeyframeEffect} */ (a.effect).getKeyframes();
+    const fades = a => kf(a).some(k => 'opacity' in k && Number(k.opacity) < 1);
+    const dur = a => Number(a.effect.getComputedTiming().duration);
+    const old = on('old')[0], neu = on('new'), show = neu.find(fades);
+    /* when the new page starts to show: the last moment it is still fully clear */
+    const clear = show ? Math.max(...kf(show).filter(k => Number(k.opacity) === 0).map(k => Number(k.computedOffset))) : 0;
     const view = /** @type {HTMLElement} */ (document.getElementById('view')), rv = view.querySelector('.rv');
     const cs = rv && getComputedStyle(rv);
     res({
       nav: document.documentElement.dataset.nav,
       oldName: old && /** @type {CSSAnimation} */ (old).animationName,
-      oldFades: fades(old),
-      newName: neu && /** @type {CSSAnimation} */ (neu).animationName,
-      newFades: fades(neu),
+      oldFades: !!old && fades(old),
+      oldMs: old ? dur(old) : 0,
+      newNames: neu.map(a => /** @type {CSSAnimation} */ (a).animationName).sort(),
+      showsAt: show ? clear * dur(show) : 0,
       vtIn: view.classList.contains('vt-in'),
       rise: cs && cs.animationName,
       opacity: cs && Number(cs.opacity),
@@ -31,7 +36,19 @@ const firstFrame = page => page.evaluate(() => new Promise(res => {
   look();
 }));
 
-test('a tab change never empties the screen', async ({ page }) => {
+/* the old page fades out; the new one moves (up, or down going back) and fades in only as the old one has all but gone */
+const morphFade = (r, move) => {
+  expect(r.oldName).toBe('mf-out');
+  expect(r.oldFades).toBe(true);
+  expect(r.newNames).toEqual([move, 'mf-show']);
+  expect(r.showsAt).toBeGreaterThanOrEqual(r.oldMs * 0.75);
+  /* the page moves as one piece: its parts are there at full strength and don't rise on their own */
+  expect(r.vtIn).toBe(true);
+  expect(r.rise).toMatch(/^none\b/);
+  expect(r.opacity).toBe(1);
+};
+
+test('a tab change is a morph fade: the old page goes in a blink and the new one fades up, never both at once', async ({ page }) => {
   await login(page, new FakeSupabase(), 'A');
   test.skip(!(await page.evaluate(() => 'startViewTransition' in document)), 'no view transitions in this browser');
   await expect(page.locator('#view.enter')).toBeVisible();
@@ -40,23 +57,12 @@ test('a tab change never empties the screen', async ({ page }) => {
     await tab(page, to).click();
     const r = await f;
     expect(r.nav).toBe(nav);
-    /* on a phone the old page eases back as the new one comes over it; beside the sidebar it holds still (it is what
-       the sidebar sits on) and the new page slides over the content column only */
-    const wide = await page.evaluate(() => matchMedia('(min-width:60rem)').matches);
-    if (wide) expect(r.oldName).toBeFalsy(); else expect(r.oldName).toMatch(/^tab-out-/);
-    expect(r.newName).toMatch(wide ? /^tab-in-[lr]-wide$/ : /^tab-in-[lr]$/);
-    /* neither page fades: the new one slides in solid over the old one, which stays solid underneath */
-    expect(r.oldFades).toBe(false);
-    expect(r.newFades).toBe(false);
-    /* the page moves as one piece: its parts are there at full strength and don't rise on their own */
-    expect(r.vtIn).toBe(true);
-    expect(r.rise).toMatch(/^none\b/);
-    expect(r.opacity).toBe(1);
+    morphFade(r, 'mf-rise');
     await page.waitForFunction(() => !document.documentElement.classList.contains('vt'));
   }
 });
 
-test('a page opened from a list still rises in, its parts with it', async ({ page }) => {
+test('a page opened from a list fades up into place, and going back it settles down into place', async ({ page }) => {
   await login(page, new FakeSupabase({ exercises: [{ id: 'e-bench', name: 'Bench Press', muscle: 'Chest', kind: 'w' }] }), 'A');
   test.skip(!(await page.evaluate(() => 'startViewTransition' in document)), 'no view transitions in this browser');
   await tab(page, 'exercises').click();
@@ -64,11 +70,14 @@ test('a page opened from a list still rises in, its parts with it', async ({ pag
   const f = firstFrame(page);
   await page.locator('.exrow [data-act="open-ex"]').first().click();
   const r = await f;
-  /* going in is upward, and the parts rise the same way, at full strength */
   expect(r.nav).toBe('fwd');
-  expect(r.oldFades).toBe(false);
-  expect(r.rise).toMatch(/^rise-in\b/);
-  expect(r.opacity).toBe(1);
+  morphFade(r, 'mf-rise');
+  await page.waitForFunction(() => !document.documentElement.classList.contains('vt'));
+  const g = firstFrame(page);
+  await page.goBack();
+  const b = await g;
+  expect(b.nav).toBe('back');
+  morphFade(b, 'mf-drop');
 });
 
 test('without a view transition, the parts still fade in as before', async ({ page }) => {

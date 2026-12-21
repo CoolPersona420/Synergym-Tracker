@@ -55,13 +55,14 @@ test('the glass, and the band behind the dock, take their colour from the theme'
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backgroundImage)).toMatch(/rgba\(46, 52, 64, 0\.8\)|color\(srgb 0\.18\d* 0\.20\d* 0\.25\d* \/ 0\.8\)/);
 });
 
-test('sheets are a floating pane of frosted glass on a phone', async ({ page }) => {
+test('sheets are a floating pane of solid paper on a phone: nothing behind shows through', async ({ page }) => {
   await capable(page);
   const { live, fake } = account(); await login(page, fake, 'A');
   await page.goto('/session/' + live.id);
   await page.click('[data-act="sess-menu"]');
   const sp = page.locator('#sheet .sp'); await expect(sp).toBeVisible();
-  expect((await look(page, '#sheet .sp')).bf).toContain('blur(28px)');
+  const pane = await look(page, '#sheet .sp');
+  expect(pane.bf).toBe('none'); expect(pane.bg).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
   const b = await sp.boundingBox(), vw = page.viewportSize().width;
   expect(b.x).toBeGreaterThanOrEqual(7); expect(b.x + b.width).toBeLessThanOrEqual(vw - 7);
 });

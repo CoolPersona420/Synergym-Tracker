@@ -1,5 +1,5 @@
-/* The glass finish: light on the edges of cards and the + button, in every theme, without changing a theme's
-   colours. (The phone dock has no bar to catch it: its icons float.) */
+/* The quiet look: cards are flat paper in the theme's own colour, edged by a hairline, with no sheen or shadow; glass
+   is kept for what floats, and the + button keeps its gloss. (The phone dock has no bar: its icons float.) */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
 
@@ -12,19 +12,19 @@ const look = page => page.evaluate(() => {
   /* the Start colour: the theme's solid, or its standout colour where it has one */
   p.style.background = 'var(--ring)'; document.body.append(p);
   const solid = getComputedStyle(p).backgroundColor; p.remove();
-  return { bg: cs.backgroundColor, surface, img: cs.backgroundImage, shadow: cs.boxShadow, ring: ring.boxShadow,
+  return { bg: cs.backgroundColor, surface, img: cs.backgroundImage, shadow: cs.boxShadow, border: cs.borderTopStyle + ' ' + cs.borderTopWidth, ring: ring.boxShadow,
     ringBg: ring.backgroundColor, solid, pill: getComputedStyle(document.querySelector('.nav'), '::before').content };
 });
 
-for (const [theme, rim] of [['volt', 'rgba(255, 255, 255, 0.6)'], ['auto', 'rgb(255, 255, 255)']]) {
-  test(`${theme}: cards catch light on their top edge and keep the theme's colour`, async ({ page }, info) => {
+for (const theme of ['volt', 'auto']) {
+  test(`${theme}: cards are flat paper in the theme's colour, edged by a hairline, with no sheen or shadow`, async ({ page }, info) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await login(page, new FakeSupabase({ ...benchHistory(), profile: theme === 'auto' ? {} : { theme } }), 'A');
     const l = await look(page);
     expect(l.bg).toBe(l.surface);
-    expect(l.img).toContain('linear-gradient');
-    expect(l.img).toContain('radial-gradient');
-    expect(l.shadow).toContain(`${rim} 0px 1px 0px 0px inset`);
+    expect(l.img).toBe('none');
+    expect(l.shadow).toBe('none');
+    expect(l.border).toBe('solid 1px');
     /* the + keeps its colour, with a gloss on top */
     expect(l.ringBg).toBe(l.solid);
     expect(l.ring).toContain('inset');

@@ -31,7 +31,7 @@ export function toast(msg, act) {
   if (act) { const b = document.createElement('button'); b.className = 'toast-act'; b.textContent = act.label; b.onclick = () => { hideToast(); act.fn(); }; t.append(b); }
   t.style.translate = ''; t.classList.add('show'); armToast(act ? 5000 : 2800);
 }
-/* swipe the toast up to send it away: it follows the finger (pulling down gives a little), goes on a long or quick
+/* swipe the toast down to send it away: it follows the finger (pulling up gives a little), goes on a long or quick
    swipe and springs back otherwise. Its time stops while it's held. A tap clears one without a button. */
 function toastSwipe(t) {
   let y0 = null, dy = 0, t0 = 0, moved = false;
@@ -43,12 +43,12 @@ function toastSwipe(t) {
   t.addEventListener('pointermove', e => {
     if (y0 == null) return; dy = e.clientY - y0;
     if (!moved && Math.abs(dy) > 6) { moved = true; t.classList.add('drag'); try { t.setPointerCapture(e.pointerId); } catch {} }
-    if (moved) t.style.translate = `0 ${dy < 0 ? dy : Math.sqrt(dy) * 3}px`;
+    if (moved) t.style.translate = `0 ${dy > 0 ? dy : -Math.sqrt(-dy) * 3}px`;
   });
   const end = () => {
     if (y0 == null) return; y0 = null;
     const v = dy / Math.max(1, performance.now() - t0);
-    if (moved && (dy < -28 || v < -0.4)) { hideToast(); return; }
+    if (moved && (dy > 28 || v > 0.4)) { hideToast(); return; }
     t.classList.remove('drag'); t.style.translate = '';
     if (!moved && !t.classList.contains('act')) return hideToast();
     armToast(toastLeft);

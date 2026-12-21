@@ -1,9 +1,9 @@
-/* Liquid motion (src/ui/liquid.js): a panel pours out of the button tapped and is that button's colour while it's
-   open. Start a session and Add exercise open at their button, with no handle to pull; put away, a panel drains back
-   into its button, following it if the page has moved, and the button shows again only once it has. A coloured panel
-   is solid like its button, so nothing of the page shows through; its header that stays put is clear, and once the
-   list runs under it the edge behind it is that same colour. A glass button's panel stays glass. Phone only, like the
-   floating sheets. */
+/* Liquid motion (src/ui/liquid.js): a panel pours out of the button tapped, the button's colour fading into the
+   panel's own paper as it opens (morph fade). Start a session and Add exercise open at their button, with no handle to
+   pull; put away, a panel drains back into its button, following it if the page has moved, and the button shows again
+   only once it has. Every panel is solid paper, whatever button it came from, so nothing of the page shows through;
+   its header that stays put is clear, and once the list runs under it the edge behind it is that same paper. Phone
+   only, like the floating sheets. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
 
@@ -25,34 +25,34 @@ const RGB = `c => { const n = (c.match(/[\\d.]+/g) || []).map(Number), srgb = c.
 const paint = loc => loc.evaluate((el, f) => { const rgb = eval(f);
   for (const e of [el, ...el.querySelectorAll('*')]) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.a >= .9) return c.rgb; } return null; }, RGB);
 const look = page => sp(page).evaluate((e, f) => { const rgb = eval(f), cs = getComputedStyle(e), c = rgb(cs.backgroundColor);
-  return { dyed: e.classList.contains('lq-dye'), bg: c.a === 1 ? c.rgb : `${c.rgb} at ${c.a}`, blur: cs.backdropFilter || cs.webkitBackdropFilter || 'none' }; }, RGB);
+  return { bg: c.a === 1 ? c.rgb : `${c.rgb} at ${c.a}`, blur: cs.backdropFilter || cs.webkitBackdropFilter || 'none' }; }, RGB);
+/* the theme's paper (--bg), as the panel would paint it */
+const paper = page => page.evaluate(f => { const d = document.createElement('div'); d.style.background = 'var(--bg)'; document.body.append(d);
+  const c = eval(f)(getComputedStyle(d).backgroundColor).rgb; d.remove(); return c; }, RGB);
 const bgOf = loc => loc.evaluate((e, f) => eval(f)(getComputedStyle(e).backgroundColor).rgb, RGB);
-const inkOf = loc => loc.evaluate((e, f) => eval(f)(getComputedStyle(e).color).rgb, RGB);
 const traces = page => page.evaluate(() => ({ hidden: document.querySelectorAll('.lq-hide').length, copies: document.querySelectorAll('.lq-sheet,.rp-ghost').length }));
 const startEmpty = async page => {
   await page.locator('[data-act="start-menu"]:visible').first().click();
   await page.click('[data-st-foot="0"]'); await page.waitForSelector('.s-top'); await page.waitForTimeout(900);
 };
 
-test('Start a session opens at its + in its colour, solid, with no handle; the ✕ drains it back and the + shows again', async ({ page }) => {
+test('Start a session opens at its + as solid paper, with no handle; the ✕ drains it back and the + shows again', async ({ page }) => {
   await capable(page);
   await login(page, new FakeSupabase(benchHistory()), 'A');
   const plus = page.locator('[data-act="start-menu"]:visible').first();
-  const colour = await paint(plus);
   await plus.click();
   await settled(page);
   await expect(page.locator('#sheet')).toHaveClass(/\bat\b/);
-  expect(await look(page)).toEqual({ dyed: true, bg: colour, blur: 'none' });
+  expect(await look(page)).toEqual({ bg: await paper(page), blur: 'none' });
   await expect(page.locator('#sheet .grab')).toBeHidden();
   /* the + it came out of is hidden while it's out */
   expect((await traces(page)).hidden).toBe(1);
   await page.locator('#sheet .xbtn').click();
   await expect(page.locator('#sheet')).toBeHidden();
   await expect.poll(() => traces(page)).toEqual({ hidden: 0, copies: 0 });
-  await expect(sp(page)).not.toHaveClass(/\blq-dye\b/);
 });
 
-test('Add exercise hangs from its +, one solid colour; its header is clear until the list runs under it', async ({ page }) => {
+test('Add exercise hangs from its +, solid paper; its header is clear until the list runs under it', async ({ page }) => {
   await capable(page);
   const data = benchHistory();
   for (const n of ['Incline Press', 'Dumbbell Fly', 'Cable Crossover', 'Barbell Row', 'Lat Pulldown', 'Seated Row', 'Overhead Press', 'Lateral Raise', 'Squat', 'Leg Press', 'Leg Curl', 'Barbell Curl', 'Dips'])
@@ -60,19 +60,19 @@ test('Add exercise hangs from its +, one solid colour; its header is clear until
   await login(page, new FakeSupabase(data), 'A');
   await startEmpty(page);
   const plus = page.locator('[data-act="add-ex"]');
-  const colour = await paint(plus);
   await plus.click();
   await settled(page);
+  const colour = await paper(page);
   await expect(page.locator('#sheet')).toHaveClass(/\bat\b.*\bhang\b|\bhang\b.*\bat\b/);
   /* from the + where it is now (it keeps its place while hidden): the page may still have been settling when tapped */
   const at = await plus.boundingBox(), box = await sp(page).boundingBox();
   expect(Math.abs(box.y - at.y)).toBeLessThanOrEqual(2);
-  expect(await look(page)).toEqual({ dyed: true, bg: colour, blur: 'none' });
+  expect(await look(page)).toEqual({ bg: colour, blur: 'none' });
   /* the header that stays put over the list has no colour of its own, so there's no strip above it or step below it */
   const edge = () => page.locator('.pk-top').evaluate((e, f) => { const c = getComputedStyle(e, '::before'); return { on: +c.opacity, bg: eval(f)(c.backgroundColor).rgb }; }, RGB);
   expect(await page.locator('.pk-top').evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
   expect((await edge()).on).toBe(0);
-  /* the list runs under it: an edge comes up behind it in the panel's colour */
+  /* the list runs under it: an edge comes up behind it in the panel's paper */
   await sp(page).evaluate(e => { e.scrollTop = 120; });
   await expect.poll(async () => (await edge()).on).toBe(1);
   expect((await edge()).bg).toBe(colour);
@@ -105,34 +105,32 @@ test('picking an exercise: the panel drains into the + wherever the page puts it
   expect(await traces(page)).toEqual({ hidden: 0, copies: 0 });
 });
 
-test('a glass button\'s panel stays glass; a red one keeps its buttons readable; Reduce motion keeps the colour', async ({ page }) => {
+test('every panel is solid paper: the ⋯ menu, Finish with nothing logged (its Delete still red), and with Reduce motion', async ({ page }) => {
   await capable(page);
   await login(page, new FakeSupabase(benchHistory()), 'A');
   await startEmpty(page);
-  /* the session's ⋯ is glass: its panel is the frosted pane it always was */
+  const bg = await paper(page);
+  /* the session's ⋯: nothing behind it shows through (its buttons read as ghosts through the old frosted pane) */
   await page.click('[data-act="sess-menu"]');
   await settled(page);
-  const g = await look(page);
-  expect(g.dyed).toBe(false); expect(g.blur).toContain('blur(');
+  expect(await look(page)).toEqual({ bg, blur: 'none' });
   await page.keyboard.press('Escape'); await expect(page.locator('#sheet')).toBeHidden();
   await page.waitForTimeout(800);
-  /* Finish with nothing logged: a red panel, its Delete button the panel's text colour with red letters */
+  /* Finish with nothing logged: from the red button, a paper panel; Delete is the one red thing on it */
   const fin = page.locator('[data-act="finish"]'), red = await paint(fin);
   await fin.click();
   await settled(page);
-  expect((await look(page)).bg).toBe(red);
-  const del = page.locator('#sheet .btn.danger');
-  expect(await inkOf(del)).toBe(red); expect(await bgOf(del)).not.toBe(red);
+  expect((await look(page)).bg).toBe(bg);
+  expect(await bgOf(page.locator('#sheet .btn.danger'))).not.toBe(bg);
   await page.keyboard.press('Escape'); await expect(page.locator('#sheet')).toBeHidden();
-  /* with Reduce motion nothing pours, but the panel is still its button's colour */
+  expect(red).not.toBe(bg);
+  /* with Reduce motion nothing pours, and the panel is the same paper */
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const plus = page.locator('[data-act="add-ex"]'), colour = await paint(plus);
-  await plus.click();
+  await page.locator('[data-act="add-ex"]').click();
   await expect(sp(page)).toBeVisible();
-  expect((await look(page)).bg).toBe(colour);
+  expect((await look(page)).bg).toBe(bg);
   await page.locator('#sheet .xbtn').click();
   await expect(page.locator('#sheet')).toBeHidden();
-  await expect(sp(page)).not.toHaveClass(/\blq-dye\b/);
 });
 
 /* Safari (every browser on an iPhone) says 4 cores for anything under 8 and never how much memory there is: that
@@ -152,20 +150,20 @@ const caught = (page, find) => page.evaluate(find => new Promise(r => {
   step();
 }), find.toString());
 
-test('an iPhone gets the motion: a panel moves with its shape and frosts once it has landed; switches slide by left', async ({ page }) => {
+test('an iPhone gets the motion: a panel moves with its shape and lands as solid paper; switches slide by left', async ({ page }) => {
   await iphone(page);
   await login(page, new FakeSupabase(benchHistory()), 'A');
   await expect(page.locator('html')).toHaveClass(/\blq\b/);
   await expect(page.locator('html')).not.toHaveClass(/\blite\b/);
   await startEmpty(page);
-  /* the session's ⋯ opens a glass panel */
+  /* the session's ⋯ opens a panel that moves with its shape */
   const pour = caught(page, () => { const el = document.querySelector('#sheet .sp'); return el ? el.getAnimations() : []; });
   await page.click('[data-act="sess-menu"]');
   const as = await pour, props = as.flatMap(a => a.props);
   expect(as.some(a => a.mv)).toBe(true);
-  expect(props).toEqual(expect.arrayContaining(['--lq-x', '--lq-y', '--lq-s', 'clipPath', 'backdropFilter']));
+  expect(props).toEqual(expect.arrayContaining(['--lq-x', '--lq-y', '--lq-s', 'clipPath']));
   await settled(page);
-  expect((await look(page)).blur).toContain('blur(');
+  expect((await look(page)).blur).toBe('none');
   await expect(sp(page)).not.toHaveClass(/\blq-mv\b/);
   await page.keyboard.press('Escape'); await expect(page.locator('#sheet')).toBeHidden();
   /* a segmented control's pill and a switch's knob */
@@ -194,26 +192,30 @@ const springOf = (page, sel) => page.evaluate(sel => new Promise(r => {
   step();
 }), sel);
 
-test('a panel comes out of its button on a spring that never goes past: from the button to its size, and back into it the same way', async ({ page }) => {
+test('a panel grows out of its button on a spring that settles without going visibly past, and goes back into it on one with no give', async ({ page }) => {
   await login(page, new FakeSupabase(benchHistory()), 'A');
   await page.goto('/history'); await page.waitForTimeout(900);
+  const btn = await page.locator('[data-act="hf-month"]').boundingBox();
   const open = springOf(page, '#sheet .sp');
   await page.click('[data-act="hf-month"]');
   const o = await open; expect(o).not.toBeNull();
   const s = o.map(k => k.s);
   /* a frame about every 16 ms, worked out in the app, so it moves the same in every browser */
   expect(s.length).toBeGreaterThan(20);
-  /* what's in it starts a little smaller and grows with it to full size, only ever growing: no bounce */
-  expect(s[0]).toBeCloseTo(.86, 2); expect(Math.max(...s)).toBe(1); expect(s.at(-1)).toBe(1);
-  s.slice(1).forEach((v, i) => expect(v).toBeGreaterThanOrEqual(s[i] - 1e-4));
+  await settled(page);
+  /* it starts at the button's size (the panel scaled down until it is the button) and grows to its own */
+  const box = await sp(page).boundingBox(), k0 = Math.min(1, Math.max(.04, btn.width / box.width, btn.height / box.height));
+  expect(s[0]).toBeCloseTo(k0, 2); expect(s.at(-1)).toBe(1);
+  /* morph fade's spring (420 ms, bounce .06) goes past by a hair at most: nothing you can see swells and settles */
+  expect(Math.max(...s)).toBeLessThanOrEqual(1.001);
+  s.slice(1).forEach((v, i) => expect(v).toBeGreaterThanOrEqual(s[i] - 1e-3));
   /* then its outline lets its shadow out */
   expect(o.at(-1).clip).toMatch(/^inset\(-48px/);
-  await settled(page);
   /* closed, it goes back into the button and stays there, only ever shrinking */
   const close = springOf(page, '.lq-sheet .sp');
   await page.keyboard.press('Escape');
   const c = /** @type {{s:number}[]} */ (await close).map(k => k.s);
-  expect(c[0]).toBe(1); expect(Math.min(...c)).toBeCloseTo(.86, 2); expect(c.at(-1)).toBeCloseTo(.86, 2);
+  expect(c[0]).toBe(1); expect(Math.min(...c)).toBeCloseTo(k0, 2); expect(c.at(-1)).toBeCloseTo(k0, 2);
   c.slice(1).forEach((v, i) => expect(v).toBeLessThanOrEqual(c[i] + 1e-4));
   await expect(page.locator('.lq-sheet')).toHaveCount(0);
 });

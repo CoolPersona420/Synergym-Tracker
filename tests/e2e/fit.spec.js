@@ -24,7 +24,9 @@ for (const [w, h] of [[320, 568], [360, 780], [390, 844], [844, 390]]) {
     const hist = benchHistory();
     const fake = new FakeSupabase({ ...hist, splits: [{ id: crypto.randomUUID(), name: 'A split with a fairly long name', days: [{ id: 'd1', type: 'Push', exercises: [{ id: 'x1', exId: hist.exercises[0].id, name: 'Bench Press', muscle: 'Chest', kind: 'w', sets: 3, reps: '8-12' }] }] }] });
     await login(page, fake, 'A');
-    const check = async name => { await page.waitForTimeout(500); expect(await page.evaluate(audit), name).toEqual(clean); };
+    /* a screen at rest: a panel still draining into its button is clipped to the button's shape, so its box can
+       pass the edge for a moment without anything showing or the page scrolling */
+    const check = async name => { await page.waitForTimeout(500); await expect.poll(() => page.locator('.lq-mv').count()).toBe(0); expect(await page.evaluate(audit), name).toEqual(clean); };
     await check('home');
     for (const p of ['/splits', '/splits/' + fake.splits[0].id, '/exercises', '/history', '/settings', '/guide', '/coach', '/exercises/' + hist.exercises[0].id, '/w/week', '/w/bw', '/w/consistency', '/logbook']) { await page.goto(p); await check(p); }
     await page.goto('/'); await page.locator('[data-act="start-menu"]:visible').first().click(); await page.locator('[data-st-foot]', { hasText: 'Blank session' }).click();

@@ -123,10 +123,10 @@ test('a sheet opens at its top, not scrolled to where the last one was left', as
   await expect(sp(page)).not.toHaveClass(/\bsc-top\b/);
 });
 
-test('a glass button\'s menu, with no bar in it, stays frosted glass', async ({ page }) => {
+test('a menu with no bar in it is the same solid paper, with no blur', async ({ page }) => {
   await setup(page);
   await page.click('[data-act="item-menu"][data-item="B1"]');
   await settled(page);
   const s = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('#sheet .sp')); return { bg: c.backgroundColor, blur: c.backdropFilter || c.webkitBackdropFilter }; });
-  expect(s.blur).toContain('blur('); expect(s.bg).not.toMatch(/^rgb\(/);
+  expect(s.blur).toBe('none'); expect(s.bg).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
 });

@@ -129,7 +129,7 @@ test('an edit that beats a 1RM set by hand raises it by itself; the coach plans 
   expect(exRow(fake, ex.id).one_rm).toBe(100);
   await page.goto('/exercises/' + ex.id);
   await expect(page.locator('.orm-card .bignum')).toContainText('139.5');
-  await expect(page.locator('.orm-card')).toContainText('Updates by itself');
+  await expect(page.locator('.orm-card')).toContainText(/From \d/);
   await expect.poll(() => page.locator('#view .card', { hasText: 'next time' }).first().innerText()).not.toBe(coachBefore);
 });
 

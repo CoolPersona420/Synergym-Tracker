@@ -61,7 +61,7 @@ test('missed weeks bring the badge down, and the best tier stays on record', asy
   const card = page.locator('.tier-card');
   await expect(card.locator('.tier-n')).toHaveText(/Tier III$/i);
   await expect(card).toContainText('Best: Tier V');
-  await expect(card.locator('.tier-list li .badge:not(.acc)')).toHaveText('best');
+  await expect(card.locator('.tier-list li .badge:not(.acc)')).toHaveText('Best');
 });
 
 test('nothing logged: no badge on Home, and the page says how to start', async ({ page }) => {

@@ -26,7 +26,7 @@ test('a new session shows a dash and no chart until its first set is logged; the
   else { await page.locator('#nav .nav-train').click(); await page.locator('#sheet-body button', { hasText: 'Pull' }).first().click(); }
   await page.waitForSelector('.s-top');
   await expect(page.locator('#sint .n')).toHaveText('–');
-  await expect(page.locator('#stier')).toHaveText('Fills in as you log sets');
+  await expect(page.locator('#stier')).toHaveText('No sets yet');
   await expect(page.locator('#wave')).toBeHidden();
   /* the heading: which day first, the start time, a dot for live (and the word, for screen readers) */
   const meta = page.locator('.s-meta > span').first();
