@@ -114,6 +114,44 @@ function sourceOf(from) {
   if (ir && ir.width > 4) s.icon = { html: svg.outerHTML, w: ir.width, h: ir.height, color: getComputedStyle(svg).color, dx: ir.left + ir.width / 2 - (r.left + r.width / 2), dy: ir.top + ir.height / 2 - (r.top + r.height / 2) };
   return s;
 }
+/* ---------- the panel in the button's colour ----------
+   A panel poured out of a coloured button stays that colour while it's open (a red sheet from the red +, a black one
+   from the black +): its background is the button's, its text the button's text colour, and everything in it reads
+   the same tokens mixed from those two (style.css, .lq-dye). A see-through button (glass) or one the colour of the
+   paper (a card) opens a panel of plain paper. */
+const rgbaOf = c => {
+  let m = c && c.match(/^rgba?\(([^)]+)\)$/);
+  if (m) { const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
+  m = c && c.match(/^color\(srgb\s+([^)]+)\)$/);
+  if (m) { const p = m[1].split(/[\s/]+/).filter(Boolean).map(parseFloat); return [p[0] * 255, p[1] * 255, p[2] * 255, p.length > 3 ? p[3] : 1]; }
+  return null;
+};
+const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+const css = ([r, g, b]) => `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+function under() {
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;width:0;height:0;background:var(--bg)';
+  document.body.append(d); const c = rgbaOf(getComputedStyle(d).backgroundColor); d.remove(); return c && c[3] > .5 ? c : [237, 237, 237, 1];
+}
+function dye(el, s) {
+  undye(el);
+  /* a see-through (glass) button opens paper */
+  const c = s && rgbaOf(s.color); if (!c || c[3] < .9) return;
+  const pg = under(), bg = c[3] < .995 ? [0, 1, 2].map(i => c[i] * c[3] + pg[i] * (1 - c[3])) : c;
+  /* a button in the paper's own colour (a card, a field: under 1.5 to 1 against it in every theme, where every + is
+     over 2) opens paper: a panel a shade off the page reads as a mistake */
+  if (contrast(bg, pg) < 1.6) return;
+  /* its text colour, or black or white, whichever reads on it */
+  let ink = rgbaOf(s.ink);
+  if (!ink || ink[3] < .6 || contrast(ink, bg) < 3) ink = contrast([255, 255, 255], bg) >= contrast([0, 0, 0], bg) ? [255, 255, 255] : [14, 14, 14];
+  el.style.setProperty('--dye', css(bg)); el.style.setProperty('--dye-ink', css(ink));
+  el.classList.add('lq-dye'); el.classList.toggle('lq-dark', lum(bg) < .3);
+}
+/* back to its own colours (a sheet that closed, or opens again from something else) */
+export function undye(el) {
+  if (!el || !el.classList.contains('lq-dye')) return;
+  el.classList.remove('lq-dye', 'lq-dark'); el.style.removeProperty('--dye'); el.style.removeProperty('--dye-ink');
+}
 /* The page can be drawn again while a panel is open (pick an exercise and the session redraws, and may scroll):
    the button it came from is then a new element, maybe somewhere else. A source keeps a way to find it again (its
    action and id), so the new one stays hidden while the panel is open and the panel drains back to where it is now,
@@ -240,7 +278,7 @@ function fadeIn(kids, sp, small) {
 function skin(el, s, at, k0, icon = true) {
   if (!s || !s.color) return null;
   const t = document.createElement('div'); t.className = 'lq-tint'; t.setAttribute('aria-hidden', 'true');
-  Object.assign(t.style, { background: s.color, top: el.scrollTop + 'px', height: el.clientHeight + 'px' });
+  Object.assign(t.style, { background: el.classList.contains('lq-dye') ? 'transparent' : s.color, top: el.scrollTop + 'px', height: el.clientHeight + 'px' });
   let i = null;
   if (s.icon && icon) {
     i = document.createElement('div'); i.className = 'lq-ico'; i.innerHTML = s.icon.html;
@@ -330,6 +368,8 @@ function fly(ps, xs, n, dur, fade) {
   return { anims, layer };
 }
 
+/* without the motion (Reduce motion, a slow device): the panel only takes the colour of what was tapped (or `from`) */
+export function tint(el, from) { try { if (el) dye(el, sourceOf(from)); } catch { /* its own colours, then */ } }
 /* open a panel out of what was just tapped (or `from`: an element). kids (what's in it) fade up as it opens. small:
    a menu-sized panel, quicker and with a touch more give (else worked out from its size). */
 /* (if anything goes wrong, nothing is left hidden: neither the button nor what it carried, here or in the panel) */
@@ -340,7 +380,7 @@ function pour1(el, { from, kids = [], carry, small }) {
   const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return null;
   const R = rectOf(b), src = sourceOf(from);
   const s = src ? src.r : { left: R.left + R.width / 2 - 26, top: R.top + R.height - 52, width: 52, height: 52 };
-  el._lqFrom = src || { r: s };
+  el._lqFrom = src || { r: s }; dye(el, src);
   if (small == null) small = R.width * R.height < innerWidth * innerHeight * .22;
   const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, srad = src ? src.rad : 26;
   /* what it carries is measured where it lands before anything moves (only what lands inside it) */

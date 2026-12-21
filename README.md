@@ -91,8 +91,10 @@ and it sweeps on each time you open a session.
 The session bar and toasts are clear glass. On Android and computers (Chromium) they bend what lies behind them at the
 rim, like the edge of a thick lens. The phone dock has no bar at all: its icons float over a band at the foot of the
 screen where the page fades into the background, and sliding along them makes them swell like a Mac's dock.
-Everything else is paper. Sheets, menus and Today's plan are solid panels in the theme's own colour, whatever button
-opened them, so nothing behind them shows through. A sheet whose list scrolls under a header or a Save row (the
+Everything else is solid, so nothing behind it shows through. A sheet or menu is the colour of the button that opened
+it: the red + opens a red Start, the black + a black Add exercise, with its text in the button's text colour and
+everything on it remade from those two so it stays readable. A see-through button, or a card the colour of the page,
+opens plain paper. A sheet whose list scrolls under a header or a Save row (the
 exercise picker, Muscle groups, Tags) reads as one piece: the header is clear until the list runs under it, then the
 list fades away beneath it in the panel's colour. Round buttons and chips are lightly tinted with one hairline edge,
 and cards are flat: no sheen, no glow, no coloured fringe. Every tint comes from the theme. On iPhone the glass is
@@ -236,9 +238,9 @@ small preview of the app in its own colours, and a pick colours the whole app at
 - **Liquid motion:** calm and subtle: everything settles once and nothing bounces. Buttons give a little under your
   finger and ease back once. A panel comes out of the button you tap on a smooth spring that never goes past where it
   lands (it starts exactly on the button, leads slightly along its long side, and what's in it softens into focus as
-  it comes; every frame is worked out by the app, so it moves the same in every browser), and the button's colour
-  fades into the panel's own paper as it opens (**morph fade**: 420 ms, a spring that settles without wobbling): Start
-  a session grows out of the red +, Add exercise opens where its + is, the rest timer's card and the theme picker
+  it comes; every frame is worked out by the app, so it moves the same in every browser), and it keeps the button's
+  colour while it is open (**morph fade**: 420 ms, a spring that settles without wobbling; a see-through button's tint
+  fades into a paper panel): Start a session grows out of the red + as a red panel, Add exercise opens where its + is, the rest timer's card and the theme picker
   grow out of their buttons. Pages change with the same fade and a small rise. Every panel opens at its button: it drops down
   from one near the top of the screen and rises from one near the bottom, and a question it asks opens in the same
   place. Menus and questions are compact, beside the button. Put away, it goes back into the button the same way,

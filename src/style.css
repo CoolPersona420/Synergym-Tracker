@@ -3357,6 +3357,26 @@ html.lq .btn:not([disabled]):active{transform:translateY(1px)}
 .lq-carry > *{will-change:transform,opacity}
 .lq-held{visibility:hidden!important}
 .lq-now,.lq-now *{transition:none!important}
+/* a panel in the colour of the button it came from (--dye, with --dye-ink its text; liquid.js dye): the red + opens a
+   red Start, the black + a black Add exercise. It and everything in it read the theme's tokens remade from those two, so
+   cards, fields, lines and buttons inside still read on it, and the control glass inside is mixed from the panel's
+   colours, not the page's. Solid, like every sheet: nothing behind it shows or blurs. */
+.lq-dye{--bg:var(--dye);--page:none;--surface:color-mix(in srgb,var(--dye-ink) 10%,var(--dye));--surface-2:color-mix(in srgb,var(--dye-ink) 15%,var(--dye));
+  --field:color-mix(in srgb,var(--dye-ink) 9%,var(--dye));--line:color-mix(in srgb,var(--dye-ink) 22%,var(--dye));
+  --ink:var(--dye-ink);--ink-2:color-mix(in srgb,var(--dye-ink) 82%,var(--dye));--muted:color-mix(in srgb,var(--dye-ink) 68%,var(--dye));
+  --accent:var(--dye-ink);--on-accent:var(--dye);--solid:var(--dye-ink);--solid-ink:var(--dye);--ring:var(--dye-ink);--ring-ink:var(--dye);
+  --good:var(--dye-ink);--bad:var(--dye-ink);--glass:var(--dye);
+  --lg-tint:color-mix(in srgb,var(--surface) 50%,transparent);--lg-frost:var(--surface);
+  --lg-thick:var(--dye);--lg-ctl:color-mix(in srgb,var(--surface-2) 62%,transparent);
+  --lg-edge:color-mix(in srgb,var(--dye-ink) 10%,transparent);
+  --lg-hi:rgba(255,255,255,.95);--lg-hi2:rgba(255,255,255,.5);--lg-sheen:rgba(255,255,255,.5);--lg-shade:rgba(0,0,0,.045);
+  --lg-rim-s:inset 0 1px 0 var(--lg-hi),inset 0 -.5px 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge),inset 0 8px 8px -7px var(--lg-sheen),inset 0 1.5px 1px -.5px var(--lg-warm),inset 0 -1.5px 1px -.5px var(--lg-cool);
+  background:var(--dye)!important;background-image:none!important;color:var(--dye-ink);color-scheme:light;-webkit-backdrop-filter:none;backdrop-filter:none}
+.lq-dye.lq-dark{color-scheme:dark;--lg-hi:rgba(255,255,255,.4);--lg-hi2:rgba(255,255,255,.14);--lg-sheen:rgba(255,255,255,.1);--lg-shade:rgba(0,0,0,.25)}
+/* red and green go to the panel's text colour there (they could be the panel's own colour), so a button painted with
+   one is painted like the panel's solid buttons instead */
+.lq-dye .btn.danger{background:var(--dye-ink);color:var(--dye)}
+.sheet .sp.lq-dye{--sp-edge:var(--bg);--sp-frost:none}
 /* a closing sheet's copy, draining away; nothing in it can be pressed */
 .lq-sheet{pointer-events:none}
 .lq-sheet .sp{animation:none}

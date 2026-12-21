@@ -31,7 +31,7 @@ import { topPanel } from './ui/toppanel.js';
 import { swipeRows } from './ui/swiperow.js';
 import { dockDrag } from './ui/dockdrag.js';
 import { tactile } from './ui/tactile.js';
-import { liquidInit, liquid, pour, drain, stop as lqStop, unhide, relink, paintOf, pillFlow, knobFlow, tapped, spring as settle } from './ui/liquid.js';
+import { liquidInit, liquid, pour, drain, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow, knobFlow, tapped, spring as settle } from './ui/liquid.js';
 import { segDrag } from './ui/segdrag.js';
 import { reorderDrag } from './ui/reorder.js';
 import { PLATES, BARS, platesFor, sideText } from './lib/plates.js';
@@ -2503,7 +2503,7 @@ function openRestPick(b) {
   p.innerHTML = `<div class="rp-h">${on ? 'Make this rest' : 'Rest for'}</div><div class="rp-c">${REST_PICKS.map(v =>
     `<button class="chip${v === now ? ' on' : ''}" data-act="rest-pick" data-s="${v}" aria-pressed="${v === now}">${mmss(v * 1000).replace(/^0/, '')}</button>`).join('')}</div>`;
   document.body.append(p); RP = p; buzz(10);
-  if (liquid()) { p.style.animation = 'none'; pour(p, { from: b, kids: [...p.children] }); }
+  if (liquid()) { p.style.animation = 'none'; pour(p, { from: b, kids: [...p.children] }); } else tint(p, b);
   (p.querySelector('.on') || p.querySelector('button')).focus({ preventScroll: true });
 }
 /* a copy that only drains away: nothing in it can be pressed, named or found (no ids, roles, labels-for or data-*) */
@@ -3231,6 +3231,7 @@ function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('
     /* after whatever fills it in the same moment (a day picker draws its days right after opening), before it's drawn */
     if (liquid()) { sp0.style.animation = 'none'; sp0.style.visibility = 'hidden'; const g = sheetGen;
       queueMicrotask(() => { sp0.style.visibility = ''; if (g === sheetGen && !sh.hidden) { placeSheet(sh, sp0, at); pour(sp0, { from: at || undefined, kids: [$('#sheet .grab'), ...$('#sheet-body').children], carry: carry ? carry.open(sp0) : null }); } }); }
+    else tint(sp0, at || undefined);
   }
   const f = $('#sheet-body').querySelector('input:not([type=hidden]),button'); if (f && matchMedia('(pointer:fine)').matches) f.focus(); }
 function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.remove('open'); w.setAttribute('aria-expanded', 'false'); }
@@ -3243,7 +3244,8 @@ function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.rem
       husk(sc); husk(c);
       c.style.animation = 'none'; w.append(sc, c); document.body.append(w); c.scrollTop = sp.scrollTop;
       drain(c, { src, scrim: sc, clear: true, done: () => w.remove(), carry: carry ? carry.close(c, sp) : null });
-    } else if (src) unhide({ _lqFrom: src }); }
+    } else if (src) unhide({ _lqFrom: src });
+    undye(sp); }
   $('#sheet').hidden = true; $('#sheet').classList.remove('at', 'hang', 'pop'); $('#sheet-body').innerHTML = ''; document.body.style.overflow = ''; const sp = $('#sheet .sp'); sp.style.transform = sp.style.transition = sp.style.animation = ''; const sc = $('#sheet .scrim'); sc.style.opacity = sc.style.transition = '';
   const after = sheetAfter; sheetAfter = null; if (after) after();
   const from = sheetFrom; sheetFrom = null; if (from && from.isConnected && from !== document.body && matchMedia('(pointer:fine)').matches) try { from.focus({ preventScroll: true }); } catch {}
@@ -5022,7 +5024,7 @@ function openThemes(from) {
   document.body.appendChild(thx); document.documentElement.classList.add('thx-open');
   const on = thx.querySelector('.thx-c.on'); if (on) thx.scrollTop = Math.max(0, on.offsetTop - (innerHeight - on.offsetHeight) / 2);
   if (liquid() && from) pour(thx, { from });
-  else { const k = thx.animate(frames, thxTiming(.5)); k.onfinish = () => { if (thx) thx.style.clipPath = 'none'; }; }
+  else { if (from) tint(thx, from); const k = thx.animate(frames, thxTiming(.5)); k.onfinish = () => { if (thx) thx.style.clipPath = 'none'; }; }
   thx.querySelector('.thx-in').animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], thxTiming(.45, liquid() && from ? .3 : .06));
   setTimeout(() => thx && thx.querySelector('.xbtn')?.focus({ preventScroll: true }), 60);
 }

@@ -1,9 +1,10 @@
-/* Liquid motion (src/ui/liquid.js): a panel pours out of the button tapped, the button's colour fading into the
-   panel's own paper as it opens (morph fade). Start a session and Add exercise open at their button, with no handle to
-   pull; put away, a panel drains back into its button, following it if the page has moved, and the button shows again
-   only once it has. Every panel is solid paper, whatever button it came from, so nothing of the page shows through;
-   its header that stays put is clear, and once the list runs under it the edge behind it is that same paper. Phone
-   only, like the floating sheets. */
+/* Liquid motion (src/ui/liquid.js): a panel pours out of the button tapped and is that button's colour while it's
+   open (the red + opens a red Start, the black + a black Add exercise), its text the button's text colour. A
+   see-through button, or one the colour of the paper, opens paper. Start a session and Add exercise open at their
+   button, with no handle to pull; put away, a panel drains back into its button, following it if the page has moved,
+   and the button shows again only once it has. Every panel is solid, so nothing of the page shows through; its header
+   that stays put is clear, and once the list runs under it the edge behind it is the panel's own colour. Phone only,
+   like the floating sheets. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
 
@@ -25,7 +26,12 @@ const RGB = `c => { const n = (c.match(/[\\d.]+/g) || []).map(Number), srgb = c.
 const paint = loc => loc.evaluate((el, f) => { const rgb = eval(f);
   for (const e of [el, ...el.querySelectorAll('*')]) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.a >= .9) return c.rgb; } return null; }, RGB);
 const look = page => sp(page).evaluate((e, f) => { const rgb = eval(f), cs = getComputedStyle(e), c = rgb(cs.backgroundColor);
-  return { bg: c.a === 1 ? c.rgb : `${c.rgb} at ${c.a}`, blur: cs.backdropFilter || cs.webkitBackdropFilter || 'none' }; }, RGB);
+  return { dyed: e.classList.contains('lq-dye'), bg: c.a === 1 ? c.rgb : `${c.rgb} at ${c.a}`, blur: cs.backdropFilter || cs.webkitBackdropFilter || 'none' }; }, RGB);
+/* how well the panel's text reads on it (WCAG contrast) */
+const legible = page => sp(page).evaluate((e, f) => { const rgb = eval(f), cs = getComputedStyle(e);
+  const lum = s => { const [r, g, b] = s.split(',').map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+  const [x, y] = [lum(rgb(cs.color).rgb), lum(rgb(cs.backgroundColor).rgb)].sort((p, q) => q - p); return (x + .05) / (y + .05); }, RGB);
+const inkOf = loc => loc.evaluate((e, f) => eval(f)(getComputedStyle(e).color).rgb, RGB);
 /* the theme's paper (--bg), as the panel would paint it */
 const paper = page => page.evaluate(f => { const d = document.createElement('div'); d.style.background = 'var(--bg)'; document.body.append(d);
   const c = eval(f)(getComputedStyle(d).backgroundColor).rgb; d.remove(); return c; }, RGB);
@@ -36,23 +42,28 @@ const startEmpty = async page => {
   await page.click('[data-st-foot="0"]'); await page.waitForSelector('.s-top'); await page.waitForTimeout(900);
 };
 
-test('Start a session opens at its + as solid paper, with no handle; the ✕ drains it back and the + shows again', async ({ page }) => {
+test('Start a session opens at its + in its colour (red in Mono), solid and readable, with no handle; the ✕ drains it back', async ({ page }) => {
   await capable(page);
   await login(page, new FakeSupabase(benchHistory()), 'A');
   const plus = page.locator('[data-act="start-menu"]:visible').first();
+  const colour = await paint(plus);
+  expect(colour).not.toBe(await paper(page));
   await plus.click();
   await settled(page);
   await expect(page.locator('#sheet')).toHaveClass(/\bat\b/);
-  expect(await look(page)).toEqual({ bg: await paper(page), blur: 'none' });
+  expect(await look(page)).toEqual({ dyed: true, bg: colour, blur: 'none' });
+  expect(await legible(page)).toBeGreaterThanOrEqual(4.5);
   await expect(page.locator('#sheet .grab')).toBeHidden();
   /* the + it came out of is hidden while it's out */
   expect((await traces(page)).hidden).toBe(1);
   await page.locator('#sheet .xbtn').click();
   await expect(page.locator('#sheet')).toBeHidden();
   await expect.poll(() => traces(page)).toEqual({ hidden: 0, copies: 0 });
+  /* back to its own colours once it's put away */
+  await expect(sp(page)).not.toHaveClass(/\blq-dye\b/);
 });
 
-test('Add exercise hangs from its +, solid paper; its header is clear until the list runs under it', async ({ page }) => {
+test('Add exercise hangs from its +, one solid colour; its header is clear until the list runs under it', async ({ page }) => {
   await capable(page);
   const data = benchHistory();
   for (const n of ['Incline Press', 'Dumbbell Fly', 'Cable Crossover', 'Barbell Row', 'Lat Pulldown', 'Seated Row', 'Overhead Press', 'Lateral Raise', 'Squat', 'Leg Press', 'Leg Curl', 'Barbell Curl', 'Dips'])
@@ -62,17 +73,18 @@ test('Add exercise hangs from its +, solid paper; its header is clear until the 
   const plus = page.locator('[data-act="add-ex"]');
   await plus.click();
   await settled(page);
-  const colour = await paper(page);
+  const colour = await paint(plus);
   await expect(page.locator('#sheet')).toHaveClass(/\bat\b.*\bhang\b|\bhang\b.*\bat\b/);
   /* from the + where it is now (it keeps its place while hidden): the page may still have been settling when tapped */
   const at = await plus.boundingBox(), box = await sp(page).boundingBox();
   expect(Math.abs(box.y - at.y)).toBeLessThanOrEqual(2);
-  expect(await look(page)).toEqual({ bg: colour, blur: 'none' });
+  expect(await look(page)).toEqual({ dyed: true, bg: colour, blur: 'none' });
+  expect(await legible(page)).toBeGreaterThanOrEqual(4.5);
   /* the header that stays put over the list has no colour of its own, so there's no strip above it or step below it */
   const edge = () => page.locator('.pk-top').evaluate((e, f) => { const c = getComputedStyle(e, '::before'); return { on: +c.opacity, bg: eval(f)(c.backgroundColor).rgb }; }, RGB);
   expect(await page.locator('.pk-top').evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
   expect((await edge()).on).toBe(0);
-  /* the list runs under it: an edge comes up behind it in the panel's paper */
+  /* the list runs under it: an edge comes up behind it in the panel's colour */
   await sp(page).evaluate(e => { e.scrollTop = 120; });
   await expect.poll(async () => (await edge()).on).toBe(1);
   expect((await edge()).bg).toBe(colour);
@@ -105,32 +117,50 @@ test('picking an exercise: the panel drains into the + wherever the page puts it
   expect(await traces(page)).toEqual({ hidden: 0, copies: 0 });
 });
 
-test('every panel is solid paper: the ⋯ menu, Finish with nothing logged (its Delete still red), and with Reduce motion', async ({ page }) => {
+test('a glass button opens paper; a red one keeps its buttons readable; Reduce motion keeps the colour', async ({ page }) => {
   await capable(page);
   await login(page, new FakeSupabase(benchHistory()), 'A');
   await startEmpty(page);
   const bg = await paper(page);
-  /* the session's ⋯: nothing behind it shows through (its buttons read as ghosts through the old frosted pane) */
+  /* the session's ⋯ is see-through: its menu is plain paper, and nothing behind it shows through */
   await page.click('[data-act="sess-menu"]');
   await settled(page);
-  expect(await look(page)).toEqual({ bg, blur: 'none' });
+  expect(await look(page)).toEqual({ dyed: false, bg, blur: 'none' });
   await page.keyboard.press('Escape'); await expect(page.locator('#sheet')).toBeHidden();
   await page.waitForTimeout(800);
-  /* Finish with nothing logged: from the red button, a paper panel; Delete is the one red thing on it */
+  /* Finish with nothing logged: a red panel from the red button, its Delete the panel's text colour with red letters */
   const fin = page.locator('[data-act="finish"]'), red = await paint(fin);
   await fin.click();
   await settled(page);
-  expect((await look(page)).bg).toBe(bg);
-  expect(await bgOf(page.locator('#sheet .btn.danger'))).not.toBe(bg);
+  expect((await look(page)).bg).toBe(red);
+  expect(await legible(page)).toBeGreaterThanOrEqual(4.5);
+  const del = page.locator('#sheet .btn.danger');
+  expect(await inkOf(del)).toBe(red); expect(await bgOf(del)).not.toBe(red);
   await page.keyboard.press('Escape'); await expect(page.locator('#sheet')).toBeHidden();
-  expect(red).not.toBe(bg);
-  /* with Reduce motion nothing pours, and the panel is the same paper */
+  /* with Reduce motion nothing pours, but the panel is still its button's colour */
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.locator('[data-act="add-ex"]').click();
+  const plus = page.locator('[data-act="add-ex"]'), colour = await paint(plus);
+  await plus.click();
   await expect(sp(page)).toBeVisible();
-  expect((await look(page)).bg).toBe(bg);
+  expect((await look(page)).bg).toBe(colour);
   await page.locator('#sheet .xbtn').click();
   await expect(page.locator('#sheet')).toBeHidden();
+  await expect(sp(page)).not.toHaveClass(/\blq-dye\b/);
+});
+
+/* a button the colour of the paper (the current-theme card in Settings) opens paper, not a panel a shade off the page */
+test('a paper-coloured button opens paper', async ({ page }) => {
+  await capable(page);
+  await login(page, new FakeSupabase(benchHistory()), 'A');
+  await page.click('#nav [data-v="prefs"]');
+  const card = page.locator('[data-act="th-pop"]').first();
+  /* it is painted, in a shade of the paper */
+  expect(await paint(card)).not.toBeNull();
+  await card.click();
+  const thx = page.locator('.thx');
+  await expect(thx).toBeVisible();
+  await expect.poll(() => thx.evaluate(e => e.getAnimations().filter(a => a.playState === 'running').length)).toBe(0);
+  await expect(thx).not.toHaveClass(/\blq-dye\b/);
 });
 
 /* Safari (every browser on an iPhone) says 4 cores for anything under 8 and never how much memory there is: that

@@ -17,15 +17,15 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
   numbers. Cards are flat paper, with no sheen, glow or coloured fringe; nothing drifts behind the page; a number
   has no dot after it and a Logbook row no triangle before it. The intensity bars are ink, so green only ever means
   done or better.
-- **Morph fade:** a panel grows out of the button you tapped and the button's colour fades into the panel's own
-  paper, with a short spring that settles without wobbling (420 ms). Closing reverses it. Pages change with the same
-  fade and a small rise, and the new page shows only as the old one has gone. One motion everywhere, instead of four
-  different ones, and no motion blur anywhere, so it stays smooth on a low-end phone.
+- **Morph fade:** a panel grows out of the button you tapped, in that button's colour (a see-through button's tint
+  fades into paper), with a short spring that settles without wobbling (420 ms). Closing reverses it. Pages change
+  with the same fade and a small rise, and the new page shows only as the old one has gone. One motion everywhere,
+  instead of four different ones, and no motion blur anywhere, so it stays smooth on a low-end phone.
 - **Undo under your thumb:** messages sit at the bottom, just above the dock or the session bar, so they never
   cover the back or ⋯ buttons at the top and their **Undo** is in reach. Swipe one down to send it away.
-- **Panels you can read:** every sheet and menu is solid paper. Nothing behind them shows through (the ⋯ menu used
-  to show the buttons under it), and a sheet no longer takes the colour of its button: Start opens on paper, not a
-  wall of red.
+- **Panels you can read:** every sheet and menu is solid, so nothing behind it shows through (the ⋯ menu used to
+  show the buttons under it). Each keeps the colour of the button that opened it, the + its theme's colour, with
+  everything on it remade from that colour so it reads; a see-through button or a card opens plain paper.
 - **Finish, on one sheet:** the figures sit in one row split by hairlines, and **Against last** and **Next** are
   rows, not boxes inside the sheet.
 - **Plain words:** the Logbook has no caption over its title, Exercises no paragraph about itself, a 1RM reads
