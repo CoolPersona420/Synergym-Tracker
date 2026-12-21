@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with the consistency badge, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.7.3, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.7.3-alpha`)
+> **Version 0.7.4, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.7.4-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -136,7 +136,8 @@ small preview of the app in its own colours, and a pick colours the whole app at
   from an exercise in **Edit tags**. Each exercise also keeps a free-text setup note
   (seat, grip). **Finish** shows a summary: a check draws itself, the intensity counts up as its gauge fills, then
   volume, sets, time and records, each lift's top set against last time (↑ 5 kg, ↑ 2 reps, with **PR** beside a
-  record) and what's next (the next split day and the targets for next time), with **Undo finish**. **Done** glides it
+  record) and what's next (the next split day, and the targets for this day next time, marked as deload targets
+  when the coach has lightened them), with **Undo finish**. **Done** glides it
   away and the session settles into its finished look: small ticks, no footers or bar, a card on how it went against
   last time and each lift's top set under its name.
   After a set is ticked, an optional **How many more could you do?** (0–4+, reps in reserve) is answered on one bar
@@ -166,7 +167,10 @@ small preview of the app in its own colours, and a pick colours the whole app at
 - **Plate calculator:** the plates for each side of the bar for any weight, with your bar remembered.
 - **Intensity and records:** every set and session gets an intensity score against your best; each
   exercise has a 1RM: the higher of one you set by hand and your best set's
-  estimate, so it updates itself when a set beats it (and follows a corrected set back down).
+  estimate, so it updates itself when a set beats it (and follows a corrected set back down); the line under the
+  name shows the change in one piece (est. 1RM 131.5 → 134 kg ↑). Under the score, **Set by set** draws each
+  set's intensity grouped by exercise; in a live session the sets still to do are dots, so it shows how far
+  through you are.
 - **Splits:** weekly plans with days, exercises, sets and reps and linked groups (an exercise's **⋯ › Replace
   exercise** swaps it for another in the same place, keeping its sets, reps and link); start from a template,
   reorder days, and share by @username (an invitation, with an optional message, that the other person accepts,
@@ -207,7 +211,8 @@ small preview of the app in its own colours, and a pick colours the whole app at
 - **Logbook:** one tab for every session, in History's old place on the dock and in the sidebar (and on the **L**
   key on a computer). A **Calendar | List** switch flips between a month calendar and the list of every session, and it
   opens on the one used last. Open a past session from either and Edit it (save as today's or update it); in
-  **Calendar**, also log a session for a day you missed, or mark a rest day. On a computer each day of the Calendar
+  **Calendar**, also log a session for a day you missed, or mark a rest day (a day that already has one offers
+  **+ Log** beside its date, clear of the dock). On a computer each day of the Calendar
   shows what was trained and its volume, with the day you picked and the month summed up beside it, and a click on any
   day of the Consistency map opens it. A session logged for a past day counts everywhere: the week, the Consistency
   map, records, estimates and the coach. Rows also edit straight from the List (swipe one, or the pencil beside it on

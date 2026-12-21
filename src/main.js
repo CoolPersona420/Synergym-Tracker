@@ -414,10 +414,11 @@ function ormLine(s, it) {
   const base = oneRmOf(it.exId, s.id), top = liveTop(s, it).v, saved = (savedOrm(it.exId)?.kg || 0) >= base - 1e-6 && base > 0;
   if (!base && !top) return `${esc(ex.muscle)} · first log`;
   const b = S.A.rec?.before.get(s.id + ':' + it.exId);
-  let t = `${esc(ex.muscle)}${b && b.w >= 0 ? ` · PR ${prSet({ w: b.w, r: b.wr }, ex)}` : ''} · ${saved ? '1RM' : 'est. 1RM'} ${base ? fmtW(roundW(base)) + ' ' + unit() : '—'}`;
-  if (top > base * 1.0001 && base > 0) t += ` · <em class="pr">today ${fmtW(roundW(top))} ↑</em>`;
-  else if (top > 0 && !base) t += ` · today ${fmtW(roundW(top))}`;
-  return t;
+  /* a set that beats your 1RM shows as the change, kept in one piece: est. 1RM 131.5 → 134 kg ↑ */
+  const lbl = saved ? '1RM' : 'est. 1RM', up = top > base * 1.0001 && base > 0;
+  const orm = up ? `<span class="nw">${lbl} ${fmtW(roundW(base))} → <em class="pr">${fmtW(roundW(top))} ${unit()} ↑</em></span>`
+    : `${lbl} ${base ? fmtW(roundW(base)) + ' ' + unit() : '—'}${top > 0 && !base ? ` · today ${fmtW(roundW(top))}` : ''}`;
+  return `${esc(ex.muscle)}${b && b.w >= 0 ? ` · PR ${prSet({ w: b.w, r: b.wr }, ex)}` : ''} · ${orm}`;
 }
 /* a ticked set that beats your 1RM raises it there and then (your 1RM is the higher of the one you set and your best
    set's estimate): a short message says so, once per new value. Fix the set and the 1RM follows it back. */
@@ -1502,7 +1503,7 @@ function todayContent() {
   let today;
   if (a) { const q = S.A.sess.get(a.id); today = `<div class="ts-live"><span class="dot live"></span><span><b>${esc(sessName(a))}</b><span class="muted">In progress · ${plural(q ? q.sets : 0, 'set')} logged</span></span><button class="btn sm" data-act="ts-go" data-to="resume" data-id="${a.id}">Resume</button></div>`; }
   else today = '';
-  if (done.length) today += `<div class="ts-kv"><div><b>${done.length}</b><span class="lbl">${done.length === 1 ? 'session' : 'sessions'}</span></div><div><b>${tot.sets}</b><span class="lbl">sets</span></div><div><b>${fmtVol(tot.vol)}</b><span class="lbl">volume</span></div><div><b>${tot.min}</b><span class="lbl">minutes</span></div></div>
+  if (done.length) today += `<div class="ts-kv"><div><b>${done.length}</b><span class="lbl">${done.length === 1 ? 'session' : 'sessions'}</span></div><div><b>${tot.sets}</b><span class="lbl">sets</span></div><div><b>${fmtVol(tot.vol)}</b><span class="lbl">volume</span></div><div><b>${tot.min}</b><span class="lbl">${tot.min === 1 ? 'minute' : 'minutes'}</span></div></div>
     <div class="list">${done.map(sessRowToday).join('')}</div>
     ${prs.length ? `<span class="lbl ts-sub">PRs today</span><div class="ts-prs">${prs.map(p => `<div><span class="pr">${PR_LABEL[p.kind]}</span><b>${esc(exName(p.exId) || 'Exercise')}</b><span>${prSet(p)}</span></div>`).join('')}</div>` : ''}`;
   else if (!a) today += isRestToday() ? `<p class="ts-note">${ICON.moon}Rest day. Recovery counts.</p>` : `<p class="ts-note">Nothing logged yet today.</p>`;
@@ -2200,12 +2201,22 @@ const intNum = a => a.int ? Math.round(a.int) : '–';
 const waveOn = s => s.items.some(it => it.sets.some(st => (S.A.set.get(st.id) || 0) > 0 || (+st.t > 0 && st.e)));
 const tierText = (a, live = false) => `${!a.int && a.ct ? 'Cardio' : !a.int && live ? 'Fills in as you log sets' : tier(a.int)}${a.prs.length ? ` · <em class="pr">${a.prs.length} PR</em>` : ''}${a.calib ? ' · calibrating' : ''}`;
 const stripHTML = a => `${a.sets || !a.ct ? `<span><b>${fmtVol(a.vol)}</b></span><span><b>${a.sets}</b> set${a.sets === 1 ? '' : 's'}</span>` : ''}${a.ct ? `<span><b>${fmtMin(a.ct)}</b> cardio</span>` : ''}<span><b>${a.ex}</b> exercise${a.ex === 1 ? '' : 's'}</span>${a.prs.length ? `<span class="pr">${a.prs.length} record${a.prs.length === 1 ? '' : 's'}</span>` : ''}`;
+/* set by set: one bar per set, its height the set's intensity, grouped by exercise with a gap between. A live session
+   shows each set still to do as a dot in its exercise's group, so the strip reads as how far through you are; a
+   finished one shows only the sets done. */
 function wave(s) {
-  const bars = []; for (const it of s.items) for (const st of it.sets) bars.push({ p: S.A.set.get(st.id) || (+st.t > 0 && st.e ? effortInt(st.e) : 0), d: st.done || !!s.endedAt });
-  const n = Math.max(bars.length, 24), W = n * 6, H = 54, ticks = [];
-  for (let i = 0; i < n; i++) ticks.push(`<rect class="tk" x="${i * 6 + 2.5}" y="${H / 2 - 0.5}" width="1" height="1"/>`);
-  const b = bars.map((x, i) => { if (!x.p) return ''; const h = Math.max(3, Math.min(100, x.p) / 100 * (H - 4)); return `<rect class="wb${x.d ? '' : ' o'}" x="${i * 6 + 1.5}" y="${(H - h) / 2}" width="3" height="${h}" rx="1.5"/>`; }).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMid meet" aria-label="Set intensity, in order">${ticks.join('')}${b}</svg>`;
+  const live = !s.endedAt, H = 54, parts = []; let x = 0, g = 0;
+  for (const it of s.items) {
+    const bars = it.sets.map(st => ({ p: S.A.set.get(st.id) || (+st.t > 0 && st.e ? effortInt(st.e) : 0), d: st.done || !live })).filter(b => b.p || live);
+    if (!bars.length) continue;
+    if (g++) x += 9;
+    for (const b of bars) {
+      if (b.p) { const h = Math.max(3, Math.min(100, b.p) / 100 * (H - 4)); parts.push(`<rect class="wb${b.d ? '' : ' o'}" x="${x + 1.5}" y="${(H - h) / 2}" width="3" height="${h}" rx="1.5"/>`); }
+      else parts.push(`<rect class="tk" x="${x + 2}" y="${H / 2 - 1}" width="2" height="2" rx="1"/>`);
+      x += 6;
+    }
+  }
+  return `<div class="lbl">Set by set · ${plural(g, 'exercise')}</div><svg viewBox="0 0 ${Math.max(x, 1)} ${H}" preserveAspectRatio="xMinYMid meet" aria-label="Set intensity, in order, by exercise">${parts.join('')}</svg>`;
 }
 /* the handle to drag an exercise to a new place: a live session, or one being edited, outside linking */
 const gripFor = () => { const s = cur(); return s && !locked(s) && !S.link ? '<span class="grip" data-grip aria-hidden="true" title="Drag to reorder"></span>' : ''; };
@@ -3889,8 +3900,14 @@ function nextTargets(s) {
   const out = [];
   for (const it of s.items) { const ex = exOf(it.exId); if (!ex || isCardio(ex) || out.length >= 6) continue;
     const x = dayPlan(s, it.exId), p = planFor(it.exId, { reps: x ? x.reps : null, sets: x ? x.sets : it.sets.length || 3 });
-    if (p && p.next && p.next.r > 0) out.push({ ex, n: p.next }); }
+    if (p && p.next && p.next.r > 0) out.push({ ex, n: p.next, why: p.why }); }
   return out;
+}
+/* what the targets are: lighter ones say why (a deload, due or on, or an easy day), so 80×4 after 90×5 isn't a puzzle */
+function tgLabel(tg) {
+  if (!coachOn()) return 'aim for';
+  const easy = tg.some(x => x.why === 'deload' || x.why === 'easy');
+  return !easy ? 'the coach’s targets' : tg.some(x => x.why === 'deload') || coach().deload.due ? 'deload targets' : 'lighter targets';
 }
 /* After Finish: a small check pops in by the title, the session's intensity counts up as its gauge fills, then lift by lift
    today's top set against last time's with its records, and what's next with the targets for next time. Done
@@ -3899,8 +3916,8 @@ function finishSheet(s, undo) {
   const a = S.A.sess.get(s.id); if (!a) return;
   const min = Math.max(1, Math.round((s.endedAt - s.startedAt) / 6e4)), name = esc(sessName(s)), prev = prevOf(s);
   const rows = finRows(s), nx = upNext(s), tg = nextTargets(s), D = x => `--d:${Math.min(x, 1.25).toFixed(2)}s`;
-  const tiles = a.sets ? [[fmtVol(a.vol), 'volume'], [a.sets, a.sets === 1 ? 'set' : 'sets'], [min, 'minutes'], [a.prs.length, a.prs.length === 1 ? 'record' : 'records']]
-    : [[fmtMin(a.ct), 'cardio'], [a.ex, a.ex === 1 ? 'exercise' : 'exercises'], [min, 'minutes']];
+  const tiles = a.sets ? [[fmtVol(a.vol), 'volume'], [a.sets, a.sets === 1 ? 'set' : 'sets'], [min, min === 1 ? 'minute' : 'minutes'], [a.prs.length, a.prs.length === 1 ? 'record' : 'records']]
+    : [[fmtMin(a.ct), 'cardio'], [a.ex, a.ex === 1 ? 'exercise' : 'exercises'], [min, min === 1 ? 'minute' : 'minutes']];
   const cmp = prev ? `Against last ${esc(sessName(prev))} · ${fmtDate(prev.startedAt)}` : rows.some(r => r.kind !== 'new') ? 'Against last time' : 'Top sets';
   let t = .82 + rows.length * .08;
   const html = `<div class="fin${calm() ? '' : ' fin-anim'}">
@@ -3914,7 +3931,7 @@ function finishSheet(s, undo) {
       <span class="set">${topTxt(r.top, r.ex)}</span>${chgChip(r)}</div>`).join('')}</div>` : ''}
     ${nx || tg.length ? `<span class="lbl fin-sub fin-in" style="${D(t += .1)}">Next</span><div class="fin-next fin-in" style="${D(t += .06)}">
       ${nx ? `<div class="up"><b>${esc(nx.type)}</b><span>Up next · ${esc(nx.day)} · ${esc(nx.split)}</span></div>` : ''}
-      ${tg.length ? `<div><span class="lbl">Next ${name}, ${coachOn() ? 'the coach’s targets' : 'aim for'}</span><div class="fin-tg">${tg.map(x => `<span>${esc(x.ex.name)} <b>${topTxt(x.n, x.ex)}</b></span>`).join('')}</div></div>` : ''}</div>` : ''}
+      ${tg.length ? `<div><span class="lbl">${name} next time · ${tgLabel(tg)}</span><div class="fin-tg">${tg.map(x => `<span>${esc(x.ex.name)} <b>${topTxt(x.n, x.ex)}</b></span>`).join('')}</div></div>` : ''}</div>` : ''}
     <div class="btns fin-in" style="${D(t + .1)}"><button class="btn line" id="fs-undo">${roll('Undo finish')}</button><button class="btn" data-act="fin-done">${roll('Done')}</button></div></div>`;
   openSheet(html, r => {
     sheetAfter = finSettle;
@@ -4199,13 +4216,15 @@ const LB_KEY = `<div class="lb-key" aria-hidden="true"><span class="lb-scale"><s
 function lbDay(k) {
   const t0 = dayStart(k), list = [...S.sessions.values()].filter(s => dayKey(s.startedAt) === k).sort((a, b) => a.startedAt - b.startedAt);
   const rest = (S.profile.restDays || []).includes(k), today = k === dayKey(Date.now()), dt = new Date(t0), full = list.filter(s => s.endedAt).length >= DAY_MAX;
-  return `<div class="lb-dh"><div><span class="lbl">${DAYS[dt.getDay()]}${today ? ' · today' : ''}</span><b>${dt.getDate()} ${MONTHS[dt.getMonth()]}</b></div></div>
+  /* a day with sessions offers another as a small + Log beside the date, where the dock can't cover it */
+  const more = list.length && !rest && !full;
+  return `<div class="lb-dh"><div><span class="lbl">${DAYS[dt.getDay()]}${today ? ' · today' : ''}</span><b>${dt.getDate()} ${MONTHS[dt.getMonth()]}</b></div>${more ? `<button class="btn line sm" data-act="lb-log" data-k="${k}" aria-label="Log another session on this day">${ICON.plus}Log</button>` : ''}</div>
   ${list.length ? `<div class="list">${list.map(s => rowDel(s, 'lb-open')).join('')}</div>`
     : rest ? `<div class="sec-done"><span class="dt-check rest" aria-hidden="true">${ICON.moon}</span><span><b>Rest day</b><span class="muted">Recovery counts.</span></span></div>`
     : `<p class="muted lb-none">Nothing logged on this day.</p>`}
   ${full ? `<p class="muted lb-none">${DAY_MAX} sessions is the most for one day.</p>` : ''}
   <div class="btns lb-acts">${rest ? `<button class="btn line" data-act="lb-rest" data-k="${k}" data-on="0">${ICON.moon}Undo rest day</button>`
-    : list.length ? '' : `<button class="btn line" data-act="lb-rest" data-k="${k}" data-on="1">${ICON.moon}Rest day</button>`}${!rest && !full ? `<button class="btn" data-act="lb-log" data-k="${k}">${ICON.plus}${list.length ? 'Log another' : 'Log a session'}</button>` : ''}</div>`;
+    : list.length ? '' : `<button class="btn line" data-act="lb-rest" data-k="${k}" data-on="1">${ICON.moon}Rest day</button>`}${!rest && !full && !list.length ? `<button class="btn" data-act="lb-log" data-k="${k}">${ICON.plus}Log a session</button>` : ''}</div>`;
 }
 function lbRefresh() { const L = lbState(), c = $('#lb-cal'), p = $('#lb-day'), m = $('#lb-sum'); if (c) { c.innerHTML = lbMonth(L); wireLogbook(); } if (p) p.innerHTML = lbDay(L.k); if (m) m.innerHTML = lbSum(L); }
 /* another month: the grid slides out one way and the new month in from the other */

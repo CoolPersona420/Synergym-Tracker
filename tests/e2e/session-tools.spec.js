@@ -69,7 +69,7 @@ test('the summary compares with the last time this split day was done, and says 
   await expect(page.locator('#sheet .fin-sub').first()).toContainText('Against last Push');
   await expect(page.locator('#sheet .fin-next .up')).toContainText('Pull');
   await expect(page.locator('#sheet .fin-next .up')).toContainText('Up next · Day 2 · PPL');
-  await expect(page.locator('#sheet .fin-next')).toContainText('Next Push, the coach’s targets');
+  await expect(page.locator('#sheet .fin-next')).toContainText('Push next time · the coach’s targets');
   await expect(page.locator('#sheet .fin-tg')).toContainText('Bench Press');
   /* Escape closes it too, and the page settles all the same */
   await page.keyboard.press('Escape');

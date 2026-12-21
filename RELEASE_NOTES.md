@@ -10,6 +10,23 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.7.4-alpha · 21 December 2026
+
+- **Log, clear of the dock:** in the Logbook calendar, a day you trained now offers a small **+ Log** beside its
+  date. It used to be a big **Log another** button that sat under the dock and the + button. Days with nothing
+  logged keep their two big buttons, **Rest day** and **Log a session**.
+- **Set by set, readable:** the row of bars under a session's score has a label (**Set by set · 5 exercises**) and
+  a small gap between exercises, so 15 sets read as five groups of three. In a live session each set still to do
+  is a dot in its exercise's group, so the strip shows how far through the workout you are; a finished session
+  shows only the sets done.
+- **The 1RM line in one piece:** when a set beats your estimated max, the line under the exercise's name reads
+  **est. 1RM 131.5 → 134 kg ↑** and never splits across two lines.
+- **Finish summary wording:** a one-minute session says "1 minute", not "1 minutes" (on Home's Completed today too).
+  The targets read **Legs next time · the coach's targets**, so they're no longer mistaken for the day up next, and
+  say **deload targets** when the coach has lightened them because a deload is due (or **lighter targets** on an easy
+  day).
+- **Full names in the split editor:** a long exercise name wraps onto a second line instead of being cut short.
+
 ## 0.7.3-alpha · 20 December 2026
 
 - **Catch up on missed days:** open the app after a day or more with nothing logged and Home asks about it. The
