@@ -185,7 +185,9 @@ small preview of the app in its own colours, and a pick colours the whole app at
   exercise** swaps it for another in the same place, keeping its sets, reps and link); start from a template,
   reorder days, and share by @username (an invitation, with an optional message, that the other person accepts,
   saving a copy to their splits, or declines; the sender sees each answer) or by link. On a phone its days sit a swipe apart, with a tab
-  for each. The + offers the next day first, or pick another.
+  for each. The Splits page shows the split you're on as a card a day, the next one in black, with **Make next** on the others
+  and the whole split's sets for each muscle under them. **Switch to this split** makes another one yours: Home, the + and
+  the Coach follow it until you switch again. The + offers the next day first, or pick another.
   **Calendar** adds a split's training days to the phone's own calendar as weekly events (an .ics file made on the
   device): pick the weekdays, a time and a reminder; each event's link (/go/…) opens that day's workout, started.
   A day can be marked "same day as" the one before for training twice a day (Day 1 · 2nd session).

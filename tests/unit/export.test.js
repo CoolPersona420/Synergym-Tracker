@@ -20,7 +20,7 @@ function account() {
     { id: 's2', name: 'Push', startedAt: t0 + 2 * 864e5, endedAt: null, notes: '', splitId: null, splitDay: null, items: [] }];
   const profile = { ...DEFAULT_PROFILE, name: 'Alex', username: 'alex', unit: 'kg', bw: 82, weekStart: 0, coachOn: false, theme: 'kanagawa', target: 4,
     restDays: ['2026-11-21'], liftGoals: [{ id: 'g1', exId: 'x1', kg: 160, by: null, at: t0, from: 150 }], bwLog: [{ t: t0, kg: 82 }],
-    nextDay: { sp: 'sp1', i: 0, at: t0 }, onboarded: true, activeSession: 'device-123' };
+    nextDay: { sp: 'sp1', i: 0, at: t0 }, mainSplit: 'sp1', onboarded: true, activeSession: 'device-123' };
   return { profile, library: [squat, run], sessions, splits: [split] };
 }
 
@@ -49,7 +49,7 @@ test('a JSON backup imports back with everything in it', () => {
   assert.equal(d.profile.weekStart, 0); assert.equal(d.profile.coachOn, false); assert.equal(d.profile.theme, 'kanagawa');
   assert.deepEqual(d.profile.restDays, ['2026-11-21']);
   assert.equal(d.profile.liftGoals.length, 1); assert.equal(d.profile.liftGoals[0].exId, ex.id);
-  assert.equal(d.profile.nextDay.sp, d.splits[0].id);
+  assert.equal(d.profile.nextDay.sp, d.splits[0].id); assert.equal(d.profile.mainSplit, d.splits[0].id);
   /* the live session comes back finished an hour after it started */
   assert.ok(d.sessions.find(x => x.name === 'Push').endedAt > 0);
 });

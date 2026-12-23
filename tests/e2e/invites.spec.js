@@ -21,7 +21,7 @@ test('an invitation waits at the top of Splits, with the message and a count on 
   await expect(badge(page)).toHaveText('1');
   await expect(page.locator('#nav .nav-i[data-v="splits"]')).toHaveAttribute('aria-label', 'Splits, 1 invitation waiting');
   await page.goto('/splits');
-  await expect(page.locator('.mgroup').first()).toContainText('Waiting for you');
+  await expect(page.locator('.gh').first()).toContainText('Waiting for you');
   await expect(card(page)).toContainText('Push Pull Legs');
   await expect(card(page)).toContainText('from @alex');
   await expect(card(page)).toContainText('3 training days');

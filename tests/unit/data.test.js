@@ -29,10 +29,18 @@ test('profile round-trips through its database row, bodyweight log included', ()
   assert.equal(profToDb({ ...DEFAULT_PROFILE }).bw_log, null);
 });
 
+test('the split you switched to is kept beside the day picked as up next, with or without one', () => {
+  const day = { sp: 'a', i: 2, at: 9 }, of = p => profToDb({ ...DEFAULT_PROFILE, ...p }).next_day, back = p => { const b = profFromDb(profToDb({ ...DEFAULT_PROFILE, ...p })); return [b.nextDay, b.mainSplit]; };
+  assert.equal(of({}), null); assert.deepEqual(of({ mainSplit: 'm' }), { main: 'm' }); assert.deepEqual(of({ nextDay: day }), day);
+  assert.deepEqual(back({}), [null, null]); assert.deepEqual(back({ mainSplit: 'm' }), [null, 'm']);
+  assert.deepEqual(back({ nextDay: day }), [day, null]); assert.deepEqual(back({ nextDay: day, mainSplit: 'm' }), [day, 'm']);
+  assert.equal(profFromDb({ next_day: { main: 7 } }).mainSplit, null);
+});
+
 test('an export parses with fresh ids and every reference remapped', () => {
   const file = {
     app: 'Synergym', version: 3, exportedAt: '2026-10-01T10:00:00Z',
-    profile: { unit: 'kg', bw: 80, nextDay: { sp: 'sp1', i: 1, at: 5 } },
+    profile: { unit: 'kg', bw: 80, nextDay: { sp: 'sp1', i: 1, at: 5 }, mainSplit: 'sp1' },
     library: [{ id: 'e1', name: 'Bench Press', muscle: 'Chest', kind: 'w' }, { id: 'e2', name: 'bench press', muscle: 'Chest' }, { id: 'e3', name: 'Pull-up', kind: 'bw' }],
     sessions: [{ id: 's1', startedAt: 1000, items: [{ id: 'i', exId: 'e2', sets: [{ id: 'a', w: 80, r: 8 }] }, { id: 'j', exId: 'gone', sets: [] }], splitId: 'sp1', splitDay: 1 }],
     splits: [{ id: 'sp1', name: 'PPL', days: [{ type: 'Push', exercises: [{ exId: 'e1', name: 'Bench Press', sets: 3, reps: '8' }] }] }]
@@ -45,7 +53,7 @@ test('an export parses with fresh ids and every reference remapped', () => {
   assert.equal(d.sessions[0].items[0].exId, bench.id);
   assert.equal(d.sessions[0].splitId, d.splits[0].id);
   assert.equal(d.splits[0].days[0].exercises[0].exId, bench.id);
-  assert.equal(d.profile.nextDay.sp, d.splits[0].id);
+  assert.equal(d.profile.nextDay.sp, d.splits[0].id); assert.equal(d.profile.mainSplit, d.splits[0].id);
   assert.ok(d.sessions[0].endedAt > d.sessions[0].startedAt);
 });
 

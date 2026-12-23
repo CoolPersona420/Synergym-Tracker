@@ -24,8 +24,14 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
   got in the last seven days. Tap a muscle for its sets, its last eight weeks, its best gain and its lifts, each with its
   whole line. Every lift in the list has its trend beside it and what it gained in 30 days. On a tablet or a computer the
   lifts stand in two columns.
-- **Today's plan is gone:** Home opens straight on your widgets. To put another day next, open the Coach and tap
-  **Change day**; the + still starts any day, or takes today off.
+- **Splits is a card a day:** the split you're on fills the page, one big card for each day, with the next one in black. Swipe
+  for the others, tap one to edit it, or **Make next** to train it next. Open **All days** under them for the sets each
+  muscle gets and what's left out. A new account starts with one split picked for its goal and days.
+- **Switch splits, and it stays:** **Switch to this split** makes another split yours. Home, the + and the Coach follow it from
+  then on, also when you train a blank session or a day from another split in between.
+- **No more divider lines** on Splits, Exercises and in menus: space, headings and soft blocks set things apart.
+- **Today's plan is gone:** Home opens straight on your widgets. To put another day next, tap **Make next** on
+  it in Splits; the + still starts any day, or takes today off.
 - **Quicker, calmer motion:** pages and panels arrive sooner on one spring, and each tab comes in from its own side of the
   dock. Slow phones and Reduce motion still get none of it.
 - **Less empty space:** a session opens with the first set in the top third of the screen, its score on the line under its

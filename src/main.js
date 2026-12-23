@@ -614,13 +614,16 @@ function dayLabel(days, i) { if (!days || !days[i]) return `Day ${i + 1}`; const
 const doneToday = () => { const t = dayKey(Date.now()); return sorted().filter(s => s.endedAt && dayKey(s.startedAt) === t && s.items.some(it => it.sets.some(setLogged))); };
 /* a planned second session: the split day before it was trained today */
 const plannedSecond = (spid, i) => { const sp = S.splits.get(spid); return !!sp && isSecond(sp.days, i) && doneToday().some(s => s.splitId === spid && s.splitDay === i - 1); };
-function nextSplitDay() {
+/* the split you're on: the one you switched to, as long as you keep it; until you ever do, the one you last trained.
+   plain: what its order says, leaving out a day picked by hand */
+function nextSplitDay(plain = false) {
   if (!S.splits.size) return null;
   /* a day the user picked by hand wins until they start their next session */
   const pk = S.profile.nextDay, newest = sorted()[0];
-  if (pk && (!newest || newest.startedAt < pk.at)) { const sp = S.splits.get(pk.sp), d = sp && sp.days[pk.i]; if (d && !isRestDay(d)) return { sp, i: pk.i, picked: true }; }
-  const last = sorted().find(s => s.splitId && S.splits.has(s.splitId));
-  const sp = last ? S.splits.get(last.splitId) : [...S.splits.values()].sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  if (!plain && pk && (!newest || newest.startedAt < pk.at)) { const sp = S.splits.get(pk.sp), d = sp && sp.days[pk.i]; if (d && !isRestDay(d)) return { sp, i: pk.i, picked: true }; }
+  const main = S.splits.get(S.profile.mainSplit), own = main && main.days.some(d => !isRestDay(d)) ? main : null;
+  const last = sorted().find(s => (own ? s.splitId === own.id : s.splitId && S.splits.has(s.splitId)));
+  const sp = own || (last ? S.splits.get(last.splitId) : [...S.splits.values()].sort((a, b) => b.updatedAt - a.updatedAt)[0]);
   if (!sp || !sp.days.length || sp.days.every(isRestDay)) return null;
   const used = last && last.splitId === sp.id ? last.splitDay : -1;
   let i = ((used ?? -1) + 1) % sp.days.length;
@@ -1004,6 +1007,7 @@ function afterRender(entered) {
   if (S.view === 'today' && S.loaded && S.profile.onboarded) tierCheck();
   if (S.view === 'logbook') wireLogbook();
   if (S.view === 'split' && S.spAt && S.spAt.i) spGo(S.spAt.i, false);
+  if (S.view === 'splits') swShow();
   if (S.view === 'today' && S.loaded && !S.hinted && coarse.matches && !reduced) {
     S.hinted = true;
     let n = 0; try { n = +localStorage.getItem('sg-fab-hint') || 0; localStorage.setItem('sg-fab-hint', n + 1); } catch {}
@@ -2785,8 +2789,8 @@ function exList() {
   const groups = new Map(); for (const e of lib) { if (!groups.has(e.muscle)) groups.set(e.muscle, []); groups.get(e.muscle).push(e); }
   const wk = new Map(muscleSets(7)), order = [...muscles(), ...[...groups.keys()].filter(k => !muscles().includes(k))];
   for (const mg of order) { const es = groups.get(mg); if (!es) continue;
-    h += `<div class="mg"><div class="mgroup"><span class="lbl">${esc(mg)}</span><span class="lbl">${wk.get(mg) ? plural(wk.get(mg), 'set') + ' in 7 days' : es.length}</span></div><div class="list">${es.map(exRow).join('')}</div></div>`; }
-  if (arch.length) h += `<div class="mgroup"><button class="lbl" data-act="toggle-arch">${roll((S.showArchived ? 'Hide' : 'Show') + ' removed (' + arch.length + ')')}</button><span class="lbl">Kept for history</span></div>${S.showArchived ? `<div class="list">${arch.map(exRow).join('')}</div>` : ''}`;
+    h += `<div class="mg"><div class="gh"><h2>${esc(mg)}</h2><span class="lbl">${wk.get(mg) ? plural(wk.get(mg), 'set') + ' in 7 days' : es.length}</span></div><div class="list">${es.map(exRow).join('')}</div></div>`; }
+  if (arch.length) h += `<div class="gh"><button class="lbl" data-act="toggle-arch">${roll((S.showArchived ? 'Hide' : 'Show') + ' removed (' + arch.length + ')')}</button><span class="lbl">Kept for history</span></div>${S.showArchived ? `<div class="list">${arch.map(exRow).join('')}</div>` : ''}`;
   return h;
 }
 /* the top of Exercises: the figure, each muscle as dark as the sets it got in the last seven days, and the numbers
@@ -2920,109 +2924,89 @@ function dayShort(name, n) {
   if (w.length > 1) return w.map(x => /^\d+$/.test(x) ? x : x[0].toUpperCase()).join('').slice(0, max);
   return DAY_SHORT[name.toLowerCase()] || name.slice(0, Math.min(3, max));
 }
-function dayBar(days, next = -1) {
-  return `<div class="daybar">${days.map((d, i) => `<span class="${isRestDay(d) ? 'rest' : 'on'}${i === next ? ' next' : ''}${isSecond(days, i) ? ' twin' : ''}" title="${dayLabel(days, i)}: ${esc(d.type || 'Untitled')}">${esc(isRestDay(d) ? 'rest' : dayShort(d.type || dayLabel(days, i).toLowerCase(), days.length))}</span>`).join('')}</div>`;
+/* a day's name where a whole week shows: in full if it fits, without what every day shares (Full body A → A, Upper A → Upper) */
+function dayWord(days, i) {
+  const n = days.filter(d => !isRestDay(d)).length, w = (days[i].type || dayLabel(days, i)).trim().replace(/^full body (?=.)/i, '').replace(/^(.{3,}) [A-F]$/, '$1');
+  return w.length <= (n < 4 ? 11 : n < 5 ? 9 : n < 7 ? 5 : 4) ? w : dayShort(w, 6);
 }
-/* ---------- Splits: each day as a column of its muscles, as tall as its sets ---------- */
-const daySets = d => { const m = new Map(); for (const x of d.exercises) { const g = exOf(x.exId)?.muscle || x.muscle; if (g && g !== 'Cardio') m.set(g, (m.get(g) || 0) + (+x.sets || 0)); } return m; };
+function dayBar(days, next = -1) {
+  return `<div class="daybar${days.filter(d => !isRestDay(d)).length > 5 ? ' many' : ''}">${days.map((d, i) => `<span class="${isRestDay(d) ? 'rest' : 'on'}${i === next ? ' next' : ''}${isSecond(days, i) ? ' twin' : ''}" title="${dayLabel(days, i)}: ${esc(d.type || 'Untitled')}">${esc(isRestDay(d) ? 'rest' : dayWord(days, i))}</span>`).join('')}</div>`;
+}
+/* ---------- Splits: a card a day, swiped ---------- */
 const TPL_MUSCLE = new Map(DEFAULT_EXERCISES.map(e => [e[0], e[1]]));
 const tplDays = t => t.plan.map(([type, ex]) => ({ type, rest: !ex, exercises: (ex || []).map(([name, sets, reps]) => ({ name, sets, reps, muscle: TPL_MUSCLE.get(name) })) }));
-/* a day's name under its column: the letter of A / B days only when it is all that tells them apart */
-function colName(days, i) {
-  const on = days.filter(d => !isRestDay(d)).map(d => /^(.+) ([A-F])$/.exec(d.type.trim())), m = /^(.+) ([A-F])$/.exec(days[i].type.trim());
-  if (!m) return dayShort(days[i].type || dayLabel(days, i), days.length < 7 ? days.length : 6);
-  return on.every(x => x && x[1] === m[1]) ? m[2] : dayShort(m[1], 5);
+/* sets for each muscle over some days, most first */
+function splitSets(days) {
+  const m = new Map();
+  for (const d of days) if (!isRestDay(d)) for (const x of d.exercises) { const g = exOf(x.exId)?.muscle || x.muscle; if (g && g !== 'Cardio') m.set(g, (m.get(g) || 0) + (+x.sets || 0)); }
+  return [...m].sort((a, b) => b[1] - a[1]);
 }
-/* the round you're in: which of its days are done, and when. A round starts over when a day comes up that isn't later */
-function splitRound(sp) {
-  const l = sorted().filter(s => s.splitId === sp.id && s.splitDay != null).reverse(), nx = nextSplitDay(); let n = 0, prev = Infinity, at = new Map();
-  for (const s of l) { if (s.splitDay <= prev) { n++; at = new Map(); } at.set(s.splitDay, s.startedAt); prev = s.splitDay; }
-  if (nx && nx.sp.id === sp.id && nx.i <= prev) { n++; at = new Map(); }
-  return { n, at, since: l[0]?.startedAt };
+/* where you are in the split: the days done since it last began again, and when. It begins again when a day comes up that isn't later */
+function splitRound(sp, next) {
+  const l = sorted().filter(s => s.splitId === sp.id && s.splitDay != null).reverse(); let prev = Infinity, at = new Map();
+  for (const s of l) { if (s.splitDay <= prev) at = new Map(); at.set(s.splitDay, s.startedAt); prev = s.splitDay; }
+  return { at: next <= prev ? new Map() : at, since: l[0]?.startedAt };
 }
-/* a split's days side by side, each a column of its muscles in the order they're trained, as tall as its sets.
-   on: the day picked; next: the day up next; tap: each one is a button */
-function dayRow(days, { on = -1, next = -1, at = new Map(), tap = '' } = {}) {
-  const sum = d => [...daySets(d).values()].reduce((a, b) => a + b, 0), max = Math.max(1, ...days.map(d => (isRestDay(d) ? 0 : sum(d))));
-  return `<div class="dys" style="--n:${days.length}">${days.map((d, i) => { if (isRestDay(d)) return `<span class="dy rest" title="Rest"><i></i><b>&nbsp;</b>${next >= 0 ? '<small></small>' : ''}</span>`;
-    const t = at.get(i), k = i === next ? 'Next' : t ? `${ICON.check}${new Date(t).toLocaleDateString('en', { weekday: 'short' })}` : '', n = sum(d);
-    const h = `<span class="col" style="--h:${(n / max).toFixed(3)}">${[...daySets(d)].map(([g, v]) => `<i style="flex-grow:${v}">${v / max > .11 ? `<span>${esc(g)}</span>` : ''}</i>`).join('') || '<i style="flex-grow:1"></i>'}</span><b>${esc(colName(days, i))}</b>${next >= 0 ? `<small${i === next ? ' class="nx"' : ''}>${k}</small>` : ''}`;
-    return tap ? `<button class="dy${i === on ? ' on' : ''}" data-act="${tap}" data-day="${i}" aria-pressed="${i === on}" aria-label="${esc(d.type || dayLabel(days, i))}: ${plural(n, 'set')}">${h}</button>` : `<span class="dy">${h}</span>`; }).join('')}</div>`;
+const doneOn = t => (Date.now() - t < 6 * 864e5 ? new Date(t).toLocaleDateString('en', { weekday: 'long' }) : fmtDate(t));
+/* a day's lifts, and how many rest days come after it */
+const dayLifts = d => d.exercises.slice(0, d.exercises.length > 7 ? 6 : 7).map(x => `<span class="sn-x"><span>${esc(exOf(x.exId)?.name || x.name)}</span><b>${x.sets || '–'}${x.reps ? ` × ${esc(String(x.reps).replace('-', '–'))}` : ''}</b></span>`).join('') + (d.exercises.length > 7 ? `<span class="sn-x"><span>${d.exercises.length - 6} more</span></span>` : '');
+const restAfter = (days, i) => { let n = 0; while (n < days.length - 1 && isRestDay(days[(i + 1 + n) % days.length])) n++; return n; };
+/* the days as cards. mine: a split of yours (the next day in black, each day opens to edit); without it, a look at a template */
+function dayCards(days, mine) {
+  const { sp, nx, at } = mine || {}, l = days.map((d, i) => i).filter(i => !isRestDay(days[i])), usual = nx && nx.picked && nextSplitDay(true);
+  return `<div class="sw" tabindex="-1">${l.map((i, k) => { const d = days[i], name = esc(d.type || dayLabel(days, i)), next = nx && nx.i === i, t = at && at.get(i), n = restAfter(days, i), a = sp ? `data-sp="${sp.id}" data-day="${i}"` : '';
+    const what = `${splitSets([d]).map(x => esc(x[0])).slice(0, 4).join(', ') || 'No exercises yet'}${n ? `<span>Then ${n > 1 ? `${n} rest days` : 'a rest day'}</span>` : ''}`;
+    const top = `<span class="sw-h"><b>${name}</b><em>${next ? '<mark>Next</mark>' : t ? `${ICON.check}${doneOn(t)}` : `${k + 1} of ${l.length}`}</em></span><span class="sw-w">${what}</span><span class="sw-l">${dayLifts(d)}</span>`;
+    return `<article class="sw-d${next ? ' nx' : ''}">${sp ? `<button class="sw-o" data-act="sn-edit" ${a} aria-label="${name}${next ? ', next' : ''}: open it to edit">${top}</button><div class="sw-a">${next ? '' : `<button class="btn line" data-act="sn-next" ${a}>Make next</button>`}${next && usual && usual.sp.id === sp.id && usual.i !== i ? '<button class="btn line" data-act="sn-usual">Usual order</button>' : ''}<button class="btn line" data-act="sn-edit" ${a}>Edit</button></div>` : `<div class="sw-o">${top}</div>`}</article>`; }).join('')}</div>
+  ${l.length > 1 ? `<div class="sw-dots">${l.map((i, k) => `<button data-act="sw-dot" data-k="${k}" aria-label="Show ${esc(days[i].type || dayLabel(days, i))}"></button>`).join('')}</div>` : ''}`;
 }
-const dayMuscles = d => [...daySets(d)].sort((a, b) => b[1] - a[1]);
-/* the day picked: its lifts, and what you can do with it */
-function nowDay(sp, i) {
-  const d = sp.days[i], m = dayMuscles(d), n = m.reduce((a, b) => a + b[1], 0), nx = nextSplitDay(), name = d.type || dayLabel(sp.days, i), at = `data-sp="${sp.id}" data-day="${i}"`;
-  const own = nx.picked && sorted().find(s => s.splitId)?.splitId === sp.id;
-  return `<button class="sn-l" data-act="sn-edit" ${at}><span class="sn-t"><b>${esc(name)}</b><span>${sp.days.length > 5 ? m.map(x => esc(x[0])).slice(0, 4).join(', ') : ''}</span><em>${plural(n, 'set')}</em></span>
-  ${d.exercises.slice(0, 6).map(x => `<span class="sn-x"><span>${esc(exOf(x.exId)?.name || x.name)}</span><b>${x.sets || '–'}${x.reps ? ` × ${esc(String(x.reps).replace('-', '–'))}` : ''}</b></span>`).join('')}${d.exercises.length > 6 ? `<span class="sn-x"><span>${d.exercises.length - 6} more</span></span>` : ''}</button>
-  <div class="sn-a"><button class="btn" data-act="start-day" ${at}>${ICON.play}<span>Start ${esc(name)}</span></button>${i !== nx.i ? `<button class="btn line" data-act="sn-next" ${at}>Make next</button>` : own ? '<button class="btn line" data-act="sn-usual">Usual order</button>' : ''}<button class="btn line" data-act="sn-edit" ${at}>Edit</button></div>`;
+/* the card on screen: the dots follow it, and it stays when the page is drawn again */
+const swMark = k => document.querySelectorAll('#view .sw-dots button').forEach((b, j) => b.toggleAttribute('data-on', j === k));
+function swGo(k, smooth = true) {
+  const w = $('#view .sw'), c = w && w.children[k]; if (!c) return;
+  w.scrollTo({ left: c.offsetLeft - w.firstElementChild.offsetLeft, behavior: smooth && !calm() ? 'smooth' : 'auto' }); swMark(k);
 }
-/* the whole round, muscle by muscle, and what it leaves out */
-function roundSets(days) { const m = new Map(); for (const d of days) if (!isRestDay(d)) for (const [g, n] of daySets(d)) m.set(g, (m.get(g) || 0) + n); return m; }
+/* a finger or the wheel on the cards takes over from a dot's own scroll */
+for (const e of ['pointerdown', 'wheel']) document.addEventListener(e, ev => { if (S.sw && ev.target instanceof Element && ev.target.closest('.sw')) S.sw.hold = 0; }, { capture: true, passive: true });
+function swShow() {
+  const w = $('#view .sw'); if (!w) return;
+  const next = [...w.children].findIndex(c => c.classList.contains('nx')), id = nextSplitDay()?.sp.id || '';
+  if (!S.sw || S.sw.id !== id || S.sw.next !== next) S.sw = { id, next, k: Math.max(0, next) };
+  w.classList.toggle('long', w.scrollWidth > w.clientWidth + 1); swGo(S.sw.k, false);
+}
+/* the card nearest the left edge; at the far end, where the last ones can't reach it, the last */
+const swAt = w => { const x = w.scrollLeft, o = [...w.children].map(c => c.offsetLeft - w.firstElementChild.offsetLeft); return x > 2 && x >= w.scrollWidth - w.clientWidth - 2 ? o.length - 1 : o.reduce((b, v, k) => (Math.abs(v - x) < Math.abs(o[b] - x) ? k : b), 0); };
+/* the whole split, muscle by muscle: sets for each, the ones it leaves out last */
 const GROUPS10 = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core'];
-/* all of a split's days together: sets for each muscle, the ones it leaves out last */
 function splitSum(sp) {
-  const m = roundSets(sp.days), l = [...m].sort((a, b) => b[1] - a[1]), n = l.reduce((a, b) => a + b[1], 0), miss = m.has('Full body') ? [] : GROUPS10.filter(g => !m.get(g)), tr = sp.days.filter(d => !isRestDay(d)).length;
+  const l = splitSets(sp.days), has = new Set(l.map(x => x[0])), n = l.reduce((a, b) => a + b[1], 0), miss = has.has('Full body') ? [] : GROUPS10.filter(g => !has.has(g)), tr = sp.days.filter(d => !isRestDay(d)).length;
   return { n, miss, title: tr > 1 ? `All ${tr} days` : 'The whole split', bars: `<div class="bm-t">${[...l, ...miss.map(g => [g, 0])].map(([k, v]) => `<span${v ? '' : ' class="no"'}><em>${esc(k)}</em><b>${v || 'None'}</b><i style="--w:${Math.round(v / (l[0]?.[1] || 1) * 100)}%"></i></span>`).join('')}</div>` };
 }
 function sumFold(sp) {
   const t = splitSum(sp); if (!t.n) return '';
-  return `<details class="sn-r rd"><summary><span><b>${t.title}: ${t.n} sets</b><small>${t.miss.length ? `Nothing yet for ${t.miss.slice(0, 3).join(t.miss.length === 2 ? ' or ' : ', ')}` : 'Every muscle gets some work'}</small></span>${ICON.chev || ICON.down || ''}</summary>${t.bars}</details>`;
+  return `<details class="sn-r rd"><summary><span><b>${t.title}: ${t.n} sets</b><small>${t.miss.length ? `Nothing yet for ${t.miss.length > 3 ? `${t.miss.slice(0, 3).join(', ')} and ${t.miss.length - 3} more` : t.miss.length > 1 ? `${t.miss.slice(0, -1).join(', ')} or ${t.miss.at(-1)}` : t.miss[0]}` : 'Every muscle gets some work'}</small></span>${ICON.down}</summary>${t.bars}</details>`;
 }
-/* prototypes: five ways to show a split's days. a columns, b plain list, c a card a day, d this week, e tiles. One stays */
-const PROTO = () => { try { return localStorage.getItem('sg-proto-splits') || 'a'; } catch { return 'a'; } }, PLAIN = () => PROTO() !== 'a';
-const doneOn = (t, o = 'long') => new Date(t).toLocaleDateString('en', { weekday: o });
-function dayCards(sp, nx, at) {
-  requestAnimationFrame(() => { const w = document.querySelector('.sw'), c = w?.querySelector('.nx'); if (c) w.scrollLeft = c.offsetLeft - w.offsetLeft - 16; });
-  const l = sp.days.map((d, i) => [d, i]).filter(([d]) => !isRestDay(d));
-  return `<div class="sw">${l.map(([d, i], k) => `<article class="sc-d${i === nx ? ' nx' : ''}"><header><b>${esc(d.type || dayLabel(sp.days, i))}</b><em>${i === nx ? '<mark>Next</mark>' : at.get(i) ? `${ICON.check}${doneOn(at.get(i))}` : `${k + 1} of ${l.length}`}</em></header><p>${dayMuscles(d).map(x => esc(x[0])).slice(0, 4).join(', ')}</p>${nowDay(sp, i)}</article>`).join('')}</div><div class="sw-dots">${l.map(([, i]) => `<i${i === nx ? ' class="on"' : ''}></i>`).join('')}</div>`;
-}
-/* the week: what was logged, then the split's order from the next day on */
-function weekStrip(sp, nx, pick) {
-  const m = new Date(); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() - (m.getDay() + 6) % 7); const today = (new Date().getDay() + 6) % 7, l = sorted().filter(s => s.splitId === sp.id && s.splitDay != null); let k = nx;
-  const w = Array.from({ length: 7 }, (_, j) => { const a = new Date(m); a.setDate(a.getDate() + j); const s = l.find(s => new Date(s.startedAt).toDateString() === a.toDateString()); if (s) return { a, i: s.splitDay, done: 1 }; if (j < today) return { a }; const i = k; k = (k + 1) % sp.days.length; return { a, i, rest: isRestDay(sp.days[i]) }; });
-  const on = pick ?? w.findIndex(x => !x.done && x.i === nx);
-  return `<div class="wk">${w.map((x, j) => `<button class="${x.done ? 'done' : ''}${j === on ? ' on' : ''}${j === today ? ' td' : ''}${x.i == null || x.rest ? ' off' : ''}"${x.i == null || x.rest ? ' disabled' : ` data-act="sn-day" data-day="${x.i}" data-w="${j}"`}><small>${doneOn(x.a, 'short')}</small><i>${x.done ? ICON.check : x.a.getDate()}</i><b>${x.i == null ? '' : x.rest ? 'Rest' : esc(dayShort(sp.days[x.i].type || dayLabel(sp.days, x.i), 5))}</b></button>`).join('')}</div>`;
-}
-function dayTiles(sp, nx, at, on) {
-  const sum = d => [...daySets(d).values()].reduce((a, b) => a + b, 0), acts = nowDay(sp, on);
-  return `<div class="tl">${sp.days.map((d, i) => { if (isRestDay(d)) return ''; const n = d.exercises.length, k = n > 5 ? 4 : 5;
-    return `<button class="tl-d${i === nx ? ' nx' : ''}${i === on ? ' on' : ''}" data-act="sn-day" data-day="${i}" aria-pressed="${i === on}"><span class="tl-h"><b>${esc(d.type || dayLabel(sp.days, i))}</b><em>${i === nx ? 'Next' : at.get(i) ? ICON.check + doneOn(at.get(i), 'short') : ''}</em></span><span class="tl-x">${d.exercises.slice(0, k).map(x => `<span>${esc(exOf(x.exId)?.name || x.name)}</span>`).join('')}${n > 5 ? `<span>+${n - 4} more</span>` : ''}</span><small>${plural(sum(d), 'set')}</small></button>`; }).join('')}</div>${acts.slice(acts.indexOf('<div class="sn-a">'))}`;
-}
-function protoDays(sp, on, nx, at) {
-  const p = PROTO(), pick = S.snDay?.id === sp.id ? S.snDay : null;
-  return p === 'b' ? `<ol class="dl">${dayList(sp, on, nx, at)}</ol>` : p === 'c' ? dayCards(sp, nx, at) : p === 'd' ? `${weekStrip(sp, nx, pick?.w)}<div class="sn-d">${nowDay(sp, on)}</div>` : dayTiles(sp, nx, at, on);
-}
-function dayList(sp, on, next, at) {
-  return sp.days.map((d, i) => { if (isRestDay(d)) return `<li class="dr rest"><i></i><span>Rest</span></li>`;
-    const t = at.get(i), m = dayMuscles(d), open = i === on;
-    return `<li class="dr${t ? ' done' : ''}${i === next ? ' next' : ''}${open ? ' on' : ''}"><button class="dr-h" data-act="sn-day" data-day="${i}" aria-expanded="${open}"><i>${t ? ICON.check : ''}</i><span><b>${esc(d.type || dayLabel(sp.days, i))}</b><small>${m.map(x => esc(x[0])).slice(0, 4).join(', ') || 'No exercises yet'}</small></span><em>${i === next ? 'Next' : t ? new Date(t).toLocaleDateString('en', { weekday: 'long' }) : ''}</em></button>${open ? `<div class="dr-b">${nowDay(sp, i)}</div>` : ''}</li>`; }).join('');
-}
-const weekLine = days => `<span class="wl">${days.map(d => (isRestDay(d) ? '<i>Rest</i>' : esc(d.type.replace(/^Full body /, '').replace(/^(.{3,}) [A-F]$/, '$1') || 'Training'))).join('<s>·</s>')}</span>`;
+/* on the split's own page: the same, open */
+function roundCard(sp) { const t = splitSum(sp); return t.n ? `<section class="card rd rv"><div class="rd-h"><span class="lbl">${t.title}</span><div class="bm-n"><b>${t.n}</b><span>sets</span></div></div>${t.bars}</section>` : ''; }
 function vSplits() {
   const nx = nextSplitDay(), mine = [...S.splits.values()].sort((a, b) => (nx ? (b.id === nx.sp.id) - (a.id === nx.sp.id) : 0) || b.updatedAt - a.updatedAt), inv = invites();
   const more = sp => `<button class="iconbtn sc-more" data-act="split-menu" data-id="${sp.id}" aria-label="Options for ${esc(sp.name)}">${ICON.dots}</button>`;
-  const now = sp => { const r = splitRound(sp), on = S.snDay?.id === sp.id && sp.days[S.snDay.i] && !isRestDay(sp.days[S.snDay.i]) ? S.snDay.i : nx.i, wk = r.since ? Math.floor((Date.now() - r.since) / 6048e5) + 1 : 0;
-    return `<section class="split-card sn p-${PROTO()} rv"><button class="sc-main" data-act="open-split" data-id="${sp.id}"><h3>${esc(sp.name)}</h3><span class="sn-s">${wk ? `Week ${wk} on this split` : 'Ready to start'}</span></button>${more(sp)}
-    ${PLAIN() ? `<div class="pdays">${protoDays(sp, on, nx.i, r.at)}</div>` : `${dayRow(sp.days, { on, next: nx.i, at: r.at, tap: 'sn-day' })}
-    <div class="sn-d">${nowDay(sp, on)}</div>`}${sumFold(sp)}</section>`; };
-  const card = sp => { const tr = sp.days.filter(d => !isRestDay(d)), shared = (S.recipients.get(sp.id) || []).length;
-    return `<div class="split-card rv"><button class="sc-main" data-act="open-split" data-id="${sp.id}"><div><h3>${esc(sp.name)}</h3><span class="sn-s">${plural(tr.length, 'training day')}${sp.copiedFrom ? ` · from ${esc(sp.copiedFrom)}` : ''}${sp.shareToken || shared ? ` · shared` : ''}</span></div>${PLAIN() ? weekLine(sp.days) : dayRow(sp.days)}</button>${more(sp)}${nx && tr.length ? `<button class="btn line sc-use" data-act="sn-next" data-sp="${sp.id}" data-day="${sp.days.findIndex(d => !isRestDay(d))}">Switch to this split</button>` : ''}</div>`; };
-  const tcard = t => `<button class="tp rv" data-act="tpl-view" data-id="${t.id}"><span class="tp-h"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span>${PLAIN() ? weekLine(tplDays(t)) : dayRow(tplDays(t))}</button>`;
-  const shcard = sp => `<div class="split-card inv rv"><button class="sc-main" data-act="open-shared" data-id="${sp.id}"><div><h3>${esc(sp.name)}</h3><div class="from" style="margin-top:4px">from @${esc(sp.from || 'someone')} · ${agoText(sp.sharedAt)} · ${plural(sp.days.filter(d => !isRestDay(d)).length, 'training day')}</div></div>${dayRow(sp.days)}</button>
+  const now = sp => { const { at, since } = splitRound(sp, nx.i);
+    return `<section class="sn rv"><button class="sc-main" data-act="open-split" data-id="${sp.id}"><h3>${esc(sp.name)}</h3><span class="sn-s">${since ? `Week ${Math.floor((Date.now() - since) / 6048e5) + 1} on this split` : 'Ready to start'}</span></button>${more(sp)}${dayCards(sp.days, { sp, nx, at })}${sumFold(sp)}</section>`; };
+  const card = sp => { const tr = trainDays(sp).length, shared = (S.recipients.get(sp.id) || []).length;
+    return `<div class="split-card rv"><button class="sc-main" data-act="open-split" data-id="${sp.id}"><div><h3>${esc(sp.name)}</h3><span class="sn-s">${plural(tr, 'training day')}${sp.copiedFrom ? ` · from ${esc(sp.copiedFrom)}` : ''}${sp.shareToken || shared ? ' · shared' : ''}</span></div>${dayBar(sp.days)}</button>${more(sp)}${nx && tr ? `<button class="btn line sc-use" data-act="sn-main" data-id="${sp.id}">Switch to this split</button>` : ''}</div>`; };
+  const tcard = t => `<button class="tp rv" data-act="tpl-view" data-id="${t.id}"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small>${dayBar(tplDays(t))}</button>`;
+  const shcard = sp => `<div class="split-card inv rv"><button class="sc-main" data-act="open-shared" data-id="${sp.id}"><div><h3>${esc(sp.name)}</h3><div class="from" style="margin-top:4px">from @${esc(sp.from || 'someone')} · ${agoText(sp.sharedAt)} · ${plural(sp.days.filter(d => !isRestDay(d)).length, 'training day')}</div></div>${dayBar(sp.days)}</button>
     ${sp.message ? `<p class="inv-msg">“${esc(sp.message)}”</p>` : ''}<div class="inv-acts"><button class="btn line" data-act="inv-decline" data-id="${sp.id}">${roll('Decline')}</button><button class="btn" data-act="inv-accept" data-id="${sp.id}">${roll('Accept')}</button></div></div>`;
-  const rec = mine.length ? null : recommendTemplate(S.profile.target, S.profile.experience);
-  const start = t => `<section class="split-card sn rv"><button class="sc-main" data-act="tpl-view" data-id="${t.id}"><span class="lbl">A good first split for you</span><h3>${esc(t.name)}</h3><span class="sn-s">${esc(t.desc)}</span>${PLAIN() ? `<ol class="dl">${tplDays(t).map(d => (isRestDay(d) ? '<li class="dr rest"><i></i><span>Rest</span></li>' : `<li class="dr"><span class="dr-h"><i></i><span><b>${esc(d.type)}</b><small>${dayMuscles(d).map(x => x[0]).slice(0, 4).join(', ')}</small></span></span></li>`)).join('')}</ol>` : dayRow(tplDays(t))}</button><button class="btn lg" data-act="tpl-use" data-id="${t.id}">Use this split</button><p class="sn-hint">It becomes yours to rename, reorder and edit.</p></section>`;
-  const rest = TEMPLATES.filter(t => t !== rec);
+  const rec = mine.length ? null : recommendTemplate(S.profile.target, S.profile.experience), head = (a, b) => `<div class="gh rv"><h2>${a}</h2><span class="lbl">${b}</span></div>`;
+  const start = t => `<section class="sn rv"><button class="sc-main" data-act="tpl-view" data-id="${t.id}"><span class="sn-s">A good first split for you</span><h3>${esc(t.name)}</h3><span class="sn-s">${esc(t.desc)}</span></button>${dayCards(tplDays(t))}<button class="btn lg" data-act="tpl-use" data-id="${t.id}">Use this split</button><p class="sn-hint">It becomes yours to rename, reorder and edit.</p></section>`;
   return pageTop('Splits') + `
   <div class="rv pagehead"><h1 class="h1">Splits</h1><div class="ph-a"><button class="iconbtn ph-new" data-act="new-split" aria-label="New split">${ICON.plus}<span>New split</span></button></div></div>
-  ${inv.length ? `<div class="mgroup rv"><span class="lbl">Waiting for you</span><span class="lbl">${inv.length} new</span></div>
-  <div class="split-grid" style="margin:12px 0 18px">${inv.map(shcard).join('')}</div>` : ''}
-  <div class="split-grid sn-g">${rec ? start(rec) : mine.slice(0, 1).map(sp => nx ? now(sp) : card(sp)).join('')}</div>
-  ${mine.length > 1 ? `<div class="mgroup rv"><span class="lbl">Your other splits</span><span class="lbl">${mine.length} of ${SPLIT_MAX}</span></div><div class="split-grid" style="margin-top:10px">${mine.slice(1).map(card).join('')}</div>` : ''}
-  <div class="mgroup rv"><span class="lbl">${rec ? 'Or start from another' : 'Templates'}</span><span class="lbl">Tap to look inside</span></div>
-  <div class="tps">${rest.map(tcard).join('')}</div>`;
+  ${inv.length ? `${head('Waiting for you', `${inv.length} new`)}<div class="split-grid">${inv.map(shcard).join('')}</div>` : ''}
+  ${rec ? start(rec) : nx ? now(mine[0]) : ''}
+  ${mine.length > (nx ? 1 : 0) ? `${head(nx ? 'Your other splits' : 'Your splits', `${mine.length} of ${SPLIT_MAX}`)}<div class="split-grid">${mine.slice(nx ? 1 : 0).map(card).join('')}</div>` : ''}
+  ${head(rec ? 'Or start from another' : 'Templates', 'Tap to look inside')}
+  <div class="split-grid">${TEMPLATES.filter(t => t !== rec).map(tcard).join('')}</div>`;
 }
 function vSplit() {
   const sp = S.splits.get(S.arg), rec = S.recipients.get(sp.id), tr = sp.days.filter(d => !isRestDay(d)).length;
@@ -3040,9 +3024,7 @@ function vSplit() {
 /* the split's days as tabs. On a phone the days sit side by side: tap a day, or swipe to the next, one at a time (the
    browser's own scrolling, so it's as smooth as the phone is); on a computer they're all on the page and a tab goes to
    its day. S.spAt keeps the day you're on while the page is drawn again. */
-const dayTabs = sp => { const at = spDay(sp); return `<div class="daybar tabs" role="group" aria-label="Days">${sp.days.map((d, i) => `<button class="${isRestDay(d) ? 'rest' : 'on'}${i === at ? ' next' : ''}${isSecond(sp.days, i) ? ' twin' : ''}" data-act="sp-day" data-day="${i}" aria-current="${i === at}" aria-label="${dayLabel(sp.days, i)}: ${esc(d.type || 'Untitled')}">${esc(isRestDay(d) ? 'rest' : dayShort(d.type || dayLabel(sp.days, i).toLowerCase(), sp.days.length))}</button>`).join('')}</div>`; };
-/* on the split's own page: every muscle's sets over all its days */
-function roundCard(sp) { const t = splitSum(sp); return t.n ? `<section class="card rd rv"><div class="rd-h"><span class="lbl">${t.title}</span><div class="bm-n"><b>${t.n}</b><span>sets</span></div></div>${t.bars}</section>` : ''; }
+const dayTabs = sp => { const at = spDay(sp); return `<div class="daybar tabs" role="group" aria-label="Days">${sp.days.map((d, i) => `<button class="${isRestDay(d) ? 'rest' : 'on'}${i === at ? ' next' : ''}${isSecond(sp.days, i) ? ' twin' : ''}" data-act="sp-day" data-day="${i}" aria-current="${i === at}" aria-label="${dayLabel(sp.days, i)}: ${esc(d.type || 'Untitled')}">${esc(isRestDay(d) ? 'rest' : dayWord(sp.days, i))}</button>`).join('')}</div>`; };
 const spDay = sp => { if (!S.spAt || S.spAt.id !== sp.id) S.spAt = { id: sp.id, i: 0 }; return S.spAt.i = Math.max(0, Math.min(sp.days.length - 1, S.spAt.i)); };
 function spGo(i, smooth = true) {
   const box = $('#view .sp-days'), d = box && box.children[i], sp = curSplit(); if (!d || !sp) return; S.spAt = { id: sp.id, i };
@@ -3052,7 +3034,9 @@ function spGo(i, smooth = true) {
 }
 const spMark = i => document.querySelectorAll('#view .daybar.tabs button').forEach((b, k) => { b.classList.toggle('next', k === i); b.setAttribute('aria-current', k === i); });
 /* swiped: the tab follows the day that fills the screen */
-document.addEventListener('scroll', e => { const b = e.target; if (!(b instanceof Element) || !b.classList.contains('sp-days') || !S.spAt) return;
+document.addEventListener('scroll', e => { const b = e.target; if (!(b instanceof Element)) return;
+  if (b.classList.contains('sw') && S.sw) { const k = swAt(b); if (k !== S.sw.k && !(S.sw.hold > Date.now())) { S.sw.k = k; swMark(k); haptic(); } return; }
+  if (!b.classList.contains('sp-days') || !S.spAt) return;
   const i = Math.round(b.scrollLeft / (b.scrollWidth / b.children.length)); if (i !== S.spAt.i && b.children[i]) { S.spAt.i = i; spMark(i); haptic(); } }, { capture: true, passive: true });
 /* on a split's page: what the coach thinks of it (for the split you're on), and a nudge to give reps a range */
 function splitCoach(sp) {
@@ -3635,7 +3619,7 @@ function startMenu(force = false) {
 }
 function nextMenu() {
   const nx = nextSplitDay();
-  dayPicker({ title: 'Up next', note: 'Home and the + button use this day until you start your next session, then the split carries on from it.',
+  dayPicker({ title: 'Up next', note: 'Home and the + button use this day until you start your next session. Then your split carries on.',
     onPick: (sp, i) => { S.profile.nextDay = { sp, i, at: Date.now() }; queue('p', 200); render(false); toast(`Up next: ${S.splits.get(sp)?.days[i]?.type || dayLabel(S.splits.get(sp)?.days, i)}`); },
     foot: nx && nx.picked ? [{ label: 'Back to the split’s order', fn: () => { S.profile.nextDay = null; queue('p', 200); render(false); toast('Following your split’s order'); } }] : [] });
 }
@@ -4560,6 +4544,7 @@ function deleteSplit(id, after) {
     queue('p', 200);
   }
   if (S.profile.nextDay && S.profile.nextDay.sp === id) { S.profile.nextDay = null; queue('p', 200); }
+  if (S.profile.mainSplit === id) { S.profile.mainSplit = null; queue('p', 200); }
   S.splits.delete(id); queue('sp:' + id, 0); compute(); after ? after() : render(false); toast('Split deleted');
 }
 /* a split, or the record of a deleted one */
@@ -4603,9 +4588,16 @@ function templateSheet(tid) {
     r.querySelector('#tpl-use').onclick = () => { closeSheet(); if (!splitRoom()) return; const sp = splitFromTemplate(t); go('split', sp.id); toast('Template added. Make it yours.'); };
   });
 }
+/* switch splits: Home, the + button and the Coach follow this one from now on, whatever else you train in between */
+function mainSplit(id) {
+  const sp = S.splits.get(id), i = sp ? sp.days.findIndex(d => !isRestDay(d)) : -1; if (i < 0) return toast('Give it a training day first');
+  S.profile.mainSplit = id; S.profile.nextDay = sorted().some(s => s.splitId === id) ? { sp: id, i, at: Date.now() } : null;
+  queue('p', 200); render(false); if (S.view === 'splits') scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); toast(`${sp.name} is your split now`);
+}
 function splitMenu(id) {
   const sp = S.splits.get(id); if (!sp) return;
   menuSheet(sp.name, [
+    ...(trainDays(sp).length && nextSplitDay()?.sp.id !== id ? [{ label: 'Switch to this split', fn: () => mainSplit(id) }] : []),
     ...(S.view === 'split' ? [] : [{ label: 'Edit split', fn: () => go('split', id) }, ...(OFFLINE ? [] : [{ label: 'Share', fn: () => shareSheet(id) }]), ...(trainDays(sp).length ? [{ label: 'Add to calendar', fn: () => calSheet(id) }] : [])]),
     { label: 'Duplicate', fn: () => dupSplit(id) },
     { label: 'Delete split', warn: true, fn: () => confirmSheet('Delete split?', 'This deletes the plan and stops sharing it. Sessions you logged from it are kept, under its name.', 'Delete', () => deleteSplit(id, () => go('splits', null, { replace: true }))) }
@@ -5008,10 +5000,11 @@ const ACT = {
   'rest-pick': el => { const s = cur(); closeRestPick(); if (!s || s.endedAt) return; startRest(s, +el.dataset.s); $('.rest-fab')?.focus({ preventScroll: true }); },
   'new-split': () => splitRoom() && menuSheet('New split', [{ label: 'Blank split', hint: '3 empty days', fn: newSplit }, ...TEMPLATES.map(t => ({ label: t.name, hint: plural(t.days, 'day') + ' a week', fn: () => { const sp = splitFromTemplate(t); go('split', sp.id); toast('Template added. Make it yours.'); } }))]),
   'open-split': el => go('split', el.dataset.id),
-  'sn-day': el => { const sp = nextSplitDay()?.sp, i = +el.dataset.day, c = el.closest('.sn'); if (!sp) return; S.snDay = { id: sp.id, i, w: el.dataset.w ? +el.dataset.w : null }; if (PLAIN()) { const nx = nextSplitDay(); c.querySelector('.pdays').innerHTML = protoDays(sp, i, nx.i, splitRound(sp).at); return glassLook(); } c.querySelectorAll('.dy[data-day]').forEach(b => { const on = +b.dataset.day === i; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); c.querySelector('.sn-d').innerHTML = nowDay(sp, i); glassLook(); },
+  'sw-dot': el => { const k = +el.dataset.k; if (S.sw) Object.assign(S.sw, { k, hold: Date.now() + 700 }); buzz(6); swGo(k); },
   'sn-edit': el => { const id = el.dataset.sp, i = +el.dataset.day; S.spAt = { id, i }; go('split', id); requestAnimationFrame(() => { if (S.view === 'split') spGo(i, false); }); },
-  'sn-next': el => { const id = el.dataset.sp, i = +el.dataset.day; S.profile.nextDay = { sp: id, i, at: Date.now() }; S.snDay = null; queue('p', 200); render(false); toast(`Up next: ${S.splits.get(id)?.days[i]?.type || dayLabel(S.splits.get(id)?.days, i)}`); },
-  'sn-usual': () => { S.profile.nextDay = null; S.snDay = null; queue('p', 200); render(false); toast('Following your split’s order'); },
+  'sn-next': el => { const id = el.dataset.sp, i = +el.dataset.day; S.profile.nextDay = { sp: id, i, at: Date.now() }; queue('p', 200); render(false); toast(`Up next: ${S.splits.get(id)?.days[i]?.type || dayLabel(S.splits.get(id)?.days, i)}`); },
+  'sn-usual': () => { S.profile.nextDay = null; queue('p', 200); render(false); toast('Following your split’s order'); },
+  'sn-main': el => mainSplit(el.dataset.id),
   'tpl-use': el => { const t = TEMPLATES.find(x => x.id === el.dataset.id); if (!t || !splitRoom()) return; const sp = splitFromTemplate(t); go('split', sp.id); toast('Template added. Make it yours.'); },
   'open-shared': el => go('shared', el.dataset.id),
   'split-menu': el => splitMenu(el.dataset.id),
