@@ -183,3 +183,26 @@ test('Home stays as wide as the screen on a narrow phone, whichever way the name
   expect(widest).toBe(320);
   await ctx.close();
 });
+
+test('a message on its way out slides over the dock without taking a tap meant for it', async ({ page }, info) => {
+  phoneOnly(info);
+  const { fake, live } = setup(); await login(page, fake, 'A');
+  await page.goto('/session/' + live.id); await page.locator('[data-item="L1"] [data-act="done"]').first().click();
+  await expect(page.locator('#toast')).toHaveClass(/show/);
+  await page.goto('/'); await expect(page.locator('#nav .nav-i[data-v="splits"]')).toBeVisible(); await page.waitForTimeout(1500);
+  /* put a message up, then look under each tab all the while it leaves */
+  const hit = await page.evaluate(async () => {
+    const t = document.querySelector('#toast'); t.innerHTML = '<div class="tx">Set logged</div>'; t.classList.add('show'); await new Promise(r => setTimeout(r, 900));
+    const r = t.getBoundingClientRect(), onIt = t.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    const out = []; let over = false; t.classList.remove('show');
+    const tabs = [...document.querySelectorAll('#nav .nav-i')].map(e => e.getBoundingClientRect()).filter(b => b.width), t0 = performance.now();
+    while (performance.now() - t0 < 700) {
+      await new Promise(requestAnimationFrame); const q = t.getBoundingClientRect(), seen = getComputedStyle(t).visibility === 'visible';
+      for (const b of tabs) { const x = b.left + b.width / 2, y = b.top + b.height / 2; if (seen && x > q.left && x < q.right && y > q.top && y < q.bottom) over = true; if (!document.elementFromPoint(x, y)?.closest('#nav')) out.push(Math.round(x)); }
+    }
+    return { onIt, over, out };
+  });
+  expect(hit.onIt, 'while it is up it takes its own taps').toBe(true);
+  expect(hit.over, 'it does cross the dock').toBe(true);
+  expect(hit.out).toEqual([]);
+});

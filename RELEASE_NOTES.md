@@ -26,7 +26,8 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 - **Gestures:** swipe a set right to tick it or left to delete it (with **Undo**), hold an exercise's name for its menu,
   pull a session down to put it away, and swipe between a split's days. Everything a gesture does also has a button.
 - **A new dock:** a small glass capsule springs to the tab you tap. Press a tab for its name, or slide along them and the
-  page turns under your finger. Quick taps all count now, even while a page is still changing.
+  page turns under your finger. Quick taps all count now, even while a page is still changing
+  or a message is sliding away over the dock.
 - **Liquid and frosted glass:** the session bar, the small player and messages are clear glass with a fine rim of light that turns as you
   scroll and leans toward your finger. Menus, a chart's read-out and the pull-down hint are frosted. On Chrome the
   clear glass bends what's behind it; on iPhone it's frosted too, as Safari can't bend it.
