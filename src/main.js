@@ -972,6 +972,20 @@ function viewFlags(v) {
   const sv = S.view === 'session' ? cur() : null; v.dataset.page = S.view; v.classList.toggle('s-locked', locked(sv)); v.classList.toggle('s-editing', editing(sv));
   v.classList.toggle('fin-pre', !!sv && S.fin === sv.id && locked(sv) && !$('#sheet').hidden);
 }
+/* a set just ticked: what it beat last time by rises off its number, and with it the exercise done, light goes once
+   round the card */
+function wellDone(c) {
+  const s = cur(), f = s && !s.endedAt && findSet(s, c.dataset.set), row = c.closest('.set'), card = c.closest('.ex'); if (!f || f.wu || !row) return;
+  const last = lastSetsFor(f.it.exId, s.id), by = last && beatBy(f.st, last[f.i]), cell = row.querySelector('.int');
+  if (by && cell) { const u = document.createElement('span'); u.className = 'up-by'; u.textContent = by; u.style.left = cell.offsetLeft + cell.offsetWidth / 2 + 'px'; u.style.top = cell.offsetTop + 'px'; row.append(u); u.addEventListener('animationend', () => u.remove()); }
+  if (card && f.it.sets.length > 1 && f.it.sets.every(x => x.done)) card.classList.add('lit');
+}
+/* the rim of the session's bar fills as its sets get done */
+function setsDone() {
+  const el = $('#view .t-prog rect'); if (!el) { S.tprog = null; return; }
+  const p = +el.dataset.p, was = S.tprog && S.tprog.id === S.arg ? S.tprog.p : p; S.tprog = { id: S.arg, p };
+  if (was !== p && !calm()) el.animate([{ strokeDashoffset: 1 - was }, { strokeDashoffset: 1 - p }], { duration: 620, easing: 'cubic-bezier(.3,.8,.25,1)' });
+}
 function afterRender(entered) {
   glassWatch(); glassLook();
   if (S.loaded && S.user && S.profile.onboarded) goPending();
@@ -979,8 +993,9 @@ function afterRender(entered) {
   /* a ticked set's check pops; it began in the frame before this drawing (tickNow), so it carries on from there */
   if (S.justDone) {
     const c = $(`#view .chk[data-set="${S.justDone}"]`), t = S.popAt ? performance.now() - S.popAt : 0; S.justDone = null;
-    if (c && !calm() && t < 480) { if (t > 0) for (const e of [c, c.closest('.set')]) e?.style.setProperty('--at', `-${Math.round(t)}ms`); c.classList.add('a-pop'); c.closest('.set')?.classList.add('swept'); }
+    if (c && !calm() && t < 480) { if (t > 0) for (const e of [c, c.closest('.set')]) e?.style.setProperty('--at', `-${Math.round(t)}ms`); c.classList.add('a-pop'); c.closest('.set')?.classList.add('swept'); wellDone(c); }
   }
+  setsDone();
   { const n = S.view === 'session' && $('#sint .n'); if (n) { if (Number.isFinite(+n.textContent)) rollTo(n, +n.textContent, 'sint:' + S.arg); else rolled.set('sint:' + S.arg, 0); } }
   if (S.view === 'today' && S.loaded && S.profile.onboarded) tierCheck();
   if (S.view === 'logbook') wireLogbook();
@@ -2260,9 +2275,17 @@ function exCard(it, gmap) {
    The heading follows: Last until the exercise has a set done, then Int. */
 const lastTxt = (l, bw) => !l || !(+l.r > 0) ? '' : bw && !(+l.w > 0) ? `${l.r}` : `${fmtW(l.w || 0)}×${l.r}`;
 const lastOrInt = it => it.sets.some(st => S.A.set.get(st.id)) || !lastSetsFor(it.exId, S.arg) ? 'Int' : 'Last';
+/* by how much a ticked set beat the same set last time: more weight for as many reps or a better estimate, or more reps
+   at that weight. Only ever in the session being lifted, and nothing when it didn't */
+function beatBy(st, l) {
+  if (!st.done || !l || !(+st.r > 0) || !(+l.r > 0) || cur()?.endedAt) return '';
+  const w = +st.w || 0, lw = +l.w || 0, r = +st.r, lr = +l.r;
+  if (Math.abs(w - lw) < .01) return r > lr ? `+${plural(r - lr, 'rep')}` : '';
+  return w > lw && (r >= lr || (lw > 0 && w * (1 + r / 30) > lw * (1 + lr / 30))) ? `+${fmtW(w - lw)} ${unit()}` : '';
+}
 function intCell(st, l, bw) {
   const p = S.A.set.get(st.id), was = p ? '' : lastTxt(l, bw);
-  return p || !was ? `<span class="int${p >= 99.5 ? ' top' : ''}" data-int="${st.id}">${setInt(st)}</span>` : `<span class="int was" data-int="${st.id}" data-was="${was}" title="Last time">${was}</span>`;
+  return p || !was ? `<span class="int${p >= 99.5 ? ' top' : ''}${p && beatBy(st, l) ? ' up' : ''}" data-int="${st.id}">${setInt(st)}</span>` : `<span class="int was" data-int="${st.id}" data-was="${was}" title="Last time">${was}</span>`;
 }
 /* A cardio exercise in a session: one bout, with time always and the metrics chosen for it (distance with its
    pace or speed, average heart rate, calories, effort 1–10). The chips under the name choose them; they're
@@ -2407,7 +2430,8 @@ function transport(s) {
   if (editing(s)) return `<div class="transport ed-bar"><button class="tb" data-act="edit-discard" aria-label="Discard changes" title="Discard changes">${ICON.x}</button>${addExBtn}
   <div class="tlink"><b>${S.edit.orig ? 'Editing' : `Logging ${fmtDate(s.startedAt)}`}</b><span class="muted">Save to keep it</span></div>
   <button class="tfin" data-act="edit-save">Save</button></div>`;
-  return `<div class="transport">${addExBtn}
+  const all = s.items.flatMap(i => i.sets), p = all.length ? all.filter(x => x.done).length / all.length : 0;
+  return `<div class="transport"><svg class="t-prog${p ? '' : ' none'}" aria-hidden="true"><rect data-p="${p.toFixed(4)}" width="100%" height="100%" rx="27" pathLength="1" style="stroke-dashoffset:${(1 - p).toFixed(4)}"/></svg>${addExBtn}
   <div class="tsum" id="tsum" data-act="rest-tap"></div>
   <span id="trest" hidden style="display:flex;gap:2px"><button class="tb" data-act="rest-add" data-d="-15" data-hold aria-label="15 seconds less">−15</button><button class="tb" data-act="rest-add" data-d="15" data-hold aria-label="15 seconds more">+15</button></span>
   ${restFabHTML(s)}<button class="tfin" data-act="finish"><i></i>Finish</button></div>`;
@@ -2581,14 +2605,14 @@ function liveRefresh() {
   const w = $('#wave'); if (w) { w.innerHTML = wave(s); w.hidden = !waveOn(s); }
   const sp = $('#strip'); if (sp) sp.innerHTML = stripHTML(a);
   const groups = groupsOf(s), gmap = new Map(); for (const g of groups) for (const x of g.m) gmap.set(x.st.id, g);
-  for (const it of s.items) for (const st of it.sets) {
-    const el = $(`[data-int="${st.id}"]`); if (el) { const p = S.A.set.get(st.id) || 0, was = !p && el.dataset.was; el.textContent = was || setInt(st); el.classList.toggle('was', !!was); el.classList.toggle('top', p >= 99.5); }
+  for (const it of s.items) { const last = s.endedAt ? null : lastSetsFor(it.exId, s.id); for (const [i, st] of it.sets.entries()) {
+    const el = $(`[data-int="${st.id}"]`); if (el) { const p = S.A.set.get(st.id) || 0, was = !p && el.dataset.was; el.textContent = was || setInt(st); el.classList.toggle('was', !!was); el.classList.toggle('top', p >= 99.5); el.classList.toggle('up', !!(p && last && beatBy(st, last[i]))); }
     const gt = $(`[data-gtag="${st.id}"]`); if (gt) { const g = gmap.get(st.id); gt.innerHTML = g ? `<span class="gtag">${g.ab}·${g.letter}</span>` : ''; }
     const sb2 = $(`[data-sus="${st.id}"]`); if (sb2) { const x = S.A.sus.get(st.id), h = x ? susInner(x, st) : '';
       if (sb2.innerHTML !== h) { sb2.innerHTML = h; sb2.hidden = !x; } const row = sb2.closest('.set'); if (row) row.dataset.susk = x ? x.kind : ''; }
     const pb = $(`[data-prb="${st.id}"]`); if (pb) { const ev = S.A.rec.bySet.get(st.id), h = ev ? prText(ev) : '';
       if (pb.innerHTML !== h) { const was = pb.hidden; pb.innerHTML = h; pb.hidden = !ev; if (ev && was) { pb.classList.remove('pop'); void pb.offsetWidth; pb.classList.add('pop'); buzz(14); } } }
-  }
+  } }
   const gs = $('#gsum'); if (gs) gs.innerHTML = groupsHTML(groups);
   for (const it of s.items) { const el = $(`[data-orm="${it.id}"]`); if (el) el.innerHTML = ormLine(s, it); }
   for (const it of s.items) { const ex = exOf(it.exId); if (!isCardio(ex)) continue; const { how } = cMeasure(ex);

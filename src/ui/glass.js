@@ -110,9 +110,10 @@ export function initGlass() {
 
 /* ---------- what the glass picks up ----------
    Glass has no colour of its own: it shows what is beside it. Eight places round each piece (five along its top, three
-   along its bottom) are looked up on the page as it is drawn: what is really beside it, on it or under it there, and its colour. The rim
-   carries those colours at those places and they bleed a little way in (style.css: --e0 to --e7), so a red button, a
-   record or a chart's bar sliding past lights the edge it passes and moves along it. Plain surfaces give nothing. */
+   along its bottom) are looked up on the page as it is drawn: what is really beside it, on it or under it there, and
+   its colour. The rim carries those colours at those places and they bleed a little way in (style.css: --e0 to --e7), so
+   a red button, a record or a chart's bar sliding past lights the edge it passes and moves along it. Plain surfaces
+   give nothing. */
 const SPOTS = [[0, -1], [.25, -1], [.5, -1], [.75, -1], [1, -1], [0, 1], [.5, 1], [1, 1]], OUT = 9;
 const seen = new Map(), GLASSY = '#nav > .dock-c, #nav > .mini, #view .transport, #toast, .dock-veil, .lens, .sheet .scrim';
 let paper = 0;
@@ -200,6 +201,11 @@ export function initFringe({ calm = () => false } = {}) {
     if (c) for (const [h, , , b] of hosts) if (b.width > 160) { const n = Math.round(Math.max(0, Math.min(1, (x - b.left) / b.width)) * 4); for (const [d, k] of [[0, 1.6], [-1, .7], [1, .7]]) if (n + d >= 0 && n + d < 5) put(h, n + d, faded(c, k)); }
     energy = 1; wake(1); clearTimeout(later); later = setTimeout(() => { stale = true; seen.clear(); looked = 0; wake(.05); }, 460);
   };
+  /* what lies over the page or colours it changed: the opening or a panel is gone, a page has finished coming in, or
+     there's another theme */
+  const changed = new MutationObserver(() => nudge()), sheet = document.getElementById('sheet');
+  changed.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] }); changed.observe(document.body, { childList: true });
+  if (sheet) changed.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
   /* a page change scrolls to the top and a tap on the dock moves its capsule: the light sits those out */
   addEventListener('scroll', () => { const d = scrollY - y0; y0 = scrollY; if (document.documentElement.classList.contains('vt')) return; twist = Math.max(-70, Math.min(70, twist + d * .35)); wake(Math.min(.25, Math.abs(d) / 120)); }, { passive: true });
   addEventListener('pointermove', e => { light = [e.clientX, e.clientY]; wake(.05); }, { passive: true });

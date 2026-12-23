@@ -2797,7 +2797,11 @@ html.refract :is(.transport,.mini,#toast)::before{background:color-mix(in srgb,v
   radial-gradient(28% 95% at 2% 0,color-mix(in srgb,var(--e0) var(--in),transparent),transparent),radial-gradient(28% 95% at 25% 0,color-mix(in srgb,var(--e1) var(--in),transparent),transparent),
   radial-gradient(28% 95% at 50% 0,color-mix(in srgb,var(--e2) var(--in),transparent),transparent),radial-gradient(28% 95% at 75% 0,color-mix(in srgb,var(--e3) var(--in),transparent),transparent),
   radial-gradient(28% 95% at 98% 0,color-mix(in srgb,var(--e4) var(--in),transparent),transparent)}
-.transport,.mini,#toast,.dock-c s,.nav-train .ring{transition-property:--e0,--e1,--e2,--e3,--e4,--e5,--e6,--e7;transition-duration:.22s}
+/* the picked-up colours glide; each keeps the motion of its own beside them */
+:root{--te:--e0 .22s,--e1 .22s,--e2 .22s,--e3 .22s,--e4 .22s,--e5 .22s,--e6 .22s,--e7 .22s}
+.transport,.dock-c s{transition:var(--te)}
+.mini{transition:opacity 0s,var(--te)}
+.nav-train .ring{transition:transform .6s var(--spring),opacity .3s,var(--te)}
 html.refract .mini::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-mn)}
 html.refract .transport::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-tr)}
 html.refract #toast::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-to)}
@@ -3306,6 +3310,24 @@ html.lite :is(.wbar button,.wshelf){-webkit-backdrop-filter:none;backdrop-filter
 .hero > .gap{margin-top:var(--s0);padding:18px 18px 14px;border-radius:26px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);max-width:34rem}
 .hero:has(+ .dash){margin-bottom:18px}
 
+/* the bar's glass rim fills as the session's sets get done: from its top left corner, all the way round */
+.t-prog{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);overflow:visible;pointer-events:none;z-index:0}
+.t-prog rect{fill:none;stroke:var(--ring);stroke-width:2;stroke-linecap:round;stroke-dasharray:1 1}
+.t-prog.none{opacity:0}
+/* a set that beat the same set last time keeps a small arrow; by how much rises off it as it's ticked */
+.int.up::after{content:"↑";margin-left:1px;font-size:.78em;font-weight:700;color:var(--good)}
+.set:has(> .up-by){position:relative}
+.up-by{position:absolute;z-index:3;transform:translate(-50%,-50%);padding:3px 9px;border-radius:999px;background:var(--good);color:var(--bg);font-size:.8rem;font-weight:700;white-space:nowrap;pointer-events:none;animation:up-by 1.15s cubic-bezier(.2,.8,.2,1) both}
+@keyframes up-by{0%{opacity:0;transform:translate(-50%,10%) scale(.7)}16%{opacity:1;transform:translate(-50%,-95%) scale(1.06)}26%,72%{opacity:1;transform:translate(-50%,-100%) scale(1)}100%{opacity:0;transform:translate(-50%,-165%) scale(.96)}}
+/* an exercise's last set done: light goes once round its card */
+@property --go{syntax:"<angle>";inherits:false;initial-value:0deg}
+.ex.lit{position:relative}
+.ex.lit::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;opacity:0;
+  background:conic-gradient(from var(--go) at 50% 50%,transparent 0 58%,var(--lg-w) 74%,var(--lg-arc) 86%,var(--lg-c) 94%,transparent);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:lit 1.1s .12s cubic-bezier(.45,.1,.3,1)}
+@keyframes lit{0%{--go:-60deg;opacity:0}14%{opacity:1}74%{opacity:1}100%{--go:320deg;opacity:0}}
+html.lite .ex.lit::after{content:none}
+@media (prefers-reduced-motion:reduce){.up-by,.ex.lit::after{animation:none;opacity:0}}
 /* a session's own line: where it is in the split on the left, how hard it's going on the right */
 .s-now{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:0;padding:0}
 .s-now .bignum .n{font-size:1.65rem;line-height:.9}

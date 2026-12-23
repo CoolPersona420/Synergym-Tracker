@@ -1,0 +1,110 @@
+/* Glass that answers to what is really there, and a session that shows how it's going:
+   - every switch's glass lifts into a lens over its own words as it crosses, and sets down leaving nothing behind;
+   - floating glass takes the colours on its rim from the page as it is drawn beside, on and under it (glass.js);
+   - a set that beats the same set last time says by how much; the bar's rim fills as sets get done; an exercise done,
+     light goes round its card;
+   - a session leads with its sets: its name, one line, then the first card. */
+import { test, expect } from '@playwright/test';
+import { FakeSupabase, login } from './fake-supabase.js';
+
+const capable = page => page.addInitScript(() => {
+  Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
+  Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
+});
+const DAY = 864e5, bench = { id: '00000000-0000-4000-8000-0000000000e1', name: 'Bench Press', muscle: 'Chest', kind: 'w' };
+const set = (id, w, r, done = true) => ({ id, w, r, pw: null, pr: null, done, g: null });
+/* last time 80 × 8, 8; today's three sets are typed in, not ticked */
+const NOW = '00000000-0000-4000-8000-00000000000a', LAST = '00000000-0000-4000-8000-00000000000b', ago = ms => new Date(Date.now() - ms).toISOString();
+const lifting = today => new FakeSupabase({ exercises: [bench], profile: { rest_enabled: false, active_session: NOW }, sessions: [
+  { id: LAST, name: 'Push', started_at: ago(4 * DAY), ended_at: ago(4 * DAY - 36e5), items: [{ id: 'i-last', exId: bench.id, sets: [set('l1', 80, 8), set('l2', 80, 8), set('l3', 80, 8)] }] },
+  { id: NOW, name: 'Push', started_at: ago(6e5), ended_at: null, items: [{ id: 'i-now', exId: bench.id, sets: today.map(([w, r], i) => set('n' + i, w, r, false)) }] }
+] });
+const tick = (page, i) => page.locator(`.chk[data-set="n${i}"]`).click();
+
+/* a lens watched from its first frame to its last */
+const watchLens = (page, sel) => page.evaluate(sel => new Promise(res => {
+  const t0 = performance.now(), out = [];
+  const f = () => { const l = document.querySelector(sel + ' > .lens');
+    if (l) out.push({ x: new DOMMatrix(l.style.transform).e, up: +l.style.getPropertyValue('--l'), words: l.textContent });
+    if ((out.length && !l) || performance.now() - t0 > 3000) return res(out); requestAnimationFrame(f); };
+  f();
+}), sel);
+
+test('a segmented control’s glass lifts into a lens over the words it crosses, and sets down on the one picked', async ({ page }) => {
+  await capable(page); await login(page, lifting([[80, 8]]), 'A');
+  await page.goto('/settings'); await expect(page.locator('.seg.pill').first()).toBeVisible();
+  const seen = watchLens(page, '.seg'), seg = page.locator('.seg.pill').first();
+  await seg.locator('button:not(.on)').last().click();
+  const f = await seen;
+  expect(f.length).toBeGreaterThan(5);
+  expect(Math.max(...f.map(k => k.up))).toBeGreaterThan(.4);
+  expect(f[0].words).toContain((await seg.locator('button').first().textContent()) || '');
+  await expect(page.locator('.lens')).toHaveCount(0);
+  /* the pill is where the lens set down */
+  const [pill, on] = await seg.evaluate(s => [parseFloat(s.style.getPropertyValue('--x')), s.querySelector('button.on').offsetLeft]);
+  expect(Math.abs(pill - on)).toBeLessThan(1);
+});
+
+test('a control in a panel that draws itself again keeps its glass', async ({ page }) => {
+  await capable(page); await login(page, lifting([[80, 8]]), 'A');
+  await page.evaluate(() => { document.querySelector('#nav [data-v="splits"]').click(); });
+  await page.locator('[data-act="tpl-view"]').first().click(); await page.locator('#tpl-use').click();
+  await page.locator('[data-act="cal-split"]').click();
+  const seg = page.locator('#sheet .cal-a .seg'); await expect(seg).toHaveClass(/\bpill\b/); await page.waitForTimeout(600);
+  const seen = watchLens(page, '#sheet .cal-a .seg');
+  await seg.locator('button', { hasText: '1 h' }).click();
+  expect((await seen).length).toBeGreaterThan(5);
+  await expect(page.locator('#sheet .cal-a .seg')).toHaveClass(/\bpill\b/);
+  await expect(page.locator('#sheet .cal-a .seg button.on')).toHaveText('1 h');
+});
+
+test('Reduce motion: no lens, the choice just changes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await capable(page); await login(page, lifting([[80, 8]]), 'A');
+  await page.goto('/settings'); const seg = page.locator('.seg.pill').first(); await expect(seg).toBeVisible();
+  const seen = watchLens(page, '.seg'); await seg.locator('button:not(.on)').last().click();
+  expect(await seen).toHaveLength(0);
+});
+
+test('the session bar’s rim takes its colours from the real buttons on it, and follows them to another theme', async ({ page }) => {
+  await capable(page); await login(page, lifting([[80, 8]]), 'A');
+  await page.goto('/session/' + NOW); await expect(page.locator('.transport')).toBeVisible();
+  const near = () => page.evaluate(() => { const t = document.querySelector('.transport'), n = c => (c.match(/[\d.]+/g) || []).map(Number);
+    const own = n(getComputedStyle(t.querySelector('.t-add')).backgroundColor), rim = n(t.style.getPropertyValue('--e0')); return { own: own.slice(0, 3).map(Math.round), rim: rim.slice(0, 3).map(Math.round), a: rim[3] }; });
+  await expect.poll(async () => (await near()).a).toBeGreaterThan(.2);
+  const a = await near(); expect(a.rim).toEqual(a.own);
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'nord'; });
+  await expect.poll(async () => { const b = await near(); return b.rim.join() === b.own.join() && b.rim.join() !== a.rim.join(); }).toBe(true);
+});
+
+test('a set that beats last time says by how much and keeps an arrow; one that doesn’t says nothing', async ({ page }) => {
+  await capable(page); await login(page, lifting([[80, 9], [80, 7], [82.5, 8]]), 'A');
+  await page.goto('/session/' + NOW);
+  await page.evaluate(() => { window.__by = []; new MutationObserver(m => m.forEach(r => r.addedNodes.forEach(n => { if (n.className === 'up-by') window.__by.push(n.textContent); }))).observe(document.body, { childList: true, subtree: true }); });
+  await tick(page, 0); await expect(page.locator('[data-int="n0"]')).toHaveClass(/\bup\b/);
+  await tick(page, 1); await expect(page.locator('.chk[data-set="n1"]')).toHaveAttribute('aria-pressed', 'true'); await page.waitForTimeout(300);
+  await expect(page.locator('[data-int="n1"]')).not.toHaveClass(/\bup\b/);
+  expect(await page.evaluate(() => window.__by)).toEqual(['+1 rep']);
+  await expect(page.locator('.up-by')).toHaveCount(0, { timeout: 3000 });
+});
+
+test('the bar’s rim fills as sets get done, and light goes round the card with its last one', async ({ page }) => {
+  await capable(page); await login(page, lifting([[80, 8], [80, 8]]), 'A');
+  await page.goto('/session/' + NOW); const p = page.locator('.t-prog rect');
+  await expect(p).toHaveAttribute('data-p', '0.0000');
+  await tick(page, 0); await expect(p).toHaveAttribute('data-p', '0.5000'); await expect(page.locator('.ex.lit')).toHaveCount(0);
+  await tick(page, 1); await expect(p).toHaveAttribute('data-p', '1.0000'); await expect(page.locator('.ex.lit')).toHaveCount(1);
+  /* taken back, it empties again */
+  await tick(page, 1); await expect(p).toHaveAttribute('data-p', '0.5000');
+});
+
+test('a session leads with its sets: on a phone the first one is in the top third of the screen', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'phone only');
+  await capable(page); await login(page, lifting([[80, 8], [80, 8], [80, 8]]), 'A');
+  await page.goto('/session/' + NOW); await expect(page.locator('.ex .set').first()).toBeVisible();
+  const [y, h] = await page.evaluate(() => { scrollTo(0, 0); return [document.querySelector('.ex .set').getBoundingClientRect().top, innerHeight]; });
+  expect(y).toBeLessThan(h / 3);
+  /* how hard it's going is on the line under the name, not a row of its own */
+  await expect(page.locator('.s-meta .s-now .tier')).toBeVisible();
+  const [name, tier] = await page.evaluate(() => ['.s-meta > span', '.s-meta .tier'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.top, r.bottom, r.right]; }));
+  expect(Math.abs((name[0] + name[1]) - (tier[0] + tier[1])) / 2).toBeLessThan(6); expect(tier[2]).toBeLessThanOrEqual(await page.evaluate(() => innerWidth) - 8);
+});
