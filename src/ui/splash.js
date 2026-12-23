@@ -3,6 +3,7 @@
 import { $ } from '../lib/util.js';
 import { reduced } from '../lib/env.js';
 import { WOLF } from './brand.js';
+import { openDrop } from './opening.js';
 
 const hooks = { render: () => {}, playEnter: () => {} };
 export const setSplashHooks = h => Object.assign(hooks, h);
@@ -16,7 +17,7 @@ export const WOLF_BODY = wolfPath('w-body'), WOLF_EYES = wolfPath('w-eyes'), WOL
 export const EYE = [[212, 220], [280, 188], [268, 212]], EYE_D = 'M212 220 L280 188 L268 212 Z', EYE_IX = 262.8, EYE_IY = 204.79, EYE_R = 7.871, EYE_BODY = 63;
 export function splashIn() {
   if (SPL.el) return;
-  quickDrop();
+  openDrop();
   const el = document.createElement('div');
   el.id = 'splash'; el.setAttribute('aria-hidden', 'true');
   /* the stage is a full-screen copy of the wolf for the lunge; a clip-path cuts the eye-shaped hole that reveals the app */
@@ -129,43 +130,3 @@ export function splashConsume(el, done) {
   frame(t0); el.classList.add('consume');
   requestAnimationFrame(frame);
 }
-
-/* the quick splash when the app opens on a phone: the mascot wakes, then zooms past as the app fades in.
-   It waits for the first screen to be ready, but never longer than 3 seconds. */
-export const QS = { el: null, t0: 0 };
-export function quickIn() {
-  if (QS.el || SPL.el) return;
-  /* the page already has it, on screen from the first frame (public/theme.js) */
-  const pre = document.getElementById('qsplash');
-  if (pre) {
-    document.documentElement.classList.add('qs');
-    QS.el = pre; QS.t0 = window.__qs0 ?? performance.now();
-    setTimeout(() => quickOut(), Math.max(0, 3000 - (performance.now() - QS.t0)));
-    return;
-  }
-  const el = document.createElement('div');
-  el.id = 'qsplash'; el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `<div class="qs-in"><svg class="wolf wolf-t" viewBox="44 40 312 330">${WOLF}</svg><span class="wordmark">SYNERGYM</span></div>`;
-  document.body.appendChild(el);
-  QS.el = el; QS.t0 = performance.now();
-  setTimeout(() => quickOut(), 3000);
-}
-/* held 0.45 s from when it was first painted: enough for the wolf to arrive and its eyes to flare (style.css), then
-   it zooms past. The app can be ready before that first paint; then the hold waits for it (or a second at most) */
-const FCP = 'first-contentful-paint';
-function painted(then) {
-  const e = performance.getEntriesByType?.('paint').find(x => x.name === FCP);
-  if (e) return then(e.startTime);
-  let done = false; const once = t => { if (!done) { done = true; then(t); } };
-  try { const po = new PerformanceObserver(l => { const x = l.getEntries().find(y => y.name === FCP); if (x) { po.disconnect(); once(x.startTime); } });
-    po.observe({ type: 'paint', buffered: true }); setTimeout(() => { po.disconnect(); once(performance.now()); }, 1000); }
-  catch { once(performance.now()); }
-}
-export function quickOut() {
-  const el = QS.el; if (!el || el.dataset.out) return; el.dataset.out = '1';
-  painted(t => setTimeout(() => {
-    el.classList.add('out'); hooks.playEnter($('#view'));
-    setTimeout(() => { el.remove(); if (QS.el === el) QS.el = null; }, 560);
-  }, Math.max(0, 450 - (performance.now() - Math.max(QS.t0, t)))));
-}
-export function quickDrop() { if (QS.el) { QS.el.remove(); QS.el = null; } }

@@ -1676,22 +1676,23 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 @media (prefers-reduced-motion:reduce){.nav-i,.nav-tip,.dock-veil,.dock-c,.dock-c > b,.nav-train,body:is(.on-prefs,.has-mini) .nav-train,body.in-full .nav-train,.nav-train .ring .ico{transition:none}}
 @media (prefers-reduced-motion:reduce){.nav{transition-duration:.01s}}
 
-/* ---------- quick splash when the app opens on a phone ---------- */
-/* the quick splash: the wolf arrives (0.42 s), its eyes flare (at about 0.37 s), and at 0.45 s it zooms past
-   (src/ui/splash.js quickOut) */
-html:not(.qs) #qsplash.pre{display:none}
-#qsplash{position:fixed;inset:0;z-index:101;display:grid;place-items:center;background:var(--bg);background-image:var(--page);background-size:100vw 120vh;background-position:0 -10vh;background-repeat:no-repeat}
-#qsplash .qs-in{display:flex;flex-direction:column;align-items:center;gap:var(--s-1);animation:qs-in .42s var(--spring) both}
-#qsplash .wolf{width:6.6rem;height:6.6rem}
-#qsplash .wordmark{font-size:var(--t2);animation:qs-word .36s var(--ease) .08s both}
-#qsplash .w-eyes{transform-box:fill-box;transform-origin:50% 50%;animation:qs-eyes .6s cubic-bezier(.2,.9,.3,1) .1s both}
-#qsplash.out{animation:qs-fade .5s var(--ease) both;pointer-events:none}
-#qsplash.out .qs-in{animation:qs-zoom .5s cubic-bezier(.6,0,.4,1) both}
-@keyframes qs-in{from{opacity:0;transform:scale(.8)}}
-@keyframes qs-word{from{opacity:0;transform:translateY(8px) skewX(-12deg)}to{transform:skewX(-12deg)}}
-@keyframes qs-eyes{0%{transform:scaleY(0)}45%{transform:scaleY(1.2);fill:#ff6a4d}100%{transform:none}}
-@keyframes qs-fade{to{opacity:0}}
-@keyframes qs-zoom{to{opacity:0;transform:scale(1.4)}}
+/* ---------- opening the app (src/ui/opening.js) ---------- */
+html:not(.qs) #opening.pre{display:none}
+#opening{position:fixed;inset:0;z-index:101;overflow:hidden;color:var(--ink);--gap:var(--bg);touch-action:none;contain:strict}
+#opening.pre{background:var(--bg)}html.qs-dark #opening.pre{background:#050404}
+#opening.go{pointer-events:none}
+#opening.lit{--say:#FFF6EA;--gap:#4A0906}#opening.t6{--gap:#B81A10;--ink:#F7F5F0}
+.op-bg{position:absolute;inset:0;background:var(--bg)}
+.op-x,.op-y{position:absolute}.op-y{inset:0}.op-drop{width:12px;height:12px}
+.op-bead{position:absolute;inset:0;border-radius:50%;background:var(--ring)}.op-bead + .op-bead{background:var(--bead,var(--ring))}
+.op-word,.op-tier{position:absolute;left:0;right:0;display:flex;justify-content:center;overflow:hidden;color:var(--say,var(--ink))}
+.op-word{height:46px;font:700 50px/56px Teko,Impact,sans-serif;letter-spacing:.02em}.op-word i,.op-tier span{display:block;font-style:normal}.op-word u{display:block;text-decoration:none;transform:skewX(-12deg)}
+.op-tier{height:28px;font-size:17px;line-height:28px;font-weight:600}
+/* Tier VI starts black: three claws tear it open */
+.op-dark{position:absolute;inset:0;background:#050404}
+.op-claw{position:absolute;left:50%;top:44%;width:calc(var(--u)*3);height:var(--h);margin:calc(var(--h)/-2) calc(var(--u)*-1.5);display:flex;transform:rotate(24deg)}.op-claw b{flex:1;background:#C81D13;transform:scaleX(0)}
+.op-claw i{position:absolute;left:calc(var(--u)*.5 - 13px);top:17%;width:26px;height:58%;background:linear-gradient(#E8261A,#FF5A48 45%,#C81D13);clip-path:polygon(58% 0,100% 38%,40% 100%,0 46%);transform:scaleY(0);transform-origin:50% 0}
+.op-claw i:nth-of-type(2){left:calc(var(--u)*1.5 - 13px);top:9%;height:74%}.op-claw i:nth-of-type(3){left:calc(var(--u)*2.5 - 13px);top:22%;height:60%}
 
 /* ---------- installed phone app: no zoom, always the screen's width ---------- */
 html.app-mode{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -1961,193 +1962,83 @@ a.srow{color:inherit;text-decoration:none}
 /* the session button's gloss; its shadows (--gloss) are added where each size sets them */
 .nav-train .ring{background-image:linear-gradient(180deg,rgba(255,255,255,.16),transparent 55%)}
 
-/* ---------- the consistency badge (src/ui/badge.js, tiers in src/lib/tier.js): the wolf and its rings in the theme's
-   ink up to IV, the two medals in their own colours; the wolf's eyes and nose are cut from the paper it sits on (--surface) */
-:root{--seal:#D9261C}
-.badge-art{display:block;color:var(--ink);overflow:visible;flex:none}
-/* Home: beside the date, small; it opens Consistency */
+/* ---------- the consistency badge (src/ui/badge.js, tiers in src/lib/tier.js): the wolf, its shield and its ring; what is
+   cut out of it shows the ground it stands on (--gap) ---------- */
+.badge-art{--gap:var(--surface);display:block;color:var(--ink);overflow:visible;flex:none}
+/* Home: beside the date, small; it opens the tier page */
 .hero-top{position:relative}
-.hero-tier{position:absolute;top:-2px;right:0;display:inline-flex;align-items:center;gap:6px;color:var(--hero-ink);--surface:var(--hero-bg);
-  font-size:1rem;line-height:1;padding:2px;border-radius:999px;pointer-events:auto}
-.hero-tier .badge-art{width:2.1rem;height:2.1rem;color:var(--hero-ink)}
-/* Tier I is drawn faint, asleep; on a dark ground (dark themes, and Home's header in every theme) it gets more ink */
-:is(html.is-dark,.hero-tier) .bd-sleep{opacity:.7}
-:is(html.is-dark,.hero-tier) .bd-dots{opacity:.55}
-/* Sage's terracotta header is close to VI's gold and red: an outline in the header's deep tone keeps its points */
-html[data-theme="sage"] .hero-tier .badge-art.t6{overflow:visible}
+.hero-tier{position:absolute;top:-9px;right:0;display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--hero-ink);
+  font-size:1.05rem;line-height:1;padding:2px;border-radius:999px;pointer-events:auto;contain:layout}
+.hero-tier .badge-art{--gap:var(--hero-bg);width:2.5rem;height:2.5rem;color:var(--hero-ink)}
 /* Sage's terracotta is too light to read as the rest time on its pale bar (2.8:1): a deeper shade of it */
 html[data-theme="sage"] .tsum.rest{color:color-mix(in srgb,var(--accent) 70%,var(--ink))}
-html[data-theme="sage"] .hero-tier .badge-art.t6 .bd-turn path{stroke:var(--hero-deep);stroke-width:12;stroke-linejoin:round;paint-order:stroke}
-@media (min-width:48rem){.hero-tier{top:0;gap:10px;font-size:1.35rem}.hero-tier .badge-art{width:3.6rem;height:3.6rem}}
-/* the Consistency tile and card */
-/* its page: the tier now and the six, with what each asks */
-.tier-hero{display:flex;align-items:center;gap:var(--s1)}
-.tier-art .badge-art{width:7.5rem;height:7.5rem}
-.tier-art.off{opacity:.3}
+@media (min-width:48rem){.hero-tier{top:0;gap:12px;font-size:1.35rem}.hero-tier .badge-art{width:4rem;height:4rem}}
+/* alive: a blink, and from IV light that crosses the metal and a glint, on one six-second cycle; VI floats */
+.bd-eyes{transform-box:view-box;transform-origin:200px 209px}.bd-shine{transform:translateX(-260px)}.bd-glint{opacity:0}
+.badge-art.live:not(.t1) .bd-eyes,.md.live:not(.t1) .md-eyes{animation:bd-blink 6s infinite}
+.live .bd-shine{animation:bd-shine 6s ease-in-out infinite}.live .bd-glint{animation:bd-glint 6s ease-in-out infinite}
+.badge-art.live.t6{animation:bd-float 3.8s ease-in-out infinite}
+@keyframes bd-blink{0%,93%,100%{transform:none}96%{transform:scaleY(.06)}}
+@keyframes bd-shine{0%,62%{transform:translateX(-260px)}80%,100%{transform:translateX(420px)}}
+@keyframes bd-glint{0%,62%,78%,100%{opacity:0;transform:scale(0)}70%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes bd-float{50%{transform:translateY(-4px)}}
+/* the emblem in layers, so each part moves by itself (medalHTML, forge) */
+.md{position:relative;width:100%;height:100%}.md,.md *{pointer-events:none}
+.md > *,.md-head > *{position:absolute;inset:0;width:100%;height:100%}.md svg{display:block;overflow:visible}.md-wolf > svg{width:100%;height:100%}
+.md-left{clip-path:inset(-10% 50% -10% -10%)}.md-right{clip-path:inset(-10% -10% -10% 50%)}.md :is(.md-left,.md-right,.md-whole,.md-flood,.md-wave,.md-beam,.md-rays){opacity:0}
+.md :is(.md-eyes,.md-beam){transform-origin:50% 52.2%}.md > .md-r{left:50%;width:50%;transform-origin:0 50%}.md > .md-l{width:50%;transform-origin:100% 50%}.md-crown{transform-origin:50% 10%}
+.md > .md-seam{left:calc(50% - 1.5px);top:40%;width:3px;height:35%;border-radius:3px;background:var(--ring);transform:scaleY(0)}.md:is(.t5,.t6) > .md-seam{background:#fff}
+.md > .md-flood{inset:9%;width:82%;height:82%;border-radius:50%;background:var(--fc)}
+.md > .md-spark{left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:1.5px;opacity:0;background:var(--pc)}.md.t5 > .md-spark{border-radius:50%;width:5px;height:5px}.md.t6 > .md-spark{border-radius:50%;width:6px;height:3px;margin:-1.5px -3px}
+/* behind Tier VI: light, slowly turning */
+.md > .md-rays{inset:-62%;width:224%;height:224%}.md-rays b{position:absolute;inset:0;border-radius:50%;opacity:.5;background:repeating-conic-gradient(from 6deg,#FFD98A 0 4deg,transparent 4.6deg 15deg,#FFD98A 15.6deg 17deg,transparent 17.6deg 30deg);-webkit-mask:radial-gradient(closest-side,#000 25%,rgba(0,0,0,.35) 55%,transparent 96%);mask:radial-gradient(closest-side,#000 25%,rgba(0,0,0,.35) 55%,transparent 96%)}
+/* at rest on the tier page the fangs breathe */
+.live > .md-r{animation:md-r 4s ease-in-out infinite alternate}.live > .md-l{animation:md-l 4s ease-in-out infinite alternate}.live > .p1{animation-delay:.22s}.live > .p2{animation-delay:.44s}.live > .p3{animation-delay:.66s}
+@keyframes md-r{to{transform:rotate(-3deg)}}@keyframes md-l{to{transform:rotate(3deg)}}
+/* Tier VI never sits still: it hovers over its shadow, the crown stone drifts to a slower beat, a wave runs up the fangs and
+   embers rise. Everything starts from rest, so nothing jumps when it comes alive */
+.md.live.t6{animation:md-float 4.6s ease-in-out infinite}.md.live > .md-rays{opacity:.5}.md.live .md-rays b{animation:md-turn 60s linear infinite}
+.md.live .md-crown{animation:md-crown 3.3s ease-in-out infinite}.md.live.t6 .md-head{animation:md-head 4.6s .3s ease-in-out infinite}
+.live.t6 > .md-r{animation-name:md-r6;animation-duration:2.3s}.live.t6 > .md-l{animation-name:md-l6;animation-duration:2.3s}
+.md.live.t6 > .md-spark{z-index:-1;animation:md-ember var(--t) var(--w) linear infinite}
+@keyframes md-float{50%{transform:translateY(-10px)}}@keyframes md-turn{to{transform:rotate(360deg)}}@keyframes md-crown{50%{transform:translateY(-3.2%) scale(1.02)}}@keyframes md-head{50%{transform:translateY(-1.2%) scale(1.018)}}
+@keyframes md-r6{to{transform:rotate(-4.5deg) scale(1.03)}}@keyframes md-l6{to{transform:rotate(4.5deg) scale(1.03)}}
+@keyframes md-ember{0%{opacity:0;transform:translate(var(--x),var(--y)) scale(var(--s))}18%{opacity:.95}70%{opacity:.6}100%{opacity:0;transform:translate(calc(var(--x)*1.16),calc(var(--y) - 190px)) rotate(200deg) scale(.2)}}
+html.lite .live :is(.bd-shine,.bd-glint),html.lite .md.live > *{animation:none}
+@media (prefers-reduced-motion:reduce){.badge-art,.badge-art *,.md,.md *{animation:none!important}}
+/* the tier page (main.js tierPage) and a new tier (tierCheck) */
+.tp,.tier-up{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:var(--s0) 0 2px}
+.tp .xbtn,.tier-up .xbtn{position:absolute;top:0;right:0;z-index:1}
+.tp-big{--gap:var(--bg);position:relative;isolation:isolate;width:212px;height:212px;margin:14px auto 26px;color:var(--ink);transition:opacity .3s}.tp-big.ahead{opacity:.42}
+.tp-big .badge-art{--gap:var(--bg);width:100%;height:100%}.md-was{position:absolute;inset:0}
+.tp-big::after{content:"";position:absolute;z-index:-1;left:26%;width:48%;height:14px;bottom:-15px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.42),transparent);opacity:0;transition:opacity .5s}
+.tp-big:has(.live.t6)::after{opacity:1;animation:md-shade 4.6s ease-in-out infinite}@keyframes md-shade{50%{transform:scale(.78);opacity:.55}}
+.tp-n,.tu-t{margin:0;font-size:2.4rem;line-height:1.1;color:var(--title-ink)}
+.tp-s{margin:6px auto 16px;max-width:32ch;min-height:2.7em;line-height:1.35;color:var(--ink-2);text-wrap:balance}
+.tp-lad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;max-width:26rem;margin-bottom:16px}
+.tp-lad button{display:grid;justify-items:center;gap:5px;padding:8px 0 7px;border:0;border-radius:18px;background:none;font:inherit;font-size:.875rem;font-weight:650;color:var(--ink-2);cursor:pointer;transition:background .25s,color .25s}
+.tp-lad .badge-art{--gap:var(--bg);width:min(44px,82%);height:auto;aspect-ratio:1}.tp-lad .ahead .badge-art{opacity:.42}
+.tp-lad [aria-pressed=true]{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
+.tp-btns{display:grid;gap:8px;width:100%;max-width:26rem}.tp-btns .btn{width:100%}
+.tu-t{display:inline-flex;align-items:center;justify-content:center;gap:.22em}.tu-dir{width:.6em;height:.6em;flex:none}.tu-dir.up{fill:var(--good)}.tu-dir.down{fill:var(--bad)}
+.tu-s{font-size:1.08rem;font-weight:600;margin:6px 0 0}.tu-m{color:var(--muted);margin:4px 0 var(--s0);max-width:22rem}.tier-up .btn{min-width:12rem}
+/* the badge on the Consistency page: the tier now, how it works, the six and what each asks */
+.tier-hero{display:flex;align-items:center;gap:var(--s1);width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}button.tier-hero{cursor:pointer}
+.tier-art{padding:8px}.tier-art .badge-art{width:7rem;height:7rem}.tier-art.off{opacity:.3}
 .tier-txt{display:flex;flex-direction:column;gap:5px;min-width:0}
 .tier-n{font-size:2.1rem;line-height:1;color:var(--title-ink)}
 .tier-s{color:var(--muted);font-size:.88rem;line-height:1.35}
 .tier-x{font-weight:600;font-size:.95rem;line-height:1.3}
-/* how it works, in a panel under the tier; then the tiers in their two groups, rings and medals */
-.tier-how{margin-top:var(--s1);padding:12px 14px 13px;border-radius:var(--r-sm);background:var(--surface-2)}
+.tier-how{margin:var(--s1) 0 var(--s-1);padding:12px 14px 13px;border-radius:var(--r-sm);background:var(--surface-2)}
 .tier-how ul{margin:6px 0 0;padding-left:1.1em;display:grid;gap:4px}
 .tier-how li{font-size:.88rem;line-height:1.4;color:var(--ink-2)}
-.tier-g{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:var(--s1) 0 4px;padding:0 6px;font-size:1.3rem;line-height:1;color:var(--title-ink)}
-.tier-g span{font-weight:500;font-family:var(--font-ui);font-size:.78rem;color:var(--muted)}
 .tier-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.tier-list li{display:grid;grid-template-columns:2.25rem auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:var(--r-sm)}
-.tier-list li .badge-art{width:2.25rem;height:2.25rem}
+.tier-list li{display:grid;grid-template-columns:2.5rem auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:7px 10px 7px 8px;border-radius:var(--r-sm)}
+.tier-list li .badge-art{width:2.5rem;height:2.5rem}.tier-list li.now .badge-art{--gap:var(--surface-2)}
 .tier-list li b{font-size:1.05rem;white-space:nowrap}
 .tier-list li span{color:var(--muted);font-size:.82rem;text-align:right;line-height:1.3}
-.tier-list li.now{background:var(--surface-2)}
-.tier-list li.now span{color:var(--ink-2)}
-.tier-list li.ahead .badge-art,.tier-list li.ahead b{opacity:.4}
-.tier-list .badge{margin:0}
-/* the tier changes (main.js tierCheck, badge.js tierShift): the old badge turns into the new one where it stands, the
-   new laid on the old (the grid), with light behind (.tu-back) and over them (.tu-fx). --b is the moment it changes.
-   Up, it gets bigger with every tier: II stirs (its dots run into a ring, its eyes open); III's ring slams down, the
-   badge jolts and throws red sparks; IV's compass spins in and locks; V charges, shaking, then flashes,
-   bursts out in red rays and shockwaves and the black medal slams in; VI charges longer while light is pulled in, then
-   bursts in gold, the red sun rising and the points spinning into place. Down, it is quiet: the eyes close, the
-   medal draws in, the lower badge settles and a dim ring closes in. A green arrow up or a red one down by the name */
-.tier-up{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:var(--s1) 0 var(--s-1)}
-.tier-up .xbtn{position:absolute;top:0;right:0}
-.tu-art{--b:.95s;--sh:0;position:relative;display:grid;place-items:center;margin-bottom:var(--s-1)}
-.tu-art.to3{--b:1s;--sh:.6}.tu-art.to4{--b:1.05s;--sh:.8}.tu-art.to5{--b:1.2s;--sh:1}.tu-art.to6{--b:1.6s;--sh:1.3}.tu-art.down{--b:.9s;--sh:0}
-.tu-art>*{grid-area:1/1}
-.tu-art .badge-art,.tu-back,.tu-fx{width:11rem;height:11rem}
-.tu-back,.tu-fx{overflow:visible;pointer-events:none;color:var(--ink)}
-.tu-t{display:inline-flex;align-items:center;justify-content:center;gap:.22em;font-size:2.6rem;line-height:1;margin:2px 0;color:var(--title-ink)}
-.tu-dir{width:.6em;height:.6em;flex:none}
-.tu-dir.up{fill:var(--good);animation:bd-arrow-up .7s cubic-bezier(.3,1.6,.5,1) 1.7s both,bd-bob 1.4s ease-in-out 2.4s 3}
-.tu-dir.down{fill:var(--bad);animation:bd-arrow-down .8s cubic-bezier(.3,1.3,.5,1) 1.5s both}
-.tu-s{font-size:1.08rem;font-weight:600;margin:0}
-.tu-m{color:var(--muted);margin:0 0 var(--s0);max-width:22rem}
-.tier-up .btn{min-width:12rem}
-.tu-old :is(.bd-frame,.bd-sun),.tu-art .draw :is(.bd-frame,.bd-sun),.tu-ring,.tu-p,.tu-flash,.tu-rays,.tu-in{transform-box:view-box;transform-origin:200px 200px}
-.tu-old .bd-wolf,.tu-art .draw .bd-wolf{transform-box:view-box;transform-origin:200px 212px}
-.tu-ring,.tu-p,.tu-flash,.tu-rays,.tu-in{opacity:0}
-/* up: the old goes as the new comes */
-.up .tu-old :is(.bd-frame,.bd-sun){animation:bd-morph-out .5s cubic-bezier(.4,0,.2,1) calc(var(--b) - .2s) forwards}
-.up .tu-old .bd-wolf{animation:bd-fade-out .35s ease calc(var(--b) + .1s) forwards}
-.up .tu-old .bd-dots{animation:bd-join .6s ease-in calc(var(--b) - .45s) forwards}
-.up:is(.to5,.to6) .tu-old{animation:bd-charge calc(var(--b) - .4s) cubic-bezier(.5,0,.9,.5) .4s both}
-.up.to6 .tu-in{animation:bd-implode calc(var(--b) - .5s) cubic-bezier(.6,0,.9,.6) .5s forwards}
-.up .draw .bd-frame{animation:bd-morph-in .7s cubic-bezier(.2,.7,.2,1) calc(var(--b) - .15s) both}
-.up .draw .bd-wolf{animation:bd-fade-in .5s ease calc(var(--b) - .05s) both}
-.up.to3 .draw .bd-frame{animation:bd-slam .55s cubic-bezier(.3,0,.3,1) var(--b) both}
-.up.to4 .draw .bd-frame{animation:bd-spin-in .85s cubic-bezier(.2,.8,.25,1) calc(var(--b) - .1s) both}
-.up.to5 .draw .bd-sun{animation:bd-medal .8s cubic-bezier(.2,.8,.25,1) var(--b) both}
-.up.to6 .draw .bd-sun{animation:bd-rise 1s cubic-bezier(.2,.8,.25,1) var(--b) both}
-.up:is(.to5,.to6) .draw .bd-frame{animation:bd-slam .55s cubic-bezier(.3,0,.3,1) calc(var(--b) + .2s) both}
-.up:is(.to3,.to4,.to5,.to6) .draw .bd-wolf{animation:bd-pop .55s cubic-bezier(.3,1.5,.5,1) calc(var(--b) + .12s) both}
-/* the eyes blink: the old pair blinks shut just before the change, the new pair blinks open after it (open, a quick
-   blink, open), then blinks on its own as on Home */
-.up .tu-old .bd-eyes{transform-box:fill-box;transform-origin:center;animation:bd-close .14s ease-in calc(var(--b) - .3s) forwards}
-.tu-art .badge-art.draw.live .bd-eyes{animation:bd-wake .8s ease-in-out calc(var(--b) + .4s) both,bd-blink 6s ease-in-out calc(var(--b) + 1.2s) infinite}
-.tu-art .badge-art.draw.live:is(.t5,.t6) .bd-shine,.tu-art .badge-art.draw.live.t6 .bd-spark,.tu-art .badge-art.draw.live.t4 .bd-turn{animation-delay:calc(var(--b) + .9s)}
-.up:is(.to3,.to4,.to5,.to6){animation:bd-shake .4s ease-out calc(var(--b) + .04s)}
-.up .tu-ring{animation:bd-ring-out 1s cubic-bezier(.15,.7,.25,1) calc(var(--b) + var(--k) * .13s) forwards}
-.up.to6 .tu-ring{animation-name:bd-ring-big;animation-duration:1.3s}
-.up .tu-p{animation:bd-fly .9s cubic-bezier(.1,.75,.3,1) calc(var(--b) + var(--k) * .025s) forwards}
-.up:is(.to5,.to6) .tu-p{animation-duration:1.25s}
-.tu-flash{animation:bd-flash .75s ease-out var(--b) forwards}
-.tu-rays{animation:bd-rays 2.8s cubic-bezier(.2,.6,.3,1) var(--b) forwards}
-/* down: the eyes close, the medal draws in, the lower badge settles */
-/* the light goes out: a blink, the eyes half open again, then close slowly */
-.down .tu-old .bd-eyes{transform-box:fill-box;transform-origin:center;animation:bd-tire .8s ease-in-out .35s forwards}
-.down .tu-old{animation:bd-droop 1s ease-in .5s forwards}
-.down .tu-old .bd-sun{animation:bd-retract .7s cubic-bezier(.5,0,.75,0) var(--b) forwards}
-.down .tu-old .bd-frame{animation:bd-sink .7s cubic-bezier(.5,0,.75,0) calc(var(--b) + .05s) forwards}
-.down .tu-old .bd-wolf{animation:bd-fade-out .5s ease calc(var(--b) + .25s) forwards}
-.down .draw :is(.bd-frame,.bd-sun){animation:bd-settle .9s cubic-bezier(.2,.7,.2,1) calc(var(--b) + .3s) both}
-.down .draw .bd-wolf{animation:bd-fade-in .7s ease calc(var(--b) + .35s) both}
-.tu-art.down .badge-art.draw.live .bd-eyes{animation:bd-wake-slow 1.1s ease-in-out calc(var(--b) + .9s) both,bd-blink 6s ease-in-out calc(var(--b) + 2s) infinite}
-.down .tu-ring{animation:bd-ring-in 1.1s cubic-bezier(.4,0,.2,1) calc(var(--b) + .1s) forwards}
-@keyframes bd-morph-out{to{opacity:0;transform:scale(1.03)}}
-@keyframes bd-morph-in{from{opacity:0;transform:scale(.96)}}
-@keyframes bd-fade-out{to{opacity:0}}
-@keyframes bd-fade-in{from{opacity:0}}
-@keyframes bd-join{to{stroke-dasharray:10 0}}
-@keyframes bd-sun{from{opacity:0;transform:scale(.6) rotate(-24deg)}}
-@keyframes bd-charge{0%{transform:none}15%{transform:translate(1px,0) scale(.99)}30%{transform:translate(-1.5px,1px) scale(.97)}45%{transform:translate(2px,-1px) scale(.95)}60%{transform:translate(-2.5px,1.5px) scale(.93)}75%{transform:translate(3px,-2px) scale(.9)}90%{transform:translate(-3.5px,1px) scale(.88)}100%{transform:scale(.86)}}
-@keyframes bd-implode{0%{opacity:0;transform:scale(1.8)}30%{opacity:.8}99%{opacity:.9;transform:scale(.88)}100%{opacity:0;transform:scale(.88)}}
-@keyframes bd-slam{0%{opacity:0;transform:scale(1.35)}55%{opacity:1;transform:scale(.95)}78%{transform:scale(1.02)}100%{opacity:1;transform:none}}
-@keyframes bd-spin-in{0%{opacity:0;transform:rotate(-220deg) scale(1.4)}60%{opacity:1;transform:rotate(10deg) scale(.96)}80%{transform:rotate(-3deg) scale(1.01)}100%{opacity:1;transform:none}}
-@keyframes bd-medal{0%{opacity:0;transform:scale(1.5) rotate(-90deg)}50%{opacity:1;transform:scale(.93) rotate(8deg)}75%{transform:scale(1.04) rotate(-2deg)}100%{opacity:1;transform:none}}
-@keyframes bd-rise{0%{opacity:0;transform:scale(.15) rotate(-200deg)}55%{opacity:1;transform:scale(1.12) rotate(12deg)}78%{transform:scale(.97) rotate(-3deg)}100%{opacity:1;transform:none}}
-@keyframes bd-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
-@keyframes bd-close{to{transform:scaleY(0)}}
-@keyframes bd-wake{0%,12%{transform:scaleY(0)}36%,52%{transform:none}62%,67%{transform:scaleY(0)}84%,100%{transform:none}}
-@keyframes bd-wake-slow{0%,10%{transform:scaleY(0)}40%{transform:scaleY(.45)}52%,56%{transform:scaleY(0)}88%,100%{transform:none}}
-@keyframes bd-tire{0%{transform:none}22%,26%{transform:scaleY(0)}48%{transform:scaleY(.55)}100%{transform:scaleY(0)}}
-@keyframes bd-shake{0%,100%{transform:none}15%{transform:translate(calc(-5px * var(--sh)),calc(3px * var(--sh)))}30%{transform:translate(calc(5px * var(--sh)),calc(-3px * var(--sh)))}50%{transform:translate(calc(-3px * var(--sh)),calc(2px * var(--sh)))}70%{transform:translate(calc(2px * var(--sh)),calc(-1px * var(--sh)))}}
-@keyframes bd-ring-out{from{opacity:.9;transform:scale(.92)}to{opacity:0;transform:scale(1.45)}}
-@keyframes bd-ring-big{from{opacity:1;transform:scale(.9)}to{opacity:0;transform:scale(1.9)}}
-@keyframes bd-fly{from{opacity:1;transform:rotate(var(--a)) translateX(140px) scale(1)}70%{opacity:1}to{opacity:0;transform:rotate(var(--a)) translateX(var(--d)) scale(.4)}}
-@keyframes bd-flash{0%{opacity:0;transform:scale(.5)}12%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.2)}}
-@keyframes bd-rays{0%{opacity:0;transform:scale(.5) rotate(0)}12%{opacity:1;transform:scale(1.05) rotate(8deg)}60%{opacity:.6}100%{opacity:0;transform:scale(1.15) rotate(50deg)}}
-@keyframes bd-droop{to{transform:translateY(5px) scale(.97)}}
-@keyframes bd-retract{to{opacity:0;transform:scale(.72) rotate(40deg)}}
-@keyframes bd-sink{to{opacity:0;transform:scale(.88)}}
-@keyframes bd-settle{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
-@keyframes bd-ring-in{from{opacity:.6;transform:scale(1.35)}to{opacity:0;transform:scale(.9)}}
-@keyframes bd-arrow-up{from{opacity:0;transform:translateY(.5em)}}
-@keyframes bd-arrow-down{from{opacity:0;transform:translateY(-.5em)}}
-@keyframes bd-bob{50%{transform:translateY(-.08em)}}
-/* low-power phones keep the change and the rings, not the sparks and rays */
-html.lite .tu-p,html.lite .tu-back{display:none}
-/* alive (badge.js: live), on Home, the Consistency page and a new tier's sheet: the higher the tier, the more it moves,
-   each tier adding to the last. Everything runs on one 6-second cycle and ends each cycle as it began, so it loops
-   without a seam. I breathes in its sleep and its dotted ring drifts by two dots; from II the wolf blinks, its eyes
-   shut all the way for a moment; II's light goes round its ring, resting at the top; III's glint goes round; IV's
-   eyes glow and its compass points swing a quarter turn and settle; V's red points turn by one point and light
-   crosses the medal; VI adds a gold sparkle.
-   Transforms and opacity only; low-power phones drop the turning and the light; Reduce Motion keeps it still */
-.bd-run,.bd-spark{opacity:0}
-.badge-art.live .bd-breath,.badge-art.live .bd-eyes,.badge-art.live .bd-spark{transform-box:fill-box;transform-origin:center}
-.badge-art.live .bd-turn,.badge-art.live .bd-run,.badge-art.live .bd-shine{transform-box:view-box;transform-origin:200px 200px}
-.badge-art.live .bd-breath{animation:bd-breathe 3s ease-in-out infinite}
-.badge-art.live.t1 .bd-turn{animation:bd-drift 6s linear infinite}
-.badge-art.live:not(.t1) .bd-eyes{animation:bd-blink 6s ease-in-out infinite}
-.badge-art.live:is(.t2,.t3) .bd-run{opacity:1;animation:bd-turn 6s cubic-bezier(.45,0,.55,1) infinite}
-.badge-art.live:is(.t4,.t5,.t6) .bd-glow{animation:bd-glow 3s ease-in-out infinite}
-.badge-art.live.t4 .bd-turn{animation:bd-quarter 6s ease-in-out infinite}
-.badge-art.live.t5 .bd-turn{animation:bd-turn5 6s linear infinite}
-.badge-art.live.t6 .bd-turn{animation:bd-turn6 6s linear infinite}
-.badge-art.live:is(.t5,.t6) .bd-shine{animation:bd-shine 6s cubic-bezier(.45,0,.3,1) infinite}
-.badge-art.live.t6 .bd-spark{animation:bd-spark 6s ease-in-out infinite}
-@keyframes bd-breathe{0%,100%{transform:none}50%{transform:scale(1.03)}}
-@keyframes bd-drift{to{transform:rotate(13.846deg)}}
-@keyframes bd-blink{0%,73%,85%,100%{transform:none}77.5%,80.5%{transform:scaleY(0)}}
-@keyframes bd-glow{0%,100%{opacity:.4}50%{opacity:1}}
-@keyframes bd-turn{to{transform:rotate(360deg)}}
-@keyframes bd-turn5{to{transform:rotate(20deg)}}
-@keyframes bd-turn6{to{transform:rotate(15deg)}}
-@keyframes bd-quarter{0%,30%{transform:none}46%{transform:rotate(97deg)}56%{transform:rotate(88.5deg)}64%,100%{transform:rotate(90deg)}}
-@keyframes bd-shine{0%{transform:none}30%,100%{transform:translateX(560px)}}
-@keyframes bd-spark{0%,34%,50%,100%{opacity:0;transform:scale(0)}42%{opacity:1;transform:scale(1) rotate(45deg)}}
-html.lite .badge-art.live :is(.bd-turn,.bd-shine,.bd-run){animation:none}
-html.lite .badge-art.live .bd-run{opacity:0}
-@media (prefers-reduced-motion:reduce){.tu-art .tu-old,.tu-back,.tu-fx{display:none}.tu-art,.tu-dir,.tu-art .badge-art.draw :is(.bd-frame,.bd-sun,.bd-wolf){animation:none}
-  .badge-art.live *{animation:none!important}.badge-art.live .bd-run{opacity:0}}
-/* opening the badge's page, the badge puts itself together as its tier arrived, without the old badge, the sparks or
-   the rays: I fades in asleep; II's ring comes in; III's ring slams down; IV's compass spins in and locks; V's medal
-   turns in and VI's gold sun rises, each ring slamming on after. The wolf comes in, its eyes open with a blink, then it
-   moves as it does on Home. Only when the page opens (#view.enter), not when it redraws, and once the page has slid
-   in (later with a view transition); Reduce Motion keeps it still (the rule above) */
-#view.enter .tier-art{--b:.45s}
-#view.enter.vt-in .tier-art{--b:.7s}
-#view.enter .tier-art .live :is(.bd-frame,.bd-sun){transform-box:view-box;transform-origin:200px 200px;animation:bd-morph-in .7s cubic-bezier(.2,.7,.2,1) var(--b) both}
-#view.enter .tier-art .live .bd-wolf{transform-box:view-box;transform-origin:200px 212px;animation:bd-fade-in .6s ease calc(var(--b) + .1s) both}
-#view.enter .tier-art .live.t3 .bd-frame{animation:bd-slam .55s cubic-bezier(.3,0,.3,1) var(--b) both}
-#view.enter .tier-art .live.t4 .bd-frame{animation:bd-spin-in .85s cubic-bezier(.2,.8,.25,1) var(--b) both}
-#view.enter .tier-art .live.t5 .bd-sun{animation:bd-medal .8s cubic-bezier(.2,.8,.25,1) var(--b) both}
-#view.enter .tier-art .live.t6 .bd-sun{animation:bd-rise 1s cubic-bezier(.2,.8,.25,1) var(--b) both}
-#view.enter .tier-art .live:is(.t5,.t6) .bd-frame{animation:bd-slam .55s cubic-bezier(.3,0,.3,1) calc(var(--b) + .3s) both}
-#view.enter .tier-art .live:is(.t3,.t4,.t5,.t6) .bd-wolf{animation:bd-pop .55s cubic-bezier(.3,1.5,.5,1) calc(var(--b) + .25s) both}
-#view.enter .tier-art .live:not(.t1) .bd-eyes{animation:bd-wake .8s ease-in-out calc(var(--b) + .6s) both,bd-blink 6s ease-in-out calc(var(--b) + 1.4s) infinite}
-#view.enter .tier-art .live:is(.t5,.t6) .bd-shine,#view.enter .tier-art .live.t6 .bd-spark,#view.enter .tier-art .live.t4 .bd-turn{animation-delay:calc(var(--b) + 1.1s)}
+.tier-list li.now{background:var(--surface-2)}.tier-list li.now span{color:var(--ink-2)}
+.tier-list li.ahead .badge-art{opacity:.4}.tier-list .badge{margin:0}
 
 /* ---------- the Consistency map: a year on a phone in two rows; with a mouse a day opens in the Logbook ---------- */
 .heat-rows{display:grid;gap:var(--s0)}
@@ -2657,7 +2548,7 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 @font-face{font-family:"Synergym Title";src:url(/fonts/SynergymTitle.woff2) format("woff2");font-weight:400 900;font-display:swap}
 :root{--font-title:"Synergym Title",var(--font-ui)}
 .display,.display em,.h1,.ttl-c,.s-name,.sp-name,.auth-box h2,.ob h1,.co-tt,.auth-box h2 em,.ob h1 em,.fin-t,.fin-next .up b,.fin-nx b,
-.day-type,.split-card h3,.co-call-t,.co-gt h3,.ts-day b,.guide-sec .gt b,.tour h3,.upd h2,.top .ttl b,.hero-tier,.tier-n,.tier-g,.tier-list li b,.tu-t{
+.day-type,.split-card h3,.co-call-t,.co-gt h3,.ts-day b,.guide-sec .gt b,.tour h3,.upd h2,.top .ttl b,.hero-tier,.tier-n,.tp-n,.tier-list li b,.tu-t{
   font-family:var(--font-title);font-style:normal;font-weight:700;font-synthesis:none;letter-spacing:-.012em;text-transform:none}
 /* page titles are sized so the longest one, Consistency, fits beside a close button on any phone: 34px on a 393px phone,
    27px at 320, up to 46px */

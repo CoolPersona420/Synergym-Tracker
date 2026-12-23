@@ -6,11 +6,13 @@ try {
   if (ok.indexOf(t) >= 0) document.documentElement.setAttribute('data-theme', t);
 } catch (e) {}
 
-// Phones open on the wolf (the quick splash, ui/splash.js): it's in the page, shown from the first frame, and its time
-// on screen counts from here.
+// Phones open on their tier's emblem (src/ui/opening.js): its empty cover is in the page and up from the first frame,
+// black where Tier VI plays in full, which starts in the dark.
 try {
   if (matchMedia('(pointer:coarse)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    document.documentElement.classList.add('qs'); window.__qs0 = performance.now();
+    var o = (localStorage.getItem('sg-open') || '').split('|');
+    document.documentElement.classList.add('qs');
+    if (o[0] === '5' && o[1] !== new Date().toDateString()) document.documentElement.classList.add('qs-dark');
   }
 } catch (e) {}
 

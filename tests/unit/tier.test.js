@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tierOf, scoreAt, baseTier, TIERS, HOLD } from '../../src/lib/tier.js';
-import { badgeSVG, teeth, tierShift } from '../../src/ui/badge.js';
+import { badgeSVG, medalHTML, forge, TIER_DEFS } from '../../src/ui/badge.js';
 import { weekStart, shiftWeek } from '../../src/lib/util.js';
 
 const NOW = new Date(2026, 11, 9, 12).getTime(), CW = weekStart(NOW);
@@ -83,49 +83,40 @@ test('the target is respected, and a bad target falls back to 3', () => {
   assert.equal(tierOf(history([0, ...weeksOf(8, 2)]), 0, NOW).tier, 2, 'no target: 3 a week, so 2 of 3 scores 67: III');
 });
 
-test('the badge draws each tier, in the theme\'s ink, and nothing from outside', () => {
+test('the emblem draws each tier around the same wolf, and nothing from outside', () => {
+  const wolf = badgeSVG(1).match(/d="(M200 142[^"]+)"/)[1];
   for (let t = 0; t < 6; t++) {
     const svg = badgeSVG(t, { label: `Tier ${TIERS[t]}` });
     assert.match(svg, /^<svg class="badge-art t\d/);
     assert.match(svg, /role="img" aria-label="Tier [IV]+"/);
-    assert.doesNotMatch(svg, /https?:|<script|filter=/);
-    assert.equal(svg.includes('bd-sun'), t >= 4, 'a medal from V');
-    assert.equal(svg.includes('bd-dots'), t === 0, 'a dotted ring at I');
-    assert.equal(svg.includes('bd-compass'), t === 3, 'compass points at IV');
-    assert.equal(svg.includes('bd-spark'), t === 5, 'gold at VI');
-    assert.equal(svg.includes('bd-sleep'), t === 0, 'asleep at I');
-    assert.equal(svg.includes('bd-eyes'), t > 0, 'eyes that blink from II');
+    assert.doesNotMatch(svg, /https?:|<script|filter=|NaN|undefined/);
+    assert.ok(svg.includes(wolf), 'the logo, untouched');
+    /* the lower the tier, the simpler: metal, light and fangs only from IV */
+    assert.equal(svg.includes('url(#tg-'), t >= 3);
+    assert.equal(svg.includes('bd-shine'), t >= 3);
+    /* every gradient and clip it uses is one the page has */
+    for (const [, id] of svg.matchAll(/url\(#([^)]+)\)/g)) assert.ok(TIER_DEFS.includes(`id="${id}"`), id);
   }
+  const size = [0, 1, 2, 3, 4, 5].map(t => badgeSVG(t).length);
+  assert.deepEqual(size, [...size].sort((a, b) => a - b), 'each tier adds to the one below');
   assert.match(badgeSVG(2), /aria-hidden="true"/);
-  /* the medal points: n of them, the same every time; the badge that morphs in is marked */
-  assert.equal(teeth(18, 168, 196).match(/M/g).length, 18);
-  assert.equal(teeth(24, 172, 198), teeth(24, 172, 198));
-  assert.match(badgeSVG(3, { draw: true }), /class="badge-art t4 draw"/);
-  /* two medals on one page each keep their gleam inside their own disc */
-  const ids = [badgeSVG(4), badgeSVG(5)].map(x => x.match(/clipPath id="([^"]+)"/)[1]);
-  assert.notEqual(ids[0], ids[1]);
+  assert.match(badgeSVG(3, { cls: 'x', live: true }), /class="badge-art t4 x live"/);
+  assert.match(badgeSVG(-3), /t1"/); assert.match(badgeSVG(9), /t6"/);
 });
 
-test('a tier change lays the old badge under the new, bigger the higher it goes, quiet going down', () => {
-  const count = (html, cls) => (html.match(new RegExp(`class="${cls}"`, 'g')) || []).length;
-  const up = [1, 2, 3, 4, 5].map(t => tierShift(t - 1, t, `Tier ${TIERS[t]}`));
-  up.forEach((h, i) => {
-    assert.match(h, new RegExp(`^<span class="tu-art up to${i + 2}">`));
-    /* the old badge, still; the new one, alive */
-    assert.match(h, new RegExp(`class="badge-art t${i + 1} tu-old"`));
-    assert.match(h, new RegExp(`class="badge-art t${i + 2} draw live"[^>]*aria-label="Tier ${TIERS[i + 1]}"`));
-    assert.equal(h.includes('tu-rays'), i >= 3, 'rays only for V and VI');
-    assert.equal(h.includes('tu-in'), i === 4, 'light pulled in only for VI');
+test('the emblem in layers: a pair of fangs at IV, two at V, four at VI; sparks grow, and a slow phone gets none', () => {
+  const count = (t, cls, o) => (medalHTML(t, o).match(new RegExp(`class="[^"]*\\b${cls}\\b`, 'g')) || []).length;
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(t => count(t, 'md-r')), [0, 0, 0, 1, 2, 4]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(t => count(t, 'md-spark')), [0, 0, 0, 6, 10, 26]);
+  assert.equal(count(5, 'md-spark', { lite: true }), 0);
+  assert.equal(count(5, 'md-crown'), 1);
+});
+
+test('coming together takes longer the higher the tier, and moves only transforms and opacity', () => {
+  const ends = [0, 1, 2, 3, 4, 5].map(t => {
+    const part = { clientWidth: 200 }, m = { clientWidth: 200, querySelector: () => part, querySelectorAll: () => [part, part] };
+    return forge(m, t, (el, frames) => { for (const f of frames) for (const k of Object.keys(f)) assert.ok(['transform', 'opacity', 'offset', 'easing', 'transformOrigin'].includes(k), k); }, { flood: t > 3 ? 5 : 0 });
   });
-  /* sparks and rings grow with the tier */
-  const sparks = up.map(h => count(h, 'tu-p')), rings = up.map(h => count(h, 'tu-ring'));
-  assert.deepEqual(sparks, [0, 8, 12, 18, 28]);
-  assert.deepEqual(rings, [1, 2, 2, 3, 4]);
-  const down = tierShift(4, 2, 'Tier III');
-  assert.match(down, /^<span class="tu-art down to3">/);
-  assert.equal(count(down, 'tu-p'), 0);
-  assert.equal(count(down, 'tu-ring'), 1);
-  assert.doesNotMatch(down, /tu-rays|tu-flash/);
-  /* out of range is held to I..VI */
-  assert.match(tierShift(-3, 9), /class="tu-art up to6"/);
+  assert.deepEqual(ends, [...ends].sort((a, b) => a - b));
+  assert.ok(ends[5] < 1700, 'even VI is over in under two seconds');
 });

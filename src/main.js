@@ -1,3 +1,4 @@
+import './ui/openboot.js';
 import { makeClient } from './lib/sb.js';
 import { findTypos } from './lib/typos.js';
 import { readSnap, writeSnap, clearSnaps } from './lib/snapcache.js';
@@ -23,7 +24,8 @@ import { numberDial } from './ui/dial.js';
 import { switchDrag } from './ui/switchdrag.js';
 import { holdRepeat } from './ui/hold.js';
 import { longPress } from './ui/longpress.js';
-import { SPL, QS, setSplashHooks, splashIn, splashOut, quickIn, quickOut } from './ui/splash.js';
+import { SPL, setSplashHooks, splashIn, splashOut } from './ui/splash.js';
+import { OP, setOpeningHooks, openOut, openAgain, openingTier } from './ui/opening.js';
 import { TEMPLATES, recommendTemplate } from './data/templates.js';
 import { guideSections, tourSlides } from './ui/guide.js';
 import { rubberBand } from './ui/rubber.js';
@@ -46,7 +48,7 @@ import { buildIcs, weekPlan, sessionMinutes, DEFAULT_DAYS } from './lib/ics.js';
 import { trackErrors, startAnalytics } from './lib/telemetry.js';
 import { nextFx } from './lib/titlefx.js';
 import { tierOf, TIERS, RULES, HOLD } from './lib/tier.js';
-import { badgeSVG, tierShift } from './ui/badge.js';
+import { badgeSVG, showMedal, mountTierDefs } from './ui/badge.js';
 import * as W from './ui/widgets.js';
 import { homeEdit } from './ui/homeedit.js';
 import { linePool, pickLine } from './lib/greeting.js';
@@ -893,7 +895,7 @@ function render(enter) {
     const hr = S.view === 'today' && S.homeRestore;
     if (hr) { scrollTo(0, hr.y); S.homeRestore = null; } else scrollTo(0, 0);
     if (S.lbSwap) { S.lbSwap = false; v.classList.remove('enter'); lbGlide(v); }
-    else if (!SPL.el && !QS.el) playEnter(v, true);
+    else if (!SPL.el && (!OP.el || OP.left)) playEnter(v, true);
   }
   if (app) renderNav();
   syncUI(); tick();
@@ -901,7 +903,7 @@ function render(enter) {
   afterRender(enter);
   const ready = !((sb || OFFLINE) && (!S.authReady || (S.user && !S.loaded && !S.loadError)));
   if (SPL.el && ready) splashOut();
-  if (QS.el && ready) quickOut();
+  if (OP.el && ready) openOut();
 }
 let rvObs = null;
 function playEnter(v, fresh = false) {
@@ -1423,7 +1425,7 @@ function vToday() {
   return pageTop('Home', '', false) + `
   <section class="hero rv">
     <div class="hero-top"><div><button class="lbl eyebrow ts-open" data-act="today-sum" aria-label="Today’s summary" aria-haspopup="dialog">${DAYS[now.getDay()]} · ${fmtDate(now)} · <span data-now="t">${fmtTime(now)}</span>${ICON.down}</button>${disp(lines)}</div>
-    ${T ? `<button class="hero-tier" data-act="w-open" data-id="consistency" aria-label="Consistency badge: ${tierName(T.tier)}. Open Consistency">${badgeSVG(T.tier, { live: true })}<span aria-hidden="true">${TIERS[T.tier]}</span></button>` : ''}</div>
+    ${T ? `<button class="hero-tier" data-act="tier-page" aria-haspopup="dialog" aria-label="Consistency badge: ${tierName(T.tier)}. See your tier">${badgeSVG(T.tier, { live: true })}<span aria-hidden="true">${TIERS[T.tier]}</span></button>` : ''}</div>
     ${gaps.length ? gapHTML(gaps) : ''}
   </section>
   <div class="dash" id="dash">${homeCells(homeEntries())}</div>
@@ -1732,41 +1734,62 @@ let HE = null;
 const homeEditor = () => homeEdit({
   grid: () => S.view === 'today' ? $('#dash') : null, list: homeEntries, save: saveEntries, inner: wInner, cell: wCell, name: id => WIDGETS[id].title,
   all: () => Object.keys(WIDGETS).filter(canShow), initial: () => entriesOf(DEFAULT_WIDGETS), start: id => WIDGETS[id].size || 'm',
-  tick: () => buzz(), sound, calm: () => reduced, idle: () => S.loaded && $('#sheet').hidden && !TP.isOpen() && !SPL.el && !QS.el,
+  tick: () => buzz(), sound, calm: () => reduced, idle: () => S.loaded && $('#sheet').hidden && !TP.isOpen() && !SPL.el && !OP.el,
   done: () => { if (S.view === 'today') render(false); }, dropped: () => { if (HE && HE.late) { HE.late = false; render(false); } }
 });
-/* the consistency badge on its page: the tier now, what the next one takes, and the six tiers with what each asks */
-/* the six tiers in two groups */
-const TIER_GROUPS = [['Rings', 'Building the habit', [0, 1, 2, 3]], ['Medals', 'Keeping it', [4, 5]]];
-/* the badge's page (Consistency, opened from the badge): the tier now, how it works, and the tiers by group */
+/* the badge on the Consistency page: the tier now (it opens the tier page), how it works, and the six with what each asks */
 function tierCard() {
   const T = tierNow(), now = T ? T.tier : -1, target = S.profile.target || 3;
   const hero = !T
-    ? `<div class="tier-hero"><span class="tier-art off">${badgeSVG(0)}</span><div class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">No tier yet</b><span class="tier-s">Log your first session to wake the wolf.</span></div></div>`
-    : `<div class="tier-hero"><span class="tier-art">${badgeSVG(T.tier, { label: `Consistency badge: ${tierName(T.tier)}`, live: true })}</span>
-    <div class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">${tierName(T.tier)}</b><span class="tier-s">Score ${Math.round(T.score)}${T.weeks ? ` over ${plural(T.weeks, 'week')}` : ' this week'}${T.tier === 4 && T.held ? ` · held ${plural(T.held, 'week')}` : ''}</span>
-    <span class="tier-x">${tierNext(T)}</span>${T.best > T.tier ? `<span class="tier-s">Best: ${tierName(T.best)}</span>` : ''}</div></div>`;
+    ? `<div class="tier-hero"><span class="tier-art off">${badgeSVG(0)}</span><div class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">No tier yet</b><span class="tier-s">Log your first session to earn Tier I.</span></div></div>`
+    : `<button class="tier-hero" data-act="tier-page" aria-haspopup="dialog" aria-label="Consistency badge: ${tierName(T.tier)}. See your tier"><span class="tier-art">${badgeSVG(T.tier, { live: true })}</span>
+    <span class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">${tierName(T.tier)}</b><span class="tier-s">${tierScore(T)}${T.tier === 4 && T.held ? ` · held ${plural(T.held, 'week')}` : ''}</span>
+    <span class="tier-x">${tierNext(T)}</span>${T.best > T.tier ? `<span class="tier-s">Best: ${tierName(T.best)}</span>` : ''}</span></button>`;
   const how = `<div class="tier-how"><span class="lbl">How it works</span><ul>
     <li>Hit your target, ${plural(target, 'session')} a week. Your score is your last 8 weeks.</li>
     <li>A higher score unlocks a higher tier. The top tiers also take weeks to earn.</li>
     <li>Miss weeks and it drops. Your best tier is kept.</li></ul></div>`;
   const row = t => `<li class="${t === now ? 'now' : t > now ? 'ahead' : ''}">${badgeSVG(t)}<b>${tierName(t)}</b><span>${tierRule(t)}</span>${t === now ? '<i class="badge acc">Now</i>' : T && t === T.best && T.best > T.tier ? '<i class="badge">Best</i>' : ''}</li>`;
-  const groups = TIER_GROUPS.map(([name, sub, ts]) => `<h3 class="tier-g">${name}<span>${sub}</span></h3><ol class="tier-list" aria-label="${name}: Tiers ${TIERS[ts[0]]} to ${TIERS[ts[ts.length - 1]]}">${ts.map(row).join('')}</ol>`).join('');
-  return `<section class="card tier-card">${hero}${how}${groups}</section>`;
+  return `<section class="card tier-card">${hero}${how}<ol class="tier-list" aria-label="The six tiers">${TIERS.map((_, t) => row(t)).join('')}</ol></section>`;
 }
-/* the tier changes: in a sheet, the old badge turns into the new one (badge.js tierShift), bigger with every tier on
-   the way up, quiet on the way down; once per change, on this device. The first look on a device only remembers the
+const tierScore = T => `Score ${Math.round(T.score)}${T.weeks ? ` over ${plural(T.weeks, 'week')}` : ' this week'}`;
+/* the tier page: tap the badge. Your emblem comes together, with where it stands and what the next one takes; the six
+   under it can be looked at one by one. How the app opens always follows the tier you have: yours can be played again
+   from here, and so can one you've already passed, but none can be chosen */
+let tierStop = null;
+function tierPage(pick) {
+  const T = tierNow(); if (!T) return;
+  let t = pick ?? T.tier;
+  const text = () => t === T.tier ? [`${tierScore(T)}.`, tierNext(T) && (T.tier === 5 ? tierNext(T) : tierNext(T) + '.')].filter(Boolean).join(' ')
+    : t < T.tier ? 'You’re past this one. Its opening can be played again.' : `${tierRule(t)} to earn it${T.next && T.next.tier === t ? `, in ${plural(T.next.weeks, 'week')} on target` : ''}.`;
+  openSheet(`<div class="tp">${xBtn()}<div class="tp-big"></div><h2 class="tp-n" aria-live="polite"></h2><p class="tp-s"></p>
+    <div class="tp-lad" role="group" aria-label="Tiers">${TIERS.map((_, i) => `<button data-t="${i}" class="${i > T.tier ? 'ahead' : ''}" aria-label="${tierName(i)}${i === T.tier ? ', yours' : i > T.tier ? ', not earned yet' : ''}">${badgeSVG(i)}<span>${TIERS[i]}</span></button>`).join('')}</div>
+    <div class="tp-btns">${reduced ? '' : '<button class="btn solid tp-play"></button>'}<button class="btn line" data-act="tier-weeks">See your weeks</button></div></div>`, r => {
+    const big = r.querySelector('.tp-big'), playBtn = r.querySelector('.tp-play');
+    const show = () => {
+      tierStop?.(); tierStop = showMedal(big, t, { still: reduced || t > T.tier, lite: LITE }); big.classList.toggle('ahead', t > T.tier);
+      r.querySelector('.tp-n').textContent = tierName(t); r.querySelector('.tp-s').textContent = text();
+      for (const b of r.querySelectorAll('.tp-lad button')) b.setAttribute('aria-pressed', +b.dataset.t === t);
+      if (playBtn) { playBtn.hidden = t > T.tier; playBtn.textContent = t === T.tier ? 'Play its opening' : `Play ${tierName(t)}’s opening`; }
+    };
+    r.querySelector('.tp-lad').onclick = e => { const b = e.target.closest('[data-t]'); if (b && +b.dataset.t !== t) { t = +b.dataset.t; show(); } };
+    if (playBtn) playBtn.onclick = () => { closeSheet(); if (S.view !== 'today') go('today'); scrollTo(0, 0); setTimeout(() => openAgain(t, t === T.tier), 60); };
+    show();
+  });
+}
+/* the tier changes: in a sheet, the old emblem gives way and the new one comes together (badge.js showMedal), bigger with
+   every tier on the way up, quiet on the way down; once per change, on this device. The first look on a device only remembers the
    tier. Moving the day the week starts (here or on another device) counts the weeks afresh, and can move the tier
    without any training: then the new tier is only remembered, not celebrated (TIER_WS keeps the day it was counted
    from). */
 const TIER_KEY = () => 'sg-tier:' + (S.user?.id || 'local');
 const TIER_WS = () => 'sg-tier-ws:' + (S.user?.id || 'local');
-const TIER_LINE = ['The wolf is asleep. Wake it.', 'Eyes open. A ring of its own.', 'Red eyes. The hunt is on.', 'Compass points, in red. Eyes lit.', 'A medal, ringed in red.', 'Half a year at Tier V. Gold.'];
+const TIER_LINE = ['The wolf is asleep. Wake it.', 'The wolf is awake.', 'Red eyes, and a shield to stand in.', 'Steel, a ruby and the first fangs.', 'Red, with three rubies and two pairs of fangs.', 'Gold. Half a year at Tier V earned it.'];
 /* beside the tier's name: up in green, down in red */
 const TIER_ARROW = { up: '<svg class="tu-dir up" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21.5 12.5H15.5V21.5H8.5V12.5H2.5Z"/></svg>', down: '<svg class="tu-dir down" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5 21.5 11.5H15.5V2.5H8.5V11.5H2.5Z"/></svg>' };
 let TIER_UP = 0;
 function tierCheck() {
-  const T = tierNow(); if (!T || TIER_UP) return;
+  const T = tierNow(); openingTier(T ? T.tier : null); if (!T || TIER_UP) return;
   let was = null; try { const v = localStorage.getItem(TIER_KEY()); was = v == null ? null : +v; } catch { return; }
   const keep = t => { try { localStorage.setItem(TIER_KEY(), String(t)); } catch {} };
   let ws = null; const wsd = String(weekStartDay());
@@ -1777,14 +1800,14 @@ function tierCheck() {
   const up = T.tier > was;
   /* remembered only once it has been shown: if Home is covered when the moment comes, the next visit tries again */
   TIER_UP = setTimeout(() => { TIER_UP = 0;
-    if (S.view !== 'today' || !$('#sheet').hidden || SPL.el) return;
+    if (S.view !== 'today' || !$('#sheet').hidden || SPL.el || OP.el) return;
     keep(T.tier);
     const line = up ? TIER_LINE[T.tier] : `Down from ${tierName(was)}. It comes back the way it came.`;
     const best = !up && T.best > T.tier ? ` Your best, ${tierName(T.best)}, stays on record.` : '';
-    openSheet(`<div class="tier-up${up ? '' : ' down'}">${xBtn()}${tierShift(was, T.tier, tierName(T.tier))}<span class="lbl">Consistency badge</span>
+    openSheet(`<div class="tier-up${up ? '' : ' down'}">${xBtn()}<div class="tp-big" role="img" aria-label="${tierName(T.tier)}"></div><span class="lbl">Consistency badge</span>
       <h2 class="tu-t">${up ? TIER_ARROW.up : TIER_ARROW.down}<span class="sr">${up ? 'Up to' : 'Down to'} </span>${tierName(T.tier)}</h2><p class="tu-s">${line}</p><p class="tu-m">Score ${Math.round(T.score)}${T.weeks ? ` over ${plural(T.weeks, 'week')}` : ''}.${T.next ? ` ${tierNext(T)}.` : ''}${best}</p>
-      <button class="btn solid" data-act="close">${up ? 'Keep going' : 'Back to it'}</button></div>`);
-    buzz(); }, SPL.el ? 2600 : 700);
+      <button class="btn solid" data-act="close">${up ? 'Keep going' : 'Back to it'}</button></div>`, r => { tierStop?.(); tierStop = showMedal(r.querySelector('.tp-big'), T.tier, { from: was, still: reduced, lite: LITE }); });
+    buzz(); }, SPL.el ? 2600 : OP.el ? 1900 : 700);
 }
 
 function vWidget() {
@@ -4753,6 +4776,7 @@ const ACT = {
   'delete-local': () => deleteLocalSheet(),
   start: el => startSession(!!el && el.dataset.force === '1'),
   'start-menu': el => atButton(el, () => startMenu()),
+  'tier-page': () => tierPage(), 'tier-weeks': () => { closeSheet(); if (S.view !== 'widget') { S.homeRestore = { y: scrollY }; go('widget', 'consistency'); } },
   'today-sum': () => TP.open(),
   'top-close': () => TP.close(),
   'ts-go': el => { const to = el.dataset.to; closeSheet(); TP.close();
@@ -5538,7 +5562,7 @@ async function startApp() {
   route(true);
 }
 function boot() {
-  setSplashHooks({ render, playEnter });
+  setSplashHooks({ render, playEnter }); setOpeningHooks({ enter: () => playEnter($('#view')) }); mountTierDefs();
   initGlass(); initFringe({ calm });
   /* the service worker lets the app open without a connection */
   /* (not in the bundled Android app: its files are already on the phone, and a new version comes as a new APK) */
@@ -5584,8 +5608,6 @@ function boot() {
   reorderDrag({ onMove: moveIn, enabled: () => !S.link && !S.spLink, buzz, reduced });
   if (coarse.matches) rubberBand($('#view'), { ios: isIOS(), reduced, held: () => TP.dragging() || HE.busy() });
   const mode = readMode();
-  /* phones get a quick splash each time the app opens */
-  if (coarse.matches && !reduced) quickIn(); else $('#qsplash')?.remove();
   if (mode && mode.mode === 'local') startLocal(); else if (OFFLINE) startOfflineNew(); else route(true);
   if (mode && mode.mode === 'syncing') S.pendingSync = mode;
   if (!sb) return;
