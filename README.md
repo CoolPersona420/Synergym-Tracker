@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <img alt="Synergym on four phones: Home with its widgets and the tier badge, the page of Tier VI with its emblem, a live session and the Coach" src="docs/readme/hero.webp" width="100%">
+  <img alt="Synergym on four phones: Home with its widgets and the tier badge, Consistency with the emblem of Tier VI, a live session and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
 > **Version 0.9.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
@@ -211,8 +211,8 @@ small preview of the app in its own colours, and a pick colours the whole app at
   weeks). Every emblem is the logo's wolf, unchanged; the lower the tier, the simpler. Bare lines at I, the wolf in ink at
   II with its eyes open, a black crest with red eyes at III, a ring, a ruby and red fangs at IV, more of each at V, and a gold
   crest with diamonds, a crown and light behind it at VI, which floats. II comes at a score of 40, III at 60 over 3 weeks, IV at 75
-  over 6, V at 85 over 8, and VI for holding V 26 weeks. Tap the badge for your tier's page: the emblem comes together, with where you stand
-  and what the next takes, and all six to look at. **The app opens with it** on a phone: the emblem comes together, leaps up
+  over 6, V at 85 over 8, and VI for holding V 26 weeks. Tap the badge and Consistency opens with your tier first: the emblem comes together, with
+  where you stand and what the next takes, all six to look at, and your opening to play again. **The app opens with it** on a phone: the emblem comes together, leaps up
   and lands as the badge while its light falls into the + button. The higher the tier, the more there is to it; VI's starts in
   the dark, torn open by three claws. It always follows the tier you have. When the tier changes, Home shows the old emblem giving way
   to the new one; a drop is quiet, and the best tier stays on record. With Reduce Motion everything stays still. Worked

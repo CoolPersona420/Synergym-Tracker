@@ -49,7 +49,7 @@ import { buildIcs, weekPlan, sessionMinutes, DEFAULT_DAYS } from './lib/ics.js';
 import { trackErrors, startAnalytics } from './lib/telemetry.js';
 import { nextFx } from './lib/titlefx.js';
 import { tierOf, TIERS, RULES, HOLD } from './lib/tier.js';
-import { badgeSVG, showMedal, mountTierDefs, initBadgeRest } from './ui/badge.js';
+import { medalHTML, badgeSVG, showMedal, mountTierDefs, initBadgeRest } from './ui/badge.js';
 import * as W from './ui/widgets.js';
 import { homeEdit } from './ui/homeedit.js';
 import { linePool, pickLine } from './lib/greeting.js';
@@ -704,6 +704,7 @@ function route(enter = true) {
   if (v !== 'today' && v !== 'widget') S.homeRestore = null;
   /* Consistency's Ending month lasts while it's open */
   if (v !== 'widget') S.cEnd = null;
+  if (changed) S.tierAt = null;
   /* Calendar to List and back: the switch's pill glides from where it was, the page under the header slides
      sideways (Calendar is on the left, List on the right), as a tab change does, and nothing rises in again */
   if (lbSwap) { const m = $('#view .lb-mode'); S.lbPill = m ? [m.style.getPropertyValue('--x'), m.style.getPropertyValue('--w')] : null; S.lbSwap = true; dir = v === 'history' ? 'lb-fwd' : 'lb-back'; }
@@ -901,6 +902,7 @@ function render(enter) {
   if (app) renderNav();
   syncUI(); tick();
   wake(app && S.view === 'session' && cur() && !cur().endedAt);
+  if (S.view === 'widget') tierLive(enter);
   afterRender(enter);
   const ready = !((sb || OFFLINE) && (!S.authReady || (S.user && !S.loaded && !S.loadError)));
   if (SPL.el && ready) splashOut();
@@ -1426,7 +1428,7 @@ function vToday() {
   return pageTop('Home', '', false) + `
   <section class="hero rv">
     <div class="hero-top"><div><button class="lbl eyebrow ts-open" data-act="today-sum" aria-label="Today’s summary" aria-haspopup="dialog">${DAYS[now.getDay()]} · ${fmtDate(now)} · <span data-now="t">${fmtTime(now)}</span>${ICON.down}</button>${disp(lines)}</div>
-    ${T ? `<button class="hero-tier" data-act="tier-page" aria-haspopup="dialog" aria-label="Consistency badge: ${tierName(T.tier)}. See your tier">${badgeSVG(T.tier, { live: true })}<span aria-hidden="true">${TIERS[T.tier]}</span></button>` : ''}</div>
+    ${T ? `<button class="hero-tier" data-act="w-open" data-id="consistency" aria-label="Consistency badge: ${tierName(T.tier)}. Open Consistency">${badgeSVG(T.tier, { live: true })}<span aria-hidden="true">${TIERS[T.tier]}</span></button>` : ''}</div>
     ${gaps.length ? gapHTML(gaps) : ''}
   </section>
   <div class="dash" id="dash">${homeCells(homeEntries())}</div>
@@ -1738,45 +1740,48 @@ const homeEditor = () => homeEdit({
   tick: () => buzz(), sound, calm: () => reduced, idle: () => S.loaded && $('#sheet').hidden && !TP.isOpen() && !SPL.el && !OP.el,
   done: () => { if (S.view === 'today') render(false); }, dropped: () => { if (HE && HE.late) { HE.late = false; render(false); } }
 });
-/* the badge on the Consistency page: the tier now (it opens the tier page), how it works, and the six with what each asks */
+/* your tier, first on the Consistency page (the badge on Home opens it): the emblem comes together as the page lands,
+   with where it stands and what the next one takes; the six under it can be looked at one by one. How the app opens
+   always follows the tier you have: yours can be played again from here, and so can one you've already passed, but
+   none can be chosen. S.tierAt: the one looked at, while the page is open */
+function tierView() {
+  const T = tierNow(), now = T ? T.tier : -1, t = S.tierAt ?? Math.max(now, 0), mine = t === now;
+  const text = !T && !t ? 'Log your first session to earn Tier I.'
+    : mine ? [`${tierScore(T)}${t === 4 && T.held ? `, held ${plural(T.held, 'week')}` : ''}.`, tierNext(T) && (t === 5 ? tierNext(T) : tierNext(T) + '.')].filter(Boolean).join(' ')
+    : t < now ? 'You’re past this one. Its opening can be played again.' : `${tierRule(t)} to earn it${T && T.next && T.next.tier === t ? `, in ${plural(T.next.weeks, 'week')} on target` : ''}.`;
+  return { T, now, t, text, name: !T && !t ? 'No tier yet' : tierName(t), ahead: t > now, play: mine ? 'Play its opening' : `Play ${tierName(t)}’s opening` };
+}
 function tierCard() {
-  const T = tierNow(), now = T ? T.tier : -1, target = S.profile.target || 3;
-  const hero = !T
-    ? `<div class="tier-hero"><span class="tier-art off">${badgeSVG(0)}</span><div class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">No tier yet</b><span class="tier-s">Log your first session to earn Tier I.</span></div></div>`
-    : `<button class="tier-hero" data-act="tier-page" aria-haspopup="dialog" aria-label="Consistency badge: ${tierName(T.tier)}. See your tier"><span class="tier-art">${badgeSVG(T.tier, { live: true })}</span>
-    <span class="tier-txt"><span class="lbl">Consistency badge</span><b class="tier-n">${tierName(T.tier)}</b><span class="tier-s">${tierScore(T)}${T.tier === 4 && T.held ? ` · held ${plural(T.held, 'week')}` : ''}</span>
-    <span class="tier-x">${tierNext(T)}</span>${T.best > T.tier ? `<span class="tier-s">Best: ${tierName(T.best)}</span>` : ''}</span></button>`;
-  const how = `<div class="tier-how"><span class="lbl">How it works</span><ul>
+  const V = tierView(), { T, now } = V, target = S.profile.target || 3;
+  const of = i => i === now ? ', yours' : i > now ? ', not earned yet' : '';
+  return `<section class="card tier-card"><div class="tp"><div class="tp-big${V.ahead ? ' ahead' : ''}">${medalHTML(V.t, { lite: LITE })}</div>
+    <h2 class="tp-n" aria-live="polite">${V.name}</h2><p class="tp-s">${V.text}</p>${T && T.best > now ? `<p class="tp-best">Best: ${tierName(T.best)}</p>` : ''}
+    <div class="tp-lad" role="group" aria-label="The six tiers">${TIERS.map((n, i) => `<button data-act="tier-at" data-t="${i}" class="${i > now ? 'ahead' : ''}" aria-pressed="${i === V.t}" aria-label="${tierName(i)}${of(i)}">${badgeSVG(i)}<span>${n}</span></button>`).join('')}</div>
+    ${T && !reduced ? `<button class="btn solid tp-play" data-act="tier-play"${V.ahead ? ' hidden' : ''}>${V.play}</button>` : ''}</div>
+    <div class="tier-how"><span class="lbl">How it works</span><ul>
     <li>Hit your target, ${plural(target, 'session')} a week. Your score is your last 8 weeks.</li>
     <li>A higher score unlocks a higher tier. The top tiers also take weeks to earn.</li>
-    <li>Miss weeks and it drops. Your best tier is kept.</li></ul></div>`;
-  const row = t => `<li class="${t === now ? 'now' : t > now ? 'ahead' : ''}">${badgeSVG(t)}<b>${tierName(t)}</b><span>${tierRule(t)}</span>${t === now ? '<i class="badge acc">Now</i>' : T && t === T.best && T.best > T.tier ? '<i class="badge">Best</i>' : ''}</li>`;
-  return `<section class="card tier-card">${hero}${how}<ol class="tier-list" aria-label="The six tiers">${TIERS.map((_, t) => row(t)).join('')}</ol></section>`;
+    <li>Miss weeks and it drops. Your best tier is kept.</li></ul></div></section>`;
 }
 const tierScore = T => `Score ${Math.round(T.score)}${T.weeks ? ` over ${plural(T.weeks, 'week')}` : ' this week'}`;
-/* the tier page: tap the badge. Your emblem comes together, with where it stands and what the next one takes; the six
-   under it can be looked at one by one. How the app opens always follows the tier you have: yours can be played again
-   from here, and so can one you've already passed, but none can be chosen */
 let tierStop = null;
-function tierPage(pick) {
-  const T = tierNow(); if (!T) return;
-  let t = pick ?? T.tier;
-  const text = () => t === T.tier ? [`${tierScore(T)}.`, tierNext(T) && (T.tier === 5 ? tierNext(T) : tierNext(T) + '.')].filter(Boolean).join(' ')
-    : t < T.tier ? 'You’re past this one. Its opening can be played again.' : `${tierRule(t)} to earn it${T.next && T.next.tier === t ? `, in ${plural(T.next.weeks, 'week')} on target` : ''}.`;
-  openSheet(`<div class="tp">${xBtn()}<div class="tp-big"></div><h2 class="tp-n" aria-live="polite"></h2><p class="tp-s"></p>
-    <div class="tp-lad" role="group" aria-label="Tiers">${TIERS.map((_, i) => `<button data-t="${i}" class="${i > T.tier ? 'ahead' : ''}" aria-label="${tierName(i)}${i === T.tier ? ', yours' : i > T.tier ? ', not earned yet' : ''}">${badgeSVG(i)}<span>${TIERS[i]}</span></button>`).join('')}</div>
-    <div class="tp-btns">${reduced ? '' : '<button class="btn solid tp-play"></button>'}<button class="btn line" data-act="tier-weeks">See your weeks</button></div></div>`, r => {
-    const big = r.querySelector('.tp-big'), playBtn = r.querySelector('.tp-play');
-    const show = () => {
-      tierStop?.(); tierStop = showMedal(big, t, { still: reduced || t > T.tier, lite: LITE }); big.classList.toggle('ahead', t > T.tier);
-      r.querySelector('.tp-n').textContent = tierName(t); r.querySelector('.tp-s').textContent = text();
-      for (const b of r.querySelectorAll('.tp-lad button')) b.setAttribute('aria-pressed', +b.dataset.t === t);
-      if (playBtn) { playBtn.hidden = t > T.tier; playBtn.textContent = t === T.tier ? 'Play its opening' : `Play ${tierName(t)}’s opening`; }
-    };
-    r.querySelector('.tp-lad').onclick = e => { const b = e.target.closest('[data-t]'); if (b && +b.dataset.t !== t) { t = +b.dataset.t; show(); } };
-    if (playBtn) playBtn.onclick = () => { closeSheet(); if (S.view !== 'today') go('today'); scrollTo(0, 0); setTimeout(() => openAgain(t, t === T.tier), 60); };
-    show();
-  });
+/* the emblem on the page just drawn: put together when the page opens, simply there when it's only drawn again */
+function tierLive(come) {
+  const big = $('.tier-card .tp-big'); if (!big) return;
+  const V = tierView(); tierStop?.(); tierStop = showMedal(big, V.t, { still: reduced || V.ahead, whole: !come, lite: LITE });
+}
+function tierAt(t) {
+  const c = $('.tier-card'); if (!c || t === tierView().t) return; S.tierAt = t;
+  const V = tierView(), b = $('.tp-play', c);
+  $('.tp-big', c).classList.toggle('ahead', V.ahead); $('.tp-n', c).textContent = V.name; $('.tp-s', c).textContent = V.text;
+  for (const e of $$('.tp-lad button', c)) e.setAttribute('aria-pressed', String(+e.dataset.t === t));
+  if (b) { b.hidden = V.ahead; b.textContent = V.play; }
+  tierLive(true);
+}
+/* its opening plays over Home, as it does when the app opens */
+function tierPlay() {
+  const { t, now, ahead } = tierView(); if (ahead) return;
+  S.homeRestore = null; go('today'); setTimeout(() => openAgain(t, t === now), 60);
 }
 /* the tier changes: in a sheet, the old emblem gives way and the new one comes together (badge.js showMedal), bigger with
    every tier on the way up, quiet on the way down; once per change, on this device. The first look on a device only remembers the
@@ -3158,7 +3163,7 @@ const HOW = `<div class="sh-h"><h3>How the numbers work</h3>${xBtn()}</div><div 
     <p><b>Coach: goals.</b> Your current max is the best estimate from your last three sessions of the lift (sets of 1–12 reps), or a one-rep max you saved in the last 6 weeks, eased off after 3+ weeks away. A realistic pace blends your own 12-week trend with typical gains for your level (about 1%, 0.5% or 0.2% a week for beginner, intermediate and advanced), at most twice the typical rate, slowing as the months go on. The likely date uses that pace; the range uses 1.5× and 0.6× of it. The plan runs 4-week blocks of three building weeks and a deload: Build (4×6 at 72.5–77.5% of your max) while the goal is over 10% away, Strength (5×3–4 at 80–85%) within 10%, Peak (heavy doubles and singles, then a test) within 3%.</p>
     <p><b>Linked sets.</b> Link two or more sets and Synergym names the structure: two exercises make a superset, three or more a giant set. On one exercise, falling weight is a drop set, the same weight a rest-pause set, anything else a pyramid. Rest starts after the last set of a group.</p>
     <p><b>Consistency.</b> Sessions per week against your weekly target, averaged over the last 8 full weeks (or since your first session). A week at or above target scores 100. The streak counts consecutive weeks on target. Rest days you mark on Home show on the heat map; on a rest day no session can be started until you undo it.</p>
-    <p><b>Consistency badge.</b> Six tiers from your consistency score. I for any session; II at a score of 40; III at 60 over 3 full weeks; IV at 75 over 6; V at 85 over 8; VI for holding V ${HOLD} weeks in a row. It follows the score both ways and keeps your best tier on record. Tap the badge on Home for your tier’s page.</p>
+    <p><b>Consistency badge.</b> Six tiers from your consistency score. I for any session; II at a score of 40; III at 60 over 3 full weeks; IV at 75 over 6; V at 85 over 8; VI for holding V ${HOLD} weeks in a row. It follows the score both ways and keeps your best tier on record. Tap the badge on Home to open Consistency, with your tier at the top.</p>
     <p><b>This week.</b> Sessions since your week started (Monday unless you change it in Settings › Training), volume (weight × reps) against last week, and the lifts whose heaviest set beats your best from the four weeks before.</p>
     <p><b>Bodyweight.</b> One entry per day, from Settings or the Bodyweight widget. The change is your latest entry minus the first one in the range you’re viewing.</p>
     <p><b>Splits.</b> Home suggests the next training day of the split you used last, skipping rest days. Pick a different day from the Up next menu and the split carries on from there. A day marked “Same day as” the day before is a second session: it comes up next only on the day you trained the first, otherwise the split moves on to the next day.</p>
@@ -4791,7 +4796,7 @@ const ACT = {
   'delete-local': () => deleteLocalSheet(),
   start: el => startSession(!!el && el.dataset.force === '1'),
   'start-menu': el => atButton(el, () => startMenu()),
-  'tier-page': () => tierPage(), 'tier-weeks': () => { closeSheet(); if (S.view !== 'widget') { S.homeRestore = { y: scrollY }; go('widget', 'consistency'); } },
+  'tier-at': el => tierAt(+el.dataset.t), 'tier-play': () => tierPlay(),
   'today-sum': () => TP.open(),
   'top-close': () => TP.close(),
   'ts-go': el => { const to = el.dataset.to; closeSheet(); TP.close();

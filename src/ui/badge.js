@@ -199,15 +199,16 @@ function forgeLast(m, play, t0, flood, q, all) {
   return C + 430;
 }
 
-/* an emblem that comes together where it stands (the tier page, a new tier), then stays alive: el gets the layers, and
+/* an emblem that comes together where it stands (the Consistency page, a new tier), then stays alive: el gets the layers, and
    once whole they blink, breathe and, at VI, float. from: the tier it was, whose emblem leaves first (up: it shakes and
-   gives way; down: it sinks and the lower one simply appears). Returns a function that stops it all */
-export function showMedal(el, t, { still = false, lite = false, from = null } = {}) {
+   gives way; down: it sinks and the lower one simply appears). whole: it's there already, and only stays alive. Returns a function that stops it all */
+export function showMedal(el, t, { still = false, whole = false, lite = false, from = null } = {}) {
   const list = [], play = player(list), was = from == null ? '' : `<span class="md-was">${badgeSVG(from)}</span>`, down = from != null && from > t;
   el.innerHTML = medalHTML(t, { lite }) + (still ? '' : was);
   const m = el.firstElementChild, old = el.querySelector('.md-was'), stop = () => { for (const a of list) a.cancel(); list.length = 0; };
   const live = () => { stop(); old?.remove(); if (!still) m.classList.add('live'); };
   if (still) return stop;
+  if (whole) { live(); return stop; }
   let end;
   if (down) {
     play(old, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8%) scale(.9)' }], 350, 800, { easing: 'cubic-bezier(.5,0,.8,.4)' });
@@ -220,13 +221,13 @@ export function showMedal(el, t, { still = false, lite = false, from = null } = 
   return stop;
 }
 
-/* the badge on Home rests while the page moves and once it's out of sight, so a scroll has nothing else to draw;
+/* the badge on Home (and the emblem on Consistency) rests while the page moves and once it's out of sight, so a scroll has nothing else to draw;
    it goes on from where it was */
 export function initBadgeRest() {
-  let t = 0, held = [];
+  let t = 0, held = [], root = null;
   const seen = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
   addEventListener('scroll', () => {
-    if (!t && !held.length) { held = document.querySelector('#view .badge-art.live')?.getAnimations({ subtree: true }).filter(a => a.animationName && a.playState === 'running') || []; for (const a of held) a.pause(); }
-    clearTimeout(t); t = setTimeout(() => { t = 0; const el = held[0]?.effect?.target; if (el?.isConnected && !seen(el)) return; for (const a of held) if (a.effect?.target?.isConnected) a.play(); held = []; }, 180);
+    if (!t && !held.length) { root = document.querySelector('#view :is(.badge-art,.medal).live'); held = root?.getAnimations({ subtree: true }).filter(a => a.animationName && a.playState === 'running') || []; for (const a of held) a.pause(); }
+    clearTimeout(t); t = setTimeout(() => { t = 0; if (root?.isConnected && !seen(root)) return; for (const a of held) if (a.effect?.target?.isConnected) a.play(); held = []; }, 180);
   }, { passive: true });
 }

@@ -144,5 +144,5 @@ export function openIn() {
 }
 /* the first screen is drawn */
 export function openOut() { if (!OP.el || OP.ready) return; OP.ready = true; if (OP.skip) skip(); else if (OP.whole) leave(); }
-/* from the tier page: any tier you've reached, in full. Only your own lands on the badge */
+/* from the Consistency page: any tier you've reached, in full. Only your own lands on the badge */
 export function openAgain(t, own) { if (OP.el || reduced) return; play(t, { full: true, home: own, ready: true }); }

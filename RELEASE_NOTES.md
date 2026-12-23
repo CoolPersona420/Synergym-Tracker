@@ -17,7 +17,8 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
   three sizes, and there's always at least one. The + starts a workout.
 - **Six new tier emblems, and the app opens with yours:** the same wolf in every one, bare lines at Tier I, a gold crest
   with fangs and gems at Tier VI, which floats. On a phone your tier's emblem comes together as the app opens and lands
-  as your badge: in full once a day, a short one after that. Tap the badge for your tier's page.
+  as your badge: in full once a day, a short one after that. Tap the badge and it grows into
+  Consistency, with your tier first: what the next one takes, all six to look at, and your opening to play again.
 - **Hold a tab and the glass opens:** the capsule under the tab grows into its menu, with what you'll likely want nearest
   your thumb: rest today, your splits, your last lifts with their line, your last sessions, a backup. Slide along the
   dock for the next tab's. In Settings' menu, slide over a theme and the app wears it; lift to keep it.

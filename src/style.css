@@ -2041,9 +2041,9 @@ html[data-theme="sage"] .tsum.rest{color:color-mix(in srgb,var(--accent) 70%,var
 @keyframes md-ember{0%{opacity:0;transform:translate(var(--x),var(--y)) scale(var(--s))}18%{opacity:.95}70%{opacity:.6}100%{opacity:0;transform:translate(calc(var(--x)*1.16),calc(var(--y) - 190px)) rotate(200deg) scale(.2)}}
 html.lite .live :is(.bd-shine,.bd-glint),html.lite .medal.live > *{animation:none}
 @media (prefers-reduced-motion:reduce){.badge-art,.badge-art *,.medal,.medal *{animation:none!important}}
-/* the tier page (main.js tierPage) and a new tier (tierCheck) */
+/* your tier (main.js tierCard) and a new tier (tierCheck) */
 .tp,.tier-up{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:var(--s0) 0 2px}
-.tp .xbtn,.tier-up .xbtn{position:absolute;top:0;right:0;z-index:1}
+.tier-up .xbtn{position:absolute;top:0;right:0;z-index:1}
 .tp-big{--gap:var(--bg);position:relative;isolation:isolate;width:212px;height:212px;margin:14px auto 26px;color:var(--ink);transition:opacity .3s}.tp-big.ahead{opacity:.42}
 .tp-big .badge-art{--gap:var(--bg);width:100%;height:100%}.md-was{position:absolute;inset:0}
 .tp-big::after{content:"";position:absolute;z-index:-1;left:26%;width:48%;height:14px;bottom:-15px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.42),transparent);opacity:0;transition:opacity .5s}
@@ -2054,26 +2054,17 @@ html.lite .live :is(.bd-shine,.bd-glint),html.lite .medal.live > *{animation:non
 .tp-lad button{display:grid;justify-items:center;gap:5px;padding:8px 0 7px;border:0;border-radius:18px;background:none;font:inherit;font-size:.875rem;font-weight:650;color:var(--ink-2);cursor:pointer;transition:background .25s,color .25s}
 .tp-lad .badge-art{--gap:var(--bg);width:min(44px,82%);height:auto;aspect-ratio:1}.tp-lad .ahead .badge-art{opacity:.42}
 .tp-lad [aria-pressed=true]{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
-.tp-btns{display:grid;gap:8px;width:100%;max-width:26rem}.tp-btns .btn{width:100%}
 .tu-t{display:inline-flex;align-items:center;justify-content:center;gap:.22em}.tu-dir{width:.6em;height:.6em;flex:none}.tu-dir.up{fill:var(--good)}.tu-dir.down{fill:var(--bad)}
 .tu-s{font-size:1.08rem;font-weight:600;margin:6px 0 0}.tu-m{color:var(--muted);margin:4px 0 var(--s0);max-width:22rem}.tier-up .btn{min-width:12rem}
-/* the badge on the Consistency page: the tier now, how it works, the six and what each asks */
-.tier-hero{display:flex;align-items:center;gap:var(--s1);width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}button.tier-hero{cursor:pointer}
-.tier-art{padding:8px}.tier-art .badge-art{width:7rem;height:7rem}.tier-art.off{opacity:.3}
-.tier-txt{display:flex;flex-direction:column;gap:5px;min-width:0}
-.tier-n{font-size:2.1rem;line-height:1;color:var(--title-ink)}
-.tier-s{color:var(--muted);font-size:.88rem;line-height:1.35}
-.tier-x{font-weight:600;font-size:.95rem;line-height:1.3}
-.tier-how{margin:var(--s1) 0 var(--s-1);padding:12px 14px 13px;border-radius:var(--r-sm);background:var(--surface-2)}
+/* your tier on the Consistency page: the emblem, the six to look at, and how it works */
+.tier-card{overflow:clip}.tier-card .tp{padding-top:0}/* VI's light stays on its card */
+.tier-card .tp-big,.tier-card .tp-big .badge-art,.tier-card .tp-lad .badge-art{--gap:var(--surface)}
+.tier-card .tp-lad [aria-pressed=true] .badge-art{--gap:color-mix(in srgb,var(--ink) 9%,var(--surface))}
+.tp-best{margin:-10px 0 14px;color:var(--muted);font-size:.9rem}
+.tier-card .tp-play{width:100%;max-width:26rem}
+.tier-how{margin-top:var(--s1);padding:12px 14px 13px;border-radius:var(--r-sm);background:var(--surface-2)}
 .tier-how ul{margin:6px 0 0;padding-left:1.1em;display:grid;gap:4px}
 .tier-how li{font-size:.88rem;line-height:1.4;color:var(--ink-2)}
-.tier-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.tier-list li{display:grid;grid-template-columns:2.5rem auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:7px 10px 7px 8px;border-radius:var(--r-sm)}
-.tier-list li .badge-art{width:2.5rem;height:2.5rem}.tier-list li.now .badge-art{--gap:var(--surface-2)}
-.tier-list li b{font-size:1.05rem;white-space:nowrap}
-.tier-list li span{color:var(--muted);font-size:.82rem;text-align:right;line-height:1.3}
-.tier-list li.now{background:var(--surface-2)}.tier-list li.now span{color:var(--ink-2)}
-.tier-list li.ahead .badge-art{opacity:.4}.tier-list .badge{margin:0}
 
 /* ---------- the Consistency map: a year on a phone in two rows; with a mouse a day opens in the Logbook ---------- */
 .heat-rows{display:grid;gap:var(--s0)}
@@ -2586,7 +2577,7 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 @font-face{font-family:"Synergym Mark";src:url(/fonts/mark-1.woff2) format("woff2");font-weight:400 900;font-display:swap}
 :root{--font-title:"Synergym Title",var(--font-ui)}
 .display,.display em,.h1,.ttl-c,.s-name,.sp-name,.auth-box h2,.ob h1,.co-tt,.auth-box h2 em,.ob h1 em,.fin-t,.fin-next .up b,.fin-nx b,
-.day-type,.split-card h3,.co-call-t,.co-gt h3,.ts-day b,.guide-sec .gt b,.tour h3,.upd h2,.top .ttl b,.hero-tier,.tier-n,.tp-n,.tier-list li b,.tu-t{
+.day-type,.split-card h3,.co-call-t,.co-gt h3,.ts-day b,.guide-sec .gt b,.tour h3,.upd h2,.top .ttl b,.hero-tier,.tp-n,.tu-t{
   font-family:var(--font-title);font-style:normal;font-weight:700;font-synthesis:none;letter-spacing:-.008em;word-spacing:.06em;text-transform:none}
 /* page titles are sized so the longest one, Consistency, fits beside a close button on any phone: 34px on a 393px phone,
    27px at 320, up to 46px */
