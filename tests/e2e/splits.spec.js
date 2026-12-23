@@ -22,6 +22,8 @@ async function swipe(page, x, y, dx) {
   const c = await page.context().newCDPSession(page), T = (type, x) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   await T('touchStart', x); for (let i = 1; i <= 12; i++) { await T('touchMove', x + dx * i / 12); await page.waitForTimeout(12); } await T('touchEnd');
 }
+/* a card's old look, fading over the new one for a moment */
+const faded = page => expect(page.locator('.sw-was')).toHaveCount(0);
 const left = (page, k) => cards(page).nth(k).evaluate(c => Math.round(c.getBoundingClientRect().left));
 
 test('a card a day, the next one in black and on screen, with its lifts and no Start', async ({ page }, info) => {
@@ -47,9 +49,9 @@ test('a swipe or a dot shows another day; Make next puts it up next, Usual order
     await page.evaluate(() => scrollTo(0, 0));
     for (const k of [1, 0]) { const b = await page.locator('.sw').boundingBox(); await swipe(page, 80, b.y + 60, 230); await expect.poll(() => dot(page)).toBe(k); await expect.poll(() => left(page, k)).toBeLessThan(20); }
   }
-  await cards(page).nth(2).getByText('Make next').click();
+  await cards(page).nth(2).getByText('Make next').click(); await faded(page);
   await expect(nextCard(page).locator('.sw-h')).toContainText('Legs'); await expect.poll(() => fake.profiles[0].next_day?.i).toBe(2);
-  await nextCard(page).getByText('Usual order').click();
+  await nextCard(page).getByText('Usual order').click(); await faded(page);
   await expect(nextCard(page).locator('.sw-h')).toContainText('Pull'); await expect(page.getByText('Usual order')).toHaveCount(0);
 });
 

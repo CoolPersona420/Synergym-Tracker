@@ -32,6 +32,10 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 - **No more divider lines** on Splits, Exercises and in menus: space, headings and soft blocks set things apart.
 - **Today's plan is gone:** Home opens straight on your widgets. To put another day next, tap **Make next** on
   it in Splits; the + still starts any day, or takes today off.
+- **Popups flow into each other:** tap Share, Add to calendar or Delete in a menu and the same panel changes shape around the
+  new words, instead of closing and opening again. Pick another split in the start popup and its height follows. On the
+  pages, a split you switch to glides up into place, a deleted one folds away, and the black passes from card to card
+  when you make a day next. A template opens as the same cards to swipe.
 - **Quicker, calmer motion:** pages and panels arrive sooner on one spring, and each tab comes in from its own side of the
   dock. Slow phones and Reduce motion still get none of it.
 - **Less empty space:** a session opens with the first set in the top third of the screen, its score on the line under its
