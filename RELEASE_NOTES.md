@@ -29,7 +29,7 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
   muscle gets and what's left out. A new account starts with one split picked for its goal and days.
 - **Switch splits, and it stays:** **Switch to this split** makes another split yours. Home, the + and the Coach follow it from
   then on, also when you train a blank session or a day from another split in between.
-- **No more divider lines** on Splits, Exercises and in menus: space, headings and soft blocks set things apart.
+- **No more divider lines** on Splits, Exercises, in menus and the calendar popup: space, headings and soft blocks set things apart.
 - **Today's plan is gone:** Home opens straight on your widgets. To put another day next, tap **Make next** on
   it in Splits; the + still starts any day, or takes today off.
 - **Popups flow into each other:** tap Share, Add to calendar or Delete in a menu and the same panel changes shape around the

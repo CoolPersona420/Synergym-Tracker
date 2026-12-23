@@ -121,4 +121,7 @@ test('six days with long names fit at any width, and nothing is divided by a lin
     expect(await page.locator('.split-card .daybar span:not(.rest), .tp .daybar span:not(.rest), .sw-a .btn').evaluateAll(es => es.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)), 'cut at ' + w).toEqual([]);
   }
   expect(await page.locator('.gh,.tp,.sn-r,.sw-o,.sw-l,.sn-x').evaluateAll(es => es.filter(e => { const s = getComputedStyle(e); return parseFloat(s.borderTopWidth) || parseFloat(s.borderBottomWidth); }).length)).toBe(0);
+  /* nor in the calendar popup's week */
+  await page.locator('.sn .sc-more').click(); await page.locator('#sheet .menu button', { hasText: 'Add to calendar' }).click(); await expect(page.locator('.cal-wk > div').first()).toBeVisible();
+  expect(await page.locator('.cal-wk, .cal-wk > div').evaluateAll(es => es.filter(e => { const s = getComputedStyle(e); return parseFloat(s.borderTopWidth) || parseFloat(s.borderBottomWidth); }).length)).toBe(0);
 });

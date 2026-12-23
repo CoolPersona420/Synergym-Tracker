@@ -2256,8 +2256,8 @@ html.kb-open .sheet .scrim{bottom:calc(var(--vv-h,0px) - 100vh - 100px)}
 .cal-t,.cal-a{display:grid;gap:8px}
 .cal-t .field{height:2.75rem}
 .cal-a .seg{height:2.75rem;align-items:center}
-.cal-wk{display:grid;border-top:1px solid var(--line)}
-.cal-wk > div{display:grid;grid-template-columns:3.4rem minmax(0,1fr) auto;gap:var(--s-1);padding:10px 2px;border-bottom:1px solid var(--line);align-items:baseline}
+.cal-wk{display:grid;padding:6px 0;border-radius:18px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.cal-wk > div{display:grid;grid-template-columns:3.4rem minmax(0,1fr) auto;gap:var(--s-1);padding:8px 14px;align-items:baseline}
 .cal-wk b{font-weight:700}
 .cal-wk span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal-wk .muted{font-size:.8rem}
