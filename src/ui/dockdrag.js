@@ -3,9 +3,11 @@
    stays under it. Its name comes up out of it (as a panel comes out of its button), a light tick marks each tab you
    pass, and letting go opens that tab with a little bounce. A plain tap still works as a tap (and bounces too). The + beside the tabs keeps its own hold
    gesture and isn't part of this.
-   Each tab's swell is --ms on it and its shift --mx (style.css, "the dock floats"); the swell eases in as the drag
-   starts and settles back when you let go. */
-const MAG = .75;     /* the tab under the finger grows to 1.75× */
+   Each tab's swell is --ms on it and its shift --mx (style.css, "the dock"); the swell eases in as the drag
+   starts and settles back when you let go. The dock's lens goes with the finger (--on, in tabs), and the icon in it
+   splits into a hair of warm and cool colour, more the faster the finger moves (--ca), as things seen through a
+   thick lens do. */
+const MAG = .6;      /* the tab under the finger grows to 1.6× */
 const REACH = 1.75;  /* how far the swell spreads each side, in tabs */
 const ROOM = 30;     /* px: the icon size the tabs part to make room for */
 const EDGE = 14;     /* px: the furthest the end tabs part outward (the + sits just past the last one) */
@@ -37,7 +39,7 @@ export function magnify(n, f, amt) {
 const E_OUT = 'cubic-bezier(.2,.8,.2,1)', E_IN = 'cubic-bezier(.4,0,.6,1)';
 
 export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, calm = () => false }) {
-  let g = null, swallowUntil = 0, amt = 0, raf = 0, f = 0, cs = [], box = null, tip = null;
+  let g = null, swallowUntil = 0, amt = 0, raf = 0, f = 0, cs = [], box = null, tip = null, ca = 0, home = 0;
   const cells = () => [...nav.querySelectorAll('.nav-i')].filter(c => c.offsetWidth > 0);
   /* the tabs' centres, measured before anything swells (a centre doesn't move when a pressed tab shrinks) */
   const measure = () => {
@@ -73,10 +75,13 @@ export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, c
     const { s, x } = magnify(cs.length, f, amt);
     cs.forEach((c, i) => { c.style.setProperty('--ms', s[i].toFixed(3)); c.style.setProperty('--mx', x[i].toFixed(1) + 'px'); });
     const k = Math.round(f);
+    /* the lens stands over the icon that is up, leaning a little toward the finger */
+    if (g && g.on) nav.style.setProperty('--on', (k + (f - k) * .25 + x[k] / box.w).toFixed(3));
+    nav.style.setProperty('--ca', ca.toFixed(2) + 'px');
     if (tip) tip.style.setProperty('--tx', (box.mid[k] - box.nl + x[k]).toFixed(1) + 'px');
   };
   const clear = () => {
-    cancelAnimationFrame(raf); raf = 0; amt = 0;
+    cancelAnimationFrame(raf); raf = 0; amt = 0; ca = 0; nav.style.removeProperty('--ca');
     for (const c of cs) { c.style.removeProperty('--ms'); c.style.removeProperty('--mx'); }
     nav.classList.remove('mag');
   };
@@ -88,9 +93,10 @@ export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, c
     const step = now => {
       const goal = g && g.on ? 1 : 0;
       amt = calm() ? goal : settle(amt, goal, t0 == null ? 16 : now - t0); t0 = now;
+      ca *= .86; if (ca < .04) ca = 0;
       paint();
       if (!goal && !amt) { clear(); return; }
-      raf = amt === goal ? 0 : requestAnimationFrame(step);
+      raf = amt === goal && !ca ? 0 : requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
   };
@@ -107,8 +113,8 @@ export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, c
     const c = cells(); if (c.length < 2) return;
     /* a new press while the last swell is still settling starts clean */
     if (amt) clear();
-    g = { id: e.pointerId, x0: e.clientX, on: false, last: -1 };
-    cs = c;
+    g = { id: e.pointerId, x0: e.clientX, x: e.clientX, on: false, last: -1 };
+    cs = c; home = Math.max(0, cs.findIndex(t => t.classList.contains('on')));
   });
   nav.addEventListener('pointermove', e => {
     if (!g || e.pointerId !== g.id) return;
@@ -128,6 +134,7 @@ export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, c
     /* the dock can redraw under the finger (a refresh): find the tabs again */
     if (!cs[0].isConnected) { cs = cells(); box = measure(); }
     f = at(e.clientX);
+    if (!calm()) ca = Math.min(1.6, Math.max(ca, Math.abs(e.clientX - g.x) * .16)); g.x = e.clientX;
     const k = Math.round(f);
     if (k !== g.last) { g.last = k; light(k); say(name(cs[k])); buzz(6); }
     paint(); run();
@@ -138,6 +145,8 @@ export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, c
     const k = Math.round(f), cell = cs[k];
     cs.forEach(c => c.classList.remove('hot'));
     nav.classList.remove('drag'); if (tip) sink();
+    /* the lens settles on the tab let go on, or back on the one that is open */
+    nav.style.setProperty('--on', cancel || !cell ? home : k);
     /* the swell settles back, and the tap a drag ends with isn't a tap */
     run();
     swallowUntil = performance.now() + 450;

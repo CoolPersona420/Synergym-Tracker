@@ -1,19 +1,24 @@
-/* Liquid Glass: the floating controls (the session bar, the toast) are clear glass that bends what lies behind it at
-   the rim (style.css, "Liquid Glass"). The phone dock has no glass of its own: its icons float over a band of blur
-   (style.css, "the dock floats").
+/* Liquid Glass: what floats over the page (the dock, the session bar, the toast) is clear glass that bends what lies
+   behind it at the rim (style.css, "Liquid Glass").
 
    The bending is an SVG displacement map run through backdrop-filter, which only Chromium does; there <html> gets
-   .refract. Elsewhere (Safari, Firefox) the same glass shows frosted a little more, with the same rims; on low-end
-   devices (.lite) and for anyone who asks for less transparency it is solid.
+   .refract. It bends red a little more than green and blue a little less, as real glass does, so a sharp edge passing
+   under the rim splits into a hair of warm and cool colour. Elsewhere (Safari, Firefox) the same glass is frosted a
+   little more, with the same rims and the same light on them; on low-end devices (.lite) and for anyone who asks for
+   less transparency it is solid.
 
    Each shape's glass is a layer a little larger than what shows (M px all round), clipped to the shape, so its rim
    can reach outward: what lies just beyond the edge is pulled in and squeezed into the rim, as through the edge of
-   a thick lens. A map is drawn per size, and only again when that size changes. */
+   a thick lens. A map is drawn per size, and only again when that size changes.
+
+   The light on the rims (initFringe, below) is one light for the whole screen: it follows the finger or the pointer
+   and leans as the page scrolls, so the bright arc and its warm and cool ends travel along each rim, then rest. */
 import { LITE } from '../lib/env.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 export const M = 12;            /* how far each glass layer reaches past its shape (style.css --lg-m) */
 const BEZEL = 16, REACH = 11;   /* the rim's width, and how far out it looks at the very edge */
+const SPLIT = .08;              /* how much more red bends than green, and how much less blue does */
 
 let svg = null, ro = null;
 const made = new Map();         /* filter id → the size its map was drawn for */
@@ -43,11 +48,12 @@ export function rimShift(W, H, x, y, { r = null } = {}) {
   const x0 = M, x1 = W - M, y0 = M, y1 = H - M, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = (x1 - x0) / 2, hh = (y1 - y0) / 2;
   const rr = Math.min(r ?? hh, hh, hw), px = x - cx, py = y - cy, qx = Math.abs(px) - (hw - rr), qy = Math.abs(py) - (hh - rr);
   const d = -(Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rr);
-  if (d < 0 || d > BEZEL) return null;
+  /* a pixel or two past the edge bends as the edge does, so the rim meets it cleanly */
+  if (d < -2 || d > BEZEL) return null;
   let nx = 0, ny = 0;
   if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy); nx = Math.sign(px) * qx / l; ny = Math.sign(py) * qy / l; }
   else if (qx > qy) nx = Math.sign(px); else ny = Math.sign(py);
-  const u = (1 - d / BEZEL) ** 2;
+  const u = Math.min(1, 1 - d / BEZEL) ** 2;
   return [nx * u, ny * u];
 }
 
@@ -63,24 +69,31 @@ function filter(id, W, H, key, draw, reach) {
   for (const [k, v] of Object.entries({ id, x: -W, y: -H, width: 3 * W, height: 3 * H, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' }))
     f.setAttribute(k, v);
   f.innerHTML = `<feFlood flood-color="rgb(128,128,128)" result="n"/><feImage href="${url}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" result="i"/>`
-    + `<feComposite in="i" in2="n" operator="over" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${(reach * 2).toFixed(2)}" xChannelSelector="R" yChannelSelector="G"/>`;
+    + '<feComposite in="i" in2="n" operator="over" result="m"/>'
+    /* each colour through its own bend, then put back together */
+    + [['r', 1 + SPLIT, '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0'], ['g', 1, '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0'], ['b', 1 - SPLIT, '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0']].map(([c, k, keep]) =>
+      `<feDisplacementMap in="SourceGraphic" in2="m" scale="${(reach * 2 * k).toFixed(2)}" xChannelSelector="R" yChannelSelector="G"/><feColorMatrix values="${keep} 0 0 0 1 0" result="${c}"/>`).join('')
+    + '<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen"/>';
   svg.appendChild(f);
 }
 
 /* draw (or redraw) the maps for whatever glass is on screen now. It runs when a glass shape is first laid out or
    changes size (the observer below, which the browser calls once the page is laid out, so measuring costs nothing);
-   glassWatch() hands it a newly drawn session bar */
-export function glassWatch() { const el = svg && ro && document.querySelector('#view .transport'); if (el) ro.observe(el); }
-export function glassRefresh() {
-  if (!svg) return;
-  for (const [el, id] of [[document.querySelector('#view .transport'), 'lg-tr'], [document.getElementById('toast'), 'lg-to']]) {
+   glassWatch() hands it newly drawn glass */
+const SHAPES = [['#nav > .dock-g', 'lg-dk'], ['#view .transport', 'lg-tr'], ['#toast', 'lg-to']];
+let later = 0;
+export function glassWatch() { if (svg && ro) for (const [sel] of SHAPES) { const el = document.querySelector(sel); if (el) ro.observe(el); } }
+function glassRefresh() {
+  clearTimeout(later);
+  for (const [sel, id] of SHAPES) {
+    const el = document.querySelector(sel);
     if (!el || !el.offsetWidth) continue;
     const w = el.offsetWidth, h = el.offsetHeight, W = Math.round(w + 2 * M), H = Math.round(h + 2 * M);
     const r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 999, h / 2);
     /* set only when it changes: setting it at all makes the page work its styles out again */
     if (el.style.getPropertyValue('--lg-r') !== r + 'px') el.style.setProperty('--lg-r', r + 'px');
     filter(id, W, H, `${W}x${H}r${Math.round(r)}`, (x, y) => rimShift(W, H, x, y, { r }), REACH);
-    if (ro) ro.observe(el);
+    ro.observe(el);
   }
 }
 
@@ -91,7 +104,39 @@ export function initGlass() {
   svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.id = 'lg-defs';
   svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
   document.body.appendChild(svg);
-  ro = new ResizeObserver(glassRefresh);
+  /* the dock glides wider on Settings: one map once it's there, not one a frame */
+  ro = new ResizeObserver(es => { if (es.some(e => e.target.classList.contains('dock-g') && made.has('lg-dk'))) { clearTimeout(later); later = setTimeout(glassRefresh, 120); } else glassRefresh(); });
   const toast = document.getElementById('toast'); if (toast) ro.observe(toast);
-  glassRefresh();
+  glassWatch();
+}
+
+/* ---------- the light on the rims ----------
+   Each rim's bright arc faces the light (--fa, its angle) and brightens while things move (--fe, 0 to 1). It runs only
+   while something moves, on the two or three pieces of glass on screen, and not at all on a lite device or with
+   Reduce motion, where the rims keep their resting light from the top left. */
+const LIT = '#nav > .dock-g, #nav > .nav-train > .ring, #view .transport, #toast.show';
+const REST = 225;               /* degrees: where the light rests */
+export function initFringe({ calm = () => false } = {}) {
+  let raf = 0, energy = 0, twist = 0, y0 = scrollY, light = null, hosts = [], at = new Map(), stale = true;
+  const measure = () => {
+    stale = false; hosts = [...document.querySelectorAll(LIT)].filter(el => el.offsetWidth).map(el => { const r = el.getBoundingClientRect(); return [el, r.left + r.width / 2, r.top + r.height / 2]; });
+  };
+  const near = (a, b) => ((b - a + 540) % 360) - 180;
+  const step = () => {
+    raf = 0; if (stale) measure();
+    let busy = energy > .012;
+    for (const [el, cx, cy] of hosts) {
+      const goal = (light ? Math.atan2(light[0] - cx, cy - light[1]) * 180 / Math.PI + 360 : REST + 90) + twist, was = at.get(el) ?? REST + 90, d = near(was, goal), now = was + d * .16;
+      if (Math.abs(d) > .5) busy = true;
+      at.set(el, now);
+      el.style.setProperty('--fa', now.toFixed(1) + 'deg'); el.style.setProperty('--fe', energy.toFixed(3));
+    }
+    energy *= .93; twist *= .95;
+    if (busy) raf = requestAnimationFrame(step);
+    else { for (const [el] of hosts) el.style.setProperty('--fe', '0'); at = new Map(hosts.map(([el]) => [el, at.get(el)])); }
+  };
+  const wake = e => { if (calm() || document.hidden) return; energy = Math.min(1, energy + e); if (!raf) { stale = true; raf = requestAnimationFrame(step); } };
+  addEventListener('scroll', () => { const d = scrollY - y0; y0 = scrollY; twist = Math.max(-70, Math.min(70, twist + d * .35)); wake(Math.min(.25, Math.abs(d) / 120)); }, { passive: true });
+  addEventListener('pointermove', e => { light = [e.clientX, e.clientY]; wake(.05); }, { passive: true });
+  addEventListener('pointerdown', e => { light = [e.clientX, e.clientY]; wake(.35); }, { passive: true });
 }

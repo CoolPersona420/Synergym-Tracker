@@ -46,7 +46,7 @@ import { nextFx } from './lib/titlefx.js';
 import { tierOf, TIERS, RULES, HOLD } from './lib/tier.js';
 import { badgeSVG, tierShift } from './ui/badge.js';
 import { linePool, pickLine } from './lib/greeting.js';
-import { initGlass, glassWatch } from './ui/glass.js';
+import { initGlass, glassWatch, initFringe } from './ui/glass.js';
 
 /* ================= config ================= */
 // The project URL and publishable key are public by design (every browser receives them; Row Level
@@ -1064,6 +1064,10 @@ function renderNav() {
   if (!nav.previousElementSibling || !nav.previousElementSibling.classList.contains('dock-veil')) {
     const veil = document.createElement('div'); veil.className = 'dock-veil'; veil.setAttribute('aria-hidden', 'true'); nav.before(veil);
   }
+  /* the dock's glass (phone), and in it the lens over the tab you're on, which glides to the next one */
+  const at = ['today', 'splits', 'exercises', 'history', 'prefs'].indexOf(key);
+  if (!nav.querySelector(':scope > .dock-g')) { const g = document.createElement('div'); g.className = 'dock-g'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<i class="dock-l"></i>'; nav.prepend(g); glassWatch(); }
+  nav.classList.toggle('no-on', at < 0); if (at >= 0) nav.style.setProperty('--on', at);
   /* the tabs are kept too, so they can glide when the dock stretches; only which one is on changes */
   const sig = coachOn() ? 'coach' : '-', tabs = [...nav.querySelectorAll(':scope > .nav-i')];
   if (nav.dataset.sig === sig && tabs.length) {
@@ -1086,7 +1090,7 @@ function renderNav() {
   }
 }
 function buildTabs(nav, fab, it) {
-  for (const c of [...nav.children]) if (c !== fab) c.remove();
+  for (const c of [...nav.children]) if (c !== fab && !c.classList.contains('dock-g')) c.remove();
   fab.insertAdjacentHTML('beforebegin', `<div class="nav-brand">${brand()}</div>${it('today', 'Home', ICON.home)}${it('splits', 'Splits', ICON.split)}`);
   fab.insertAdjacentHTML('afterend', `${it('exercises', 'Exercises', ICON.ex)}${it('history', 'Logbook', ICON.book)}${coachOn() ? it('coach', 'Coach', ICON.coach, ' nav-desk nav-coach') : ''}${it('prefs', 'Settings', ICON.prefs, ' nav-desk')}`);
 }
@@ -1346,7 +1350,7 @@ function greet(hi) {
   const h = new Date().getHours(), tod = h < 5 || h >= 22 ? 'Up late' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening';
   return hi ? pick([`Hi ${hi}.`, `${tod}, ${hi}.`, `Hey ${hi}.`], 1) : pick(['Hi there.', `${tod}.`], 1);
 }
-/* the greeting's second line: one plain sentence, in the soft italic */
+/* the greeting's second line: one plain sentence, smaller and quieter */
 const say = t => `<em>${t}</em>`;
 
 /* once you've trained, the greeting names the best true thing about today: a record, the week's target reached,
@@ -5540,7 +5544,7 @@ async function startApp() {
 }
 function boot() {
   setSplashHooks({ render, playEnter });
-  initGlass();
+  initGlass(); initFringe({ calm });
   /* the service worker lets the app open without a connection */
   /* (not in the bundled Android app: its files are already on the phone, and a new version comes as a new APK) */
   nativeBoot();

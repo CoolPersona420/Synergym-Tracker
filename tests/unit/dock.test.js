@@ -13,7 +13,7 @@ test('the swell is biggest under the finger, smaller each side and gone two tabs
 
 test('the tabs part around the finger, which holds still; the ends part no more than 14px', () => {
   let m = magnify(5, 2, 1);
-  near(m.s[2], 1.75); near(m.s[1], m.s[3]); assert.equal(m.s[0], 1);
+  near(m.s[2], 1.6); near(m.s[1], m.s[3]); assert.equal(m.s[0], 1);
   near(m.x[2], 0); assert.ok(m.x[1] < 0 && m.x[3] > 0); near(m.x[1], -m.x[3]);
   for (const f of [0, .4, 1.5, 3, 3.7, 4]) {
     m = magnify(5, f, 1);
@@ -25,7 +25,7 @@ test('the tabs part around the finger, which holds still; the ends part no more 
 test('with no swell nothing grows or moves, and half a swell is half the size', () => {
   let m = magnify(5, 1.3, 0);
   assert.ok(m.s.every(v => v === 1)); assert.ok(m.x.every(v => Math.abs(v) < 1e-9));
-  m = magnify(5, 2, .5); near(m.s[2], 1.375);
+  m = magnify(5, 2, .5); near(m.s[2], 1.3);
 });
 
 test('the swell eases in and out without overshooting, even on a frame stamped before the last', () => {

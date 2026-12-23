@@ -12,7 +12,6 @@
   --r-sm:.625rem; --r-md:.875rem; --r-lg:1.25rem;
   --gl:max(1rem,env(safe-area-inset-left,0px)); --gr:max(1rem,env(safe-area-inset-right,0px));
   --font-ui:"Zen Kaku Gothic New","Hiragino Sans","Avenir Next","Segoe UI",Helvetica,Arial,sans-serif;
-  --font-serif:"Fraunces","Iowan Old Style",Georgia,serif;
   --font-display:"Teko","Anton",Impact,"Arial Narrow",sans-serif;
   --font-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --ease:cubic-bezier(.2,.8,.2,1);
@@ -249,10 +248,11 @@ a:hover .roll>span,button:hover .roll>span{transform:translateY(-50%)}
    only transform and opacity animate and a phone's graphics chip runs it (a transform-origin in the keyframes kept the
    whole rise on the page's own thread, every card, every frame) */
 @keyframes rise{0%{opacity:0;transform:translateY(1.2rem) translateY(50%) scale(.98,1.04) translateY(-50%)}50%{opacity:1;transform:translateY(-1px) translateY(50%) scale(1,.99) translateY(-50%)}74%{transform:translateY(0) translateY(50%) scale(1,1.004) translateY(-50%)}}
-.display .ln{display:block;overflow:hidden;padding:0 .08em .2em 0;margin-bottom:-.16em}
-.display .ln>span{display:inline-block}
-#view.enter .display .ln>span{animation:lineup 1s var(--ease) both;transform:skewX(-8deg);animation-delay:calc(var(--k,0) * 110ms + 80ms)}
-@keyframes lineup{from{transform:translateY(108%) skewX(-8deg)}}
+.display .ln{display:block;overflow:hidden}
+.display .ln>span{display:inline-block;max-width:100%;overflow-wrap:anywhere}
+.display .w{display:inline-block}
+#view.enter .display .ln>span{animation:lineup 1s var(--ease) both;animation-delay:calc(var(--k,0) * 110ms + 80ms)}
+@keyframes lineup{from{transform:translateY(108%)}}
 @media (prefers-reduced-motion:reduce){
   #view.enter .display .ln>span,.sheet .scrim{animation:none!important}
   #view.enter .rv,.sheet .sp{animation:fade .35s both!important}
@@ -312,8 +312,8 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:var
 /* ---------- hero (the screenshot look) ---------- */
 .hero{position:relative;overflow:hidden;background:var(--hero-bg);color:var(--hero-ink);border-radius:var(--r-lg);padding:var(--s2) var(--s1) var(--s1);margin-block:var(--s-1) var(--s0);isolation:isolate}
 .hero .eyebrow{color:var(--hero-ink-2)}
-.display{font-weight:800;font-size:clamp(2.45rem,10.5vw,var(--t4));line-height:1.02;letter-spacing:-.035em;color:var(--hero-ink);margin-top:var(--s-1)}
-.display em{font-family:var(--font-serif);font-style:italic;font-weight:300;letter-spacing:-.01em;color:var(--hero-accent)}
+.display{color:var(--hero-ink);margin-top:var(--s-1)}
+.display em{color:var(--hero-accent)}
 .statgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s1) var(--s0);margin-top:var(--s2)}
 .stat .n{display:block;font-weight:800;font-size:clamp(2.3rem,9vw,var(--t3));line-height:1;letter-spacing:-.04em;color:var(--hero-ink);font-variant-numeric:tabular-nums}
 .stat .l{display:block;margin-top:var(--s-2);font-size:clamp(.95rem,3.6vw,1.1rem);font-weight:500;color:var(--hero-ink-2);line-height:1.3}
@@ -326,8 +326,7 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:var
 .hero .btn.line{color:var(--hero-ink);box-shadow:inset 0 0 0 1px var(--hero-line)}
 @media (max-width:47.99rem){
   .hero{margin-left:calc(var(--gl) * -1);margin-right:calc(var(--gr) * -1);border-radius:0 0 var(--r-lg) var(--r-lg);padding:var(--s0) var(--gr) var(--s-1) var(--gl);margin-top:calc(var(--s-1) * -1)}
-  /* a compact greeting, so the widgets show at first glance: still the bold display type, about two thirds the size */
-  .hero .display{font-size:clamp(1.65rem,7.4vw,2.15rem);margin-top:var(--s-2)}
+  .hero .display{margin-top:var(--s-2)}
   .hero .hero-top{gap:var(--s-1)}
   .hero .hero-cta{margin-top:var(--s-1);padding-top:var(--s-1)}
 }
@@ -732,7 +731,6 @@ span.dex-min{justify-content:center}
 .ob-bar i{height:4px;border-radius:4px;background:var(--surface-2)}
 .ob-bar i.on{background:var(--accent)}
 .ob h1{font-size:clamp(2rem,8vw,var(--t3));font-weight:800;letter-spacing:-.035em;line-height:1.05}
-.ob h1 em{font-family:var(--font-serif);font-style:italic;font-weight:300;color:var(--accent);letter-spacing:-.01em}
 .ob .lead{color:var(--ink-2);font-size:1.02rem;max-width:42ch}
 .choice{display:grid;gap:var(--s-1)}
 .choice.two{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -847,22 +845,10 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:15;margin-le
 .mg-n{min-width:2.6rem;text-align:right}
 .chip-edit{display:inline-flex;align-items:center;gap:4px;background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
 
-/* ---------- aggressive type: condensed, heavy, slanted display face (from the wordmark) ---------- */
+/* ---------- big numbers: the condensed display face. Words are set in the titles' face (see "the titles") ---------- */
 body{font-weight:500}
-.display,.h1,.ob h1,.auth-box h2,.sp-name,.bignum .n,.stat .n,.row .d,.kv .term,.cons-meta b,.exrow .v,.day-type,.s-name,.split-card h3,.hero-cta .what b{font-family:var(--font-display);font-weight:700;letter-spacing:.005em;font-style:normal}
-.display{font-size:clamp(2.6rem,11vw,var(--t4));line-height:.86;text-transform:uppercase}
-.display .ln>span{transform:skewX(-8deg);transform-origin:left bottom}
-.display .ln{padding:0 .1em .06em 0;margin-bottom:-.06em}
-.display em{font-family:var(--font-display);font-style:normal;font-weight:700;letter-spacing:.01em;color:var(--hero-accent)}
-.h1{font-size:clamp(2.8rem,11vw,var(--t4));line-height:.86;text-transform:uppercase}
-.ob h1{font-size:clamp(2.6rem,11vw,var(--t4));line-height:.86;text-transform:uppercase}
-.ob h1 em{font-family:var(--font-display);font-style:normal;font-weight:700;color:var(--muted)}
-.auth-box h2{font-size:var(--t3);line-height:.9;text-transform:uppercase}
-.sp-name{font-size:clamp(2.6rem,10vw,var(--t4));line-height:.95;text-transform:uppercase}
-.s-name{font-size:1.9rem;text-transform:uppercase;line-height:1}
-.s-name::placeholder{text-transform:uppercase}
-.split-card h3{font-size:var(--t2);text-transform:uppercase;line-height:1}
-.hero-cta .what b{font-size:var(--t2);text-transform:uppercase;line-height:1}
+.bignum .n,.stat .n,.row .d,.kv .term,.cons-meta b,.exrow .v{font-family:var(--font-display);font-weight:700;letter-spacing:.005em;font-style:normal}
+.ob h1 em{color:var(--muted)}
 .bignum .n{font-size:clamp(5rem,22vw,8.5rem);line-height:.8;letter-spacing:0}
 .bignum.md .n{font-size:clamp(4rem,17vw,var(--t5))}
 .stat .n{font-size:clamp(3.2rem,13vw,var(--t4));line-height:.85;letter-spacing:0}
@@ -873,10 +859,9 @@ body{font-weight:500}
 .kv.kv-card .term.date{font-size:1.35rem;line-height:1.1;letter-spacing:.02em;margin-top:.95rem}
 .cons-meta b{font-size:var(--t3)}
 .exrow .v{font-size:1.9rem;line-height:.85}
-.day-type{font-size:1.5rem;text-transform:uppercase;line-height:1}
 h2,h3,.ex-h h3,.sh-h h3,.row .t{font-weight:800;letter-spacing:-.02em}
 .nav-i,.nav-train{font-weight:700}
-.top .ttl b{font-family:var(--font-display);font-size:1.5rem;font-weight:700;text-transform:uppercase;line-height:.9;letter-spacing:.01em}
+.top .ttl b{font-size:1.25rem;line-height:1.1}
 
 /* hero art */
 .hero{isolation:isolate}
@@ -1010,8 +995,8 @@ button,a,label,input,select,textarea,[data-act]{touch-action:manipulation}
 }
 @media (max-width:47.99rem){
   /* large title collapses into the sticky header once you scroll */
-  .ttl-c{display:block;font-family:var(--font-display);font-weight:600;font-size:1.618rem;line-height:1;letter-spacing:.02em;text-transform:uppercase;transform:translateY(8px) skewX(-8deg);opacity:0;transition:opacity .25s,transform .35s var(--ease)}
-  body.scrolled header.top .ttl-c{opacity:1;transform:skewX(-8deg)}
+  .ttl-c{display:block;line-height:1;transform:translateY(8px);opacity:0;transition:opacity .25s,transform .35s var(--ease)}
+  body.scrolled header.top .ttl-c{opacity:1;transform:none}
   header.top{transition:box-shadow .25s}
   body.scrolled header.top{box-shadow:0 1px 0 var(--line)}
   /* tab bar: active icon sits in a pill, which pops when the tab changes */
@@ -1381,7 +1366,6 @@ html[data-nav] #view.enter.vt-in .rv{animation-name:none}
   /* wide screens have room: chip rows wrap instead of scrolling */
   .hscroll,.types{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none!important;mask-image:none!important;padding-bottom:0}
 }
-.display .ln>span{max-width:100%;overflow-wrap:anywhere}
 textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflow-wrap:anywhere}
 /* day strips never force their card (or the page) wider than the screen */
 .split-card{min-width:0}
@@ -1448,11 +1432,6 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 /* the exercise list under the up-next selector is hidden everywhere; the picker shows each day's exercises */
 .what-pick > .wp-sub{display:none}
 
-/* headline: each word carries the slant, so lines that wrap stay flush with the left edge */
-.display .ln>span{transform:none!important}
-#view.enter .display .ln>span{animation-name:lineup-flat}
-@keyframes lineup-flat{from{transform:translateY(108%)}}
-.display .w{display:inline-block;transform:skewX(-8deg)}
 
 /* Home action row: one rhythm across states */
 .hero-cta{align-items:center}
@@ -1718,7 +1697,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 .guide-sec summary .gi{width:2.6rem;height:2.6rem;border-radius:.8rem;background:var(--surface-2);flex:none}
 .guide-sec summary .gi .ico{width:20px;height:20px}
 .guide-sec .gt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
-.guide-sec .gt b{font-family:var(--font-display);font-weight:700;font-size:1.35rem;line-height:1;text-transform:uppercase;letter-spacing:.01em}
+.guide-sec .gt b{font-size:1.15rem;line-height:1.2}
 .guide-sec .gt small{color:var(--muted);font-size:.82rem}
 .guide-sec .chev{width:.6rem;height:.6rem;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .4s var(--spring);margin-right:6px}
 .guide-sec[open] .chev{transform:rotate(225deg)}
@@ -1739,7 +1718,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 .tour{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:var(--s0) 0 0}
 .tour-art{width:6rem;height:6rem;border-radius:1.6rem;background:var(--solid);color:var(--solid-ink);display:grid;place-items:center;margin-bottom:6px;animation:auth-pop .7s var(--spring) both}
 .tour-art .ico{width:42px;height:42px}
-.tour h3{font-family:var(--font-display);font-size:var(--t3);line-height:.95;text-transform:uppercase}
+.tour h3{font-size:1.7rem;line-height:1.1}
 .tour p{color:var(--ink-2);max-width:32ch;line-height:1.5;margin:0}
 .tour h3,.tour p{animation:rise .6s var(--ease) both}.tour p{animation-delay:.06s}
 .tour-dots{display:flex;gap:6px;margin:6px 0}
@@ -1772,14 +1751,12 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 ::view-transition-old(nav){display:none}
 @media (prefers-reduced-motion:reduce){.nav,.nav-train{transition:none}}
 
-/* ---------- the dock floats (phone): no bar behind it, only its icons, hovering over the page, which blurs and fades
-   into the page colour beneath them so they stand clear of whatever scrolls under. The session button floats level
-   with them at the right. The tab you're on shows by its icon, darker and bolder than the rest. Slide along
-   the icons and they swell as a Mac's dock does (src/ui/dockdrag.js). On Settings, which has no session button, the
-   button minimizes and the tabs spread into its place. Tab names stay for screen readers. ---------- */
-.nav-tip,.dock-veil{display:none}
-:root{--dock-shade:rgba(0,0,0,.2)}
-:root.is-dark{--dock-shade:rgba(0,0,0,.5)}
+/* ---------- the dock (phone): a capsule of clear glass over the page (see "Liquid Glass"), with the session button
+   floating level with it at the right. A lens of brighter glass lies over the tab you're on and glides to the next.
+   Slide along the icons and they swell as a Mac's dock does, the lens going with your finger (src/ui/dockdrag.js). On
+   Settings, which has no session button, the button minimizes and the dock spreads into its place. Tab names stay for
+   screen readers. ---------- */
+.nav-tip,.dock-veil,.dock-g{display:none}
 @media (max-width:47.99rem){
   /* The dock's box always spans the tabs and the button, and never changes size: a page change snapshots the dock and
      would stretch that picture to a new size, squeezing everything in it. What moves on Settings moves by transform,
@@ -1801,22 +1778,29 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   .nav-i[data-v="today"]{--i:0}.nav-i[data-v="splits"]{--i:1}.nav-i[data-v="exercises"]{--i:2}.nav-i[data-v="history"]{--i:3}.nav-i[data-v="prefs"]{--i:4}
   .nav-i:active{transform:scale(.88)}
   .nav-i .roll{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  /* each icon hovers, its shadow a little below it */
-  .nav-i svg{width:25px;height:25px;padding:0;background:none!important;animation:none!important;filter:drop-shadow(0 4px 4px var(--dock-shade))}
+  .nav-i svg{width:25px;height:25px;padding:0;background:none!important;animation:none!important}
   .nav-i.on{color:var(--ink)}
   .nav-i.on svg{stroke-width:2.25}
+  /* the glass spans the tabs; the lens is a slot wide and stands on the tab you're on (--on, main.js and dockdrag.js) */
+  .dock-g{display:block;position:absolute;z-index:0;inset:0 var(--xr) 0 0;border-radius:999px;pointer-events:none;transition:right var(--st)}
+  body.on-prefs .dock-g{right:0}
+  .dock-l{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / 5);border-radius:999px;transform:translateX(calc(var(--on,0) * 100%)) scale(var(--lx,1),var(--ly,1));
+    background:var(--lg-lens);box-shadow:var(--lg-lens-rim);transition:transform .5s var(--mf-open),opacity .25s}
+  .no-on .dock-l{opacity:0}
+  .nav.drag .dock-l{--lx:1.2;--ly:1.26;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
   /* with no dot, the tab you're on is told by its icon alone. The others take the theme's muted colour eased a fifth
      toward the page: in every theme that keeps them 3:1 or more on the band, and the tab you're on 2.3:1 or more
      apart from them (tests/e2e/dock.spec.js checks each theme) */
   .nav{--dock-idle:color-mix(in srgb,var(--muted) 80%,var(--bg))}
   .nav-i:not(.on){color:var(--dock-idle)}
-  /* sliding along the dock: each tab swells and parts (--ms and --mx, from dockdrag.js), growing up from its foot and
-     rising a little more as it grows. The swell follows the finger frame by frame, so it has no transition of its own */
-  .nav.mag .nav-i{transform:translate(var(--mx,0px),calc((1 - var(--ms,1)) * 10px)) scale(var(--ms,1));transform-origin:50% 76%;transition:translate var(--st),color .3s}
+  /* sliding along the dock: each tab swells and parts (--ms and --mx, from dockdrag.js), in the lens under the
+     finger. The swell follows the finger frame by frame, so it has no transition of its own */
+  .nav.mag .nav-i{transform:translateX(var(--mx,0px)) scale(var(--ms,1));transition:translate var(--st),color .3s}
   .nav.drag .nav-i.on:not(.hot){color:var(--dock-idle)}
   /* sliding, the tab's name has the space above the dock: the Start session hint steps out of its way */
   .nav.drag .nav-train .nl{opacity:0;transition-duration:.12s}
   .nav.drag .nav-i.hot{color:var(--ink)}
+  .nav.drag .nav-i.hot svg{filter:drop-shadow(var(--ca,0px) 0 0 rgba(255,72,48,.5)) drop-shadow(calc(-1 * var(--ca,0px)) 0 0 rgba(48,132,255,.5))}
   /* the name of the tab under the finger floats above it. It comes out of the icon and goes back into it the way a
      panel comes out of its button (dockdrag.js): rising and growing from the icon, its words softening into focus,
      settling once without going past. Sliding on, it glides to the next tab on the same calm curve, its width follows
@@ -1848,8 +1832,8 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
      the foot, so the floating icons stand clear of whatever scrolls under them. Only paint, no blur: nothing can drop it
      (Safari lost a blur on a tab change or mid-scroll), it looks the same everywhere and costs nothing to draw. It is
      part of the page, not the dock, and it holds still while the page changes (below). */
-  .dock-veil{display:block;position:fixed;z-index:19;left:0;right:0;bottom:0;height:calc(8.25rem + env(safe-area-inset-bottom,0px));pointer-events:none;
-    background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 80%,transparent) 40%,var(--bg) 70%);
+  .dock-veil{display:block;position:fixed;z-index:19;left:0;right:0;bottom:0;height:calc(6rem + env(safe-area-inset-bottom,0px));pointer-events:none;
+    background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 34%,transparent) 45%,var(--bg) 100%);
     transition:translate .45s var(--ease),visibility 0s}
   body.in-session .dock-veil,body.in-full .dock-veil{translate:0 100%;visibility:hidden;transition:translate .45s var(--ease),visibility 0s .45s}
   body.no-nav .dock-veil{display:none}
@@ -2003,7 +1987,7 @@ a.srow{color:inherit;text-decoration:none}
 .ts-bar{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
 .ts-bar i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
 .ts-day{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
-.ts-day b{font-family:var(--font-display);font-size:var(--t2);line-height:1;text-transform:uppercase}
+.ts-day b{font-size:1.35rem;line-height:1.1}
 .ts-exs{display:grid;gap:0}
 .ts-ex{display:flex;align-items:center;justify-content:space-between;gap:var(--s-1);padding:.6rem 0;border-bottom:1px solid var(--line)}
 .ts-ex > span:first-child{display:flex;flex-direction:column;min-width:0}
@@ -2042,7 +2026,7 @@ a.srow{color:inherit;text-decoration:none}
 .co-train .co-ico{background:color-mix(in srgb,var(--good) 22%,transparent)}
 .co-easy .co-ico{background:color-mix(in srgb,var(--accent) 24%,transparent)}
 .co-rest .co-ico{background:var(--solid);color:var(--solid-ink)}
-.co-call-t{font-family:var(--font-display);font-size:var(--t3);font-weight:700;line-height:.9;text-transform:uppercase;letter-spacing:.01em}
+.co-call-t{font-size:1.9rem;line-height:1.05}
 .co-hero .co-call-t{font-size:2.2rem}
 .co-lead{margin-top:var(--s-1);font-size:.92rem;line-height:1.45;color:var(--ink-2)}
 .co-acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s0);margin-top:var(--s0)}
@@ -2080,7 +2064,7 @@ a.srow{color:inherit;text-decoration:none}
 .co-gh{display:flex;align-items:center;justify-content:space-between;gap:var(--s0);padding:0 2px}
 .co-goal{padding:var(--s0) var(--s1)}
 .co-gt{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--s-1);margin-bottom:var(--s-1)}
-.co-gt h3{font-family:var(--font-display);font-size:2.2rem;line-height:.9;margin-top:2px}
+.co-gt h3{font-size:1.5rem;line-height:1.1;margin-top:2px}
 .co-meter,.co-bar{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden}
 .co-meter i,.co-bar i{display:block;height:100%;border-radius:inherit;background:var(--ink);transition:width .8s var(--ease)}
 .co-bar i{background:var(--accent)}
@@ -2108,7 +2092,6 @@ a.srow{color:inherit;text-decoration:none}
 .co-pre b{color:var(--ink)}
 /* full screen on phones and tablets: a slim bar with the close button (wide screens have the sidebar) */
 .co-top{display:flex;align-items:center;justify-content:space-between;gap:var(--s0);padding:var(--s-2) 0 var(--s-1)}
-.co-tt{font-family:var(--font-display);font-size:var(--t2);font-weight:700;line-height:1;text-transform:uppercase;letter-spacing:.01em}
 @media (min-width:60rem){.co-top{display:none}}
 /* a computer: everything at once. Today's call is one wide banner (the call, its reason, the button at the right end,
    Why under the reason); below it the next session and goals, and beside them recovery, which stays in view */
@@ -2183,7 +2166,7 @@ a.srow{color:inherit;text-decoration:none}
 /* Home: beside the date, small; it opens Consistency */
 .hero-top{position:relative}
 .hero-tier{position:absolute;top:-2px;right:0;display:inline-flex;align-items:center;gap:6px;color:var(--hero-ink);--surface:var(--hero-bg);
-  font-family:var(--font-title);font-size:1rem;line-height:1;padding:2px;border-radius:999px;pointer-events:auto}
+  font-size:1rem;line-height:1;padding:2px;border-radius:999px;pointer-events:auto}
 .hero-tier .badge-art{width:2.1rem;height:2.1rem;color:var(--hero-ink)}
 /* Tier I is drawn faint, asleep; on a dark ground (dark themes, and Home's header in every theme) it gets more ink */
 :is(html.is-dark,.hero-tier) .bd-sleep{opacity:.7}
@@ -2204,19 +2187,19 @@ html[data-theme="sage"] .hero-tier .badge-art.t6 .bd-turn path{stroke:var(--hero
 .tier-art .badge-art{width:7.5rem;height:7.5rem}
 .tier-art.off{opacity:.3}
 .tier-txt{display:flex;flex-direction:column;gap:5px;min-width:0}
-.tier-n{font-family:var(--font-title);font-weight:400;font-size:2.1rem;line-height:1;color:var(--title-ink)}
+.tier-n{font-size:2.1rem;line-height:1;color:var(--title-ink)}
 .tier-s{color:var(--muted);font-size:.88rem;line-height:1.35}
 .tier-x{font-weight:600;font-size:.95rem;line-height:1.3}
 /* how it works, in a panel under the tier; then the tiers in their two groups, rings and medals */
 .tier-how{margin-top:var(--s1);padding:12px 14px 13px;border-radius:var(--r-sm);background:var(--surface-2)}
 .tier-how ul{margin:6px 0 0;padding-left:1.1em;display:grid;gap:4px}
 .tier-how li{font-size:.88rem;line-height:1.4;color:var(--ink-2)}
-.tier-g{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:var(--s1) 0 4px;padding:0 6px;font-family:var(--font-title);font-weight:400;font-size:1.3rem;line-height:1;color:var(--title-ink)}
+.tier-g{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:var(--s1) 0 4px;padding:0 6px;font-size:1.3rem;line-height:1;color:var(--title-ink)}
 .tier-g span{font-weight:500;font-family:var(--font-ui);font-size:.78rem;color:var(--muted)}
 .tier-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .tier-list li{display:grid;grid-template-columns:2.25rem auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:var(--r-sm)}
 .tier-list li .badge-art{width:2.25rem;height:2.25rem}
-.tier-list li b{font-family:var(--font-title);font-weight:400;font-size:1.05rem;white-space:nowrap}
+.tier-list li b{font-size:1.05rem;white-space:nowrap}
 .tier-list li span{color:var(--muted);font-size:.82rem;text-align:right;line-height:1.3}
 .tier-list li.now{background:var(--surface-2)}
 .tier-list li.now span{color:var(--ink-2)}
@@ -2236,7 +2219,7 @@ html[data-theme="sage"] .hero-tier .badge-art.t6 .bd-turn path{stroke:var(--hero
 .tu-art>*{grid-area:1/1}
 .tu-art .badge-art,.tu-back,.tu-fx{width:11rem;height:11rem}
 .tu-back,.tu-fx{overflow:visible;pointer-events:none;color:var(--ink)}
-.tu-t{display:inline-flex;align-items:center;justify-content:center;gap:.22em;font-family:var(--font-title);font-weight:400;font-size:2.6rem;line-height:1;margin:2px 0;color:var(--title-ink)}
+.tu-t{display:inline-flex;align-items:center;justify-content:center;gap:.22em;font-size:2.6rem;line-height:1;margin:2px 0;color:var(--title-ink)}
 .tu-dir{width:.6em;height:.6em;flex:none}
 .tu-dir.up{fill:var(--good);animation:bd-arrow-up .7s cubic-bezier(.3,1.6,.5,1) 1.7s both,bd-bob 1.4s ease-in-out 2.4s 3}
 .tu-dir.down{fill:var(--bad);animation:bd-arrow-down .8s cubic-bezier(.3,1.3,.5,1) 1.5s both}
@@ -2576,7 +2559,7 @@ html.kb-open .sheet .scrim{bottom:calc(var(--vv-h,0px) - 100vh - 100px)}
 @keyframes updin{from{opacity:0;transform:translateY(1.2rem) scale(.96)}}
 .upd-ic{width:3.6rem;height:3.6rem;margin:2px auto var(--s0);border-radius:50%;display:grid;place-items:center;background:var(--solid);color:var(--solid-ink);box-shadow:var(--gloss)}
 .upd-ic .ico{width:26px;height:26px;stroke-width:2.2}
-.upd h2{font-family:var(--font-display);font-size:2rem;line-height:1;text-transform:uppercase;letter-spacing:.01em;margin:0 0 6px}
+.upd h2{font-size:1.6rem;line-height:1.1;margin:0 0 6px}
 .upd-v{font-weight:500;font-family:var(--font-ui);font-size:.78rem;color:var(--muted)}
 .upd p{margin:var(--s0) 0;color:var(--ink-2);font-size:.95rem;line-height:1.4}
 .upd-new{list-style:none;margin:0 0 var(--s0);padding:var(--s-1) var(--s0);border-radius:var(--r-md);background:var(--surface-2);text-align:left;font-size:.88rem;display:grid;gap:6px}
@@ -2794,14 +2777,6 @@ h1,h2,h3,.display,.sh-h h3,.sg-h{text-wrap:balance}
 /* numbers line up: every digit the same width */
 input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-numeric:tabular-nums}
 .card p,.sheet p{max-width:65ch}
-/* the main title: the condensed display face, with its last line in Fraunces at its softest and most hand-drawn,
-   like a brush line under a woodblock title */
-.display em{font-family:var(--font-serif);font-style:italic;font-weight:600;text-transform:none;letter-spacing:-.015em;
-  font-variation-settings:"SOFT" 100,"WONK" 1,"opsz" 144;font-size:1.14em;line-height:.9;color:var(--hero-accent)}
-.display em,.display .ln>span:has(em) .w{transform:none}
-.display .ln:has(em){padding-right:.2em;padding-bottom:.14em}
-.auth-box h2 em,.ob h1 em{font-family:var(--font-serif);font-style:italic;font-weight:600;text-transform:none;font-variation-settings:"SOFT" 100,"WONK" 1,"opsz" 144;letter-spacing:-.015em}
-
 /* ---------- placement: golden section and thirds ---------- */
 /* the login box sits on the golden section: the space above it to the space below is 1 : 1.618 */
 .auth{grid-template-rows:1fr auto 1.618fr;place-items:start center}
@@ -2875,11 +2850,6 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 .co-dl{justify-content:flex-start;margin-top:var(--s-1)}
 @media (prefers-reduced-motion:reduce){.dl-tog,.dl-tog i::after{transition:none}}
 
-/* ---------- the special font beyond Home's title: a session's name, in the soft italic. Its intensity stays a number,
-   in the same condensed figures as every other big number ---------- */
-.s-name{font-family:var(--font-serif);font-style:italic;font-weight:600;text-transform:none;letter-spacing:-.02em;font-size:2.2rem;line-height:1.1;
-  font-variation-settings:"SOFT" 100,"WONK" 1,"opsz" 144}
-.s-name::placeholder{color:var(--ink);opacity:1}
 
 /* ---------- a session done in a deload week: its status, beside its name ---------- */
 .st-dl{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;vertical-align:2px;
@@ -2902,16 +2872,6 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 
 /* ---------- one title face across the app: every page title in Fraunces at its softest. The Home greeting is a title
    too: its hello upright, its sentence in the italic. The condensed face stays for numbers and the wordmark ---------- */
-:root{--title-v:"SOFT" 100,"WONK" 1,"opsz" 144}
-.h1,.ttl-c,.s-name,.sp-name,.auth-box h2,.ob h1,.co-tt{font-family:var(--font-serif);font-style:italic;font-weight:600;text-transform:none;letter-spacing:-.02em;font-variation-settings:var(--title-v)}
-.h1,.ob h1,.auth-box h2,.sp-name{font-size:clamp(2.3rem,9.5vw,3.2rem);line-height:1.02}
-.ttl-c,.co-tt{font-size:1.6rem;letter-spacing:-.01em;line-height:1.1}
-.ttl-c,body.scrolled header.top .ttl-c{transform:none}
-.display{font-family:var(--font-serif);font-weight:600;text-transform:none;letter-spacing:-.025em;line-height:1.02;font-variation-settings:"SOFT" 100,"WONK" 0,"opsz" 144}
-.display .ln>span,.display .w{transform:none!important}
-.display .ln{padding:0 .15em .12em 0;margin-bottom:-.06em}
-.display em{font-size:1.04em}
-.auth-box h2 em,.ob h1 em{font-weight:600}
 
 /* ---------- a deload day in the calendar: a dashed ring, lighter like the day was; on a computer its event says so ---------- */
 .lb-d.dl{outline:1.5px dashed color-mix(in srgb,var(--ink) 70%,transparent);outline-offset:2px}
@@ -2926,32 +2886,32 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 .save-opts .opt span{font-size:.86rem;line-height:1.45}
 .save-opts .opt.on{border-color:var(--ink);box-shadow:var(--key-soft)}
 
-/* ---------- the titles: Synergym Electro, the app's own face, on every page title, session and split names, the
-   login and onboarding headings, the Coach title, the finish card and the name in Home's greeting. It is
-   Electroharmonix by Ray Larabie (CC0, public domain), its outlines thickened and drawn 1.2 times wider; it is
-   self-hosted and has one weight, so the browser never fakes a bold. Saira stands in until it loads. Home's greeting
-   is set in the condensed headings' own face, Teko. Titles and the name take the theme's accent (--title-ink) ---------- */
-@font-face{font-family:"Synergym Electro";src:url(/fonts/SynergymElectro.woff2) format("woff2");font-display:swap;size-adjust:92%}
-:root{--font-title:"Synergym Electro","Saira","Teko","Anton",Impact,sans-serif}
-.h1,.ttl-c,.s-name,.sp-name,.auth-box h2,.ob h1,.co-tt,.auth-box h2 em,.ob h1 em,.fin-t,.fin-next .up b,.fin-nx b{
-  font-family:var(--font-title);font-style:normal;font-weight:400;font-stretch:100%;font-synthesis:none;
-  font-variation-settings:normal;letter-spacing:.01em;word-spacing:.05em;text-transform:uppercase}
-/* the face is wide: page titles are sized so the longest one, CONSISTENCY (8.25em), fits beside a close button on
-   any phone (the width less about 84px): 37px on a 393px phone, 33px at 360, 28.5px at 320, up to 48px */
-.h1,.ob h1,.auth-box h2,.sp-name{font-size:clamp(1.6rem,calc(12.1vw - 10.2px),3rem);line-height:1}
-.ttl-c,.co-tt{font-size:1.75rem;line-height:1.05}
-.s-name{font-size:2.15rem;line-height:1.05;height:auto;padding-left:8px}
-.display{font-size:clamp(2.7rem,11.5vw,var(--t4));line-height:1.06}
-@media (max-width:47.99rem){.hero .display{font-size:clamp(1.8rem,8vw,2.35rem)}}
-/* a phone held sideways is wide but short: its greeting stays phone-sized, so what's under it shows above the dock */
-@media (min-width:48rem) and (max-height:31rem){.hero .display{font-size:clamp(1.8rem,9.5vh,2.35rem)}}
-.display em{font-size:1em}
-.display .ln{padding:0 .3em .16em .12em;margin:0 0 -.08em -.12em}
-/* Home's greeting: condensed capitals (Teko, like TRAIN); the name is in the titles' face */
-.display,.display em{font-family:var(--font-display);font-style:normal;font-weight:700;text-transform:uppercase;letter-spacing:.01em}
-.display .ln>span{font-size:1.3em;line-height:.95}
-.display .g-name{font-family:var(--font-title);font-weight:400;font-synthesis:none;font-size:1em;line-height:.95;
-  letter-spacing:.01em;word-spacing:.05em}
+/* ---------- the titles: the app's own face, drawn wider and heavier, on every page title, session, split and day name,
+   Home's greeting, the login and onboarding headings, the coach's call and the finish card. It is Zen Kaku Gothic New
+   Black (SIL OFL 1.1, public/fonts/SynergymTitle-OFL.txt), its Latin letters drawn 1.2 times wider with a little weight
+   added all round, self-hosted in one weight (so the browser never fakes a bold) in 10 KB. Letters it doesn't have
+   come from the text face. Names keep the capitals they were typed with. Page titles and the name in the greeting take
+   the theme's accent (--title-ink) ---------- */
+@font-face{font-family:"Synergym Title";src:url(/fonts/SynergymTitle.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{--font-title:"Synergym Title",var(--font-ui)}
+.display,.display em,.h1,.ttl-c,.s-name,.sp-name,.auth-box h2,.ob h1,.co-tt,.auth-box h2 em,.ob h1 em,.fin-t,.fin-next .up b,.fin-nx b,
+.day-type,.split-card h3,.hero-cta .what b,.co-call-t,.co-gt h3,.ts-day b,.guide-sec .gt b,.tour h3,.upd h2,.top .ttl b,.hero-tier,.tier-n,.tier-g,.tier-list li b,.tu-t{
+  font-family:var(--font-title);font-style:normal;font-weight:700;font-synthesis:none;letter-spacing:-.012em;text-transform:none}
+/* page titles are sized so the longest one, Consistency, fits beside a close button on any phone: 34px on a 393px phone,
+   27px at 320, up to 46px */
+.h1,.ob h1,.auth-box h2,.sp-name{font-size:clamp(1.65rem,8.7vw,2.9rem);line-height:1.06}
+.ttl-c{font-size:1.75rem;line-height:1.15}
+.co-tt{font-size:1.5rem;line-height:1.15}
+.s-name{font-size:1.75rem;line-height:1.15;height:auto;padding-left:8px}
+.day-type{font-size:1.25rem;line-height:1.1}
+.split-card h3,.hero-cta .what b{font-size:1.5rem;line-height:1.1}
+/* Home's greeting: the hello and the name on one line, what to do about it under it, smaller and quieter */
+.display{font-size:clamp(1.9rem,9.2vw,3.4rem);line-height:1.08}
+@media (min-width:48rem) and (max-height:31rem){.hero .display{font-size:clamp(1.7rem,8vh,2.2rem)}}
+.display .ln{padding:0 .1em .1em 0;margin:0 0 -.02em}
+.display .ln+.ln{font-size:.52em;line-height:1.35}
+.display .ln+.ln em{font-family:var(--font-ui);font-weight:500;letter-spacing:0;color:var(--hero-ink-2)}
+.display .g-name{font-size:1em;line-height:inherit}
 /* Home's name comes in a different way each time Home opens (main.js: titleFx; the order is a shuffled deck,
    src/lib/titlefx.js): brush, neon, katana or decode. Each letter is its own span (.gc, --i its place) and a hidden
    copy (.sr) is what screen readers read. Home only, and only when the page opens (#view.enter), never on a refresh.
@@ -3134,32 +3094,38 @@ html.is-dark{--int-hot:#3DD68C}
 #view.fin-go .fin-top{transition:opacity .45s,transform .45s var(--ease);transition-delay:calc(.3s + var(--i,0) * 90ms)}
 
 /* ---------- Liquid Glass (src/ui/glass.js; --lg-m matches M there). One material in three thicknesses, every colour taken from the theme:
-   - floating glass (the session bar, the toast): clear, and in Chromium it bends what lies behind it at the rim;
-     elsewhere it is frosted a little more. (The phone dock has none: its icons float over a band of blur.)
+   - floating glass (the dock, the session bar, the toast): clear, and in Chromium it bends what lies behind it at the
+     rim, splitting it into a hair of colour; elsewhere it is frosted a little more. One light travels along every rim
+     as you scroll and touch (glass.js, initFringe);
    - thick glass (sheets, Today's plan): frosted enough that text on it reads as on paper.
    - control glass (round buttons, ghost buttons, chips, the segmented control): a see-through tint and rims of light,
      with no blur (they sit on flat pages, where a blur would cost and show nothing).
-   The chromatic fringe is drawn as light: a hair of warm light on the top-left of each rim, cool on the bottom-right,
-   the way a glass edge splits white light. Content cards stay solid. Low-end devices (.lite) and anyone who asks
+   The fringe on a rim is drawn as light: a bright arc that ends warm on one side and cool on the other, the way a
+   glass edge splits white light. Only what floats has it. Content cards stay solid. Low-end devices (.lite) and anyone who asks
    for less transparency get solid surfaces. ---------- */
 :root{
   --lg-m:12px;
-  --lg-tint:color-mix(in srgb,var(--surface) 50%,transparent);
+  --lg-tint:color-mix(in srgb,var(--surface) 34%,transparent);
   --lg-frost:color-mix(in srgb,var(--surface) 68%,transparent);
   --lg-ctl:color-mix(in srgb,var(--surface-2) 62%,transparent);
   --lg-edge:color-mix(in srgb,var(--ink) 9%,transparent);
   --lg-hi:rgba(255,255,255,.7);--lg-hi2:transparent;--lg-sheen:transparent;--lg-shade:transparent;
   --lg-warm:transparent;--lg-cool:transparent;
-  --lg-drop:0 10px 30px -8px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.06);
-  --lg-blur:blur(10px);--lg-tone:saturate(1.6) brightness(1.04)}
+  --lg-drop:0 14px 30px -14px rgba(0,0,0,.26),0 1px 3px rgba(0,0,0,.05);
+  --lg-blur:blur(3.5px);--lg-tone:saturate(1.6) brightness(1.04);
+  --lg-lens:color-mix(in srgb,var(--surface) 72%,transparent);--lg-lens-rim:inset 0 0 0 .5px var(--lg-edge),inset 0 1px 0 var(--lg-hi),0 2px 8px -3px rgba(0,0,0,.16);
+  --lg-fog:color-mix(in srgb,var(--surface) 88%,transparent);
+  --lg-arc:rgba(255,255,255,1);--lg-arc2:rgba(255,255,255,.7);--lg-w:rgba(255,104,64,.34);--lg-c:rgba(64,140,255,.34)}
 :root.is-dark{
-  --lg-tint:color-mix(in srgb,var(--surface) 56%,transparent);
+  --lg-tint:color-mix(in srgb,var(--surface) 42%,transparent);
   --lg-frost:color-mix(in srgb,var(--surface) 72%,transparent);
   --lg-ctl:color-mix(in srgb,var(--surface-2) 58%,transparent);
   --lg-hi:rgba(255,255,255,.08);--lg-hi2:transparent;--lg-sheen:transparent;--lg-shade:transparent;
   --lg-warm:transparent;--lg-cool:transparent;
   --lg-drop:0 10px 30px -8px rgba(0,0,0,.65),0 2px 6px rgba(0,0,0,.35);
-  --lg-tone:saturate(1.5) brightness(.96)}
+  --lg-tone:saturate(1.6) brightness(1);
+  --lg-lens:color-mix(in srgb,var(--ink) 13%,transparent);--lg-lens-rim:inset 0 0 0 .5px var(--lg-edge),inset 0 1px 0 var(--lg-hi);
+  --lg-arc:rgba(255,255,255,.72);--lg-arc2:rgba(255,255,255,.34);--lg-w:rgba(255,132,92,.34);--lg-c:rgba(96,164,255,.34)}
 :root{
   --lg-fringe:inset 0 2px 1px -.5px var(--lg-warm),inset 2px 0 1px -.5px var(--lg-warm),inset 0 -2px 1px -.5px var(--lg-cool),inset -2px 0 1px -.5px var(--lg-cool);
   --lg-rim:inset 0 1px 0 var(--lg-hi),inset 1px 0 0 var(--lg-hi2),inset -1px 0 0 var(--lg-hi2),inset 0 -1px 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge);
@@ -3174,17 +3140,27 @@ html.is-dark{--int-hot:#3DD68C}
   /* the session button keeps its colour, under a rim of light */
   .nav-train .ring{box-shadow:0 10px 24px -6px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.18),inset 0 12px 14px -10px rgba(255,255,255,.3),inset 0 2px 1px -.5px rgba(255,140,96,.25),inset 0 -2px 1px -.5px rgba(96,164,255,.25)}
 }
-/* the session bar and the toast: the glass is their ::before, a little larger than they are and clipped to them */
-.transport,#toast{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--lg-drop),var(--lg-rim),var(--lg-fringe),var(--lg-body)}
-.transport::before,#toast::before{content:"";position:absolute;z-index:-1;inset:calc(-1 * var(--lg-m));pointer-events:none;background:var(--lg-frost);
+/* the dock, the session bar and the toast: the glass is their ::before, a little larger than they are and clipped to
+   them; the light on the rim is their ::after, a ring a pixel and a bit wide */
+.dock-g,.transport,#toast{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--lg-drop),var(--lg-rim),var(--lg-fringe),var(--lg-body)}
+.dock-g::before,.transport::before,#toast::before{content:"";position:absolute;z-index:-1;inset:calc(-1 * var(--lg-m));pointer-events:none;background:var(--lg-frost);
   clip-path:inset(var(--lg-m) round var(--lg-r,999px));-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
-html.refract .transport::before,html.refract #toast::before{background:var(--lg-tint)}
-html.refract .transport::before{backdrop-filter:var(--lg-blur) url(#lg-tr) var(--lg-tone)}
-html.refract #toast::before{backdrop-filter:var(--lg-blur) url(#lg-to) var(--lg-tone)}
+html.refract :is(.dock-g,.transport,#toast)::before{background:var(--lg-tint)}
+html.refract .dock-g::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-dk)}
+html.refract .transport::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-tr)}
+html.refract #toast::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-to)}
 
 /* Without the bending (Safari, Firefox) there is nothing to reach outward for, and Safari frosts a backdrop-filter's
    whole box whatever clip-path cuts it to. So there the session bar's and the toast's glass is their own box. */
-html:not(.refract) .transport::before,html:not(.refract) #toast::before{inset:0;clip-path:none;border-radius:inherit}
+html:not(.refract) :is(.dock-g,.transport,#toast)::before{inset:0;clip-path:none;border-radius:inherit}
+.dock-g::after,.transport::after,#toast::after,.nav-train .ring::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.25px;pointer-events:none;
+  background:conic-gradient(from calc(var(--fa,315deg) - 60deg),transparent 0deg,var(--lg-w) 26deg,var(--lg-arc) 52deg,var(--lg-arc) 68deg,var(--lg-c) 94deg,transparent 120deg,
+    transparent 188deg,var(--lg-c) 212deg,var(--lg-arc2) 232deg,var(--lg-arc2) 248deg,var(--lg-w) 268deg,transparent 292deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  opacity:calc(.6 + .4 * var(--fe,0))}
+/* a page change turns the dock into a picture for a moment, with nothing behind it to bend: it fogs over until it is live again */
+.dock-g::before{transition:background-color .16s}
+html.vt .dock-g::before{background:var(--lg-fog)}
 
 /* ---- thick glass ---- */
 /* sheets: a pane of frosted glass; on phones and tablets it floats a little above the bottom edge */
@@ -3233,12 +3209,12 @@ html:not(.refract) .transport::before,html:not(.refract) #toast::before{inset:0;
 .seg:not(.pill) button.on{box-shadow:var(--key)}
 
 /* ---- solid where glass would cost too much, or isn't wanted ---- */
-html.lite .transport::before,html.lite #toast::before,html.lite header.top::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
+html.lite .dock-g::before,html.lite .transport::before,html.lite #toast::before,html.lite header.top::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
 html.lite header.top::before{background:var(--bg);-webkit-mask-image:none;mask-image:none;bottom:0}
 html.lite .sheet .sp,html.lite .tsh-panel{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 html.lite .sheet .sp{--sp-edge:var(--bg);--sp-frost:none}
 @media (prefers-reduced-transparency:reduce){
-  .transport::before,#toast::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
+  .dock-g::before,.transport::before,#toast::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
   header.top::before{display:none}
   body.scrolled header.top{background:var(--bg)}
   .sheet .sp,.tsh-panel{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
