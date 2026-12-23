@@ -32,7 +32,7 @@ import { swipeRows } from './ui/swiperow.js';
 import { swipeSets, pullAway } from './ui/setswipe.js';
 import { dockDrag, flow } from './ui/dockdrag.js';
 import { tactile } from './ui/tactile.js';
-import { liquidInit, liquid, pour, drain, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow, knobFlow, tapped, spring as settle } from './ui/liquid.js';
+import { liquidInit, liquid, pour, drain, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow, knobFlow, spring as settle } from './ui/liquid.js';
 import { segDrag } from './ui/segdrag.js';
 import { chartScrub } from './ui/scrub.js';
 import { reorderDrag } from './ui/reorder.js';
@@ -47,6 +47,8 @@ import { trackErrors, startAnalytics } from './lib/telemetry.js';
 import { nextFx } from './lib/titlefx.js';
 import { tierOf, TIERS, RULES, HOLD } from './lib/tier.js';
 import { badgeSVG, tierShift } from './ui/badge.js';
+import * as W from './ui/widgets.js';
+import { homeEdit } from './ui/homeedit.js';
 import { linePool, pickLine } from './lib/greeting.js';
 import { initGlass, glassWatch, initFringe } from './ui/glass.js';
 
@@ -409,6 +411,8 @@ function prevBestE1rm(exId, excludeSid) {
 }
 /* your 1RM for a lift: the higher of the one set by hand and the best estimate (leaving out one session) */
 const oneRmOf = (key, excludeSid) => Math.max(savedOrm(key)?.kg || 0, prevBestE1rm(key, excludeSid));
+/* 22 Dec */
+const fmtDay = t => { const d = new Date(t); return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`; };
 const roundW = kg => { const st = unit() === 'lb' ? 1 : 0.5; return fromU(Math.round(toU(kg) / st) * st); };
 function liveTop(s, it) { const ex = exOf(it.exId), sus = suspects(); let b = 0, bs = null; for (const st of it.sets) { if (sus.has(st.id)) continue; const v = e1rm(loadOf(st, ex), +st.r || 0); if (v > b) { b = v; bs = st; } } return { v: b, st: bs }; }
 function ormLine(s, it) {
@@ -705,7 +709,7 @@ function route(enter = true) {
   let grew = null;
   if (EXPANDED.has(v) && dir === 'fwd') {
     /* a widget's card as a whole, whatever in it was tapped */
-    const t = tapAt(), el = t && !t.closest('#nav') ? t.closest('.card.w[data-w]') || t : null;
+    const t = tapAt(), el = t && !t.closest('#nav') ? t.closest('.wcell[data-w] > .wg') || t : null;
     grew = el && onScreen(el) ? el : null; growFrom = grew ? { view: from, sel: selOf(el) } : null; if (grew) dir = 'grow';
   }
   else if (EXPANDED.has(from) && dir === 'back' && growFrom && growFrom.view === v && growFrom.sel) dir = 'shrink';
@@ -747,7 +751,7 @@ const morph = el => { if (morphEl) morphEl.style.viewTransitionName = ''; morphE
 /* how to find a card or button again once its page is drawn anew */
 function selOf(el) {
   const q = (k, v) => v == null ? '' : `[${k}="${CSS.escape(v)}"]`;
-  if (el.dataset.w) return q('data-w', el.dataset.w);
+  const w = el.matches('.wg') && el.parentElement.dataset.w; if (w) return q('data-w', w) + ' > .wg';
   return el.dataset.act ? q('data-act', el.dataset.act) + q('data-id', el.dataset.id) + q('data-v', el.dataset.v) : null;
 }
 /* its box, if any of it is on screen */
@@ -830,6 +834,8 @@ document.fonts?.ready.then(() => fluidApply($('#view'), null));
 function render(enter) {
   /* while the login mascot glides into the splash, the login page stays put underneath; the render runs when it lands */
   if (SPL.hold) { SPL.dirty = true; SPL.dirtyEnter = SPL.dirtyEnter || !!enter; return; }
+  /* a widget is in the air: Home is drawn again when it lands */
+  if (HE && HE.busy() && S.view === 'today') { HE.late = true; return; }
   const v = $('#view'), y = scrollY, nav = $('#nav');
   let html = '', app = false, bare = false;
   S.animate = !!enter; setWeekStart(S.profile.weekStart);
@@ -877,7 +883,7 @@ function render(enter) {
   bc.toggle('on-prefs', app && (S.view === 'prefs' || S.view === 'guide'));
   bc.toggle('in-full', app && (S.view === 'widget' || S.view === 'coach'));
   document.documentElement.classList.toggle('home', home); v.classList.toggle('home', home);
-  viewFlags(v);
+  viewFlags(v); if (HE) HE.drawn();
   if (!enter) v.classList.remove('enter');
   fluidApply(v, fprev);
   if (keepX) KEEPX.forEach((q, i) => $$(q, v).forEach((el, j) => { if (keepX[i][j]) el.scrollLeft = keepX[i][j]; }));
@@ -1253,33 +1259,8 @@ const pendingPublic = () => { try { const t = localStorage.getItem('sg-open-spli
 /* the greeting varies per visit, but stays put while you use the app */
 const SEED = Math.random();
 const pick = (arr, salt = 0) => arr[Math.floor(((SEED * 9301 + salt * 49297) % 1) * arr.length)];
-/* Home's Today card: what today holds and one button for it. Its head names the day; when the day can be changed the
-   head is a button that opens the picker, and the day travels into it (dayCarry) */
-const tdHead = (label, name, pick) => { const t = `<span class="td-t"><span class="lbl">${label}</span><b>${name}</b></span>`;
-  return pick ? `<button class="td-h what-pick" data-act="next-pick" aria-haspopup="dialog" aria-expanded="false" aria-label="Change what’s up next">${t}<i class="dd">${ICON.down}</i></button>` : `<div class="td-h">${t}</div>`; };
-/* the day's lifts, each with today's target (or the split's plan, for a lift never done); five fit, a longer day says how many more */
-function tdLifts(d) {
-  const list = dayTargets(d), max = list.length > 5 ? 4 : 5; if (!list.length) return '';
-  return `<ul class="td-l">${list.slice(0, max).map(t => `<li><span>${esc(t.e ? t.e.name : t.x.name)}</span>${t.g ? `<b>${shortTarget(t)}</b><small>${plural(t.g.sets, 'set')}</small>` : `<b class="pl">${planText(t.x)}</b>`}</li>`).join('')}${list.length > max ? `<li class="more">+ ${list.length - max} more</li>` : ''}</ul>`;
-}
 /* 60 × 9, or 12 reps for a bodyweight lift with no load */
 const shortTarget = t => t.e.kind === 'bw' && !t.g.next.w ? `${t.g.next.r} reps` : `${fmtW(t.g.next.w)} × ${t.g.next.r}`;
-/* how long this day has taken: the middle of its last five sessions, to the nearest five minutes */
-function dayMins(sp, i) {
-  const v = sorted().filter(s => s.endedAt && s.splitId === sp.id && (s.splitDay ?? 0) === i && logged(s)).slice(0, 5).map(s => (s.endedAt - s.startedAt) / 6e4).filter(x => x >= 10 && x <= 240).sort((a, b) => a - b);
-  return v.length ? Math.round(v[v.length >> 1] / 5) * 5 : 0;
-}
-/* this week in seven days: a trained day is filled, a rest day has a moon, today is ringed; then the sessions done of
-   the week's target. It opens the calendar. */
-function weekStrip() {
-  const rd = new Set(S.profile.restDays || []), tk = dayKey(Date.now()), day = new Date(weekStart(Date.now())); day.setHours(12, 0, 0, 0);
-  const on = new Set(sorted().filter(s => s.startedAt >= weekStart(Date.now()) && logged(s)).map(s => dayKey(s.startedAt)));
-  let out = '';
-  for (let i = 0; i < 7; i++, day.setDate(day.getDate() + 1)) { const k = dayKey(day), c = on.has(k) ? 'on' : rd.has(k) ? 'rd' : '';
-    out += `<span class="wk-d ${c}${k === tk ? ' now' : k > tk ? ' fut' : ''}"><i>${DAYS[day.getDay()][0]}</i><b>${c === 'on' ? ICON.check : c === 'rd' ? ICON.moon : day.getDate()}</b></span>`; }
-  const n = weekCount(), tgt = S.profile.target || 3;
-  return `<button class="wk-strip rv" data-act="nav" data-v="logbook" aria-label="This week: ${wkOf(n, tgt)} sessions. Open the calendar"><span class="wk-ds" aria-hidden="true">${out}</span><span class="wk-n" aria-hidden="true"><i>Week</i><b>${n}<small>/${tgt}</small></b></span></button>`;
-}
 /* rest days are chosen by hand from Home */
 const isRestToday = () => (S.profile.restDays || []).includes(dayKey(Date.now()));
 function setRestToday(on) {
@@ -1418,72 +1399,35 @@ function titleFx(advance) {
   try { localStorage.setItem(FX_KEY, JSON.stringify(r.state)); } catch {}
   return TFX;
 }
+/* Home: the greeting, your badge and your widgets (WIDGETS, below); the dock's + starts a workout. When a day went by
+   with nothing logged, it asks about that first */
 function vToday() {
-  const now = new Date(), a = activeSession(), list = sorted();
-  const nx = !a && nextSplitDay(), done = a ? [] : doneToday(), raw = ((S.profile.name || '').trim().split(/\s+/)[0] || S.profile.username || '').slice(0, 24), hi = esc(raw);
+  const now = new Date(), a = activeSession(), nx = !a && nextSplitDay(), done = a ? [] : doneToday(), raw = ((S.profile.name || '').trim().split(/\s+/)[0] || S.profile.username || '').slice(0, 24);
   /* the name is set apart in the greeting: in the titles' face and the accent colour, and it comes in a different way
      each time Home opens */
-  const fx = titleFx(S.animate), nm = raw && nameHTML(raw, fx);
-  let lines, card, cls = '';
-  const restBtn = `<button class="td-q" data-act="rest-today">${ICON.moon}Rest day</button>`;
-  if (a) {
-    const n = a.items.reduce((t, it) => t + it.sets.length, 0), done = S.A.sess.get(a.id)?.sets || 0;
-    lines = [greet(nm), say(esc(cheer('session', { setsLeft: a.items.reduce((t, it) => t + it.sets.filter(st => !setLogged(st)).length, 0) })))]; cls = 'live';
-    card = `${tdHead(`<i class="live-d" aria-hidden="true"></i>In progress · ${done ? `${done} of ${plural(Math.max(n, done), 'set')}` : 'no sets yet'}`, esc(sessName(a)))}
-      <span class="td-bar" aria-hidden="true"><i style="width:${n ? Math.min(100, done / Math.max(n, done) * 100).toFixed(0) : 0}%"></i></span>
-      <button class="btn td-go" data-act="resume" data-id="${a.id}">${ICON.play}Resume</button>`;
-  } else if (nx && nx.second) {
-    /* the split plans a second session today and the first is done */
-    const d = nx.sp.days[nx.i], first = done.find(s => s.splitId === nx.sp.id && s.splitDay === nx.i - 1);
-    lines = [greet(nm), say(esc(cheer('second')))];
-    card = `${tdHead(`${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}`, esc(d.type || 'Training'), true)}${tdLifts(d)}
-      <button class="btn td-go" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}">Start ${ord(dayNum(nx.sp.days, nx.i)[1])} session</button>
-      ${first ? `<div class="td-qs"><button class="td-q dt-done" data-act="open" data-id="${first.id}">${ICON.check}${ord(dayNum(nx.sp.days, nx.i - 1)[1])} session done</button></div>` : ''}`;
-  } else if (done.length) {
-    /* trained today: show it as done; the split's next day waits for the next visit */
-    const last = done[0], tot = done.reduce((t, x) => { const q = S.A.sess.get(x.id); return q ? { sets: t.sets + q.sets, vol: t.vol + q.vol } : t; }, { sets: 0, vol: 0 });
-    lines = doneLines(done, nx, nm); cls = 'done-today';
-    card = `<div class="td-h"><span class="td-t"><span class="lbl">Completed today${done.length > 1 ? ` · ${done.length} sessions` : ''}</span><b>${done.slice().reverse().map(x => esc(sessName(x))).join(' + ')}</b></span><span class="dt-c" aria-hidden="true">${ICON.check}</span></div>
-      <p class="td-m">${plural(tot.sets, 'set')} · ${fmtVol(tot.vol)}${nx ? ` · next: ${esc(nx.sp.days[nx.i].type || 'Training')}, ${dayLabel(nx.sp.days, nx.i)}` : ''}</p>
-      <div class="td-two">${done.length > 1 ? `<button class="btn line" data-act="today-sessions">View sessions</button>` : `<button class="btn line" data-act="open" data-id="${last.id}">View session</button><button class="btn line" data-act="second">${ICON.plus}Second session</button>`}</div>`;
-  } else if (isRestToday()) {
-    lines = [hi ? `Rest day, ${nm}.` : 'Rest day.', say(esc(cheer('rest')))]; cls = 'rest';
-    card = `${nx ? `${tdHead(`Rest day · up next${nx.picked ? ' · your pick' : ''}`, esc(nx.sp.days[nx.i].type || 'Training'), true)}<p class="td-m">${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)} · waits for tomorrow</p>`
-      : `${tdHead('Rest day', 'Recovery counts')}<p class="td-m">Logged for today.</p>`}
-      <button class="btn line td-go" data-act="rest-undo">${ICON.moon}Undo rest day</button>`;
-  } else if (nx) {
-    const d = nx.sp.days[nx.i], mins = dayMins(nx.sp, nx.i), ty = esc(d.type || 'Training');
-    /* the greeting agrees with the coach: no "is calling" when a week off or a rest day is the call */
-    const co = coachOn() && coach().next, cc = co && co.when === 'today' && callOf(co);
-    /* the line pushes you on, made from your numbers; the day itself is named in the card below */
-    lines = cc === 'rest' ? [greet(nm), say(co.brk === 'off' ? 'Time for a week off.' : 'Rest is the call today.')]
-      : cc === 'easy' ? [greet(nm), say(esc(cheer('easy', { day: d.type || 'Training' })))]
-      : coachOn() && coach().deload.status === 'now' ? [greet(nm), say(esc(cheer('deload')))]
-      : [greet(nm), say(esc(cheer('train', { lift: liftToBeat(d) })))];
-    card = `${tdHead(`${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}${nx.picked ? ' · your pick' : ''}`, ty, true)}
-      ${tdLifts(d) || '<p class="td-m">No exercises planned for this day yet. Add them in the split, or as you train.</p>'}
-      <button class="btn td-go" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}">Start ${ty}</button>
-      <div class="td-qs">${d.exercises.length ? `<span class="td-m">${plural(d.exercises.length, 'exercise')}${mins ? ` · about ${mins} min` : ''}</span>` : ''}${restBtn}</div>`;
-  } else {
-    lines = [greet(nm), say(esc(cheer(list.length ? 'free' : 'first')))];
-    card = `${tdHead(S.splits.size ? 'Your split has no training days yet' : 'No split yet', 'Train your way')}
-      <p class="td-m">Plan a split and each day’s lifts and targets show here. Or just start.</p>
-      <button class="btn td-go" data-act="start-menu">Start session</button>
-      <div class="td-qs"><button class="td-q" data-act="nav" data-v="splits">${ICON.split}Plan a split</button>${restBtn}</div>`;
-  }
-  const gaps = gapDays();
-  if (gaps.length) { lines = [greet(nm), say(esc(gapLine(gaps)))]; card = gapHTML(gaps); cls = 'gaps'; }
-  const ents = homeEntries(), wide = packSpans(ents.map(e => WSPAN[e.size])), half = packSpans(ents.map(e => e.size === 's' ? 1 : 2), 2), T = tierNow();
+  const nm = raw && nameHTML(raw, titleFx(S.animate)), gaps = gapDays();
+  let lines;
+  if (gaps.length) lines = [greet(nm), say(esc(gapLine(gaps)))];
+  else if (a) lines = [greet(nm), say(esc(cheer('session', { setsLeft: a.items.reduce((t, it) => t + it.sets.filter(st => !setLogged(st)).length, 0) })))];
+  else if (nx && nx.second) lines = [greet(nm), say(esc(cheer('second')))];
+  /* trained today: show it as done; the split's next day waits for the next visit */
+  else if (done.length) lines = doneLines(done, nx, nm);
+  else if (isRestToday()) lines = [nm ? `Rest day, ${nm}.` : 'Rest day.', say(esc(cheer('rest')))];
+  else if (nx) {
+    /* the greeting agrees with the coach: no push to train when a week off or a rest day is the call */
+    const d = nx.sp.days[nx.i], co = coachOn() && coach().next, cc = co && co.when === 'today' && callOf(co);
+    lines = [greet(nm), say(cc === 'rest' ? co.brk === 'off' ? 'Time for a week off.' : 'Rest is the call today.'
+      : esc(cc === 'easy' ? cheer('easy', { day: d.type || 'Training' }) : coachOn() && coach().deload.status === 'now' ? cheer('deload') : cheer('train', { lift: liftToBeat(d) })))];
+  } else lines = [greet(nm), say(esc(cheer(S.sessions.size ? 'free' : 'first')))];
+  const T = tierNow();
   return pageTop('Home', '', false) + `
   <section class="hero rv">
     <div class="hero-top"><div><button class="lbl eyebrow ts-open" data-act="today-sum" aria-label="Today’s summary" aria-haspopup="dialog">${DAYS[now.getDay()]} · ${fmtDate(now)} · <span data-now="t">${fmtTime(now)}</span>${ICON.down}</button>${disp(lines)}</div>
     ${T ? `<button class="hero-tier" data-act="w-open" data-id="consistency" aria-label="Consistency badge: ${tierName(T.tier)}. Open Consistency">${badgeSVG(T.tier, { live: true })}<span aria-hidden="true">${TIERS[T.tier]}</span></button>` : ''}</div>
-    ${gaps.length ? '' : weekStrip()}
-    <div class="hero-cta"><div class="td ${cls}">${card}</div></div>
+    ${gaps.length ? gapHTML(gaps) : ''}
   </section>
-  ${ents.length ? `<div class="dash" id="dash">${ents.map((e, i) => wCard(e.id, e.size, wide[i], half[i])).join('')}</div>`
-    : `<div class="empty rv"><b>Your home screen is empty.</b>Add widgets to see your training at a glance.</div>`}
-  <div class="home-edit rv"><button class="btn ghost sm" data-act="edit-home">${ICON.pen}${roll('Edit home')}</button></div>`;
+  <div class="dash" id="dash">${homeCells(homeEntries())}</div>
+  <div class="home-edit rv"><button class="btn ghost sm" data-act="edit-home">${ICON.pen}${roll('Edit widgets')}</button></div>`;
 }
 
 /* ---------- Today: a panel from the top. Pull Home down on a phone, or tap the date ----------
@@ -1528,14 +1472,14 @@ function nextBlock(nx, done, a) {
   const rest = isRestToday(), canStart = !a && !full && !rest && (!done.length || nx.second);
   return `<span class="lbl ts-sub">${when}</span><div class="ts-day"><b>${esc(d.type || 'Training')}</b><span class="muted">${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}${nx.picked ? ' · your pick' : ''}</span></div>
   ${rows ? `<div class="ts-exs">${rows}</div>` : `<p class="muted">No exercises planned for this day yet.</p>`}
-  <div class="btns"><button class="btn line" data-act="ts-go" data-to="split" data-id="${nx.sp.id}">Open split</button>${rest && !a && !done.length ? `<button class="btn line" data-act="ts-go" data-to="unrest">Undo rest day</button>` : ''}${canStart ? `<button class="btn" data-act="ts-go" data-to="start" data-sp="${nx.sp.id}" data-day="${nx.i}">Start ${dayLabel(nx.sp.days, nx.i)}</button>` : ''}</div>`;
+  <div class="btns">${a || full ? `<button class="btn line" data-act="ts-go" data-to="split" data-id="${nx.sp.id}">Open split</button>` : '<button class="btn line" data-act="ts-go" data-to="next">Change day</button>'}${rest && !a && !done.length ? `<button class="btn line" data-act="ts-go" data-to="unrest">Undo rest day</button>` : ''}${canStart && !done.length ? `<button class="btn line" data-act="ts-go" data-to="rest">Rest today</button>` : ''}${canStart ? `<button class="btn" data-act="ts-go" data-to="start" data-sp="${nx.sp.id}" data-day="${nx.i}">Start ${dayLabel(nx.sp.days, nx.i)}</button>` : ''}</div>`;
 }
 /* the panel itself; pulling it down only starts from the top of Home */
 let TP = null, SW = null;
 function todayPanel() {
   TP = topPanel({
     content: todayContent, hintText: todayHint, reduced, buzz,
-    canPull: e => coarse.matches && S.view === 'today' && S.loaded && $('#sheet').hidden && scrollY <= 0 && !e.target.closest('.sheet,input,textarea')
+    canPull: e => coarse.matches && S.view === 'today' && S.loaded && $('#sheet').hidden && scrollY <= 0 && !HE.on() && !e.target.closest('.sheet,input,textarea')
   });
 }
 
@@ -1747,15 +1691,16 @@ function goalMenu(exId) {
 }
 
 /* ---------- Home widgets ---------- */
-const DEFAULT_WIDGETS = ['coach', 'intensity', 'month:s', 'consistency:s'];
-/* stored as "id:size" (size s, m or l); older plain ids get the widget's default size */
-const WSIZES = [['s', 'S', 'Small'], ['m', 'M', 'Medium'], ['l', 'L', 'Large']], WSPAN = { s: 2, m: 3, l: 6 };
-function homeEntries() {
-  const raw = Array.isArray(S.profile.widgets) ? S.profile.widgets : DEFAULT_WIDGETS, out = [], seen = new Set();
-  for (const r of raw) { const [id, z] = String(r).split(':'); if (!WIDGETS[id] || seen.has(id) || (id === 'coach' && !coachOn())) continue; seen.add(id); out.push({ id, size: WSPAN[z] ? z : (WIDGETS[id].size || 'm') }); }
-  return out;
-}
-const homeWidgets = () => homeEntries().map(e => e.id);
+const DEFAULT_WIDGETS = ['week:m', 'coach:m', 'intensity:s', 'month:s', 'consistency:m', 'recent:m'];
+/* stored as "id:size" (size s, m or l); older plain ids get the widget's first size */
+const WSIZES = [['s', 'Small'], ['m', 'Wide'], ['l', 'Large']], WZ = new Set(['s', 'm', 'l']), WNAME = Object.fromEntries(WSIZES);
+/* one of these on Home: known, and not the coach's while it's off */
+const canShow = id => !!WIDGETS[id] && (id !== 'coach' || coachOn());
+const entriesOf = raw => { const out = [], seen = new Set();
+  for (const r of raw) { const [id, z] = String(r).split(':'); if (!canShow(id) || seen.has(id)) continue; seen.add(id); out.push({ id, size: WZ.has(z) ? z : WIDGETS[id].size || 'm' }); }
+  return out; };
+/* Home always has a widget: a list with none left (a very old one, or the coach's alone while it's off) is the default one */
+const homeEntries = () => { const e = Array.isArray(S.profile.widgets) ? entriesOf(S.profile.widgets) : []; return e.length ? e : entriesOf(DEFAULT_WIDGETS); };
 const saveEntries = list => {
   /* while the coach is off its card isn't listed, so put it back where it was: it returns when the coach does */
   const raw = Array.isArray(S.profile.widgets) ? S.profile.widgets : DEFAULT_WIDGETS, k = coachOn() ? -1 : raw.findIndex(r => String(r).split(':')[0] === 'coach'), out = list.map(e => e.id + ':' + e.size);
@@ -1763,26 +1708,33 @@ const saveEntries = list => {
   out.push(...raw.filter(r => String(r).startsWith('~')));
   S.profile.widgets = out; queue('p', 400);
 };
-/* Home's grid is 6 columns on a computer (small 2, medium 3, large 6) and 2 on a phone (small 1, the rest 2). Rows are
-   packed in order and each one fills the width: small ones on their own row share it, otherwise the last one stretches. */
-function packSpans(spans, cols = 6) {
-  const out = [...spans]; let from = 0, used = 0;
-  const close = to => { const n = to - from, gap = cols - used; if (n && gap) { if (cols % n === 0 && new Set(out.slice(from, to)).size === 1) out.fill(cols / n, from, to); else out[to - 1] += gap; } from = to; used = 0; };
-  out.forEach((s, i) => { if (used + s > cols) close(i); used += s; });
-  close(out.length); return out;
-}
 const WOPT = (() => { try { return JSON.parse(localStorage.getItem('sg-wopt') || '{}') || {}; } catch { return {}; } })();
 const wopt = id => { const o = WIDGETS[id].opts; if (!o) return null; return o.some(x => x[0] === WOPT[id]) ? WOPT[id] : o[0][0]; };
 const sessIn = days => { const t = days ? Date.now() - days * 864e5 : 0; return sorted().filter(s => s.items.length && s.startedAt >= t); };
 const avgInt = list => { const d = list.filter(s => s.endedAt); return d.length ? d.reduce((x, s) => x + (S.A.sess.get(s.id)?.int || 0), 0) / d.length : 0; };
-const wHead = (l, r, open) => `<div class="card-h"><span class="lbl">${l}</span><span class="w-r"><span class="lbl">${r}</span>${open ? `<span class="w-ex" aria-hidden="true">${ICON.expand}</span>` : ''}</span></div>`;
 const kvs = pairs => `<div class="kv wf-kv">${pairs.map(([k, v]) => `<div><span class="lbl">${k}</span><div class="term">${v}</div></div>`).join('')}</div>`;
 const wSect = (t, html) => `<section class="card wf-sec"><div class="card-h"><span class="lbl">${t}</span></div>${html}</section>`;
 const nothing = t => `<div class="empty">${t}</div>`;
-function wCard(id, size = 'm', span = WSPAN[size], half = 2) {
-  const W = WIDGETS[id], open = !!(W.full || W.link);
-  return `<section class="card w w-${size} rv" data-w="${id}"${open ? ` data-act="${W.link ? 'nav' : 'w-open'}" ${W.link ? `data-v="${W.link}"` : `data-id="${id}"`} role="button" tabindex="0" aria-label="Open ${esc(W.title)}"` : ''} style="--span:${span};--half:${half}">${W.card(open, size)}</section>`;
+/* a widget's inside for a size: its name, what the number covers, and the picture (src/ui/widgets.js) */
+function wInner(id, z) {
+  const c = WIDGETS[id].card(z);
+  return `<span class="wi-k"><b>${esc(c.t || WIDGETS[id].title)}</b><span>${c.r || ''}</span></span>${c.h}`;
 }
+/* one cell of Home's grid: the widget, which opens its page, and what editing Home needs (src/ui/homeedit.js) */
+function wCell({ id, size }, i = 0, all = []) {
+  const X = WIDGETS[id], n = all.slice(0, i).reduce((t, e) => t + { s: 1, m: 2, l: 4 }[e.size], 0);
+  /* a wide screen has four columns: a wide widget alone on the last row takes all of it */
+  const fill = i > 0 && i === all.length - 1 && size === 'm' && n % 4 === 0;
+  return `<div class="wcell wz-${size}${fill ? ' wz-fill' : ''} rv" data-w="${id}"><div class="wg" data-act="${X.link ? 'nav' : 'w-open'}" ${X.link ? `data-v="${X.link}"` : `data-id="${id}"`} role="button" tabindex="0" aria-label="Open ${esc(X.title)}">${wInner(id, size)}</div><button class="wrm" aria-label="Remove ${esc(X.title)}" tabindex="-1"></button><button class="wrz" aria-label="Size of ${esc(X.title)}: ${WNAME[size].toLowerCase()}" tabindex="-1"></button></div>`;
+}
+const homeCells = list => list.map(wCell).join('');
+let HE = null;
+const homeEditor = () => homeEdit({
+  grid: () => S.view === 'today' ? $('#dash') : null, list: homeEntries, save: saveEntries, inner: wInner, cell: wCell, name: id => WIDGETS[id].title,
+  all: () => Object.keys(WIDGETS).filter(canShow), initial: () => entriesOf(DEFAULT_WIDGETS), start: id => WIDGETS[id].size || 'm',
+  tick: () => buzz(), sound, calm: () => reduced, idle: () => S.loaded && $('#sheet').hidden && !TP.isOpen() && !SPL.el && !QS.el,
+  done: () => { if (S.view === 'today') render(false); }, dropped: () => { if (HE && HE.late) { HE.late = false; render(false); } }
+});
 /* the consistency badge on its page: the tier now, what the next one takes, and the six tiers with what each asks */
 /* the six tiers in two groups */
 const TIER_GROUPS = [['Rings', 'Building the habit', [0, 1, 2, 3]], ['Medals', 'Keeping it', [4, 5]]];
@@ -1842,7 +1794,7 @@ function vWidget() {
     <header class="wf-top"><div><span class="lbl">${esc(W.desc)}</span><h1 class="h1">${esc(W.title)}</h1></div>${xBtn('w-close')}</header>
     <div class="wf-opts">${W.opts ? `<span class="seg" role="group" aria-label="Range">${W.opts.map(([v, l]) => `<button class="${o === v ? 'on' : ''}" data-act="w-opt" data-id="${id}" data-v="${v}">${l}</button>`).join('')}</span>` : ''}
     ${W.end ? `<button class="chip wf-end${S.cEnd ? ' on' : ''}" data-act="c-end" aria-haspopup="dialog" aria-label="Weeks ending ${S.cEnd ? monYear(S.cEnd) : 'now'}. Change">${ICON.today}<span>Ending <b>${S.cEnd ? monYear(S.cEnd) : 'now'}</b></span>${ICON.down}</button>` : ''}
-    ${ent ? `<span class="wf-size"><span class="lbl">Size on home</span><span class="seg" role="group" aria-label="Size on home">${WSIZES.map(([z, l, t]) => `<button class="${ent.size === z ? 'on' : ''}" data-act="w-size" data-id="${id}" data-v="${z}" aria-label="${t}">${l}</button>`).join('')}</span></span>` : ''}</div>
+    ${ent ? `<span class="wf-size"><span class="lbl">Size on home</span><span class="seg" role="group" aria-label="Size on home">${WSIZES.map(([z, l]) => `<button class="${ent.size === z ? 'on' : ''}" data-act="w-size" data-id="${id}" data-v="${z}">${l}</button>`).join('')}</span></span>` : ''}</div>
     <div class="wf-body">${W.full(o)}</div></div>`;
 }
 function chartDays(days) {
@@ -1929,11 +1881,9 @@ function prText(ev) {
 /* each exercise with its 1RM: the higher of the one set by hand and the best estimate */
 const topLifts = () => [...S.A.ex].map(([k, e]) => ({ k, ex: exOf(k), e, orm: Math.max(savedOrm(k)?.kg || 0, e.best) })).filter(x => x.ex && !x.ex.archived).sort((a, b) => b.e.n - a.e.n || b.orm - a.orm);
 const liftRow = ({ k, ex, e, orm }) => `<button class="row" data-act="open-ex" data-id="${ex.id}"><span class="row-m"><span class="t">${esc(exName(k))}</span><span class="sub">${plural(e.n, 'session')} · 1RM</span></span><span class="row-r"><span class="d">${fmtW(roundW(orm))}</span><span class="ichip">${unit()}</span></span></button>`;
-const planDays = (nx, full) => { const dn = new Set(doneToday().filter(s => s.splitId === nx.sp.id).map(s => s.splitDay));
-  return `<div class="plan${full ? ' full' : ''}">${nx.sp.days.map((d, i) => `<div class="pd${i === nx.i ? ' next' : ''}${isRestDay(d) ? ' rest' : ''}${dn.has(i) ? ' done' : ''}${isSecond(nx.sp.days, i) ? ' second' : ''}"><span class="lbl">${dayLabel(nx.sp.days, i)}${i === nx.i ? ' · next' : dn.has(i) ? ' · done' : ''}</span><b>${esc(isRestDay(d) ? 'Rest' : d.type || 'Training')}</b>${full && !isRestDay(d) ? `<span class="sub">${d.exercises.map(x => esc(x.name)).join(' · ') || 'No exercises yet'}</span>` : ''}</div>`).join('')}</div>`; };
+const planDays = nx => { const dn = new Set(doneToday().filter(s => s.splitId === nx.sp.id).map(s => s.splitDay));
+  return `<div class="plan">${nx.sp.days.map((d, i) => `<div class="pd${i === nx.i ? ' next' : ''}${isRestDay(d) ? ' rest' : ''}${dn.has(i) ? ' done' : ''}${isSecond(nx.sp.days, i) ? ' second' : ''}"><span class="lbl">${dayLabel(nx.sp.days, i)}${i === nx.i ? ' · next' : dn.has(i) ? ' · done' : ''}</span><b>${esc(isRestDay(d) ? 'Rest' : d.type || 'Training')}</b>${!isRestDay(d) ? `<span class="sub">${d.exercises.map(x => esc(x.name)).join(' · ') || 'No exercises yet'}</span>` : ''}</div>`).join('')}</div>`; };
 
-const wTile = (label, value, caption, open) => `<div class="card-h"><span class="lbl">${label}</span>${open ? `<span class="w-ex" aria-hidden="true">${ICON.expand}</span>` : ''}</div><div class="tile"><span class="tile-n">${value}</span><span class="tile-c">${caption}</span></div>`;
-const mkv = pairs => `<div class="mkv">${pairs.map(([k, v]) => `<div><b>${v}</b><span class="lbl">${k}</span></div>`).join('')}</div>`;
 const thisWeek = () => weekSummary(sorted().map(s => cleanOf(s)), weekStart(Date.now()));
 /* a month against the one before: this month so far, or ('last') the month just finished. In a month's first five
    days the Home card looks back at the month just gone, since the new one has too little to say. */
@@ -1952,12 +1902,19 @@ function monthLine(M) {
   if (M.volPct != null) return `<b>${pctTxt(M.volPct)}</b> volume on the same days of ${was}`;
   return M.count ? `<b>${plural(M.count, 'session')}</b> in ${monName(M.from)}` : `Your first session in ${monName(M.from)} starts the count`;
 }
+/* how a month's strength came about: after each session of the two months, the lifts trained in both, each against last
+   month's best, averaged. Returns the points and how many of them are last month */
+function strengthLine(M) {
+  const ls = M.lifts.map(l => ({ from: l.from, pts: (S.A.ex.get(l.exId)?.pts || []).filter(p => p.t >= M.prevFrom) })), at = [...new Set(ls.flatMap(l => l.pts.map(p => p.t)))].sort((x, y) => x - y), vals = [];
+  const top = ls.map(() => 0); let old = 0;
+  for (const t of at) { ls.forEach((l, i) => { for (const p of l.pts) if (p.t === t) top[i] = Math.max(top[i], p.v / l.from); }); const on = top.filter(Boolean); vals.push(on.reduce((x, y) => x + y, 0) / on.length); if (t < M.from) old++; }
+  return vals.length > 1 ? [W.points(vals), old] : [[], 0];
+}
 const monthTitle = M => M.done ? `${monName(M.from)} in review` : `${monName(M.from)} so far`;
 const liftLine = l => `<div class="wk-g"><span>${esc(exName(l.exId) || 'Exercise')}</span><span class="muted">${fmtW(roundW(l.from))} → ${fmtW(roundW(l.to))}</span><b${l.pct < 0 ? ' class="dn"' : ''}>${pctTxt(l.pct)}</b></div>`;
 /* sessions this week, the one count everywhere (Home's This week, the Coach, today's plan): from the start of the
    week you chose in Settings, each with a set logged, as the Week widget counts them */
 const weekCount = () => { const from = weekStart(Date.now()); return sorted().filter(s => s.startedAt >= from && logged(s)).length; };
-const gainText = g => `+${fmtW(g.by)} ${unit()} on ${esc(exName(g.exId) || 'a lift')}`;
 const volDelta = W => W.lastVol ? `${W.vol >= W.lastVol ? '+' : '−'}${Math.round(Math.abs(W.vol - W.lastVol) / W.lastVol * 100)}%` : '–';
 const bwDelta = ch => ch == null ? '–' : `${ch > 0 ? '+' : ch < 0 ? '−' : '±'}${fmtW(Math.abs(ch))} ${unit()}`;
 /* a line through the logged weights; the y-axis fits the range with a little headroom */
@@ -1972,26 +1929,25 @@ function bwChart(days) {
 const WIDGETS = {
   coach: {
     title: 'Coach', desc: 'Today’s call, your recovery and your goal', link: 'coach',
-    card: (open, z) => { const a = coach(), r = a.next, c = callOf(r), when = r.when === 'tomorrow' ? 'Tomorrow' : 'Today';
-      if (z === 's') return wTile('Coach', callTitle(r, c), when.toLowerCase(), open);
-      const dk = recKey(a.deload);
-      const g = a.goals.find(x => x.status !== 'no-data') || a.goals[0];
-      /* each row opens its part of the Coach */
-      const row = (k, v, t) => `<div class="co-wr" data-k="${k.toLowerCase()}" data-act="coach-go" data-t="${t}"><span class="lbl">${k}</span><span class="co-wv">${v}</span></div>`;
-      const when2 = t => t - Date.now() < 300 * 864e5 ? 'by ' + new Date(t).toLocaleDateString('en-GB', { month: 'short' }) : monthYear(t);
-      const goal = !g ? 'Set a goal' : g.status === 'no-data' ? `<b>${esc(exOf(g.goal.exId)?.name || 'Lift')} ${fmtW(g.goal.kg)}</b> · log it to start` : `<b>${esc(exOf(g.goal.exId)?.name || 'Lift')} ${fmtW(g.goal.kg)}</b> · ${Math.round(g.progress * 100)}%${g.status === 'ready' ? ' · test it' : g.eta && g.eta.likely ? ` · ${when2(g.eta.likely)}` : ''}`;
-      const rows = row('Recovery', ['soon', 'now', 'ask', 'off'].includes(dk) ? `<b class="co-warn">${REC[dk][0]}</b>` : `Next deload in about ${plural(Math.max(1, a.deload.every - a.deload.weeks), 'week')}`, 'recovery')
-        + row('Goal', goal, 'goals');
-      return wHead('Coach', when, open) + `<div class="co-wc"><b class="co-call-t co-${c}">${callTitle(r, c)}</b><span class="muted co-wwhy">${esc(callReason(r))}</span></div><div class="co-wrows">${rows}</div>`; }
+    card: z => { const a = coach(), r = a.next, c = callOf(r), f = W.fig(callTitle(r, c)), why = esc(callReason(r)) || 'Your next call shows here', dk = recKey(a.deload);
+      const rest = `<b>${['soon', 'now', 'ask', 'off'].includes(dk) ? REC[dk][0] : `Deload in ${plural(Math.max(1, a.deload.every - a.deload.weeks), 'week')}`}</b>`;
+      const g = a.goals.find(x => x.status !== 'no-data') || a.goals[0], gl = g && `${esc(exOf(g.goal.exId)?.name || 'Lift')} ${fmtW(g.goal.kg)} ${unit()}`;
+      const h = { r: r.when === 'tomorrow' ? 'Tomorrow' : 'Today' };
+      if (z === 's') return { ...h, h: f + W.box(W.cap(why)) };
+      /* a training day: its lifts and what to aim for; any other: how recovered you are and the goal. Each opens its part
+         of the Coach */
+      const nx = nextSplitDay(), tl = c === 'rest' || !nx ? [] : dayTargets(nx.sp.days[nx.i]), to = t => ` data-act="coach-go" data-t="${t}"`;
+      const aim = t => W.line(esc(t.e ? t.e.name : t.x.name), t.g ? shortTarget(t) : planText(t.x), z === 'l' && t.g ? plural(t.g.sets, 'set') : '', to('plan'));
+      const rows = tl.length ? tl.slice(0, z === 'l' ? 4 : 3).map(aim) : [W.line('Recovery', rest, '', to('recovery')), W.line(gl || 'Goal', !g ? 'Set one' : g.status === 'no-data' ? 'Log it' : `${Math.round(g.progress * 100)}%`, '', to('goals'))];
+      if (z === 'm') return { ...h, h: W.two(f + W.cap(/^.+?[.!?](?= |$)/.exec(why)?.[0] || why), W.box(rows.join(''))) };
+      return { ...h, h: W.top(f, why) + W.list(tl.length ? rows : rows.slice(0, 1)) + (g && g.status !== 'no-data' ? W.goal(`<b>${gl}</b>`, g.progress) : `<span class="wi-rows">${tl.length ? W.line('Recovery', rest, '', to('recovery')) : rows[1]}</span>`) }; }
   },
   intensity: {
-    title: 'Intensity', desc: 'How hard each training day was', opts: [[30, '30d'], [90, '90d'], [365, '1y']],
-    card: (open, z) => { const L = sessIn(30), av = avgInt(L);
-      if (z === 's') return wTile('Intensity', L.some(s => s.endedAt) ? Math.round(av) : '–', '30-day average', open);
-      const base = wHead('Intensity · 30d', `avg ${Math.round(av)}`, open) + chartDays(30);
-      if (z !== 'l') return base;
-      const iv = s => S.A.sess.get(s.id)?.int || 0, hard = L.filter(s => s.endedAt).reduce((m, s) => Math.max(m, iv(s)), 0);
-      return base + mkv([['sessions', L.length], ['hardest', hard ? Math.round(hard) : '–'], ['records', L.reduce((x, s) => x + (S.A.sess.get(s.id)?.prs.length || 0), 0)]]); },
+    title: 'Intensity', size: 's', desc: 'How hard each training day was', opts: [[30, '30d'], [90, '90d'], [365, '1y']],
+    card: z => { const L = sessIn(30).filter(s => s.endedAt), iv = s => S.A.sess.get(s.id)?.int || 0, v = L.slice(0, z === 's' ? 13 : 16).map(iv).reverse();
+      const by = [['Max effort', 88, 1e9], ['Hard', 75, 88], ['Moderate', 60, 75], ['Easy', .001, 60]].map(([k, lo, hi]) => [k, L.filter(s => iv(s) >= lo && iv(s) < hi).length]).filter(x => x[1]).slice(0, 3);
+      return { r: '30 days', h: W.std(z, { f: W.fig(L.length ? Math.round(avgInt(L)) : '–'), c: L.length ? `${{ MAX: 'Max effort', HARD: 'Hard', MOD: 'Moderate', EASY: 'Easy' }[tierShort(avgInt(L))] || 'Easy'} on average, <b>${plural(L.length, 'session').replace(' ', '&nbsp;')}</b>` : 'Finish a session to see how hard it was',
+        sv: () => W.bars(v, 100, W.effort), rows: by.length ? by : [['Sessions', 0]] }) }; },
     full: d => {
       const L = sessIn(d), done = L.filter(s => s.endedAt), iv = s => S.A.sess.get(s.id)?.int || 0;
       const tiers = [['Max effort', 88, 1e9], ['Hard', 75, 88], ['Moderate', 60, 75], ['Easy', 0.001, 60]].map(([k, lo, hi]) => [k, done.filter(s => iv(s) >= lo && iv(s) < hi).length]).filter(t => t[1]);
@@ -2002,10 +1958,14 @@ const WIDGETS = {
   },
   consistency: {
     title: 'Consistency', desc: 'Training days against your weekly target', opts: [[18, '18w'], [52, '52w']],
-    card: (open, z) => { const C = consistency(), T = tierNow();
-      if (z === 's') return `<div class="card-h"><span class="lbl">Consistency</span>${open ? `<span class="w-ex" aria-hidden="true">${ICON.expand}</span>` : ''}</div><div class="tile"><span class="tile-tr"><span class="tile-n">${C.score == null ? '–' : Math.round(C.score)}</span>${T ? badgeSVG(T.tier, { cls: 'tile-badge' }) : ''}</span><span class="tile-c">${C.streak || !T ? `${plural(C.streak, 'week')} in a row` : tierName(T.tier)}</span></div>`;
-      const wk = z === 'l' ? 26 : 18, base = wHead(`Consistency · ${wk}w`, T ? `<span class="w-tier">${badgeSVG(T.tier)}${tierName(T.tier)}</span>` : `${C.target}/wk target`, open) + heatWeeks(wk) + heatKey;
-      return z === 'l' ? base + mkv([['this week', `${C.thisWeek}/${C.target}`], ['streak', plural(C.streak, 'wk')], ['best streak', plural(bestStreak(), 'wk')]]) : base; },
+    card: z => { const C = consistency(), T = tierNow(), tgt = C.target, wc = weekCounts(), cw = weekStart(Date.now()), f = W.fig(C.streak, C.streak === 1 ? 'week' : 'weeks'), c = C.streak ? 'on target in a row' : `${C.thisWeek} of ${tgt} this week`;
+      if (z === 's') return { h: f + W.box(W.weeks(Array.from({ length: 10 }, (_, i) => [wc.get(shiftWeek(cw, i - 9)) || 0, tgt])), 'mid') };
+      const wk = 18, from = shiftWeek(cw, 1 - wk), ctx = { di: dayIntensity(), tk: dayKey(Date.now()), now: Date.now(), until: 0, rd: new Set(S.profile.restDays || []), open: FINE.matches };
+      const map = `<span class="wi-ht heat" aria-label="Training days, last ${wk} weeks">${heatCells(from, wk, ctx)}</span>`, h = { r: T ? tierName(T.tier) : `${tgt} a week` };
+      if (z === 'm') return { ...h, h: W.two(f + W.cap(c), W.box(map)) };
+      /* each month under the week it starts in */
+      const mo = []; for (let i = 0; i < wk; i++) { const t = shiftWeek(from, i), d = new Date(t); if (d.getDate() <= 7 && i < wk - 1) mo.push(`<span style="grid-column:${i + 1}/span 3">${MONTHS[d.getMonth()].slice(0, 3)}</span>`); }
+      return { ...h, h: W.top(f, c) + map + `<span class="wi-mo">${mo.join('')}</span>` + W.list([W.line('Score', C.score == null ? '–' : Math.round(C.score), 'last 8 weeks'), W.line('Best run', plural(bestStreak(), 'week'))]) }; },
     /* the map ends this week, or in a month picked with Ending (S.cEnd): then what's counted is those weeks, and
        the score and streak, which are about now, say so */
     end: true,
@@ -2025,22 +1985,19 @@ const WIDGETS = {
     }
   },
   recent: {
-    title: 'Recent sessions', desc: 'Your latest workouts', size: 'l',
-    card: (open, z) => { const list = sorted();
-      if (z === 's') { const s = list[0], a = s && S.A.sess.get(s.id);
-        return s ? `<div class="card-h"><span class="lbl">Last session</span></div><button class="tile tile-btn" data-act="open" data-id="${s.id}"><span class="tile-n">${a && a.int ? Math.round(a.int) : '–'}</span><span class="tile-c">${esc(sessName(s))} · ${fmtDate(s.startedAt)}</span></button>`
-          : wTile('Last session', '–', 'Nothing logged yet', false); }
-      return `<div class="card-h"><span class="lbl">Recent sessions</span><button class="lbl" data-act="nav" data-v="history">${roll('Logbook')}</button></div>
-      <div class="list">${list.length ? list.slice(0, z === 'l' ? 8 : 4).map(rowSession).join('') : `<div class="empty"><b>No sessions yet.</b>Tap + to start, or open Splits to plan your week. Intensity calibrates once each exercise has a couple of sessions.</div>`}</div>`; }
+    title: 'Recent sessions', desc: 'Your latest workouts', link: 'history',
+    card: z => { const L = sorted().filter(s => s.items.length), num = s => { const a = S.A.sess.get(s.id); return !s.endedAt ? 'Live' : a && a.int ? Math.round(a.int) : a && a.ct ? `${Math.round(a.ct / 60)}<small>min</small>` : '–'; }, day = s => fmtDay(s.startedAt);
+      if (!L.length) return { h: W.box(W.cap('<b>No sessions yet.</b> Tap + to start your first.')) };
+      if (z === 's') { const s = L[0]; return { h: W.fig(esc(sessName(s))) + W.box(W.meter(S.A.sess.get(s.id)?.int || 0, 'big') + W.cap(`<b>${num(s)}</b>, ${day(s)}`), 'gap') }; }
+      const n = z === 'l' ? 7 : 3, rows = L.slice(0, n).map(s => { const a = S.A.sess.get(s.id); return W.line(esc(sessName(s)), num(s), `<small>${day(s)}</small>${a && a.prs.length ? '<small class="up">PR</small>' : ''}${W.meter(a?.int || 0)}`, ` data-act="open" data-id="${s.id}"`); });
+      return { r: 'Logbook', h: W.list(rows) }; }
   },
   volume: {
-    title: 'Weekly volume', desc: 'Weight × reps, week by week', opts: [[8, '8w'], [26, '26w'], [52, '52w']],
-    card: (open, z) => { const n = z === 'l' ? 12 : 8, v = weeklyVol(n), now = v[v.length - 1].v;
-      if (z === 's') return wTile('Volume', now ? fmtVol(now) : '–', 'this week', open);
-      const base = wHead(`Volume · ${n}w`, `${fmtVol(now)} this wk`, open) + volBars(n);
-      if (z !== 'l') return base;
-      const tot = v.reduce((x, d) => x + d.v, 0), best = v.reduce((b, d) => Math.max(b, d.v), 0);
-      return base + mkv([['12-week total', fmtVol(tot)], ['best week', best ? fmtVol(best) : '–'], ['sessions', v.reduce((x, d) => x + d.n, 0)]]); },
+    title: 'Volume', size: 's', desc: 'Weight × reps, week by week', opts: [[8, '8w'], [26, '26w'], [52, '52w']],
+    card: z => { const n = z === 'l' ? 12 : 8, v = weeklyVol(n), now = v[n - 1].v, last = v[n - 2].v, vals = v.map(d => d.v), best = Math.max(...vals), [a, u] = fmtVol(now).split(' ');
+      const nb = t => t.replace(' ', '&nbsp;');
+      return { r: `${n} weeks`, h: W.std(z, { f: best ? W.fig(a, u || '') : W.fig('–'), c: last ? `so far, <b>${nb(fmtVol(last))}</b> last&nbsp;week` : best ? 'lifted so far this week' : 'Your weekly total shows here',
+        sv: () => W.bars(vals), rows: [['Best week', best ? fmtVol(best) : '–'], [`${n}-week total`, fmtVol(vals.reduce((x, y) => x + y, 0))], ['Sessions', v.reduce((x, d) => x + d.n, 0)]] }) }; },
     full: w => {
       const v = weeklyVol(w), tot = v.reduce((x, d) => x + d.v, 0), best = v.reduce((b, d) => d.v > b.v ? d : b, v[0]), act = v.filter(d => d.v).length;
       return `<section class="card">${volBars(w)}</section>` + kvs([['Total', fmtVol(tot)], ['Per active week', fmtVol(act ? tot / act : 0)], ['Best week', best.v ? fmtVol(best.v) : '–'], ['Sessions', v.reduce((x, d) => x + d.n, 0)]])
@@ -2049,46 +2006,55 @@ const WIDGETS = {
   },
   muscles: {
     title: 'Muscle focus', desc: 'Working sets per muscle group', opts: [[7, '7d'], [30, '30d'], [90, '90d']],
-    card: (open, z) => { const r = muscleSets(30), tot = r.reduce((x, y) => x + y[1], 0);
-      if (z === 's') return wTile('Muscles', r.length ? esc(r[0][0]) : '–', r.length ? `${plural(r[0][1], 'set')} · top of 30d` : 'Nothing logged yet', open);
-      return wHead('Muscles · 30d', plural(tot, 'set'), open) + (hbars(r.slice(0, z === 'l' ? 8 : 5)) || nothing('Log a session to see which muscles you train most.')); },
+    card: z => { const r = muscleSets(30).map(([k, n]) => [esc(k), n]);
+      if (!r.length) return { r: '30 days', h: W.box(W.cap('Log a session to see which muscles you train most.')) };
+      if (z === 's') return { h: W.fig(r[0][0]) + W.box(W.share(r.slice(0, 6).map(x => x[1])) + W.cap(`<b>${plural(r[0][1], 'set')}</b> in 30 days`), 'gap') };
+      return { r: 'Sets, 30 days', h: W.hbars(r.slice(0, z === 'l' ? 7 : 5)) }; },
     full: d => { const r = muscleSets(d), tot = r.reduce((x, y) => x + y[1], 0); return kvs([['Working sets', tot], ['Groups trained', r.length], ['Most trained', r.length ? esc(r[0][0]) : '–']]) + wSect('Sets per muscle group', hbars(r) || nothing('No sets logged in this range.')); }
   },
   prs: {
     title: 'Records', desc: 'Weight and rep PRs', opts: [[30, '30d'], [90, '90d'], [0, 'All']],
-    card: (open, z) => { const e = prEvents(30);
-      if (z === 's') return wTile('Records', e.length, 'last 30 days', open);
-      return wHead('Records · 30d', plural(e.length, 'PR'), open) + (e.length ? `<div class="list">${e.slice(0, z === 'l' ? 6 : 3).map(prRow).join('')}</div>` : nothing('Beat a previous best and it lands here.')); },
+    card: z => { const n = prEvents(30).length, seen = new Set(), e = prEvents(0).filter(p => !seen.has(p.exId) && seen.add(p.exId)), p = e[0], bw = p && exOf(p.exId)?.kind === 'bw' && !p.w, nm = p && esc(exName(p.exId) || 'Exercise');
+      if (!p) return { r: '30 days', h: W.box(W.cap('Beat a previous best and it lands here.')) };
+      /* the bar as it was loaded, or for a lift with no weight, how it got there */
+      const pic = () => { const u = unit(), side = bw ? [] : platesFor(Math.round(toU(p.w) * 100) / 100, BARS[u][0], PLATES[u]).side; if (side.length) return W.barbell(side, PLATES[u][0]);
+        const pts = S.A.ex.get(p.exId)?.pts.slice(-8).map(x => x.v) || []; return W.curve(pts.length > 1 ? W.points(pts) : []); };
+      return { r: `${n} in 30 days`, h: W.std(z, { f: bw ? W.fig(p.r, 'reps') : W.fig(fmtW(p.w), unit()), c: `${nm}${bw ? '' : `&nbsp;×&nbsp;${p.r}`}, <b>${fmtDay(p.t).replace(' ', '&nbsp;')}</b>`, sv: pic,
+        rows: e.slice(1, 4).map(x => [esc(exName(x.exId) || 'Exercise'), prSet(x), fmtDay(x.t), ` data-act="open" data-id="${x.sid}"`]) }) }; },
     full: d => { const e = prEvents(d); return kvs([['Records', e.length], ['Exercises', new Set(e.map(x => x.exId)).size]]) + wSect('All records', e.length ? `<div class="list">${e.map(prRow).join('')}</div>` : nothing('No records in this range yet.')); }
   },
   lifts: {
     title: 'Top lifts', desc: 'Your 1RM on the lifts you train most',
-    card: (open, z) => { const t = topLifts();
-      if (z === 's') { const x = t[0]; return wTile('Top lift', x ? `${fmtW(roundW(x.orm))}<small>${unit()}</small>` : '–', x ? esc(exName(x.k)) : 'Nothing logged yet', open); }
-      return wHead('Top lifts', `1RM · ${unit()}`, open) + (t.length ? `<div class="list">${t.slice(0, z === 'l' ? 7 : 4).map(liftRow).join('')}</div>` : nothing('Your best lifts show up after your first session.')); },
+    card: z => { const t = topLifts(), pts = x => x.e.pts.slice(-8).map(q => q.v), n1 = x => fmtW(roundW(x.orm));
+      if (!t.length) return { r: `1RM, ${unit()}`, h: W.box(W.cap('Your best lifts show up after your first session.')) };
+      if (z === 's') return { h: W.fig(n1(t[0]), unit()) + W.box(W.curve(pts(t[0]).length > 1 ? W.points(pts(t[0])) : []) + W.cap(`${esc(exName(t[0].k))} 1RM`), 'gap') };
+      return { r: `1RM, ${unit()}`, h: W.list(t.slice(0, z === 'l' ? 7 : 3).map(x => W.line(esc(exName(x.k)), n1(x), W.spark(pts(x)), ` data-act="open-ex" data-id="${x.ex.id}"`))) }; },
     full: () => { const t = topLifts(); return wSect('Every exercise you’ve logged', t.length ? `<div class="list">${t.map(liftRow).join('')}</div>` : nothing('Nothing logged yet.')); }
   },
   week: {
     title: 'This week', desc: 'Sessions so far and the lifts that went up',
-    card: (open, z) => { const W = thisWeek(), g = W.gains[0], tgt = S.profile.target || 3;
-      if (z === 's') return wTile('This week', `${W.count}<small>/${tgt}</small>`, g ? gainText(g) : W.count ? plural(W.count, 'session') : 'Nothing logged yet', open);
-      const lines = W.gains.slice(0, z === 'l' ? 5 : 2).map(x => `<div class="wk-g"><span>${esc(exName(x.exId) || 'Exercise')}</span><b>+${fmtW(x.by)} ${unit()}</b></div>`).join('');
-      return wHead('This week', `${W.count}/${tgt} sessions`, open) + `<div class="wk-h"><b>${plural(W.count, 'session')}</b>${g ? ` · ${gainText(g)}` : ''}</div>`
-        + (lines ? `<div class="wk-gs">${lines}</div>` : `<p class="muted wk-none">${W.count ? 'Beat a recent top weight and it shows up here.' : 'Your first session this week starts the count.'}</p>`)
-        + (z === 'l' ? mkv([['volume', W.vol ? fmtVol(W.vol) : '–'], ['vs last week', volDelta(W)], ['lifts up', W.gains.length]]) : ''); },
+    card: z => { const w = thisWeek(), tgt = S.profile.target || 3, g = w.gains[0], from = weekStart(Date.now()), tk = dayKey(Date.now()), rd = new Set(S.profile.restDays || []), nx = nextSplitDay(), done = new Map(), run = activeSession();
+      for (const s of sorted()) if (s.startedAt >= from && logged(s)) done.set(dayKey(s.startedAt), s);
+      const day = new Date(from), ds = []; day.setHours(12, 0, 0, 0); const todo = nx && !isRestToday() && !done.has(tk) ? nx.sp.days[nx.i].type || dayLabel(nx.sp.days, nx.i) : '';
+      for (let i = 0; i < 7; i++, day.setDate(day.getDate() + 1)) { const k = dayKey(day), s = done.get(k), rest = rd.has(k), now = k === tk ? ' n' : '';
+        ds.push([DAYS[day.getDay()][0], s ? ICON.check : rest ? ICON.moon : day.getDate(), s ? esc(sessName(s)) : rest ? 'Rest' : now ? esc(todo) : '', (s ? 'd' : rest ? 'r' : '') + now]); }
+      const today = done.has(tk) ? '<b>Trained</b> today' : isRestToday() ? '<b>Rest</b> today' : run ? '<b>In progress</b>' : todo ? `<b>${esc(todo)}</b> today` : `${plural(Math.max(0, tgt - w.count), 'session')} to go`;
+      const h = { r: `${w.count} of ${tgt}` };
+      if (z === 's') return { h: W.fig(w.count, `of ${tgt}`) + W.box(W.dots(ds.map(d => d[3])) + W.cap(today), 'mid') };
+      if (z === 'm') return { ...h, h: W.box(W.days(ds)) };
+      const rows = [...done.values()].slice(0, 3).reverse().map(s => { const a = S.A.sess.get(s.id); return W.line(esc(sessName(s)), a?.int ? Math.round(a.int) : '–', `<small>${dayName(s.startedAt)}</small>${W.meter(a?.int || 0)}`, ` data-act="open" data-id="${s.id}"`); });
+      if (todo) rows.push(W.line(esc(todo), plural(nx.sp.days[nx.i].exercises.length, 'lift'), '<small class="up">Today</small>'));
+      return { ...h, h: `<span class="wi-dl">${W.days(ds)}</span>` + W.list(rows.length ? rows : [W.line('Nothing logged yet', '')]) + W.cap(g ? `<b>${esc(exName(g.exId) || 'A lift')}</b> is up ${fmtW(g.by)} ${unit()} this week.` : w.lastVol ? `<b>${volDelta(w)}</b> volume against last week so far.` : 'Beat a recent top weight and it shows up here.') }; },
     full: () => { const W = thisWeek(), from = weekStart(Date.now()), list = sorted().filter(s => s.items.length && s.startedAt >= from);
       return kvs([['Sessions', `${W.count}/${S.profile.target || 3}`], ['Volume', W.vol ? fmtVol(W.vol) : '–'], ['vs last week', volDelta(W)], ['Lifts up', W.gains.length]])
         + wSect('Lifts that went up', W.gains.length ? `<div class="wk-gs">${W.gains.map(x => `<div class="wk-g"><span>${esc(exName(x.exId) || 'Exercise')}</span><span class="muted">${fmtW(x.from)} → ${fmtW(x.to)}</span><b>+${fmtW(x.by)} ${unit()}</b></div>`).join('')}</div>` : nothing('Compared with your best in the four weeks before. Nothing has gone up yet this week.'))
         + wSect('Sessions this week', list.length ? `<div class="list">${list.map(rowSession).join('')}</div>` : nothing('Nothing logged yet this week.')); }
   },
   month: {
-    title: 'This month', desc: 'Your lifts, sessions and volume against last month', opts: [['this', 'This month'], ['last', 'Last month']],
-    card: (open, z) => { const M = monthAt();
-      if (z === 's') return wTile(M.done ? monName(M.from) : 'This month', M.strength != null ? pctTxt(M.strength) : `${M.count}`, M.strength != null ? `stronger than ${monName(M.prevFrom, true)}` : plural(M.count, 'session').replace(/^\d+ /, '') + (M.done ? '' : ' so far'), open);
-      const up = M.lifts.filter(l => l.pct > 0).slice(0, z === 'l' ? 4 : 2);
-      return wHead(monthTitle(M), plural(M.count, 'session'), open) + `<div class="wk-h mo-h">${monthLine(M)}</div>`
-        + (up.length ? `<div class="wk-gs">${up.map(liftLine).join('')}</div>` : `<p class="muted wk-none">${M.lifts.length ? 'No lift is above last month’s best yet. Plenty of month left.' : `Train a lift you did in ${monName(M.prevFrom)} to compare it.`}</p>`)
-        + (z === 'l' ? mkv([['sessions', M.count], [`volume vs ${monName(M.prevFrom, true)}`, M.volPct == null ? '–' : pctTxt(M.volPct)], ['records', M.prs]]) : ''); },
+    title: 'This month', size: 's', desc: 'Your lifts, sessions and volume against last month', opts: [['this', 'This month'], ['last', 'Last month']],
+    card: z => { const M = monthAt(), was = monName(M.prevFrom), r = z === 's' ? '' : `vs ${was}`, up = M.lifts.slice(0, 3).map(l => [esc(exName(l.exId) || 'Exercise'), pctTxt(l.pct)]);
+      if (M.strength == null) { const v = weeklyVol(8).map(d => d.v); return { t: monName(M.from), r, h: W.std(z, { f: M.volPct != null ? W.fig(pctTxt(M.volPct)) : W.fig(M.count, M.count === 1 ? 'session' : 'sessions'), c: M.volPct != null ? `volume on the same days of ${was}` : M.count ? `so far in ${monName(M.from)}` : `The first in ${monName(M.from)} starts the count`, sv: () => W.bars(v), rows: [['Sessions', M.count], ['Records', M.prs]] }) }; }
+      return { t: monName(M.from), r, h: W.std(z, { f: W.fig(pctTxt(M.strength)), c: M.strength >= .5 ? `stronger than ${was}` : M.strength > -.5 ? `as strong as ${was}` : `on ${was}, a lighter month`, sv: () => { const [p, old] = strengthLine(M); return W.curve(p, old); }, rows: up }) }; },
     full: which => { const M = monthAt(which), was = monName(M.prevFrom);
       return `<section class="card mo-hero"><span class="lbl">${monthTitle(M)}</span><div class="mo-line">${monthLine(M)}</div></section>`
         + kvs([['Sessions', `${M.count}`], [M.done ? `In ${was}` : `By now in ${was}`, M.done ? M.prevCount : M.prevSame], ['Volume', M.volPct == null ? '–' : pctTxt(M.volPct)], ['Records', M.prs]])
@@ -2096,11 +2062,10 @@ const WIDGETS = {
         + `<p class="muted wf-note">Stronger compares each lift’s best estimated one-rep max this month with its best in ${was}, averaged over the ${plural(M.lifts.length, 'lift')} you trained in both. Sessions and volume are counted against the same days of ${was}${M.done ? ' (the whole month, now it’s over)' : ''}. Warm-ups and numbers flagged as likely typos are left out.</p>`; }
   },
   bw: {
-    title: 'Bodyweight', desc: 'Your weight over time', opts: [[90, '90d'], [30, '30d'], [365, '1y'], [0, 'All']],
-    card: (open, z) => { const ch = bwChange(S.profile.bwLog, 30), now = `${fmtW(bwNow())}<small>${unit()}</small>`;
-      if (z === 's') return wTile('Bodyweight', now, ch == null ? 'Log it in Settings or here' : `${bwDelta(ch)} · 30d`, open);
-      const base = wHead('Bodyweight · 90d', `${fmtW(bwNow())} ${unit()}`, open) + bwChart(90);
-      return z === 'l' ? base + mkv([['30 days', bwDelta(bwChange(S.profile.bwLog, 30))], ['90 days', bwDelta(bwChange(S.profile.bwLog, 90))], ['entries', (S.profile.bwLog || []).length]]) : base; },
+    title: 'Bodyweight', size: 's', desc: 'Your weight over time', opts: [[90, '90d'], [30, '30d'], [365, '1y'], [0, 'All']],
+    card: z => { const log = S.profile.bwLog, p = bwSeries(log, 90), ch = bwChange(log, 90);
+      return { r: '90 days', h: W.std(z, { f: W.fig(fmtW(bwNow()), unit()), c: ch == null ? 'Log it again to start a trend' : ch === 0 ? 'the same as 90&nbsp;days ago' : `${ch > 0 ? 'up' : 'down'} <b>${fmtW(Math.abs(ch))}&nbsp;${unit()}</b> in 90&nbsp;days`,
+        sv: () => W.curve(p.length > 1 ? W.points(p.map(x => x.kg), p.map(x => x.t)) : []), rows: [['30 days', bwDelta(bwChange(log, 30))], ['90 days', bwDelta(ch)], ['Entries', (log || []).length]] }) }; },
     full: d => { const pts = bwSeries(S.profile.bwLog, d), ks = pts.map(p => p.kg), log = [...(S.profile.bwLog || [])].reverse();
       return `<form id="f-bw" class="bw-log" novalidate><label>Today’s weight<span class="unitin"><input class="field" name="bw" inputmode="decimal" placeholder="${fmtW(bwNow())}" aria-label="Today’s weight"><span class="lbl">${unit()}</span></span></label><button class="btn" type="submit">Log</button></form>`
         + `<section class="card">${bwChart(d)}</section>`
@@ -2108,38 +2073,18 @@ const WIDGETS = {
         + wSect('Entries', log.length ? `<div class="bw-list">${log.slice(0, 30).map(e => `<div class="bw-e"><span>${esc(fmtDate(new Date(e.d + 'T12:00').getTime()))}</span><b>${fmtW(e.kg)} ${unit()}</b><button class="iconbtn sm" data-act="bw-del" data-d="${e.d}" aria-label="Delete ${esc(e.d)}">${ICON.x}</button></div>`).join('')}</div>` : nothing('No entries yet. Log your weight above.')); }
   },
   plan: {
-    title: 'Your week', desc: 'The split you’re following', size: 'l',
-    card: (open, z) => { const nx = nextSplitDay();
-      if (!nx) return (z === 's' ? wTile('Next up', '–', 'No split yet', false) : wHead('Your week', '', false) + `<div class="empty">No split yet. <button class="linkbtn" data-act="nav" data-v="splits">Plan one in Splits</button></div>`);
-      const d = nx.sp.days[nx.i];
-      if (z === 's') return wTile('Next up', esc(d.type || 'Training'), `${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}`, open);
-      return wHead('Your week', esc(nx.sp.name), open) + planDays(nx, z === 'l'); },
-    full: () => { const nx = nextSplitDay(); if (!nx) return nothing('No split yet. Plan one in the Splits tab.'); return planDays(nx, true) + `<div class="wf-actions"><button class="btn line" data-act="open-split" data-id="${nx.sp.id}">${roll('Open split')}</button><button class="btn" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}">${roll('Start ' + dayLabel(nx.sp.days, nx.i))}</button></div>`; }
+    title: 'Your week', desc: 'The split you’re following',
+    card: z => { const nx = nextSplitDay(); if (!nx) return { h: W.box(W.cap('<b>No split yet.</b> Plan one in Splits and your days show here.')) };
+      const D = nx.sp.days, d = D[nx.i], n = z === 'l' ? 6 : 3, dn = new Set(doneToday().filter(s => s.splitId === nx.sp.id).map(s => s.splitDay)), of = D.length > n ? Math.min(nx.i, D.length - n) : 0;
+      if (z === 's') return { t: 'Next up', h: W.fig(esc(d.type || 'Training')) + W.box(W.cap(`${esc(nx.sp.name)}, ${dayLabel(D, nx.i)}`)) };
+      return { r: esc(nx.sp.name), h: W.list(D.slice(of, of + n).map((x, j) => { const i = of + j, rest = isRestDay(x);
+        return W.line(rest ? 'Rest' : esc(x.type || 'Training'), rest ? '' : plural(x.exercises.length, 'lift'), `<small>${dayLabel(D, i)}</small>${i === nx.i ? '<small class="up">Next</small>' : dn.has(i) ? '<small>Done</small>' : ''}`); })) }; },
+    full: () => { const nx = nextSplitDay(); if (!nx) return nothing('No split yet. Plan one in the Splits tab.'); return planDays(nx) + `<div class="wf-actions"><button class="btn line" data-act="open-split" data-id="${nx.sp.id}">${roll('Open split')}</button><button class="btn" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}">${roll('Start ' + dayLabel(nx.sp.days, nx.i))}</button></div>`; }
   }
 };
 
-/* edit home: pick widgets and their order; saves as you go */
-function editHome() {
-  const body = $('#sheet-body');
-  const draw = () => {
-    const rects = new Map($$('.wrow', body).map(r => [r.dataset.id, r.getBoundingClientRect().top])), prev = fluidCapture(body);
-    const ents = homeEntries(), on = ents.map(e => e.id), sizes = new Map(ents.map(e => [e.id, e.size])), all = [...on, ...Object.keys(WIDGETS).filter(id => !on.includes(id) && (id !== 'coach' || coachOn()))];
-    body.innerHTML = `<div class="sh-h"><h3>Edit home</h3>${xBtn()}</div>
-    <p class="muted" style="font-size:13px;margin-bottom:var(--s0)">Choose your widgets, their order and size. ${onPhone() ? 'Two small ones share a row.' : 'Home fits them to your screen.'} Tap a widget on Home to open it full screen. Changes save automatically.</p>
-    <div class="sg-b wlist">${all.map(id => { const W = WIDGETS[id], i = on.indexOf(id), shown = i >= 0;
-      const z = shown ? sizes.get(id) : null;
-      return `<div class="srow wrow${shown ? '' : ' off'}" data-id="${id}"><span class="k">${esc(W.title)}<small>${esc(W.desc)}</small>${z ? `<span class="seg wsz" role="group" aria-label="${esc(W.title)} size">${WSIZES.map(([v, l, t]) => `<button class="${z === v ? 'on' : ''}" data-wsz="${id}" data-v="${v}" aria-label="${t}">${l}</button>`).join('')}</span>` : ''}</span><span class="wctl">${shown ? `<button class="iconbtn sm" data-wmv="${id}" data-d="-1"${i === 0 ? ' disabled' : ''} aria-label="Move ${esc(W.title)} up">${ICON.up}</button><button class="iconbtn sm" data-wmv="${id}" data-d="1"${i === on.length - 1 ? ' disabled' : ''} aria-label="Move ${esc(W.title)} down">${ICON.down}</button>` : ''}<button class="toggle${shown ? ' on' : ''}" data-wtg="${id}" aria-pressed="${shown}" aria-label="Show ${esc(W.title)}"></button></span></div>`; }).join('')}</div>
-    <div class="btns" style="margin-top:var(--s0)"><button class="btn line" id="wh-reset">Reset to default</button></div>`;
-    fluidApply(body, prev);
-    for (const r of $$('.wrow', body)) { const y = rects.get(r.dataset.id); if (y == null) continue; const dy = y - r.getBoundingClientRect().top; if (!dy || reduced) continue; r.style.transform = `translateY(${dy}px)`; r.style.transition = 'none'; requestAnimationFrame(() => { r.style.transition = 'transform .5s var(--spring)'; r.style.transform = ''; }); }
-    body.querySelectorAll('[data-wtg]').forEach(b => b.onclick = () => { const id = b.dataset.wtg, cur = homeWidgets(); save(cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]); });
-    body.querySelectorAll('[data-wmv]').forEach(b => b.onclick = () => { const cur = [...homeWidgets()], i = cur.indexOf(b.dataset.wmv), j = i + +b.dataset.d; if (j < 0 || j >= cur.length) return; [cur[i], cur[j]] = [cur[j], cur[i]]; save(cur); });
-    body.querySelector('#wh-reset').onclick = () => { S.profile.widgets = null; save([...DEFAULT_WIDGETS]); };
-    body.querySelectorAll('[data-wsz]').forEach(b => b.onclick = () => { const list = homeEntries(), e = list.find(x => x.id === b.dataset.wsz); if (!e) return; e.size = b.dataset.v; saveEntries(list); buzz(); draw(); if (S.view === 'today') render(false); });
-  };
-  const save = ids => { const cur = new Map(homeEntries().map(e => [e.id, e.size])); saveEntries(ids.map(id => ({ id, size: cur.get(id) || WIDGETS[id].size || 'm' }))); buzz(); draw(); if (S.view === 'today' || S.view === 'prefs') render(false); };
-  openSheet('', null); draw();
-}
+/* edit Home: hold a widget there, or from its button, Settings or the dock's Home menu */
+function editHome() { if (S.view !== 'today') go('today'); scrollTo(0, 0); HE.edit(true); }
 
 /* a session row with its actions: on a phone, swipe it left for Edit and Delete; on a computer they show beside
    the row while it's hovered */
@@ -3149,7 +3094,7 @@ function vPrefs() {
     row('Coach', `<button class="toggle${coachOn() ? ' on' : ''}" data-act="coach-switch" aria-pressed="${coachOn()}" aria-label="Coach"></button>`, 'Targets, today’s call, deloads, your split and goals') +
     (coachOn() ? link('Open the coach', 'data-act="nav" data-v="coach"') : ''),
     coachOn() ? 'On: the Coach card is on Home and the coach sets your targets.' : 'Off: the Coach card is hidden and sessions show plain next-set suggestions. Your goals are kept.')}
-  ${group('Appearance', `<div class="srow"><span class="k">Theme</span></div><div class="sg-pad">${themePicker()}</div>` + link('Home widgets', 'data-act="edit-home"', plural(homeWidgets().length, 'widget')))}
+  ${group('Appearance', `<div class="srow"><span class="k">Theme</span></div><div class="sg-pad">${themePicker()}</div>` + link('Home widgets', 'data-act="edit-home"', plural(homeEntries().length, 'widget')))}
   ${group('Feel', (canHaptic() ? row('Haptics', `<button class="toggle${hapticsOn() ? ' on' : ''}" data-act="d-haptics" aria-pressed="${hapticsOn()}" aria-label="Haptics"></button>`, 'A light tap under your finger on buttons, ticks, dials and switches') : '') +
     row('Sounds', `<button class="toggle${soundsOn() ? ' on' : ''}" data-act="d-sounds" aria-pressed="${soundsOn()}" aria-label="Sounds"></button>`, 'A soft click as you tap, and a tick for each step of a dial or switch'),
     canHaptic() ? `Kept on ${coarse.matches ? 'this phone' : 'this device'}. Haptics on iPhone need iOS 18 or later; sounds follow its silent switch.` : 'Kept on this device.')}
@@ -3202,8 +3147,6 @@ let sheetGen = 0;
    opens at its ⋯), or else the one just tapped. A sheet opened from inside another (a menu's item, a question's
    answer) opens where that one was (lastAt) */
 let sheetAt = null, sheetPop = false, lastAt = null;
-/* parts of the button that are in the sheet too and fly between the two as it opens and closes (dayCarry) */
-let sheetCarry = null;
 /* pop: a short menu or question, as wide as it needs to be, beside its button rather than across the screen */
 const atButton = (el, open, pop = false) => { sheetAt = el; sheetPop = pop; try { return open(); } finally { sheetAt = null; sheetPop = false; } };
 /* what the tap being handled was on, if it was a tap (a page's own button, or a sheet's, which stands for its own) */
@@ -3240,7 +3183,7 @@ let sheetFrom = null;
 /* run once when the sheet open now closes, however it closes (Done, ✕, the scrim, Escape, a swipe down) */
 let sheetAfter = null;
 /* a sheet opens at its top, not scrolled to where the last one was left (a hidden box keeps its scroll) */
-function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden, at = sheetAt || (was ? tapAt() : null), pop = sheetPop, carry = was ? sheetCarry : null; sheetAt = null; sheetPop = false; sheetCarry = null; if (was) { sheetFrom = document.activeElement; lastAt = at; } const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0._carry = carry; sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; if (was) sp0.scrollTop = 0; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
+function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden, at = sheetAt || (was ? tapAt() : null), pop = sheetPop; sheetAt = null; sheetPop = false; if (was) { sheetFrom = document.activeElement; lastAt = at; } const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; if (was) sp0.scrollTop = 0; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
   /* a new sheet opens where its button is, if it has one (sheetAt), and pours out of what was tapped, in its colour
      (liquid.js); a sheet already open just changes what's in it */
   if (was) {
@@ -3248,20 +3191,20 @@ function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('
     placeSheet(sh, sp0, at);
     /* after whatever fills it in the same moment (a day picker draws its days right after opening), before it's drawn */
     if (liquid()) { sp0.style.animation = 'none'; sp0.style.visibility = 'hidden'; const g = sheetGen;
-      queueMicrotask(() => { sp0.style.visibility = ''; if (g === sheetGen && !sh.hidden) { placeSheet(sh, sp0, at); pour(sp0, { from: at || undefined, kids: [$('#sheet .grab'), ...$('#sheet-body').children], carry: carry ? carry.open(sp0) : null }); } }); }
+      queueMicrotask(() => { sp0.style.visibility = ''; if (g === sheetGen && !sh.hidden) { placeSheet(sh, sp0, at); pour(sp0, { from: at || undefined, kids: [$('#sheet .grab'), ...$('#sheet-body').children] }); } }); }
     else tint(sp0, at || undefined);
   }
   const f = $('#sheet-body').querySelector('input:not([type=hidden]),button'); if (f && matchMedia('(pointer:fine)').matches) f.focus(); }
-function closeSheet() { for (const w of $$('.what-pick.open')) { w.classList.remove('open'); w.setAttribute('aria-expanded', 'false'); }
+function closeSheet() {
   /* it drains back into the button it came from and turns back into it, unless a swipe has already taken it away. The
      sheet itself goes at once; what drains is a copy with nothing in it that can be pressed or found (liquid.js) */
-  { const sh = $('#sheet'), sp = $('#sheet .sp'), src = sp._lqFrom, carry = sp._carry; sp._lqFrom = sp._carry = null; lqStop(sp);
+  { const sh = $('#sheet'), sp = $('#sheet .sp'), src = sp._lqFrom; sp._lqFrom = null; lqStop(sp);
     if (!sh.hidden && !sp.style.transform && liquid() && src) {
       const w = document.createElement('div'), sc = sh.querySelector('.scrim').cloneNode(false), c = sp.cloneNode(true);
       w.className = sh.className + ' lq-sheet'; w.style.cssText = sh.style.cssText; w.setAttribute('aria-hidden', 'true'); w.inert = true;
       husk(sc); husk(c);
       c.style.animation = 'none'; w.append(sc, c); document.body.append(w); c.scrollTop = sp.scrollTop;
-      drain(c, { src, scrim: sc, clear: true, done: () => w.remove(), carry: carry ? carry.close(c, sp) : null });
+      drain(c, { src, scrim: sc, clear: true, done: () => w.remove() });
     } else if (src) unhide({ _lqFrom: src });
     undye(sp); }
   $('#sheet').hidden = true; $('#sheet').classList.remove('at', 'hang', 'pop'); $('#sheet-body').innerHTML = ''; document.body.style.overflow = ''; const sp = $('#sheet .sp'); sp.style.transform = sp.style.transition = sp.style.animation = ''; const sc = $('#sheet .scrim'); sc.style.opacity = sc.style.transition = '';
@@ -3518,12 +3461,6 @@ function dayFull() {
 }
 /* today's sessions in a sheet; each opens the session */
 const sessRowToday = s => rowSession(s).replace('data-act="open"', 'data-act="open-today"');
-function todaySessions() {
-  const done = doneToday();
-  if (done.length === 1) return go('session', done[0].id);
-  openSheet(`<div class="sh-h"><h3>Today’s sessions</h3>${xBtn()}</div>
-  <div class="list today-list">${done.slice().reverse().map(sessRowToday).join('')}</div>`);
-}
 /* after a finished session today, starting another is a second session: say so and ask first.
    Returns true when it asked (the start then happens only if the user confirms). */
 function askSecond(proceed) {
@@ -3568,27 +3505,6 @@ function startMenu(force = false) {
   const again = doneToday().length > 0;
   dayPicker({ title: again ? 'Second session today' : 'Start a session', note: 'The session is filled in from that day. Change anything once it starts.',
     onPick: (sp, i) => startFromSplit(sp, i, true), foot: [{ label: 'Blank session', fn: () => startSession(true) }] });
-}
-/* The Home day card, on a phone, and the day picker it opens share three things: its day and its name are a row's
-   (the day up next), and its chevron is the sheet's ✕. They fly between the two (liquid.js, carry): opening, from the
-   card into the sheet; closing, back from the day picked (or the one up next) into the card as it's drawn again. */
-function dayCarry(card) {
-  const r0 = card.getBoundingClientRect();
-  const parts = c => { return c && c.isConnected && c.getClientRects().length ? { t: c.querySelector('.lbl'), b: c.querySelector('b'), dd: c.querySelector('.dd') } : null; };
-  /* the card as it is now (Home may have been drawn again): the one nearest where it was */
-  const now = () => { if (card.isConnected) return card; let best = null, bd = Infinity;
-    for (const c of $$('.what-pick[data-act="next-pick"]')) { const r = c.getBoundingClientRect(), d = Math.abs(r.top - r0.top) + Math.abs(r.left - r0.left); if (r.width && d < bd) { bd = d; best = c; } }
-    return best; };
-  const pair = (w, x) => w ? [w.querySelector('.lbl'), w.querySelector('b'), x] : [];
-  return {
-    open(sp) { const p = parts(card); if (!p) return null; const [l, b, x] = pair(sp.querySelector('.st-day.next'), sp.querySelector('.sh-h .xbtn'));
-      return [[p.t, l], [p.b, b], [p.dd, x, 'turn']]; },
-    /* copy: the closing sheet's copy, sp the sheet itself (the day tapped is found in it, then in the copy) */
-    close(copy, sp) { if (!parts(now())) return null;
-      const t = tapped(), w = t && t.el instanceof Element ? t.el.closest('.st-day') : null, i = w ? [...sp.querySelectorAll('.st-day')].indexOf(w) : -1;
-      const [l, b, x] = pair(copy.querySelectorAll('.st-day')[i] || copy.querySelector('.st-day.next'), copy.querySelector('.sh-h .xbtn')), to = k => () => parts(now())?.[k];
-      return [[l, to('t')], [b, to('b')], [x, to('dd'), 'turn']]; }
-  };
 }
 function nextMenu() {
   const nx = nextSplitDay();
@@ -4837,17 +4753,15 @@ const ACT = {
   'delete-local': () => deleteLocalSheet(),
   start: el => startSession(!!el && el.dataset.force === '1'),
   'start-menu': el => atButton(el, () => startMenu()),
-  second: () => startMenu(true),
   'today-sum': () => TP.open(),
   'top-close': () => TP.close(),
   'ts-go': el => { const to = el.dataset.to; closeSheet(); TP.close();
     if (to === 'resume') go('session', el.dataset.id); else if (to === 'split') go('split', el.dataset.id); else if (to === 'splits') go('splits');
-    else if (to === 'start') startFromSplit(el.dataset.sp, +el.dataset.day); else if (to === 'unrest') setRestToday(false); else if (to === 'coach') go('coach'); },
+    else if (to === 'start') startFromSplit(el.dataset.sp, +el.dataset.day); else if (to === 'unrest') setRestToday(false); else if (to === 'rest') setRestToday(true); else if (to === 'next') nextMenu(); else if (to === 'coach') go('coach'); },
   'hf-open': () => { if (!S.hf.open) { S.hf.open = true; hfRefresh(); } },
   'hf-toggle': () => { S.hf.open = !S.hf.open; hfRefresh(); },
   'hf-pick': el => hfSheet(el.dataset.k),
   'hf-clear': () => { S.hf = { ...HF0(), open: true }; hfRefresh(); },
-  'today-sessions': todaySessions,
   'open-today': el => { closeSheet(); TP && TP.close(); go('session', el.dataset.id); },
   'start-day': el => startFromSplit(el.dataset.sp, +el.dataset.day),
   'cal-split': el => calSheet(el.dataset.id),
@@ -5001,7 +4915,6 @@ const ACT = {
   'w-opt': el => { const v = el.dataset.v; WOPT[el.dataset.id] = /^\d+$/.test(v) ? +v : v; try { localStorage.setItem('sg-wopt', JSON.stringify(WOPT)); } catch {} render(false); },
   'w-close': () => back(),
   'rest-today': () => setRestToday(true),
-  'next-pick': el => { el.classList.add('open'); el.setAttribute('aria-expanded', 'true'); sheetCarry = dayCarry(el); nextMenu(); },
   'rest-undo': () => setRestToday(false),
   'gap-pick': el => { S.gapSel = el.dataset.k; buzz(6); const g = $('#gap'), open = gapDays(); if (g && open.length) { g.outerHTML = gapHTML(open); $(`#gap [data-k="${S.gapSel}"].lb-d`)?.focus(); } },
   'gap-rest': el => gapRest([el.dataset.k]),
@@ -5640,7 +5553,7 @@ function boot() {
   lockAppZoom();
   /* pulling past the top or bottom stretches the page and springs back, as on iOS */
   /* the today panel listens first, so a pull it takes isn't also stretched by the rubber band */
-  todayPanel();
+  todayPanel(); HE = homeEditor();
   SW = swipeRows({ enabled: () => coarse.matches && S.loaded && $('#sheet').hidden, buzz, reduced });
   swipeSets({ enabled: () => S.view === 'session' && $('#sheet').hidden && !S.link && !locked(cur()), onDone: toggleDone, onDelete: (id, row) => foldOut(row, () => removeSet(id)), buzz, reduced });
   pullAway({ canPull: e => coarse.matches && S.view === 'session' && $('#sheet').hidden && scrollY <= 0 && !!e.target.closest('.s-top,.s-meta,.s-now') && !e.target.closest('button,input') && !cur()?.endedAt,
@@ -5669,7 +5582,7 @@ function boot() {
   feelTaps();
   prepareSound({ awake: () => !!S.rest });
   reorderDrag({ onMove: moveIn, enabled: () => !S.link && !S.spLink, buzz, reduced });
-  if (coarse.matches) rubberBand($('#view'), { ios: isIOS(), reduced, held: () => TP.dragging() });
+  if (coarse.matches) rubberBand($('#view'), { ios: isIOS(), reduced, held: () => TP.dragging() || HE.busy() });
   const mode = readMode();
   /* phones get a quick splash each time the app opens */
   if (coarse.matches && !reduced) quickIn(); else $('#qsplash')?.remove();

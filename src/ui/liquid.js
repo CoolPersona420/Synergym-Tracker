@@ -185,8 +185,8 @@ function relink1(s) {
 export function relink() { for (const s of [...poured]) relink1(s); }
 /* whatever a panel was poured from comes back (a panel that went without draining) */
 export function unhide(el) {
-  if (el && el._lqFrom) { show(el._lqFrom); release(el._lqFrom.held); el._lqFrom.held = null; }
-  else { for (const e of document.querySelectorAll('.lq-hide, .lq-held')) e.classList.remove('lq-hide', 'lq-held'); poured.clear(); }
+  if (el && el._lqFrom) show(el._lqFrom);
+  else { for (const e of document.querySelectorAll('.lq-hide')) e.classList.remove('lq-hide'); poured.clear(); }
 }
 const inView = r => r && r.width > 0 && r.left < innerWidth && r.left + r.width > 0 && r.top < innerHeight && r.top + r.height > 0;
 
@@ -275,12 +275,12 @@ function fadeIn(kids, sp, small) {
 /* the button's face over the panel, where the shape starts: it fades as the panel opens and comes back as it closes.
    A panel in its own colours (not the button's) gets the button's colour over it too, fading the same way. Placed
    and sized against what's in the panel being k0 of its size there, so it lies exactly on the button's own. */
-function skin(el, s, at, k0, icon = true) {
+function skin(el, s, at, k0) {
   if (!s || !s.color) return null;
   const t = document.createElement('div'); t.className = 'lq-tint'; t.setAttribute('aria-hidden', 'true');
   Object.assign(t.style, { background: el.classList.contains('lq-dye') ? 'transparent' : s.color, top: el.scrollTop + 'px', height: el.clientHeight + 'px' });
   let i = null;
-  if (s.icon && icon) {
+  if (s.icon) {
     i = document.createElement('div'); i.className = 'lq-ico'; i.innerHTML = s.icon.html;
     Object.assign(i.style, { width: s.icon.w + 'px', height: s.icon.h + 'px', left: at[0] + s.icon.dx / k0 - s.icon.w / 2 + 'px', top: at[1] + s.icon.dy / k0 - s.icon.h / 2 + 'px', color: s.icon.color });
     t.append(i);
@@ -288,93 +288,13 @@ function skin(el, s, at, k0, icon = true) {
   el.append(t); return { t, i };
 }
 
-/* ---------- what a panel carries ----------
-   Parts of a button that have a place in its panel too (the Home day card's day and name are the day picker's row;
-   its chevron is the sheet's ✕) don't vanish into the panel: each one flies on the panel's own spring from where it
-   is to where it goes and turns into it on the way, a copy of each end (frozen as it looks) fading into the other.
-   The real ones are hidden meanwhile: where it lands until it has, the button's until the panel drains back into it.
-   carry: [from, to, how] pairs; how 'turn' for an icon (it turns about its middle), else text (it keeps its left edge
-   and grows to the other's size). */
-const LOOK = ['display', 'box-sizing', 'width', 'height', 'min-width', 'max-width', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
-  'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-style', 'border-right-style', 'border-bottom-style',
-  'border-left-style', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'border-top-left-radius',
-  'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius', 'background-color', 'background-image', 'background-size',
-  'background-position', 'background-repeat', 'box-shadow', 'color', '-webkit-text-fill-color', 'font-family', 'font-size', 'font-weight', 'font-style',
-  'font-stretch', 'font-variant-numeric', 'font-feature-settings', 'font-variation-settings', 'letter-spacing', 'word-spacing', 'line-height',
-  'text-transform', 'text-align', 'text-overflow', 'text-shadow', 'text-decoration-line', 'white-space', 'overflow-x', 'overflow-y', 'vertical-align',
-  'flex-direction', 'flex-wrap', 'align-items', 'justify-content', 'justify-items', 'row-gap', 'column-gap', 'flex-grow', 'flex-shrink', 'flex-basis',
-  'align-self', 'grid-template-columns', 'grid-template-rows', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'];
-const INK = ['color', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'];
-/* a copy of el that looks as it does now (or as it will once its transitions have run: done), on its own */
-function frozen(el, done) {
-  if (done) el.classList.add('lq-now');
-  try {
-    const c = /** @type {Element} */ (el.cloneNode(true));
-    const walk = (a, b, top) => {
-      const cs = getComputedStyle(a), deep = !top && a instanceof SVGElement && !(a instanceof SVGSVGElement);
-      let t = ''; for (const p of deep ? INK : LOOK) { const v = cs.getPropertyValue(p); if (v) t += `${p}:${v};`; }
-      for (const n of [...b.attributes]) if (/^(id|class|style|role|tabindex|for|name|data-.*|aria-.*)$/.test(n.name)) b.removeAttribute(n.name);
-      b.setAttribute('style', t);
-      for (let i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i], false);
-    };
-    walk(el, c, true);
-    return c;
-  } finally { if (done) el.classList.remove('lq-now'); }
-}
-/* each end of a pair, measured and copied, and the real ones hidden (the from ends handed back to whoever brings
-   them back). within: where both ends have to be for it to be seen at all */
-function prep(carry, within) {
-  const out = [];
-  for (const [a, b, how] of carry || []) {
-    if (!a || !b || !a.isConnected || !b.isConnected) continue;
-    const ra = rectOf(a.getBoundingClientRect()), rb = rectOf(b.getBoundingClientRect());
-    if (ra.width < 1 || rb.width < 1 || !inView(ra) || !inView(rb) || (within && !within(ra, rb))) continue;
-    const turn = how === 'turn', size = e => turn ? e.getBoundingClientRect().width : parseFloat(getComputedStyle(e).fontSize) || 1;
-    out.push({ a, b, ra, rb, turn, k: size(b) / Math.max(1, size(a)), ga: frozen(a, false), gb: frozen(b, true) });
-  }
-  for (const p of out) { p.a.classList.add('lq-held'); p.b.classList.add('lq-held'); }
-  return out.length ? out : null;
-}
-const release = els => { for (const e of els || []) e.classList.remove('lq-held'); };
-/* a carried part's path bends a little: the way it has furthest to go leads */
-const ahead = e => e > 0 && e < 1 ? e ** .9 : e, behind = e => e > 0 && e < 1 ? e ** 1.1 : e;
-/* fly them on the spring xs (n steps over dur ms): the copy of where it starts fades out between fade[0] and fade[1]
-   of the way through, the copy of where it lands in between fade[2] and fade[3]. A part's path bends a little, the
-   way it has furthest to go leading. Returns the animations and the layer they're on. */
-function fly(ps, xs, n, dur, fade) {
-  const layer = document.createElement('div'); layer.className = 'lq-carry'; layer.setAttribute('aria-hidden', 'true'); layer.inert = true;
-  const ramp = (t, a, b) => clamp((t - a) / (b - a), 0, 1), smooth = v => v * v * (3 - 2 * v);
-  const anims = [];
-  for (const p of ps) {
-    /* where each is held: its left edge's middle (text) or its middle (an icon) */
-    const pin = r => p.turn ? [r.left + r.width / 2, r.top + r.height / 2] : [r.left, r.top + r.height / 2];
-    const [x0, y0] = pin(p.ra), [x1, y1] = pin(p.rb), across = Math.abs(x1 - x0) >= Math.abs(y1 - y0);
-    const fx = across ? ahead : behind, fy = across ? behind : ahead;
-    for (const [g, r, k0, k1, r0, r1, op] of [[p.ga, p.ra, 1, p.k, 0, 90, t => 1 - smooth(ramp(t, fade[0], fade[1]))],
-      [p.gb, p.rb, 1 / p.k, 1, -90, 0, t => smooth(ramp(t, fade[2], fade[3]))]]) {
-      /* text gets a pixel more than it had: a box a hair narrower than its words (its size rounded) cuts them short */
-      Object.assign(g.style, { position: 'absolute', left: px(r.left), top: px(r.top), width: px(r.width + (p.turn ? 0 : 1)), height: px(r.height), margin: '0', boxSizing: 'border-box' });
-      layer.append(g);
-      const [ax, ay] = pin(r), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      const ks = xs.map((e, i) => {
-        const t = i / n, k = lerp(k0, k1, e), x = lerp(x0, x1, fx(e)), y = lerp(y0, y1, fy(e));
-        const tx = x - cx - k * (ax - cx), ty = y - cy - k * (ay - cy);
-        return { transform: `translate(${px(tx)},${px(ty)}) scale(${num(k)})${p.turn ? ` rotate(${num(lerp(r0, r1, e))}deg)` : ''}`, opacity: num(op(t)), offset: t };
-      });
-      anims.push(g.animate(ks, { duration: dur, fill: 'both' }));
-    }
-  }
-  document.body.append(layer);
-  return { anims, layer };
-}
-
 /* without the motion (Reduce motion, a slow device): the panel only takes the colour of what was tapped (or `from`) */
 export function tint(el, from) { try { if (el) dye(el, sourceOf(from)); } catch { /* its own colours, then */ } }
 /* open a panel out of what was just tapped (or `from`: an element). kids (what's in it) fade up as it opens. small:
    a menu-sized panel, quicker and with a touch more give (else worked out from its size). */
-/* (if anything goes wrong, nothing is left hidden: neither the button nor what it carried, here or in the panel) */
-export function pour(el, opts) { try { return pour1(el, opts || {}); } catch { stop(el); unhide(el); if (el) release(el.querySelectorAll('.lq-held')); return null; } }
-function pour1(el, { from, kids = [], carry, small }) {
+/* (if anything goes wrong, nothing is left hidden: the button comes back) */
+export function pour(el, opts) { try { return pour1(el, opts || {}); } catch { stop(el); unhide(el); return null; } }
+function pour1(el, { from, kids = [], small }) {
   if (!liquid() || !el || !el.isConnected) return null;
   stop(el);
   const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return null;
@@ -383,9 +303,6 @@ function pour1(el, { from, kids = [], carry, small }) {
   el._lqFrom = src || { r: s }; dye(el, src);
   if (small == null) small = R.width * R.height < innerWidth * innerHeight * .22;
   const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, srad = src ? src.rad : 26;
-  /* what it carries is measured where it lands before anything moves (only what lands inside it) */
-  const cp = prep(carry, (_, r) => r.top >= R.top - 1 && r.top + r.height <= R.top + R.height + 1);
-  if (cp) el._lqFrom.held = [...el._lqFrom.held || [], ...cp.map(p => p.a)];
   const sp = small ? mfSpring(RESP * .8, Math.min(.3, BOUNCE + .06)) : mfSpring(), { xs, n, near, ms: dur } = sp;
   /* once it's all but the whole panel, its outline lets out past the edges so its shadow comes in */
   const { frame, at, k0 } = shape(R, s, srad, rad);
@@ -395,7 +312,7 @@ function pour1(el, { from, kids = [], carry, small }) {
   /* its glass frosts once it's the whole panel (Safari) */
   const fr = frost(el, true, near, Math.min(1, near + .12), dur); if (fr) anims.push(fr);
   /* the button's face (its colour over a panel not in it, and its icon) dissolves in the first third */
-  const sk = skin(el, src, at, k0, !cp);
+  const sk = skin(el, src, at, k0);
   if (sk) {
     hide(src);
     anims.push(sk.t.animate([{ opacity: 1 }, { opacity: 0, offset: .34 }, { opacity: 0 }], { duration: dur, fill: 'forwards' }));
@@ -403,12 +320,6 @@ function pour1(el, { from, kids = [], carry, small }) {
   }
   /* and the panel's own face fades up through the middle */
   anims.push(...fadeIn(kids, sp, small));
-  /* what it carries flies across; the button's ends come back when it closes, the panel's when they've landed */
-  if (cp) {
-    const f = fly(cp, xs, n, dur, [.02, .26, .08, .36]); anims.push(...f.anims);
-    const end = () => { f.layer.remove(); release(cp.map(p => p.b)); };
-    a.addEventListener('finish', end); a.addEventListener('cancel', end);
-  }
   el._lq = anims;
   a.addEventListener('finish', () => { if (el._lq !== anims) return; moving(el, false); sk && sk.t.remove(); });
   return a;
@@ -425,10 +336,10 @@ export function stop(el) {
    copy of a panel that has to go at once (main.js copies a closing sheet without anything that can be pressed or
    found in it). Its contents fade first; scrim fades out alongside. */
 export function drain(el, opts = {}) {
-  let ok = false; const o = { ...opts, done: () => { if (ok) return; ok = true; const s = opts.src || el && el._lqFrom; show(s); if (s) { release(s.held); s.held = null; } opts.done && opts.done(); } };
+  let ok = false; const o = { ...opts, done: () => { if (ok) return; ok = true; const s = opts.src || el && el._lqFrom; show(s); opts.done && opts.done(); } };
   try { return drain1(el, o); } catch { o.done(); return null; }
 }
-function drain1(el, { src, scrim, done, clear, carry }) {
+function drain1(el, { src, scrim, done, clear }) {
   if (!liquid() || !el || !el.isConnected) return done();
   src = src || el._lqFrom; stop(el); relink1(src);
   const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return done();
@@ -445,7 +356,7 @@ function drain1(el, { src, scrim, done, clear, carry }) {
   /* the same move backwards, a little quicker and with no give: it lands in the button and stays */
   const small = R.width * R.height < innerWidth * innerHeight * .22;
   const { xs, n, ms: dur } = mfSpring((small ? RESP * .8 : RESP) * .85, 0);
-  const { frame, at, k0 } = shape(R, s, srad, rad), sk = away ? null : skin(el, src, at, k0, !carry || !carry.length);
+  const { frame, at, k0 } = shape(R, s, srad, rad), sk = away ? null : skin(el, src, at, k0);
   /* its shadow goes first; with nothing to go back to it sinks as it fades, and a panel with no colour of the
      button's to turn into fades as it lands */
   const ks = xs.map((d, i) => {
@@ -486,17 +397,7 @@ function drain1(el, { src, scrim, done, clear, carry }) {
     };
     requestAnimationFrame(follow);
   }
-  /* what it carried flies back: once whatever closing it does to the page is done (a day picked draws Home again, so
-     where it lands is only there then) */
-  let f = null, cp = null;
-  if (carry && carry.length && !away) queueMicrotask(() => {
-    if (el._lq !== anims || !el.isConnected) return;
-    try {
-      cp = prep(carry.map(([x, y, how]) => [x, typeof y === 'function' ? y() : y, how]), r => r.top >= R.top - 1 && r.top + r.height <= R.top + R.height + 1);
-      if (cp) { f = fly(cp, xs, n, dur, [.02, .24, .06, .32]); anims.push(...f.anims); }
-    } catch { if (cp) release(cp.map(p => p.b)); cp = null; }
-  });
-  const end = () => { if (f) f.layer.remove(); if (cp) release(cp.map(p => p.b)); done(); };
+  const end = () => done();
   a.onfinish = end; a.oncancel = end;
   /* whatever happens, the button comes back */
   setTimeout(end, dur + 500);
