@@ -37,7 +37,7 @@ function play(t, { full, home, ready }) {
     + `<div class="op-word" style="top:${low}px">${[...'SYNERGYM'].map(c => `<i><u>${c}</u></i>`).join('')}</div>${t == null ? '' : `<div class="op-tier" style="top:${low + 50}px"><span>Tier ${TIERS[t]}</span></div>`}`
     + `<div class="op-x op-drop" style="left:${cx - 6}px;top:${chin - 3}px"><div class="op-y"><b class="op-bead"></b><b class="op-bead"></b></div></div>`;
   mountTierDefs(); if (!pre) document.body.appendChild(el);
-  const q = s => el.querySelector(s), m = q('.md'), HIT = last ? TEAR + 230 : 300;
+  const q = s => el.querySelector(s), m = q('.medal'), HIT = last ? TEAR + 230 : 300;
   const op = OP.el === el ? OP : Object.assign(OP, { el });
   Object.assign(op, { list, mv, ready: !!ready, whole: false, left: false, home, lit, last, full, v, B, cx, cy: top + B / 2, chin, cover, W, H });
 

@@ -1,9 +1,9 @@
 /* Synergym service worker.
    - Opens the app without a connection: pages are network-first with the last good copy as a fallback;
      hashed build files are cache-first (their names change whenever their contents do).
-   - Fonts (the app's own title face and Google Fonts) and icons are served from cache and refreshed in the background.
+   - The app's own fonts and icons are served from cache and refreshed in the background.
    Database and auth requests (Supabase) are never cached. */
-const SHELL = 'sg-shell-v1', ASSETS = 'sg-assets-v1', STATIC = 'sg-static-v1';
+const SHELL = 'sg-shell-v1', ASSETS = 'sg-assets-v1', STATIC = 'sg-static-v2';
 const KEEP = [SHELL, ASSETS, STATIC];
 
 /* the build files a page needs (its script and stylesheet) */
@@ -75,12 +75,11 @@ self.addEventListener('fetch', e => {
     })));
     return;
   }
-  /* icons, manifest, theme script, the title font and Google Fonts: cached copy now, fresh copy for next time */
+  /* icons, manifest, theme script and fonts: cached copy now, fresh copy for next time */
   const own = url.origin === location.origin && /^\/(icon|apple-touch-icon|manifest\.webmanifest|theme\.js|fonts\/)/.test(url.pathname);
-  const fonts = url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com';
-  if (own || fonts) {
+  if (own) {
     e.respondWith((async () => {
-      const cache = await caches.open(STATIC), hit = await cache.match(req);
+      const cache = await caches.open(STATIC), hit = await cache.match(req) || await caches.match(req, { cacheName: SHELL });
       const net = fetch(req).then(res => { if (res.ok || res.type === 'opaque') cache.put(req, res.clone()); return res; }).catch(() => hit);
       return hit || net;
     })());

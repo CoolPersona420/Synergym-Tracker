@@ -93,7 +93,7 @@ export function medalHTML(t, { lite = false } = {}) {
   t = cap(t); const a = ART[t], L = (c, s, v = '0 0 400 400') => s ? `<svg class="${c}" viewBox="${v}">${s}</svg>` : '';
   const ink = t ? a.in(body(INK, a.ink)) : '', sparks = lite ? 0 : SPARKS[t]?.[1] || 0;
   const beam = t === 5 ? L('md-beam', at(['', 'scale(-1 1) translate(-400 0)'].map(x => `<g transform="${x}"><path d="M206 222 L282 184 L430 128 L272 214 Z" fill="url(#tg-beam)"/></g>`).join(''))) : '';
-  return `<div class="md t${t + 1}" aria-hidden="true" style="--pc:${SPARKS[t]?.[0] || 'var(--ink)'};--fc:${t === 5 ? 'radial-gradient(#C81D13,#8A0F08 66%)' : 'radial-gradient(#5E0C07,#1C0403 66%)'}">`
+  return `<div class="medal t${t + 1}" aria-hidden="true" style="--pc:${SPARKS[t]?.[0] || 'var(--ink)'};--fc:${t === 5 ? 'radial-gradient(#C81D13,#8A0F08 66%)' : 'radial-gradient(#5E0C07,#1C0403 66%)'}">`
     + (t > 3 ? '<b class="md-flood"></b>' : '') + (t === 5 && !lite ? '<div class="md-rays"><b></b></div>' : '')
     + L('md-wave', rule(0, t === 5 ? 4 : 2.5, 'var(--pc)', 1, t === 5 ? CREST : SHIELD)).repeat([0, 0, 1, 1, 1, 3][t])
     + PAIRS[t].map((w, i) => L(`md-part md-r p${i}`, w[0], '200 0 200 400') + L(`md-part md-l p${i}`, w[1], '0 0 200 400')).join('') + L('md-part md-ring', a.rg) + L('md-part md-shield', a.pl)
@@ -110,7 +110,7 @@ export const player = list => (el, frames, delay, duration, o = {}) => {
 };
 const OUT = 'cubic-bezier(.22,1,.36,1)', IO = 'ease-in-out', ROW = [['.md-r', 1], ['.md-l', -1]];
 
-/* put the emblem in m (a .md) together from t0 on; every tier keeps what the one below does and adds something.
+/* put the emblem in m (a .medal) together from t0 on; every tier keeps what the one below does and adds something.
    flood: how far V and VI's colour spreads (the opening fills the screen with it), 0 for none. Returns when it's whole.
    Only transforms and opacity move, so it stays smooth while the app is still loading */
 export function forge(m, t, play, { t0 = 0, flood = 0 } = {}) {

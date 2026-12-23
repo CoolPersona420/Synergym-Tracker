@@ -1,8 +1,15 @@
-Copyright 2022 The Zen Kaku Gothic Project Authors (https://github.com/googlefonts/zen-kakugothic)
+The fonts in this folder are modified versions of these, cut down to the characters Synergym uses, resized to its line
+boxes and renamed:
+- Synergym Text, Synergym Title and Synergym Figures (text-1, title-1, figures-1.woff2), from Mona Sans
+- Synergym Mark (mark-1.woff2), from Teko
+Each is under the SIL Open Font License 1.1:
+
+Copyright 2023 The Teko Project Authors (https://www.github.com/googlefonts/teko)
+Copyright 2022 The Mona Sans Project Authors (https://github.com/github/mona-sans), with Reserved Font Name "Mona"
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
+https://openfontlicense.org
 
 
 -----------------------------------------------------------

@@ -11,9 +11,10 @@
   --t-xs:.69rem; --t-sm:.786rem; --t0:1rem; --t1:1.272rem; --t2:1.618rem; --t3:2.618rem; --t4:4.236rem; --t5:6.854rem;
   --r-sm:.625rem; --r-md:.875rem; --r-lg:1.25rem;
   --gl:max(1rem,env(safe-area-inset-left,0px)); --gr:max(1rem,env(safe-area-inset-right,0px));
-  --font-ui:"Zen Kaku Gothic New","Hiragino Sans","Avenir Next","Segoe UI",Helvetica,Arial,sans-serif;
-  --font-display:"Teko","Anton",Impact,"Arial Narrow",sans-serif;
-  --font-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --font-ui:"Synergym Text","Hiragino Sans","Avenir Next","Segoe UI",Helvetica,Arial,sans-serif;
+  --font-display:"Synergym Figures","Arial Narrow",var(--font-ui);
+  --font-mark:"Synergym Mark",Impact,"Arial Narrow",sans-serif;
+  --font-mono:var(--font-ui);
   --ease:cubic-bezier(.2,.8,.2,1);
 
   /* Mono light */
@@ -225,7 +226,7 @@ body.no-nav .app{grid-template-columns:minmax(0,1fr)}
 .brand{display:inline-flex;align-items:center;gap:var(--s-1);color:var(--ink)}
 .brand .mark{width:2.1rem;height:2.1rem;flex:none}
 .wolf-t .w-body{fill:var(--ink);stroke:var(--ink)}.wolf-t .w-eyes{fill:#E8261A}.wolf-t .w-nose{fill:var(--bg)}
-.wordmark{font-family:"Teko","Anton",Impact,"Arial Narrow",sans-serif;font-weight:700;font-size:1.72rem;line-height:.8;letter-spacing:.02em;padding:.18em .04em 0 0;transform:skewX(-12deg);display:inline-block}
+.wordmark{font-family:var(--font-mark);font-weight:700;font-size:1.72rem;line-height:.8;letter-spacing:.02em;padding:.18em .04em 0 0;transform:skewX(-12deg);display:inline-block}
 /* stacked lockup (loading screen): wolf over wordmark, as in the brand artwork */
 .lockup{display:flex;flex-direction:column;align-items:center;gap:var(--s0);color:var(--ink)}
 .lockup .wolf{width:6.854rem;height:6.854rem}
@@ -301,6 +302,8 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:var
 .badge.acc{background:var(--accent);color:var(--on-accent)}
 
 /* big numerals */
+.dash{display:grid;gap:var(--s0);grid-template-columns:minmax(0,1fr)}
+@media (min-width:48rem){.dash{grid-template-columns:minmax(0,1.618fr) minmax(0,1fr)}.dash .span{grid-column:1/-1}}
 .bignum{display:flex;align-items:flex-start;gap:var(--s-1)}
 .bignum .n{font-weight:800;font-size:clamp(3.3rem,14vw,var(--t5));line-height:.9;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .bignum.md .n{font-size:clamp(2.618rem,10vw,var(--t4))}
@@ -1636,7 +1639,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
      settling once without going past. Sliding on, it glides to the next tab on the same calm curve, its width follows
      the new name, and the names cross-fade instead of swapping. */
   .nav-tip{display:block;position:absolute;z-index:3;left:0;bottom:calc(100% + 14px);translate:calc(var(--tx,0px) - 50%) 0;padding:5px 11px;border-radius:999px;
-    box-sizing:content-box;height:calc(.8rem * 1.2);font:600 .8rem/1.2 var(--font-body,system-ui);letter-spacing:.01em;white-space:nowrap;color:var(--bg);background:var(--ink);
+    box-sizing:content-box;height:calc(.8rem * 1.2);font:600 .8rem/1.2 var(--font-ui);letter-spacing:.01em;white-space:nowrap;color:var(--bg);background:var(--ink);
     box-shadow:0 8px 18px -8px rgba(0,0,0,.45);pointer-events:none;opacity:0;transform-origin:50% 100%;
     transition:translate .3s var(--spring-open),width .3s var(--spring-open)}
   .nav-tip > b{position:absolute;left:50%;top:5px;translate:-50% 0;font:inherit}
@@ -1699,9 +1702,9 @@ html.lite .hm-glass{background:var(--surface);-webkit-backdrop-filter:none;backd
 .hm-day{flex:none;width:28px;text-align:center;font-size:.75rem;line-height:1.15;font-weight:450;color:var(--muted)}.hm-day b{display:block;font-size:1rem;font-weight:650;color:var(--ink)}
 .hm-pips{flex:none;display:flex;gap:5px}.hm-pips i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--ink) 20%,transparent)}.hm-pips .up{width:18px;border-radius:9px;background:var(--ring)}
 .hm-row.sw{height:60px;gap:0;justify-content:space-between;padding:0 6px}
-.sw button{display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;background:none;cursor:pointer;transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
-.sw button::before{content:"";grid-area:1/1;width:38px;height:38px;border-radius:50%;background:var(--a);box-shadow:inset 0 0 0 1px var(--lg-edge),0 1px 3px rgba(0,0,0,.14)}.sw button::after{content:"";grid-area:1/1;width:14px;height:14px;border-radius:50%;background:var(--b)}
-.sw button.on{transform:scale(1.18)}
+.hm-row.sw button{display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;background:none;cursor:pointer;transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
+.hm-row.sw button::before{content:"";grid-area:1/1;width:38px;height:38px;border-radius:50%;background:var(--a);box-shadow:inset 0 0 0 1px var(--lg-edge),0 1px 3px rgba(0,0,0,.14)}.hm-row.sw button::after{content:"";grid-area:1/1;width:14px;height:14px;border-radius:50%;background:var(--b)}
+.hm-row.sw button.on{transform:scale(1.18)}
 .hm-hl{position:absolute;left:0;right:0;top:0;height:50px;border-radius:18px;background:color-mix(in srgb,var(--ink) 9%,transparent);opacity:0;transition:transform .32s cubic-bezier(.3,1.35,.5,1),height .25s,opacity .15s}.hm-hl.on{opacity:1}
 .nav.held .dock-c{opacity:0}.nav.held .nav-i:not(.hot){opacity:.62}.nav.held .mini{opacity:0;pointer-events:none}.nav.held .nav-train .ring{transform:scale(.9);opacity:.62}
 @media (prefers-reduced-motion:reduce){#hold *{transition:none!important}}
@@ -1716,7 +1719,7 @@ html:not(.qs) #opening.pre{display:none}
 .op-x,.op-y{position:absolute}.op-y{inset:0}.op-drop{width:12px;height:12px}
 .op-bead{position:absolute;inset:0;border-radius:50%;background:var(--ring)}.op-bead + .op-bead{background:var(--bead,var(--ring))}
 .op-word,.op-tier{position:absolute;left:0;right:0;display:flex;justify-content:center;overflow:hidden;color:var(--say,var(--ink))}
-.op-word{height:46px;font:700 50px/56px Teko,Impact,sans-serif;letter-spacing:.02em}.op-word i,.op-tier span{display:block;font-style:normal}.op-word u{display:block;text-decoration:none;transform:skewX(-12deg)}
+.op-word{height:46px;font:700 50px/56px var(--font-mark);letter-spacing:.02em}.op-word i,.op-tier span{display:block;font-style:normal}.op-word u{display:block;text-decoration:none;transform:skewX(-12deg)}
 .op-tier{height:28px;font-size:17px;line-height:28px;font-weight:600}
 /* Tier VI starts black: three claws tear it open */
 .op-dark{position:absolute;inset:0;background:#050404}
@@ -1842,7 +1845,7 @@ a.srow{color:inherit;text-decoration:none}
 #tsheet{position:fixed;inset:0;z-index:45}
 #tsheet[hidden]{display:none}
 .tsh-scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;will-change:opacity}
-.tsh-panel{position:absolute;left:0;right:0;top:-64px;margin:0 auto;width:min(40rem,100%);max-height:calc(88vh + 64px);display:flex;flex-direction:column;
+.tsh-panel{position:absolute;left:0;right:0;top:-64px;margin:0 auto;width:min(40rem,100%);max-height:calc(92vh + 64px);display:flex;flex-direction:column;
   padding-top:calc(64px + env(safe-area-inset-top,0px));background:var(--bg);background-image:var(--page);background-size:100vw 120vh;background-position:50% calc(64px - 10vh);background-repeat:no-repeat;border-radius:0 0 var(--r-lg) var(--r-lg);
   box-shadow:0 1.2rem 3rem rgba(0,0,0,.35),inset 0 -1px 0 var(--line);outline:none;overflow:hidden;will-change:transform;transform:translate3d(0,-100%,0);touch-action:pan-y}
 .tsh-body{min-height:0;overflow:auto;will-change:transform,opacity;overscroll-behavior:contain;padding:var(--s0) var(--gr) var(--s-1) var(--gl);-webkit-overflow-scrolling:touch}
@@ -2005,7 +2008,7 @@ html[data-theme="sage"] .tsum.rest{color:color-mix(in srgb,var(--accent) 70%,var
 @media (min-width:48rem){.hero-tier{top:0;gap:12px;font-size:1.35rem}.hero-tier .badge-art{width:4rem;height:4rem}}
 /* alive: a blink, and from IV light that crosses the metal and a glint, on one six-second cycle; VI floats */
 .bd-eyes{transform-box:view-box;transform-origin:200px 209px}.bd-shine{transform:translateX(-260px)}.bd-glint{opacity:0}
-.badge-art.live:not(.t1) .bd-eyes,.md.live:not(.t1) .md-eyes{animation:bd-blink 6s infinite}
+.badge-art.live:not(.t1) .bd-eyes,.medal.live:not(.t1) .md-eyes{animation:bd-blink 6s infinite}
 .live .bd-shine{animation:bd-shine 6s ease-in-out infinite}.live .bd-glint{animation:bd-glint 6s ease-in-out infinite}
 .badge-art.live.t6{animation:bd-float 3.8s ease-in-out infinite}
 @keyframes bd-blink{0%,93%,100%{transform:none}96%{transform:scaleY(.06)}}
@@ -2013,29 +2016,29 @@ html[data-theme="sage"] .tsum.rest{color:color-mix(in srgb,var(--accent) 70%,var
 @keyframes bd-glint{0%,62%,78%,100%{opacity:0;transform:scale(0)}70%{opacity:1;transform:scale(1) rotate(45deg)}}
 @keyframes bd-float{50%{transform:translateY(-4px)}}
 /* the emblem in layers, so each part moves by itself (medalHTML, forge) */
-.md{position:relative;width:100%;height:100%}.md,.md *{pointer-events:none}
-.md > *,.md-head > *{position:absolute;inset:0;width:100%;height:100%}.md svg{display:block;overflow:visible}.md-wolf > svg{width:100%;height:100%}
-.md-left{clip-path:inset(-10% 50% -10% -10%)}.md-right{clip-path:inset(-10% -10% -10% 50%)}.md :is(.md-left,.md-right,.md-whole,.md-flood,.md-wave,.md-beam,.md-rays){opacity:0}
-.md :is(.md-eyes,.md-beam){transform-origin:50% 52.2%}.md > .md-r{left:50%;width:50%;transform-origin:0 50%}.md > .md-l{width:50%;transform-origin:100% 50%}.md-crown{transform-origin:50% 10%}
-.md > .md-seam{left:calc(50% - 1.5px);top:40%;width:3px;height:35%;border-radius:3px;background:var(--ring);transform:scaleY(0)}.md:is(.t5,.t6) > .md-seam{background:#fff}
-.md > .md-flood{inset:9%;width:82%;height:82%;border-radius:50%;background:var(--fc)}
-.md > .md-spark{left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:1.5px;opacity:0;background:var(--pc)}.md.t5 > .md-spark{border-radius:50%;width:5px;height:5px}.md.t6 > .md-spark{border-radius:50%;width:6px;height:3px;margin:-1.5px -3px}
+.medal{position:relative;width:100%;height:100%}.medal,.medal *{pointer-events:none}
+.medal > *,.md-head > *{position:absolute;inset:0;width:100%;height:100%}.medal svg{display:block;overflow:visible}.md-wolf > svg{width:100%;height:100%}
+.md-left{clip-path:inset(-10% 50% -10% -10%)}.md-right{clip-path:inset(-10% -10% -10% 50%)}.medal :is(.md-left,.md-right,.md-whole,.md-flood,.md-wave,.md-beam,.md-rays){opacity:0}
+.medal :is(.md-eyes,.md-beam){transform-origin:50% 52.2%}.medal > .md-r{left:50%;width:50%;transform-origin:0 50%}.medal > .md-l{width:50%;transform-origin:100% 50%}.md-crown{transform-origin:50% 10%}
+.medal > .md-seam{left:calc(50% - 1.5px);top:40%;width:3px;height:35%;border-radius:3px;background:var(--ring);transform:scaleY(0)}.medal:is(.t5,.t6) > .md-seam{background:#fff}
+.medal > .md-flood{inset:9%;width:82%;height:82%;border-radius:50%;background:var(--fc)}
+.medal > .md-spark{left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:1.5px;opacity:0;background:var(--pc)}.medal.t5 > .md-spark{border-radius:50%;width:5px;height:5px}.medal.t6 > .md-spark{border-radius:50%;width:6px;height:3px;margin:-1.5px -3px}
 /* behind Tier VI: light, slowly turning */
-.md > .md-rays{inset:-62%;width:224%;height:224%}.md-rays b{position:absolute;inset:0;border-radius:50%;opacity:.5;background:repeating-conic-gradient(from 6deg,#FFD98A 0 4deg,transparent 4.6deg 15deg,#FFD98A 15.6deg 17deg,transparent 17.6deg 30deg);-webkit-mask:radial-gradient(closest-side,#000 25%,rgba(0,0,0,.35) 55%,transparent 96%);mask:radial-gradient(closest-side,#000 25%,rgba(0,0,0,.35) 55%,transparent 96%)}
+.medal > .md-rays{inset:-62%;width:224%;height:224%}.md-rays b{position:absolute;inset:0;border-radius:50%;opacity:.5;background:repeating-conic-gradient(from 6deg,#FFD98A 0 4deg,transparent 4.6deg 15deg,#FFD98A 15.6deg 17deg,transparent 17.6deg 30deg);-webkit-mask:radial-gradient(closest-side,#000 25%,rgba(0,0,0,.35) 55%,transparent 96%);mask:radial-gradient(closest-side,#000 25%,rgba(0,0,0,.35) 55%,transparent 96%)}
 /* at rest on the tier page the fangs breathe */
 .live > .md-r{animation:md-r 4s ease-in-out infinite alternate}.live > .md-l{animation:md-l 4s ease-in-out infinite alternate}.live > .p1{animation-delay:.22s}.live > .p2{animation-delay:.44s}.live > .p3{animation-delay:.66s}
 @keyframes md-r{to{transform:rotate(-3deg)}}@keyframes md-l{to{transform:rotate(3deg)}}
 /* Tier VI never sits still: it hovers over its shadow, the crown stone drifts to a slower beat, a wave runs up the fangs and
    embers rise. Everything starts from rest, so nothing jumps when it comes alive */
-.md.live.t6{animation:md-float 4.6s ease-in-out infinite}.md.live > .md-rays{opacity:.5}.md.live .md-rays b{animation:md-turn 60s linear infinite}
-.md.live .md-crown{animation:md-crown 3.3s ease-in-out infinite}.md.live.t6 .md-head{animation:md-head 4.6s .3s ease-in-out infinite}
+.medal.live.t6{animation:md-float 4.6s ease-in-out infinite}.medal.live > .md-rays{opacity:.5}.medal.live .md-rays b{animation:md-turn 60s linear infinite}
+.medal.live .md-crown{animation:md-crown 3.3s ease-in-out infinite}.medal.live.t6 .md-head{animation:md-head 4.6s .3s ease-in-out infinite}
 .live.t6 > .md-r{animation-name:md-r6;animation-duration:2.3s}.live.t6 > .md-l{animation-name:md-l6;animation-duration:2.3s}
-.md.live.t6 > .md-spark{z-index:-1;animation:md-ember var(--t) var(--w) linear infinite}
+.medal.live.t6 > .md-spark{z-index:-1;animation:md-ember var(--t) var(--w) linear infinite}
 @keyframes md-float{50%{transform:translateY(-10px)}}@keyframes md-turn{to{transform:rotate(360deg)}}@keyframes md-crown{50%{transform:translateY(-3.2%) scale(1.02)}}@keyframes md-head{50%{transform:translateY(-1.2%) scale(1.018)}}
 @keyframes md-r6{to{transform:rotate(-4.5deg) scale(1.03)}}@keyframes md-l6{to{transform:rotate(4.5deg) scale(1.03)}}
 @keyframes md-ember{0%{opacity:0;transform:translate(var(--x),var(--y)) scale(var(--s))}18%{opacity:.95}70%{opacity:.6}100%{opacity:0;transform:translate(calc(var(--x)*1.16),calc(var(--y) - 190px)) rotate(200deg) scale(.2)}}
-html.lite .live :is(.bd-shine,.bd-glint),html.lite .md.live > *{animation:none}
-@media (prefers-reduced-motion:reduce){.badge-art,.badge-art *,.md,.md *{animation:none!important}}
+html.lite .live :is(.bd-shine,.bd-glint),html.lite .medal.live > *{animation:none}
+@media (prefers-reduced-motion:reduce){.badge-art,.badge-art *,.medal,.medal *{animation:none!important}}
 /* the tier page (main.js tierPage) and a new tier (tierCheck) */
 .tp,.tier-up{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:var(--s0) 0 2px}
 .tp .xbtn,.tier-up .xbtn{position:absolute;top:0;right:0;z-index:1}
@@ -2298,7 +2301,7 @@ html.kb-open .sheet .scrim{bottom:calc(var(--vv-h,0px) - 100vh - 100px)}
 .inv-acts .btn{justify-content:center}
 .done-bar.inv-acts{display:grid}
 .nav-i{position:relative}
-.nav-badge{position:absolute;top:4px;left:calc(50% + 4px);min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--bad);color:#fff;font:700 11px/18px var(--font-body,system-ui);text-align:center;pointer-events:none}
+.nav-badge{position:absolute;top:4px;left:calc(50% + 4px);min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--bad);color:#fff;font:700 11px/18px var(--font-ui);text-align:center;pointer-events:none}
 .sh-inv{display:grid;gap:8px}
 .person .stt{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;border:1px solid currentColor}
 .person .stt.accepted{color:var(--good)}.person .stt.pending{color:var(--ink-2)}.person .stt.declined{color:var(--bad)}
@@ -2569,17 +2572,20 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 .save-opts .opt span{font-size:.86rem;line-height:1.45}
 .save-opts .opt.on{border-color:var(--ink);box-shadow:var(--key-soft)}
 
-/* ---------- the titles: the app's own face, drawn wider and heavier, on every page title, session, split and day name,
-   Home's greeting, the login and onboarding headings, the coach's call and the finish card. It is Zen Kaku Gothic New
-   Black (SIL OFL 1.1, public/fonts/SynergymTitle-OFL.txt), its Latin letters drawn 1.2 times wider with a little weight
-   added all round, self-hosted in one weight (so the browser never fakes a bold) in 10 KB. Letters it doesn't have
-   come from the text face. Names keep the capitals they were typed with. Page titles and the name in the greeting take
-   the theme's accent (--title-ink) ---------- */
-@font-face{font-family:"Synergym Title";src:url(/fonts/SynergymTitle.woff2) format("woff2");font-weight:400 900;font-display:swap}
+/* ---------- the fonts: one family in three cuts, from Mona Sans (SIL OFL 1.1, public/fonts/OFL.txt), served by the app
+   itself so type is there on the first frame and without a connection. Text is the regular width; titles are the same
+   letters wider and heavier, on every page title, session, split and day name, Home's greeting, the login and onboarding
+   headings, the coach's call and the finish card; figures are the narrow cut, for big numbers and tables. The wordmark
+   keeps its own letters (Teko). Names keep the capitals they were typed with. Page titles and the name in the greeting
+   take the theme's accent (--title-ink) ---------- */
+@font-face{font-family:"Synergym Text";src:url(/fonts/text-1.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Synergym Title";src:url(/fonts/title-1.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"Synergym Figures";src:url(/fonts/figures-1.woff2) format("woff2");font-weight:500 700;font-display:swap}
+@font-face{font-family:"Synergym Mark";src:url(/fonts/mark-1.woff2) format("woff2");font-weight:400 900;font-display:swap}
 :root{--font-title:"Synergym Title",var(--font-ui)}
 .display,.display em,.h1,.ttl-c,.s-name,.sp-name,.auth-box h2,.ob h1,.co-tt,.auth-box h2 em,.ob h1 em,.fin-t,.fin-next .up b,.fin-nx b,
 .day-type,.split-card h3,.co-call-t,.co-gt h3,.ts-day b,.guide-sec .gt b,.tour h3,.upd h2,.top .ttl b,.hero-tier,.tier-n,.tp-n,.tier-list li b,.tu-t{
-  font-family:var(--font-title);font-style:normal;font-weight:700;font-synthesis:none;letter-spacing:-.012em;text-transform:none}
+  font-family:var(--font-title);font-style:normal;font-weight:700;font-synthesis:none;letter-spacing:-.008em;word-spacing:.06em;text-transform:none}
 /* page titles are sized so the longest one, Consistency, fits beside a close button on any phone: 34px on a 393px phone,
    27px at 320, up to 46px */
 .h1,.ob h1,.auth-box h2,.sp-name{font-size:clamp(1.65rem,8.7vw,2.9rem);line-height:1.06}

@@ -1452,7 +1452,7 @@ function todayContent() {
   if (done.length) today += `<div class="ts-kv"><div><b>${done.length}</b><span class="lbl">${done.length === 1 ? 'session' : 'sessions'}</span></div><div><b>${tot.sets}</b><span class="lbl">sets</span></div><div><b>${fmtVol(tot.vol)}</b><span class="lbl">volume</span></div><div><b>${tot.min}</b><span class="lbl">${tot.min === 1 ? 'minute' : 'minutes'}</span></div></div>
     <div class="list">${done.map(sessRowToday).join('')}</div>
     ${prs.length ? `<span class="lbl ts-sub">PRs today</span><div class="ts-prs">${prs.map(p => `<div><span class="pr">${PR_LABEL[p.kind]}</span><b>${esc(exName(p.exId) || 'Exercise')}</b><span>${prSet(p)}</span></div>`).join('')}</div>` : ''}`;
-  else if (!a) today += isRestToday() ? `<p class="ts-note">${ICON.moon}Rest day. Recovery counts.</p>` : `<p class="ts-note">Nothing logged yet today.</p>`;
+  else if (!a) today += isRestToday() ? `<p class="ts-note">${ICON.moon}Rest day. Recovery counts.</p>` : ``;
   const wkBar = `<div class="ts-week"><span class="lbl">This week</span><b>${wkOf(wk, tgt)}</b><span class="ts-bar"><i style="width:${Math.min(100, wk / tgt * 100).toFixed(0)}%"></i></span></div>`;
   const co = coachOn() && coach().next, cc = co && callOf(co);
   if (co) today += `<button class="ts-coach" data-act="ts-go" data-to="coach"><span class="co-call-t co-${cc}">${co.when === 'tomorrow' ? 'Tomorrow: ' : ''}${callTitle(co, cc)}</span><span class="muted">${esc(callReason(co))}</span>${ICON.coach}</button>`;
