@@ -35,7 +35,7 @@ import { swipeSets, pullAway } from './ui/setswipe.js';
 import { dockDrag, flow } from './ui/dockdrag.js';
 import { holdMenu } from './ui/holdmenu.js';
 import { tactile } from './ui/tactile.js';
-import { liquidInit, liquid, pour, drain, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow, knobFlow, spring as settle } from './ui/liquid.js';
+import { liquidInit, liquid, pour, drain, morph as panelMorph, running, glide, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow, knobFlow, spring as settle } from './ui/liquid.js';
 import { segDrag } from './ui/segdrag.js';
 import { chartScrub } from './ui/scrub.js';
 import { reorderDrag } from './ui/reorder.js';
@@ -883,7 +883,7 @@ function render(enter) {
     }
   } catch (err) { console.error(err); reportError(`Render ${S.view}: ${err && err.message}`, err && err.stack); html = `<div class="empty"><b>Something went wrong drawing this view.</b>Reload the page. Your data is safe.</div>`; }
   S.animate = false;
-  const keepX = enter ? null : KEEPX.map(q => $$(q, v).map(el => el.scrollLeft)), fprev = enter ? null : fluidCapture(v);
+  const keepX = enter ? null : KEEPX.map(q => $$(q, v).map(el => el.scrollLeft)), fprev = enter ? null : fluidCapture(v), was = enter ? null : flowFrom(v);
   v.innerHTML = html;
   /* a widget opened full screen comes in as the Coach does: its header, options and each section rise one after
      another (playEnter staggers every .rv) */
@@ -903,6 +903,8 @@ function render(enter) {
   fluidApply(v, fprev);
   if (keepX) KEEPX.forEach((q, i) => $$(q, v).forEach((el, j) => { if (keepX[i][j]) el.scrollLeft = keepX[i][j]; }));
   if (!enter && scrollY !== y) scrollTo(0, y);
+  if (S.toTop) { S.toTop = false; scrollTo(0, 0); }
+  v._on = S.view + ':' + S.arg;
   relink();
   if (enter) {
     const hr = S.view === 'today' && S.homeRestore;
@@ -914,11 +916,48 @@ function render(enter) {
   syncUI(); tick();
   wake(app && S.view === 'session' && cur() && !cur().endedAt);
   if (S.view === 'widget') tierLive(enter);
-  afterRender(enter);
+  flowed = was; afterRender(enter);
   const ready = !((sb || OFFLINE) && (!S.authReady || (S.user && !S.loaded && !S.loadError)));
   if (SPL.el && ready) splashOut();
   if (OP.el && ready) openOut();
 }
+/* a page drawn again in place: what's still there glides from where it was to where it is now, what's new rises in, and a
+   day that becomes the next one turns black: its old look is laid over the new one and fades. Read before the drawing (flowFrom) and after (flowTo),
+   nothing in between, and only what's on the screen or near it. What each page keeps track of, and by what name: */
+const idIn = e => e.dataset.id || e.querySelector('[data-id]')?.dataset.id || '';
+const FLOW = {
+  splits: [['.sn,.split-card', e => 's' + idIn(e)], ['.tp', e => 't' + idIn(e)], ['.gh', e => 'h' + e.querySelector('h2')?.textContent]],
+  session: [['.ex[data-item]', e => 'x' + e.dataset.item]],
+  exercises: [['#exlist .exrow', e => 'x' + idIn(e)], ['#exlist .gh', e => 'h' + e.querySelector('h2')?.textContent]]
+};
+const nearScreen = r => r.bottom > -80 && r.top < innerHeight + 80 && r.width > 0, nxKey = e => { const b = e.querySelector('[data-day]'); return b ? b.dataset.sp + b.dataset.day : ''; };
+function flowFrom(v) {
+  const f = FLOW[S.view]; if (!f || calm() || !liquid() || v._on !== S.view + ':' + S.arg) return null;
+  const at = new Map(), nx = new Map();
+  for (const [q, key] of f) for (const el of $$(q, v)) { const r = el.getBoundingClientRect(); at.set(key(el), { x: r.left, y: r.top, on: nearScreen(r), c: el.classList[0] }); }
+  if (S.view === 'splits') for (const el of $$('.sw-d:not(.sw-was)', v)) nx.set(nxKey(el), el);
+  return at.size ? { at, nx, solo: !!S.toTop } : null;
+}
+function flowTo(v, was) {
+  if (!was || !FLOW[S.view]) return; const go = [];
+  for (const [q, key] of FLOW[S.view]) for (const el of $$(q, v)) {
+    const r = el.getBoundingClientRect(), p = was.at.get(key(el)), on = nearScreen(r);
+    if (!p) { if (on && !el.matches('.inv,.ex')) go.push([el, 0, 14, 0]); continue; }
+    const dx = p.x - r.left, dy = p.y - r.top; if (Math.abs(dx) + Math.abs(dy) < 2 || !(on || p.on)) continue;
+    /* what became something else (a split now yours, out of its card) comes all the way, over the rest; anything else that
+       has far to go, or would cross it, rises into place where it is */
+    if (p.c !== el.classList[0] && el.matches('.sn')) go.push([el, dx, dy, .2]);
+    else if (was.solo || Math.abs(dy) > 180 || Math.abs(dx) > innerWidth) { if (on) go.push([el, 0, 14, .15]); } else go.push([el, dx, dy, 1]);
+  }
+  let late = 0; for (const [el, dx, dy, o] of go) glide(el, dx, dy, { o, delay: Math.abs(dy) === 14 ? Math.min(late++ * 12, 90) : 0 });
+  for (const el of $$('.sw-d', v)) { const a = was.nx.get(nxKey(el)), b = el.classList.contains('nx'); if (!a || a.classList.contains('nx') === b) continue;
+    $$('.sw-was', a).forEach(e => e.remove()); husk(a); a.classList.add('sw-was'); a.setAttribute('aria-hidden', 'true'); a.inert = true; el.append(a);
+    const end = () => a.remove(); a.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.4,0,.4,1)', fill: 'forwards' }).finished.then(end, end);
+    if (b) el.querySelector('mark')?.animate([{ transform: 'scale(.5)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: .7 }, { transform: 'none' }], { duration: 360, easing: 'ease-out' }); }
+}
+/* part of a page drawn again by itself */
+const flowIn = (v, fn) => { const was = flowFrom(v); fn(); flowTo(v, was); };
+const riseIn = (els, at = 0, dy = 10, o = 0) => { if (!calm()) els.slice(0, 8).forEach((el, i) => glide(el, 0, dy, { o, delay: at + i * 14 })); };
 let rvObs = null;
 function playEnter(v, fresh = false) {
   if (rvObs) { rvObs.disconnect(); rvObs = null; }
@@ -993,6 +1032,7 @@ function setsDone() {
   const p = +el.dataset.p, was = S.tprog && S.tprog.id === S.arg ? S.tprog.p : p; S.tprog = { id: S.arg, p };
   if (was !== p && !calm()) el.animate([{ strokeDashoffset: 1 - was }, { strokeDashoffset: 1 - p }], { duration: 620, easing: 'cubic-bezier(.3,.8,.25,1)' });
 }
+let flowed = null;
 function afterRender(entered) {
   glassWatch(); glassLook();
   if (S.loaded && S.user && S.profile.onboarded) goPending();
@@ -1008,6 +1048,7 @@ function afterRender(entered) {
   if (S.view === 'logbook') wireLogbook();
   if (S.view === 'split' && S.spAt && S.spAt.i) spGo(S.spAt.i, false);
   if (S.view === 'splits') swShow();
+  flowTo($('#view'), flowed); flowed = null;
   if (S.view === 'today' && S.loaded && !S.hinted && coarse.matches && !reduced) {
     S.hinted = true;
     let n = 0; try { n = +localStorage.getItem('sg-fab-hint') || 0; localStorage.setItem('sg-fab-hint', n + 1); } catch {}
@@ -2817,8 +2858,8 @@ function muscleWeeks(m, n) {
 const mapCard = () => `<section class="card bm rv" id="exmap"><div class="bm-s">${mapSide()}</div>${bodyMap(new Set([...muscles(), ...S.library.map(e => e.muscle)]), new Map(muscleSets(7)), S.exm)}</section>`;
 /* a muscle picked or let go: the words and the list change, the figure only changes colour */
 function pickMuscle(m) {
-  S.exm = m; const row = $('#exm'); row.innerHTML = muscleChips(); $('#exlist').innerHTML = exList();
-  const c = $('#exmap'), on = row.querySelector('.on'); c.querySelector('.bm-s').innerHTML = mapSide(); bodyPick(c.querySelector('.bm-f'), m);
+  S.exm = m; const row = $('#exm'), chips = fluidCapture(row); row.innerHTML = muscleChips(); fluidApply(row, chips); flowIn($('#view'), () => { $('#exlist').innerHTML = exList(); });
+  const c = $('#exmap'), on = row.querySelector('.on'); c.querySelector('.bm-s').innerHTML = mapSide(); riseIn([...c.querySelector('.bm-s').children], 0, 6, .15); bodyPick(c.querySelector('.bm-f'), m);
   glassLook();
   if (on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' });
 }
@@ -2960,19 +3001,21 @@ function dayCards(days, mine) {
     return `<article class="sw-d${next ? ' nx' : ''}">${sp ? `<button class="sw-o" data-act="sn-edit" ${a}>${top}</button><div class="sw-a">${next ? '' : `<button class="btn line" data-act="sn-next" ${a} aria-label="Make next: ${name}">Make next</button>`}${next && usual && usual.sp.id === sp.id && usual.i !== i ? '<button class="btn line" data-act="sn-usual">Usual order</button>' : ''}<button class="btn line" data-act="sn-edit" ${a} aria-label="Edit ${name}">Edit</button></div>` : `<div class="sw-o">${top}</div>`}</article>`; }).join('')}</div>
   ${l.length > 1 ? `<div class="sw-dots">${l.map((i, k) => `<button data-act="sw-dot" data-k="${k}" aria-label="Show ${esc(days[i].type || dayLabel(days, i))}"></button>`).join('')}</div>` : ''}`;
 }
-/* the card on screen: the dots follow it, and it stays when the page is drawn again */
-const swMark = k => document.querySelectorAll('#view .sw-dots button').forEach((b, j) => { b.toggleAttribute('data-on', j === k); b.setAttribute('aria-current', j === k); });
-function swGo(k, smooth = true) {
-  const w = $('#view .sw'), c = w && w.children[k]; if (!c) return;
-  w.scrollTo({ left: c.offsetLeft - w.firstElementChild.offsetLeft, behavior: smooth && !calm() ? 'smooth' : 'auto' }); swMark(k);
+/* the card on screen: its dots follow it. On the page it stays when the page is drawn again (S.sw); a template's cards in
+   a popup only move. w.k is the card, w.hold how long its own scrolling is still settling, which isn't a swipe */
+const swMark = (w, k) => { w.k = k; const d = w.nextElementSibling; if (d && d.classList.contains('sw-dots')) [...d.children].forEach((b, j) => { b.toggleAttribute('data-on', j === k); b.setAttribute('aria-current', j === k); }); };
+function swGo(w, k, smooth = true) {
+  const c = w && w.children[k]; if (!c) return; if (S.sw && w.closest('#view')) S.sw.k = k; w.hold = Date.now() + (smooth ? 700 : 300);
+  w.scrollTo({ left: c.offsetLeft - w.firstElementChild.offsetLeft, behavior: smooth && !calm() ? 'smooth' : 'auto' }); swMark(w, k);
 }
-/* a finger or the wheel on the cards takes over from a dot's own scroll */
-for (const e of ['pointerdown', 'wheel']) document.addEventListener(e, ev => { if (S.sw && ev.target instanceof Element && ev.target.closest('.sw')) S.sw.hold = 0; }, { capture: true, passive: true });
+/* a finger or the wheel on the cards takes over */
+for (const e of ['pointerdown', 'wheel']) document.addEventListener(e, ev => { const w = ev.target instanceof Element && ev.target.closest('.sw'); if (w) w.hold = 0; }, { capture: true, passive: true });
+const swFit = (w, k = 0) => { w.classList.toggle('long', w.scrollWidth > w.clientWidth + 1); swGo(w, k, false); };
 function swShow() {
   const w = $('#view .sw'); if (!w) return;
   const next = [...w.children].findIndex(c => c.classList.contains('nx')), id = nextSplitDay()?.sp.id || '';
-  if (!S.sw || S.sw.id !== id || S.sw.next !== next) S.sw = { id, next, k: Math.max(0, next) };
-  w.classList.toggle('long', w.scrollWidth > w.clientWidth + 1); swGo(S.sw.k, false);
+  const was = S.sw && S.sw.id === id ? S.sw.k : null, k = was == null || S.sw.next !== next ? Math.max(0, next) : was;
+  S.sw = { id, next, k }; swFit(w, was ?? k); if (was != null && was !== k) swGo(w, k);
 }
 /* the card nearest the left edge; at the far end, where the last ones can't reach it, the last */
 const swAt = w => { const x = w.scrollLeft, o = [...w.children].map(c => c.offsetLeft - w.firstElementChild.offsetLeft); return x > 2 && x >= w.scrollWidth - w.clientWidth - 2 ? o.length - 1 : o.reduce((b, v, k) => (Math.abs(v - x) < Math.abs(o[b] - x) ? k : b), 0); };
@@ -3035,7 +3078,7 @@ function spGo(i, smooth = true) {
 const spMark = i => document.querySelectorAll('#view .daybar.tabs button').forEach((b, k) => { b.classList.toggle('next', k === i); b.setAttribute('aria-current', k === i); });
 /* swiped: the tab follows the day that fills the screen */
 document.addEventListener('scroll', e => { const b = e.target; if (!(b instanceof Element)) return;
-  if (b.classList.contains('sw') && S.sw) { const k = swAt(b); if (k !== S.sw.k && !(S.sw.hold > Date.now())) { S.sw.k = k; swMark(k); haptic(); } return; }
+  if (b.classList.contains('sw')) { if (b.hold > Date.now()) return; const k = swAt(b); if (k !== b.k) { if (S.sw && b.closest('#view')) S.sw.k = k; swMark(b, k); haptic(); } return; }
   if (!b.classList.contains('sp-days') || !S.spAt) return;
   const i = Math.round(b.scrollLeft / (b.scrollWidth / b.children.length)); if (i !== S.spAt.i && b.children[i]) { S.spAt.i = i; spMark(i); haptic(); } }, { capture: true, passive: true });
 /* on a split's page: what the coach thinks of it (for the split you're on), and a nudge to give reps a range */
@@ -3294,17 +3337,55 @@ function placeSheet(sh, sp, at) {
 let sheetFrom = null;
 /* run once when the sheet open now closes, however it closes (Done, ✕, the scrim, Escape, a swipe down) */
 let sheetAfter = null;
+/* a copy of the open sheet, over it: what's seen of it while it goes, with nothing in it that can be pressed or found.
+   box: where it was, dim: how dark it made the page */
+let sheetSwap = null, sheetH = 0;
+function sheetGhost() {
+  const sh = $('#sheet'), sp = $('#sheet .sp'), s0 = sh.querySelector('.scrim'), r = sp.getBoundingClientRect();
+  const w = document.createElement('div'), sc = s0.cloneNode(false), c = sp.cloneNode(true);
+  w.className = sh.className + ' lq-sheet'; w.style.cssText = sh.style.cssText; w.setAttribute('aria-hidden', 'true'); w.inert = true;
+  husk(sc); husk(c); c.style.animation = 'none'; w.append(sc, c); document.body.append(w); c.scrollTop = sp.scrollTop;
+  return { w, sc, c, box: { left: r.left, top: r.top, width: r.width, height: r.height }, dim: getComputedStyle(s0).backgroundColor, title: (sp.querySelector('h3') || {}).textContent };
+}
+/* the panel turns into the next one: only the old words are left of the copy, and they fade where they were */
+function sheetMorph(g, at) {
+  const sp = $('#sheet .sp'), sc = $('#sheet .scrim');
+  g.sc.remove(); g.w.classList.add('lq-bare');
+  for (const e of g.c.children) e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: 'linear', fill: 'forwards' });
+  setTimeout(() => g.w.remove(), 120);
+  sc.style.animation = 'none'; const dim = getComputedStyle(sc).backgroundColor; if (dim !== g.dim) sc.animate([{ backgroundColor: g.dim }, { backgroundColor: dim }], { duration: 280, easing: 'ease-out' });
+  panelMorph(sp, { was: g.box, src: g.src, from: at, body: $('#sheet-body'), fade: 0 });
+}
+/* what's in an open sheet changed (another split's days, a link made, a group renamed): its height follows, from the
+   edge it stands on. Not while you type in it: a list that filters as you write stays put */
+{ const sp = $('#sheet .sp'), body = $('#sheet-body'); let gen = 0;
+  new MutationObserver(() => {
+    if ($('#sheet').hidden) return; const h = sp.offsetHeight;
+    if (gen !== sheetGen || !sheetH) { gen = sheetGen; sheetH = h; return; }
+    if (!liquid() || document.documentElement.classList.contains('kb-open') || body.contains(document.activeElement) && document.activeElement.matches('input,textarea')) { sheetH = h; return; }
+    /* part of the way through a change already: it goes on from there */
+    const on = running(sp); if (on === 'pour') { sheetH = h; return; }
+    const r = on && sp.getBoundingClientRect(), was = r ? { left: r.left, top: r.top, width: r.width, height: r.height } : { height: sheetH }, fade = on ? +getComputedStyle(body).opacity : 1;
+    if (on) lqStop(sp); sheetH = sp.offsetHeight; if (on || Math.abs(sheetH - was.height) > 3) panelMorph(sp, { was, body, fade });
+  }).observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  /* anything else that sizes it (a section unfolding, the screen turned) */
+  if (window.ResizeObserver) new ResizeObserver(() => { if (!running(sp)) sheetH = sp.offsetHeight; }).observe(sp);
+}
 /* a sheet opens at its top, not scrolled to where the last one was left (a hidden box keeps its scroll) */
-function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden, at = sheetAt || (was ? tapAt() : null), pop = sheetPop; sheetAt = null; sheetPop = false; if (was) { sheetFrom = document.activeElement; lastAt = at; } const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; if (was) sp0.scrollTop = 0; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
+function openSheet(html, mount) { sheetGen++; sheetAfter = null; const was = $('#sheet').hidden, at = sheetAt || (was ? tapAt() : null), pop = sheetPop; sheetAt = null; sheetPop = false; if (was) { sheetFrom = document.activeElement; lastAt = at; } const sh = $('#sheet'), sp0 = $('#sheet .sp'); lqStop(sp0); const swap = sheetSwap || (!was && liquid() ? { ...sheetGhost(), src: null } : null); if (sheetSwap) { sheetSwap.taken = true; sheetSwap = null; } sp0.style.transform = sp0.style.transition = sp0.style.animation = ''; $('#sheet-body').innerHTML = html; sh.hidden = false; if (was) sp0.scrollTop = 0; document.body.style.overflow = 'hidden'; mount && mount($('#sheet-body')); fluidApply($('#sheet-body'), null);
   /* a new sheet opens where its button is, if it has one (sheetAt), and pours out of what was tapped, in its colour
-     (liquid.js); a sheet already open just changes what's in it */
+     (liquid.js). One opened from inside another takes its place: the panel turns into it */
   if (was) {
     sh.classList.toggle('pop', pop);
     placeSheet(sh, sp0, at);
     /* after whatever fills it in the same moment (a day picker draws its days right after opening), before it's drawn */
     if (liquid()) { sp0.style.animation = 'none'; sp0.style.visibility = 'hidden'; const g = sheetGen;
-      queueMicrotask(() => { sp0.style.visibility = ''; if (g === sheetGen && !sh.hidden) { placeSheet(sh, sp0, at); pour(sp0, { from: at || undefined, kids: [$('#sheet .grab'), ...$('#sheet-body').children] }); } }); }
+      queueMicrotask(() => { sp0.style.visibility = ''; if (g === sheetGen && !sh.hidden) { placeSheet(sh, sp0, at); if (swap) sheetMorph(swap, at); else pour(sp0, { from: at || undefined, kids: [$('#sheet .grab'), ...$('#sheet-body').children] }); } else if (swap) swap.w.remove(); }); }
     else tint(sp0, at || undefined);
+  } else if (swap) {
+    /* the same one drawn again (its title is the same) has nothing to fade: only its size can change */
+    const g = sheetGen, same = swap.title === (sh.querySelector('h3') || {}).textContent;
+    queueMicrotask(() => { if (g !== sheetGen || sh.hidden || same) { swap.w.remove(); if (g === sheetGen && !sh.hidden) panelMorph(sp0, { was: swap.box, body: $('#sheet-body') }); } else sheetMorph(swap, null); });
   }
   const f = $('#sheet-body').querySelector('input:not([type=hidden]),button'); if (f && matchMedia('(pointer:fine)').matches) f.focus(); }
 function closeSheet() {
@@ -3312,14 +3393,12 @@ function closeSheet() {
      sheet itself goes at once; what drains is a copy with nothing in it that can be pressed or found (liquid.js) */
   { const sh = $('#sheet'), sp = $('#sheet .sp'), src = sp._lqFrom; sp._lqFrom = null; lqStop(sp);
     if (!sh.hidden && !sp.style.transform && liquid() && src) {
-      const w = document.createElement('div'), sc = sh.querySelector('.scrim').cloneNode(false), c = sp.cloneNode(true);
-      w.className = sh.className + ' lq-sheet'; w.style.cssText = sh.style.cssText; w.setAttribute('aria-hidden', 'true'); w.inert = true;
-      husk(sc); husk(c);
-      c.style.animation = 'none'; w.append(sc, c); document.body.append(w); c.scrollTop = sp.scrollTop;
-      drain(c, { src, scrim: sc, clear: true, done: () => w.remove() });
+      /* a moment's grace: if the same tap opens the next one (a menu's item), this panel turns into it (openSheet) */
+      const g = sheetSwap = { ...sheetGhost(), src };
+      queueMicrotask(() => { if (sheetSwap === g) sheetSwap = null; if (!g.taken) drain(g.c, { src, scrim: g.sc, clear: true, done: () => g.w.remove() }); });
     } else if (src) unhide({ _lqFrom: src });
     undye(sp); }
-  $('#sheet').hidden = true; $('#sheet').classList.remove('at', 'hang', 'pop'); $('#sheet-body').innerHTML = ''; document.body.style.overflow = ''; const sp = $('#sheet .sp'); sp.style.transform = sp.style.transition = sp.style.animation = ''; const sc = $('#sheet .scrim'); sc.style.opacity = sc.style.transition = '';
+  $('#sheet').hidden = true; $('#sheet').classList.remove('at', 'hang', 'pop'); $('#sheet-body').innerHTML = ''; document.body.style.overflow = ''; const sp = $('#sheet .sp'); sp.style.transform = sp.style.transition = sp.style.animation = ''; const sc = $('#sheet .scrim'); sc.style.opacity = sc.style.transition = sc.style.animation = ''; sheetH = 0;
   const after = sheetAfter; sheetAfter = null; if (after) after();
   const from = sheetFrom; sheetFrom = null; if (from && from.isConnected && from !== document.body && matchMedia('(pointer:fine)').matches) try { from.focus({ preventScroll: true }); } catch {}
   if (UPD.ready) setTimeout(updMaybe, 400); }
@@ -3601,7 +3680,7 @@ function dayPicker({ title, note, onPick, foot = [], marks = true }) {
     : `<p class="muted" style="margin-bottom:var(--s0)">Plan a split and its days show up here, ready to start with sets and reps filled in.</p>`}
     ${foot.length || !sp ? `<div class="btns st-foot">${foot.map((f, k) => `<button class="btn ${f.cls || 'line'}" data-st-foot="${k}">${esc(f.label)}</button>`).join('')}${sp ? '' : '<button class="btn" id="st-plan">Plan a split</button>'}</div>` : ''}`;
     fluidApply(body, prev);
-    body.querySelectorAll('[data-st-sp]').forEach(b => b.onclick = () => { sel = b.dataset.stSp; buzz(); draw(); });
+    body.querySelectorAll('[data-st-sp]').forEach(b => b.onclick = () => { const n = $$('.st-day', body).length; sel = b.dataset.stSp; buzz(); draw(); const l = $$('.st-day', body); riseIn(l.slice(n)); l.slice(0, n).forEach((d, i) => riseIn([...d.children], i * 14, 6, .3)); });
     body.querySelectorAll('[data-st-day]').forEach(b => b.onclick = () => { closeSheet(); onPick(sel, +b.dataset.stDay); });
     body.querySelectorAll('[data-st-foot]').forEach(b => b.onclick = () => { closeSheet(); foot[+b.dataset.stFoot].fn(); });
     body.querySelector('#st-plan')?.addEventListener('click', () => { closeSheet(); go('splits'); });
@@ -4545,7 +4624,8 @@ function deleteSplit(id, after) {
   }
   if (S.profile.nextDay && S.profile.nextDay.sp === id) { S.profile.nextDay = null; queue('p', 200); }
   if (S.profile.mainSplit === id) { S.profile.mainSplit = null; queue('p', 200); }
-  S.splits.delete(id); queue('sp:' + id, 0); compute(); after ? after() : render(false); toast('Split deleted');
+  S.splits.delete(id); queue('sp:' + id, 0); compute(); toast('Split deleted');
+  if (after) after(); else foldOut($$('#view .split-card').find(e => idIn(e) === id), () => render(false));
 }
 /* a split, or the record of a deleted one */
 const splitOf = id => (id && (S.splits.get(id) || (S.profile.splitArchive?.[id] && { id, ...S.profile.splitArchive[id], deleted: true }))) || null;
@@ -4582,9 +4662,10 @@ function dupSplit(id) {
 function templateSheet(tid) {
   const t = TEMPLATES.find(x => x.id === tid); if (!t) return;
   openSheet(`<div class="sh-h"><h3>${esc(t.name)}</h3>${xBtn()}</div>
-    <p class="muted" style="font-size:13px;margin-bottom:var(--s0)">${esc(t.desc)} Using it makes your own copy that you can rename, re-order and edit freely.</p>
-    <div class="tpl-days">${t.plan.map(([ty, exs], i) => `<div class="pd${exs ? '' : ' rest'}"><span class="lbl">Day ${i + 1}</span><b>${esc(ty)}</b>${exs ? `<span class="sub">${exs.map(e => `${esc(e[0])} ${e[1]}×${esc(e[2])}`).join(' · ')}</span>` : ''}</div>`).join('')}</div>
-    <div class="btns" style="margin-top:var(--s0)"><button class="btn lg" id="tpl-use">Use this template</button></div>`, r => {
+    <p class="muted" style="font-size:.88rem;margin:0">${esc(t.desc)} It becomes yours to rename, reorder and edit.</p>
+    ${dayCards(tplDays(t))}
+    <div class="sheet-foot tpl-foot"><button class="btn lg" id="tpl-use">Use this split</button></div>`, r => {
+    swFit(r.querySelector('.sw'));
     r.querySelector('#tpl-use').onclick = () => { closeSheet(); if (!splitRoom()) return; const sp = splitFromTemplate(t); go('split', sp.id); toast('Template added. Make it yours.'); };
   });
 }
@@ -4592,7 +4673,7 @@ function templateSheet(tid) {
 function mainSplit(id) {
   const sp = S.splits.get(id), i = sp ? sp.days.findIndex(d => !isRestDay(d)) : -1; if (i < 0) return toast('Give it a training day first');
   S.profile.mainSplit = id; S.profile.nextDay = sorted().some(s => s.splitId === id) ? { sp: id, i, at: Date.now() } : null;
-  queue('p', 200); render(false); if (S.view === 'splits') scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); toast(`${sp.name} is your split now`);
+  queue('p', 200); S.toTop = S.view === 'splits'; render(false); toast(`${sp.name} is your split now`);
 }
 function splitMenu(id) {
   const sp = S.splits.get(id); if (!sp) return;
@@ -4600,7 +4681,7 @@ function splitMenu(id) {
     ...(trainDays(sp).length && nextSplitDay()?.sp.id !== id ? [{ label: 'Switch to this split', fn: () => mainSplit(id) }] : []),
     ...(S.view === 'split' ? [] : [{ label: 'Edit split', fn: () => go('split', id) }, ...(OFFLINE ? [] : [{ label: 'Share', fn: () => shareSheet(id) }]), ...(trainDays(sp).length ? [{ label: 'Add to calendar', fn: () => calSheet(id) }] : [])]),
     { label: 'Duplicate', fn: () => dupSplit(id) },
-    { label: 'Delete split', warn: true, fn: () => confirmSheet('Delete split?', 'This deletes the plan and stops sharing it. Sessions you logged from it are kept, under its name.', 'Delete', () => deleteSplit(id, () => go('splits', null, { replace: true }))) }
+    { label: 'Delete split', warn: true, fn: () => confirmSheet('Delete split?', 'This deletes the plan and stops sharing it. Sessions you logged from it are kept, under its name.', 'Delete', () => deleteSplit(id, S.view === 'splits' ? null : () => go('splits', null, { replace: true }))) }
   ]);
 }
 /* a day's own menu: where it stands in the week, what kind of day it is, and linking its sets */
@@ -4909,7 +4990,7 @@ const ACT = {
   'open-ex': el => { if (!S.link) go('exercise', el.dataset.id); },
   'exm': el => pickMuscle(el.dataset.m),
   'map': (el, e) => { const m = bodyAt(el, e.clientX, e.clientY); if (m || S.exm) pickMuscle(m === S.exm ? '' : m || ''); },
-  'toggle-arch': () => { S.showArchived = !S.showArchived; $('#exlist').innerHTML = exList(); },
+  'toggle-arch': () => { S.showArchived = !S.showArchived; flowIn($('#view'), () => { $('#exlist').innerHTML = exList(); }); },
   'lib-menu': () => menuSheet('Exercise list', [
     { label: 'Edit muscle groups', hint: 'add, rename, remove', fn: editMuscles },
     { label: 'Restore default list', hint: 'adds back removed defaults', fn: async () => { if (S.local) return restoreDefaultsLocal(); const { data, error } = await sb.rpc('restore_default_exercises'); if (error) return toast('Couldn’t restore. Try again.'); await reloadLibrary(); toast(data ? `Restored ${plural(data, 'exercise')}` : 'Your default list is complete'); } },
@@ -5000,7 +5081,7 @@ const ACT = {
   'rest-pick': el => { const s = cur(); closeRestPick(); if (!s || s.endedAt) return; startRest(s, +el.dataset.s); $('.rest-fab')?.focus({ preventScroll: true }); },
   'new-split': () => splitRoom() && menuSheet('New split', [{ label: 'Blank split', hint: '3 empty days', fn: newSplit }, ...TEMPLATES.map(t => ({ label: t.name, hint: plural(t.days, 'day') + ' a week', fn: () => { const sp = splitFromTemplate(t); go('split', sp.id); toast('Template added. Make it yours.'); } }))]),
   'open-split': el => go('split', el.dataset.id),
-  'sw-dot': el => { const k = +el.dataset.k; if (S.sw) Object.assign(S.sw, { k, hold: Date.now() + 700 }); buzz(6); swGo(k); },
+  'sw-dot': el => { buzz(6); swGo(el.parentElement.previousElementSibling, +el.dataset.k); },
   'sn-edit': el => { const id = el.dataset.sp, i = +el.dataset.day; S.spAt = { id, i }; go('split', id); requestAnimationFrame(() => { if (S.view === 'split') spGo(i, false); }); },
   'sn-next': el => { const id = el.dataset.sp, i = +el.dataset.day; S.profile.nextDay = { sp: id, i, at: Date.now() }; queue('p', 200); render(false); toast(`Up next: ${S.splits.get(id)?.days[i]?.type || dayLabel(S.splits.get(id)?.days, i)}`); },
   'sn-usual': () => { S.profile.nextDay = null; queue('p', 200); render(false); toast('Following your split’s order'); },

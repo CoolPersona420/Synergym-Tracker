@@ -959,7 +959,7 @@ html[data-nav="tab-back"]::view-transition-old(root){animation-name:mf-out-r}
 /* ---------- phones: feel like an installed app ---------- */
 /* no pull-to-refresh or Android stretch: src/ui/rubber.js gives the page an iOS-style rubber band instead.
    iOS has its own, so it stays on there. */
-html{overscroll-behavior-y:none}
+html{overscroll-behavior:none}
 html.ios{overscroll-behavior-y:auto}
 button,a,label,input,select,textarea,[data-act]{touch-action:manipulation}
 /* a tap on a button's icon or picture is the button's own: on iPhone the haptic rides on the tap's click inside the
@@ -1224,8 +1224,6 @@ html[data-nav] #view.enter.vt-in .rv{animation-name:none}
 .split-card{position:relative}
 .split-card .sc-more{position:absolute;top:16px;right:16px}
 .split-card:has(.sc-more) h3{padding-right:3rem}
-.tpl-days{display:grid;gap:8px}
-.tpl-days .pd .sub{font-size:.8rem;color:var(--muted);white-space:normal}
 
 /* ---------- start a session ---------- */
 .st-splits{margin:8px 0 var(--s0)}
@@ -3460,13 +3458,16 @@ html.lite .ex.lit::after{content:none}
 .sn{position:relative;margin-top:12px}#view .sn .sc-main{display:grid;gap:3px;width:100%;padding:0 3.4rem 0 2px;text-align:left}.sn h3{font-size:1.3rem;line-height:1.2}.sn-s{font-size:.82rem;color:var(--muted)}.sn .sc-more{position:absolute;top:0;right:0}
 .sw{display:flex;gap:10px;margin:14px calc(-1*var(--gr)) 0 calc(-1*var(--gl));padding:0 var(--gr) 0 var(--gl);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gl);scrollbar-width:none;outline:0}.sw::-webkit-scrollbar{display:none}
 .sw-d{flex:0 0 calc(100% - 34px);display:flex;flex-direction:column;min-width:0;padding:18px;border-radius:var(--r-lg);background:var(--surface);scroll-snap-align:start;scroll-snap-stop:always}.sw-d:only-child{flex-basis:100%}
-.sw-d.nx{--ink:var(--solid-ink);--ink-2:color-mix(in srgb,var(--solid-ink) 84%,transparent);--muted:color-mix(in srgb,var(--solid-ink) 64%,transparent);background:var(--solid);color:var(--solid-ink)}
+.sw{--i0:var(--ink);--i2:var(--ink-2);--m0:var(--muted)}.sw-d{--bt:8%;position:relative}
+.sw-d.nx{--bt:15%;--ink:var(--solid-ink);--ink-2:color-mix(in srgb,var(--solid-ink) 84%,transparent);--muted:color-mix(in srgb,var(--solid-ink) 64%,transparent);background:var(--solid);color:var(--solid-ink)}
+/* the look a card had until a moment ago, over it and fading */
+.sw-d.sw-was{position:absolute;inset:0;z-index:1;pointer-events:none}.sw-was *{transition:none!important}.sw-was:not(.nx){--ink:var(--i0);--ink-2:var(--i2);--muted:var(--m0);color:var(--ink)}
 .sw-o{display:flex;flex-direction:column;flex:1;width:100%;text-align:left;color:inherit}.sw-h{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
 .sw-h b{min-width:0;font-size:2rem;font-weight:780;line-height:1.25;letter-spacing:-.02em;margin-block:-4px -2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sw-h em{flex:none;display:flex;align-items:center;gap:4px;font-style:normal;font-size:.85rem;color:var(--muted)}.sw-h em svg{width:14px;height:14px}.sw-h mark{padding:4px 11px;border-radius:99px;background:var(--ring);color:var(--ring-ink,#fff);font-size:.8rem;font-weight:650}
 .sw-w{display:block;padding:4px 0 18px;font-size:.88rem;line-height:1.4;color:var(--muted)}.sw-w span{display:block}.sw-l{display:block;width:100%}
 .sn-x{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-block:6px;font-size:.95rem}.sn-x span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2)}.sn-x b{font:600 1.08rem/1.2 var(--font-display);white-space:nowrap}
 .sw-a{display:flex;gap:8px;padding-top:16px}.sw-a .btn{flex:1 1 0;min-width:0;padding-inline:10px;white-space:nowrap}
-#view .sw-d .sw-a .btn.line{background:color-mix(in srgb,var(--ink) 8%,transparent);border-color:transparent;box-shadow:none;color:var(--ink)}#view .sw-d.nx .sw-a .btn.line{background:color-mix(in srgb,var(--solid-ink) 15%,transparent);color:var(--solid-ink)}
+#view .sw-d .sw-a .btn.line{background:color-mix(in srgb,var(--ink) var(--bt),transparent);border-color:transparent;box-shadow:none;color:var(--ink)}
 .sw-dots{display:flex;justify-content:center}.sw-dots button{display:grid;place-items:center;min-width:24px;height:34px;padding:0 4px}.sw-dots button::before{content:"";width:6px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 22%,var(--bg));transition:width .3s var(--ease),background .3s var(--ease)}.sw-dots [data-on]::before{width:18px;background:var(--ink)}
 .sn .btn.lg{width:100%;margin-top:4px}.sn-hint{margin:10px 0 0;font-size:.8rem;text-align:center;color:var(--muted)}
 .sn-r{border-radius:var(--r-lg);background:var(--surface);padding:14px 18px}#view .sn-r.rd{display:block;margin-top:0}.sn-r summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}.sn-r summary::-webkit-details-marker{display:none}.sn-r summary b{display:block;font-size:.95rem;font-weight:650}.sn-r summary small{display:block;padding-top:2px;font-size:.82rem;color:var(--muted)}.sn-r summary svg{flex:none;width:18px;height:18px;color:var(--muted);transition:rotate .3s var(--ease)}.sn-r[open] summary svg{rotate:180deg}.sn-r .bm-t{padding-top:16px}
@@ -3474,6 +3475,9 @@ html.lite .ex.lit::after{content:none}
 .rd{display:grid;gap:14px;margin-top:14px}.rd-h{display:flex;justify-content:space-between;align-items:baseline}.rd .bm-n{margin:0}.rd .bm-n b{font-size:2.1rem}.rd .bm-t{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px}#view .rd .bm-t span{display:grid}.rd .bm-t i{position:relative;background:color-mix(in srgb,var(--ink) 11%,var(--surface));overflow:hidden}.rd .bm-t i::after{content:"";position:absolute;inset:0;width:var(--w);border-radius:inherit;background:var(--ink)}.rd .no :is(em,b){color:var(--muted);font-weight:450}
 /* your other splits, and the templates: each its own soft block */
 #view[data-page="splits"] .split-card:not(.inv){border-color:transparent}.sc-use{width:100%}
+/* a template's days in its popup */
+#sheet .sw{margin:12px calc(var(--sp-pr)*-1) 0 calc(var(--sp-pl)*-1);padding:0 var(--sp-pr) 0 var(--sp-pl);scroll-padding-inline:var(--sp-pl)}#sheet .sw-d{flex:0 0 calc(100% - 20px);padding:16px}#sheet .sw-h b{font-size:1.6rem}#sheet .sw-w{padding-bottom:10px}#sheet .sn-x{padding-block:4px}
+.tpl-foot{margin-top:0;padding-top:4px}.tpl-foot .btn{width:100%}.sheet-foot.tpl-foot::before{top:0}
 @media (max-width:26rem){.daybar.many{gap:3px}.daybar.many span:not(.rest){padding:0 1px;font-size:.72rem;letter-spacing:-.01em}.daybar.many span.rest{margin-inline:1px}}
 .tp{display:block;width:100%;min-width:0;padding:14px 16px 16px;border-radius:var(--r-lg);background:var(--surface);text-align:left}.tp b{display:block;font-size:1.05rem;font-weight:680;line-height:1.25}.tp small{display:block;padding:2px 0 12px;font-size:.82rem;color:var(--muted)}.tp .daybar span:not(.rest){height:1.8rem;line-height:1.8rem}
 @media (min-width:48rem){
@@ -3481,3 +3485,7 @@ html.lite .ex.lit::after{content:none}
   .sw:not(.long)+.sw-dots{height:12px;visibility:hidden}.sn .btn.lg{width:auto;min-width:16rem}.sn-hint{text-align:left}
   .rd .bm-t{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px 28px}
 }
+
+/* a panel turning into the next one: its old words, fading where they were, with nothing of the panel around them */
+.lq-bare .sp{background:none!important;box-shadow:none!important;border-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.lq-bare .sp::before,.lq-bare .sp::after{content:none!important}

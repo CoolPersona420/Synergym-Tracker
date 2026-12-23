@@ -44,6 +44,7 @@ test('a swipe or a dot shows another day; Make next puts it up next, Usual order
   if (info.project.name === 'phone') {
     await page.locator('.sw-dots button').nth(2).click(); await expect.poll(() => dot(page)).toBe(2); await expect.poll(() => page.locator('.sw').evaluate(w => Math.round(w.scrollWidth - w.clientWidth - w.scrollLeft))).toBeLessThan(3);
     /* a finger straight after the dot: two cards back, one at a time */
+    await page.evaluate(() => scrollTo(0, 0));
     for (const k of [1, 0]) { const b = await page.locator('.sw').boundingBox(); await swipe(page, 80, b.y + 60, 230); await expect.poll(() => dot(page)).toBe(k); await expect.poll(() => left(page, k)).toBeLessThan(20); }
   }
   await cards(page).nth(2).getByText('Make next').click();
@@ -88,6 +89,23 @@ test('a new account gets one split picked for it, to use as it is', async ({ pag
   await expect(page.locator('.sn')).toContainText('A good first split for you'); const n = await name(page).textContent();
   await expect(page.locator('.sn .sw-a')).toHaveCount(0); expect(await page.locator('.tp').count()).toBeGreaterThan(3); await expect(page.locator('.tp', { has: page.locator('b', { hasText: n }) }).filter({ hasText: new RegExp('^' + n.replace(/[/+×]/g, '.') + '$') })).toHaveCount(0);
   await page.locator('[data-act="tpl-use"]').click(); await expect(page).toHaveURL(/\/splits\/[0-9a-f-]{36}/); await expect(page.locator('.sp-name')).toHaveValue(n);
+});
+
+test('a template opens as the same cards, with its button in reach however short the screen', async ({ page }) => {
+  const { fake } = data(); await page.setViewportSize({ width: 360, height: 600 }); await open(page, fake);
+  await page.locator('.tp', { hasText: 'Full Body ×3' }).click(); const c = page.locator('#sheet .sw-d'); await expect(c).toHaveCount(3);
+  await expect(c.first()).toContainText('Then a rest day'); await expect(page.locator('#tpl-use')).toBeInViewport({ ratio: 1 });
+  await page.locator('#sheet .sw-dots button').nth(1).click(); await expect(page.locator('#sheet .sw-dots button').nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect.poll(async () => Math.round((await c.nth(1).boundingBox()).x)).toBeLessThan(40);
+  /* the page's own cards behind it stay on the next day */
+  expect(await page.locator('#view .sw-dots button').evaluateAll(b => b.findIndex(x => x.hasAttribute('data-on')))).toBe(1);
+  await page.locator('#tpl-use').click(); await expect(page.locator('.sp-name')).toHaveValue('Full Body ×3');
+});
+
+test('on a tablet the dots point at the next day, also when the cards can’t scroll that far', async ({ page }) => {
+  const { A, fake } = data(); fake.splits[0].days = [...A.days.slice(0, 3), day('Upper', [[bench]]), rest()]; fake.sessions.push(sess(1, A.id, 1));
+  await page.setViewportSize({ width: 820, height: 1180 }); await open(page, fake);
+  await expect(nextCard(page).locator('.sw-h')).toContainText('Legs'); expect(await page.locator('.sw-dots button').evaluateAll(b => b.findIndex(x => x.hasAttribute('data-on')))).toBe(2);
 });
 
 test('six days with long names fit at any width, and nothing is divided by a line', async ({ page }) => {

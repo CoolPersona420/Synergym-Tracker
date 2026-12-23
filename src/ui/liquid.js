@@ -324,10 +324,52 @@ function pour1(el, { from, kids = [], small }) {
   a.addEventListener('finish', () => { if (el._lq !== anims) return; moving(el, false); sk && sk.t.remove(); });
   return a;
 }
+/* ---------- one panel into the next ----------
+   A menu that turns into the question it asks, or a popup whose content changed: the same panel goes from the box it
+   had (was) to the one it has now, on the spring. It really changes size, so its glass, rim, corners and shadow stay
+   true all the way; what's in it is laid out once, for the size it ends at, and keeps still on the screen while the
+   panel opens over it or closes in on it (body: what holds it; fade: how much of it shows at the start). src: what the last panel came from, from:
+   what this one belongs to, if that's another button. */
+export function morph(el, opts) { try { return morph1(el, opts); } catch { stop(el); return null; } }
+function morph1(el, { was, src, from, body, fade = 1 }) {
+  if (!liquid() || !el || !el.isConnected) return null;
+  stop(el);
+  if (src || from) { const s = src && (!from || src.el === from || !from.isConnected) ? src : sourceOf(from) || src; if (src && s !== src) show(src); el._lqFrom = s; dye(el, s); hide(s); }
+  const R = rectOf(el.getBoundingClientRect()); if (R.width < 4 || R.height < 4) return null;
+  const sh = el.parentElement, at = sh.classList.contains('at');
+  /* the edge it stands on: its size changes from there */
+  const ax = at ? 0 : .5, ay = at ? (sh.classList.contains('hang') ? 0 : 1) : getComputedStyle(sh).alignItems === 'center' ? .5 : 1;
+  if (was.top == null) was = { left: R.left, width: R.width, height: was.height, top: R.top + ay * (R.height - was.height) };
+  const sp = mfSpring(RESP, BOUNCE * .5), { xs, n, ms: duration } = sp, anims = [], op = t => num(fade + (1 - fade) * clamp((t - .18) / .48, 0, 1));
+  if (fade < 1 && body) anims.push(body.animate(xs.map((e, i) => ({ opacity: op(i / n), offset: i / n })), { duration }));
+  if (Math.abs(was.height - R.height) + Math.abs(was.width - R.width) + Math.abs(was.top - R.top) + Math.abs(was.left - R.left) > 2) {
+    const ks = [], bs = [];
+    xs.forEach((e, i) => {
+      const w = lerp(was.width, R.width, e), h = lerp(was.height, R.height, e), l = lerp(was.left, R.left, e), t = lerp(was.top, R.top, e), offset = i / n;
+      ks.push({ width: px(w), height: px(h), maxHeight: px(h), transform: `translate(${px(l - R.left - ax * (R.width - w))},${px(t - R.top - ay * (R.height - h))})`, offset });
+      bs.push({ transform: `translate(${px(R.left - l)},${px(R.top - t)})`, offset });
+    });
+    if (body) { body.style.width = body.offsetWidth + 'px'; anims.push(body.animate(bs, { duration })); }
+    el.style.overflow = 'hidden'; const off = el._lqOff = () => { el.style.overflow = ''; if (body) body.style.width = ''; };
+    const a = el.animate(ks, { duration }); anims.push(a);
+    a.addEventListener('finish', () => { if (el._lqOff === off) { off(); el._lqOff = null; } });
+  }
+  el._lq = anims; return anims;
+}
+/* still on its way: 'size' while it changes size, 'pour' while it opens or closes */
+export const running = el => (el && el._lq && el._lq.some(a => a.playState === 'running') ? (el._lqOff ? 'size' : 'pour') : '');
+/* on the page: something glides from (dx, dy) away to where it is now, or, new, rises into place and fades up. o: how
+   strong it starts. Handed over as keyframes on the same spring */
+export function glide(el, dx, dy, { o = 1, delay = 0, resp = RESP * 1.1 } = {}) {
+  if (!liquid() || !el) return null;
+  const { xs, n, ms } = mfSpring(resp, BOUNCE * .5);
+  return el.animate(xs.map((e, i) => ({ transform: `translate(${px((1 - e) * dx)},${px((1 - e) * dy)})`, opacity: num(o + (1 - o) * clamp(i / n / .55, 0, 1)), offset: i / n })), { duration: ms, delay, fill: 'backwards' });
+}
 /* stop a pour or drain still running on el */
 export function stop(el) {
   if (!el) return;
   if (el._lq) { for (const a of el._lq) a.cancel(); el._lq = null; el.style.transformOrigin = ''; }
+  if (el._lqOff) { el._lqOff(); el._lqOff = null; }
   el.classList.remove('lq-mv'); for (const v of ['--lq-fx', '--lq-fy']) el.style.removeProperty(v);
   for (const t of el.querySelectorAll(':scope > .lq-tint')) t.remove();
 }
