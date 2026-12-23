@@ -44,7 +44,7 @@ function mark(el) {
 export function tapped(ms = 900) { return last && T() - last.t < ms ? last : null; }
 
 /* ---------- buttons ---------- */
-const PRESS = '.btn,.chip,.opt,.fab,.nav-train .ring,.iconbtn,.xbtn,.row,.ss-set,.lb-d,.st-day,.stepper button,.rir-bar button,.cal-days button,.transport .tb,.rest-fab,.tfin,.dl-tog,.th-cur,.thx-c,.lb-jump,.mp-m,.guide-toc a,.rc-min,.toast-act';
+const PRESS = '.btn,.chip,.opt,.fab,.nav-train .ring,.iconbtn,.xbtn,.row,.ss-set,.lb-d,.st-day,.stepper button,.rir-bar button,.cal-days button,.transport .tb,.rest-fab,.tfin,.daybar.tabs button,.th-cur,.thx-c,.lb-jump,.mp-m,.guide-toc a,.rc-min,.toast-act';
 /* these have a press of their own (a slide, the dock's magnifier, the Home cards' focus); the floating buttons,
    the dock's + among them, all give the same way, and the rest timer like the other buttons in the session bar */
 const OWN = '.seg button,.auth-tabs button,.toggle,.nav-i,.nav-train,.eff button,#dash > *';
