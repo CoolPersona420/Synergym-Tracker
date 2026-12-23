@@ -24,13 +24,15 @@ const look = (page, sel, pseudo = null) => page.evaluate(([s, p]) => {
   return { bg: c.backgroundColor, bf: c.backdropFilter || c.webkitBackdropFilter || 'none' };
 }, [sel, pseudo]);
 
-test('in Chromium the session bar and the toast are glass that bends at the rim, each with its own map; the dock floats over a band where the page fades', async ({ page }) => {
+test('in Chromium the dock, the session bar and the toast are glass that bends at the rim, each with its own map; the dock floats over a band where the page fades', async ({ page }, info) => {
   await capable(page);
   const { live, fake } = account(); await login(page, fake, 'A');
   await expect(page.locator('html')).toHaveClass(/\brefract\b/);
-  /* the dock has no glass: no layer, no map, no loupe; behind it the page fades into its colour, with no blur */
-  await expect(page.locator('#nav > .lg-dock')).toHaveCount(0);
-  await expect(page.locator('#lg-defs filter#lg-dock, #lg-defs filter#lg-lens')).toHaveCount(0);
+  /* the phone dock is one clear pane under its icons; behind it the page fades into its colour, with no blur */
+  if (info.project.name === 'phone') {
+    await expect(page.locator('#lg-defs filter#lg-dk')).toHaveCount(1);
+    expect((await look(page, '#nav > .dock-g', '::before')).bf).toContain('url(');
+  }
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backdropFilter)).toBe('none');
   /* at rest the dock carries no page-transition name */
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#nav')).viewTransitionName)).toBe('none');
@@ -40,7 +42,7 @@ test('in Chromium the session bar and the toast are glass that bends at the rim,
   expect((await look(page, '#view .transport', '::before')).bf).toContain('url(');
   /* the glass is see-through, but never so clear the text on it is hard to read */
   const a = +((await look(page, '#view .transport', '::before')).bg.match(/[\d.]+\)$/) || ['1'])[0].replace(')', '');
-  expect(a).toBeGreaterThan(.35); expect(a).toBeLessThan(1);
+  expect(a).toBeGreaterThan(.55); expect(a).toBeLessThan(1);
   await page.evaluate(() => { const t = document.querySelector('#toast'); t.textContent = 'Set logged'; t.classList.add('show'); });
   await expect(page.locator('#lg-defs filter#lg-to')).toHaveCount(1);
 });
@@ -52,7 +54,7 @@ test('the glass, and the band behind the dock, take their colour from the theme'
   /* Nord's surface, #3B4252, at about half strength */
   expect((await look(page, '#toast', '::before')).bg).toMatch(/^(rgba\(59, 66, 82, 0\.\d+\)|color\(srgb 0\.23\d* 0\.25\d* 0\.32\d* \/ 0\.\d+\))$/);
   /* the band fades into Nord's page colour, #2E3440 */
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backgroundImage)).toMatch(/rgba\(46, 52, 64, 0\.8\)|color\(srgb 0\.18\d* 0\.20\d* 0\.25\d* \/ 0\.8\)/);
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backgroundImage)).toMatch(/color\(srgb 0\.18\d* 0\.20\d* 0\.25\d* \/ 0\.34\) 45%, rgb\(46, 52, 64\) 100%/);
 });
 
 test('sheets are a floating pane of solid paper on a phone: nothing behind shows through', async ({ page }) => {

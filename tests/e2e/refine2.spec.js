@@ -28,9 +28,9 @@ test('a new session shows a dash and no chart until its first set is logged; the
   await expect(page.locator('#sint .n')).toHaveText('–');
   await expect(page.locator('#stier')).toHaveText('No sets yet');
   await expect(page.locator('#wave')).toBeHidden();
-  /* the heading: which day first, the start time, a dot for live (and the word, for screen readers) */
+  /* the heading: which day and split, a dot for live (and the word, for screen readers); the bar has the start time */
   const meta = page.locator('.s-meta > span').first();
-  await expect(meta).toContainText(/^Day 2 · Push Pull · from \d\d[.:]\d\d · live$/);
+  await expect(meta).toHaveText(/^Day 2 · Push Pull · live$/);
   await expect(meta.locator('.live-d')).toBeVisible();
   await expect(meta.locator('.sr')).toHaveText(' · live');
   const lines = await meta.evaluate(e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight || '16')));
@@ -48,11 +48,10 @@ test('a new session shows a dash and no chart until its first set is logged; the
   await expect(page.locator('#wave')).toBeHidden();
 });
 
-test('Home and the start sheet say "Blank session", with an icon on Home', async ({ page }) => {
+test('Home starts the day that is next; a blank session is in the start sheet, and called that', async ({ page }) => {
   await login(page, setup(), 'A');
-  const blank = page.locator('.hero-cta [data-act="start"]');
-  await expect(blank).toHaveText('Blank session');
-  await expect(blank.locator('svg')).toHaveCount(1);
+  await expect(page.locator('.hero-cta .btn')).toHaveCount(1);
+  await expect(page.locator('.hero-cta .btn')).toHaveText(/^Start /);
   await page.locator('#nav .nav-train').click();
   await expect(page.locator('[data-st-foot="0"]')).toHaveText('Blank session');
 });

@@ -1,5 +1,5 @@
 // @ts-check
-/* Synergym Electro, the titles' own face: served with the app (so it works offline and without Google Fonts), and
+/* Synergym Title, the titles' own face (the app's own letters, heavier and wider): served with the app (so it works offline and without Google Fonts), and
    the way Home's name comes in when Home opens: brush, neon, katana or decode, a shuffled deck (src/lib/titlefx.js),
    on Home only */
 import { test, expect } from '@playwright/test';
@@ -19,18 +19,18 @@ const openHome = async page => {
 };
 const settle = page => page.locator(NAME).evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
 
-test('titles are set in Synergym Electro, served by the app itself', async ({ page }) => {
+test('titles are set in Synergym Title, served by the app itself', async ({ page }) => {
   /* without Google Fonts the face still loads: it is the app's own file */
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
-  const font = page.waitForResponse(r => r.url().endsWith('/fonts/SynergymElectro.woff2'));
+  const font = page.waitForResponse(r => r.url().endsWith('/fonts/SynergymTitle.woff2'));
   await login(page, new FakeSupabase(), 'A');
   expect((await font).status()).toBe(200);
   await tab(page, 'history').click();
   await expect(page.locator('.h1')).toHaveText(/Logbook/i);
-  expect(await style(page, '.h1', 'fontFamily')).toMatch(/^"?Synergym Electro"?,/);
+  expect(await style(page, '.h1', 'fontFamily')).toMatch(/^"?Synergym Title"?,/);
   /* one weight, never a faked bold */
   expect(await style(page, '.h1', 'fontSynthesisWeight')).toBe('none');
-  expect(await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('40px "Synergym Electro"'); })).toBe(true);
+  expect(await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('40px "Synergym Title"'); })).toBe(true);
 });
 
 test('Home brings the name in four ways, one per opening, each ending on the plain name', async ({ page }) => {
@@ -40,7 +40,7 @@ test('Home brings the name in four ways, one per opening, each ending on the pla
   await expect(page.locator(NAME)).toHaveText(/Alex/i);
   await expect(page.locator(`${NAME} .sr`)).toHaveText('Alex');
   await expect(page.locator(`${NAME} [aria-hidden] .gc`)).toHaveText(['A', 'l', 'e', 'x']);
-  expect(await style(page, NAME, 'fontFamily')).toMatch(/^"?Synergym Electro"?,/);
+  expect(await style(page, NAME, 'fontFamily')).toMatch(/^"?Synergym Title"?,/);
   const ink = await page.evaluate(() => { const s = document.createElement('span'); s.style.color = 'var(--title-ink)'; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; });
 
   /* brush: a mask sweeps across, ending with the whole name painted and no blur */

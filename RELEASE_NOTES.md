@@ -10,6 +10,31 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.9.0-alpha · 22 December 2026
+
+- **Home opens with today's workout:** its lifts, what to aim for, about how long it takes, and one **Start**. Your week
+  sits above it as a row of days, and your widgets are below. The sideways carousel and its dots are gone.
+- **Gestures:** swipe a set right to tick it or left to delete it (with **Undo**), hold an exercise's name for its menu,
+  pull a session down to put it away, and swipe between a split's days. Everything a gesture does also has a button.
+- **Liquid glass:** the dock, the session bar and messages are glass with a fine rim of light that turns as you scroll
+  and leans toward your finger. Slide along the dock and a lens follows. On Chrome the rim bends what's behind it; on
+  iPhone it's frosted, as Safari can't bend it.
+- **Sets come first in a session:** the big score is now one quiet line while you train, each set shows what you did
+  **last time** beside it, the tick is a full 44 px, and an exercise's extras (tags, setup note, replace) live in one ⋯.
+  Linking sets and making a session a deload moved to the session's ⋯.
+- **A session follows you:** on a phone, every other tab shows a small player over the dock with the next set and the
+  rest left. Tap it or swipe it up to go back in.
+- **The Logbook reads by week:** This week, Last week, then dates, each with its sessions and volume, the day at the left
+  of every row, and the week's name staying at the top as you scroll. One month is now under the **Date** filter.
+- **One card for a lift's max:** the 1RM, its line over time and the coach's next target together. A dot marks each record,
+  and sliding along the line reads any session. The same line shows cardio minutes.
+- **Splits, a day at a time:** on a phone each day has a tab and fills the page. A day's ⋯ moves it, rests it, links its
+  sets or joins it to the day before; a split's ⋯ shares, copies or deletes it.
+- **New titles:** in the app's own text face, heavier and wider, in a file less than half the
+  size of the old one. Two web fonts the app no longer uses are gone.
+- **Less of everything twice:** duplicate buttons on split cards, exercise rows and set rows are gone, each one still in
+  its menu, along with the styling left over from parts that no longer exist.
+
 ## 0.8.0-alpha · 21 December 2026
 
 - **A quieter look:** the app reads like a tool, not a template. Labels, dates, buttons and tags are in the

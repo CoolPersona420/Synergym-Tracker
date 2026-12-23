@@ -64,7 +64,7 @@ test('upright: scrolled to the end of every tab, nothing you can read or press i
     await page.waitForTimeout(500);
     /* the band reaches from the foot of the screen to well above the dock; at the end of the page everything ends above it */
     const band = await page.locator('#app > .dock-veil').evaluate(el => el.getBoundingClientRect().top);
-    expect(band, v).toBeLessThan(874 - 140);
+    expect(band, v).toBeLessThan(874 - 125);
     for (const t of await things(page, '#view *')) expect(t.bottom, `${v}: ${t.what}`).toBeLessThanOrEqual(band);
   }
   /* the band spans the screen edge to edge, and nothing runs past its sides */

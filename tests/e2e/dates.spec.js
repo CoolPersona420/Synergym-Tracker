@@ -1,5 +1,5 @@
-/* Go to month: one sheet that picks a month, for the Logbook's Calendar (its month name), its List (the calendar
-   button beside the filters) and the Consistency map (Ending). */
+/* Go to month: one sheet that picks a month, for the Logbook's Calendar (its month name), its List (One
+   month, in the Date filter) and the Consistency map (Ending). */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login } from './fake-supabase.js';
 
@@ -48,22 +48,29 @@ test('Calendar: the month name opens Go to month; a month you trained in has a d
   await expect(page.locator('.lb-jump')).toContainText(`${LONG[now.getMonth()]} ${now.getFullYear()}`);
 });
 
-test('List: the calendar button narrows the list to one month, shown as its Date filter; Any time clears it', async ({ page }) => {
+/* the List's filters › Date › One month */
+async function oneMonth(page) {
+  if (!await page.locator('.hf-c[data-k="date"]').isVisible()) await page.click('[data-act="hf-toggle"]');
+  await page.click('.hf-c[data-k="date"]');
+  await sheet(page).locator('[data-act="hf-month"]').click();
+}
+
+test('List: Date › One month narrows the list to one month, shown as its Date filter; Any time clears it', async ({ page }) => {
   const d = data(), { m, count } = lastMonth(d);
   await login(page, new FakeSupabase(d), 'A');
   await page.goto('/history');
-  await page.click('[data-act="hf-month"]');
+  await oneMonth(page);
   await expect(sheet(page).locator('[data-mp=""]')).toHaveText('Any time');
   await pick(page, m);
-  await expect(page.locator('.hf-mon')).toHaveClass(/(^| )on( |$)/);
+  await expect(page.locator('.hf-c[data-k="date"]')).toHaveClass(/(^| )on( |$)/);
   await expect(page.locator('.hf-c[data-k="date"]')).toContainText(`${MON[m.getMonth()]} ${m.getFullYear()}`);
   await expect(page.locator('.hf-n')).toHaveText(`${count} sessions found`);
-  await expect(page.locator('#hlist .lbl', { hasText: new RegExp(LONG[m.getMonth()], 'i') }).first()).toBeVisible();
+  await expect(page.locator('#hlist .month h2', { hasText: MON[m.getMonth()] }).first()).toBeVisible();
   /* the month picked shows as picked when the sheet opens again; Any time clears it */
-  await page.click('[data-act="hf-month"]');
+  await oneMonth(page);
   await expect(month(page, m)).toHaveClass(/(^| )on( |$)/);
   await sheet(page).locator('[data-mp=""]').click();
-  await expect(page.locator('.hf-mon')).not.toHaveClass(/(^| )on( |$)/);
+  await expect(page.locator('.hf-c[data-k="date"]')).not.toHaveClass(/(^| )on( |$)/);
   await expect(page.locator('.hf-n')).toHaveCount(0);
 });
 

@@ -30,11 +30,11 @@ test('phone: behind the dock the page fades into its colour, solid at the foot o
   const v = await veil.evaluate(el => { const r = el.getBoundingClientRect(), n = document.querySelector('#nav').getBoundingClientRect(), c = getComputedStyle(el);
     return { top: r.top, bottom: innerHeight - r.bottom, navTop: n.top, z: +c.zIndex, nz: +getComputedStyle(document.querySelector('#nav')).zIndex, pe: c.pointerEvents,
       bf: c.backdropFilter, layers: el.children.length, image: c.backgroundImage }; });
-  /* it reaches from the foot of the screen to well above the icons, under the dock, and never takes a tap */
-  expect(v.bottom).toBeLessThanOrEqual(0.5); expect(v.top).toBeLessThan(v.navTop - 40); expect(v.z).toBeLessThan(v.nz); expect(v.pe).toBe('none');
+  /* it reaches from the foot of the screen to above the dock, under the dock, and never takes a tap */
+  expect(v.bottom).toBeLessThanOrEqual(0.5); expect(v.top).toBeLessThan(v.navTop - 20); expect(v.z).toBeLessThan(v.nz); expect(v.pe).toBe('none');
   /* painted, not blurred: a fade from clear to the page colour, with nothing inside it */
   expect(v.bf).toBe('none'); expect(v.layers).toBe(0);
-  expect(v.image).toMatch(/^linear-gradient\(rgba\(0, 0, 0, 0\), .* 70%\)$/);
+  expect(v.image).toMatch(/^linear-gradient\(rgba\(0, 0, 0, 0\), .* 100%\)$/);
   /* scrolling down, it stays at the foot of the screen with the dock, the whole way */
   expect(await scrollSteps(page, 40)).toBeGreaterThan(200);
   expect(await veil.evaluate(el => Math.round(innerHeight - el.getBoundingClientRect().bottom))).toBe(0);
@@ -69,7 +69,7 @@ test('phone: changing tab, the band behind the dock stays put the whole way', as
   /* once it has changed, nothing is lifted out any more, and the band is the same fade */
   await expect(page.locator('html')).not.toHaveClass(/\bvt\b/, { timeout: 8000 });
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).viewTransitionName)).toBe('none');
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backgroundImage)).toMatch(/^linear-gradient\(.* 70%\)$/);
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backgroundImage)).toMatch(/^linear-gradient\(.* 100%\)$/);
 });
 
 test('phone: changing tab, the icon hops; the page fades up with no blur, a sheet pours from its button, and nothing is left blurred', async ({ page }, info) => {
@@ -124,7 +124,7 @@ test('phone: on a lite device the band is the same fade, and nothing in the app 
     const kf = [...document.styleSheets].flatMap(sh => { try { return walk(sh.cssRules); } catch { return []; } }).filter(r => r instanceof CSSKeyframesRule);
     return { image: c.backgroundImage, layers: el.children.length, n: kf.length, blurs: kf.filter(r => r.name !== 'g-brush' && /blur\(/.test(r.cssText)).map(r => r.name) }; });
   /* Nord's page colour, solid at the foot */
-  expect(v.image).toContain('rgb(46, 52, 64) 70%');
+  expect(v.image).toContain('rgb(46, 52, 64) 100%');
   expect(v.layers).toBe(0);
   expect(v.n).toBeGreaterThan(10);
   expect(v.blurs).toEqual([]);

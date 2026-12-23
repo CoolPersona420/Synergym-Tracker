@@ -61,8 +61,9 @@ test('the Home card is there by default and opens the full view', async ({ page 
   const card = page.locator('[data-w="month"]');
   await expect(card).toBeVisible();
   const early = new Date().getDate() <= 5;
-  await expect(card).toContainText(early ? `${monthName(1)} in review` : `${monthName(0)} so far`);
-  if (!early) await expect(card.locator('.mo-h')).toHaveText(`+3.1% stronger than in ${monthName(1)}`);
+  /* small by default: one figure, and what it's against */
+  await expect(card).toContainText(early ? monthName(1) : 'This month');
+  if (!early) await expect(card).toContainText(/\+3\.1%\s*stronger than/);
   await card.click();
   await expect(page).toHaveURL(/\/w\/month$/);
 });

@@ -127,14 +127,14 @@ test('drag an exercise within a split day', async ({ page }) => {
   await expect.poll(() => fake.splits.find(x => x.id === sp.id).days[0].exercises.map(e => e.name)).toEqual(['Overhead Press', 'Incline Dumbbell Press', 'Bench Press']);
 });
 
-test('a setup note stays with the exercise: added from its card, shown in every session and on its page', async ({ page }) => {
+test('a setup note stays with the exercise: added from its menu, shown in every session and on its page', async ({ page }) => {
   const { fake, ex } = await setup(page);
-  await page.locator('article[data-item="L2"] .tl-note').click();
+  await page.locator('article[data-item="L2"] [data-act="item-menu"]').click();
+  await page.locator('#sheet .menu button', { hasText: 'Setup note' }).click();
   await expect(page.locator('#sheet h3')).toHaveText('Overhead Press setup');
   await page.fill('#nt-v', 'Seat 4, elbows under the bar');
   await page.click('#nt-save');
   await expect(page.locator('article[data-item="L2"] .ex-note')).toContainText('Seat 4, elbows under the bar');
-  await expect(page.locator('article[data-item="L2"] .tl-note')).toHaveCount(0);
   await expect.poll(() => fake.exercises.find(e => e.id === ex.ohp.id).note).toBe('Seat 4, elbows under the bar');
   await page.goto('/exercises/' + ex.ohp.id);
   await expect(page.locator('.ex-pnote .ex-note')).toContainText('Seat 4');
@@ -147,7 +147,8 @@ test('a setup note stays with the exercise: added from its card, shown in every 
 test('warm-ups build to the working weight and never count toward records, intensity or volume', async ({ page }) => {
   const { saved } = await setup(page);
   const card = page.locator('[data-item="L2"]');
-  const strip = await page.locator('#strip').textContent();
+  await expect(page.locator('#sint')).toHaveText('100'); /* done counting up */
+  const nums = () => page.evaluate(() => [document.querySelector('#sint').textContent, document.querySelectorAll('#wave rect.wb').length]), was = await nums();
   await card.locator('[data-act="add-wu"]').click();
   /* 40%, 60% and 80% of 47.5 kg, rounded to 2.5 kg */
   await expect(card.locator('.set.wu .sno')).toHaveText(['W1', 'W2', 'W3']);
@@ -156,7 +157,7 @@ test('warm-ups build to the working weight and never count toward records, inten
   /* ticking one counts it as done, but the session's numbers don't move */
   await card.locator('.set.wu [data-act="done"]').first().click();
   await expect(card.locator('.set.wu').first()).toHaveClass(/done/);
-  expect(await page.locator('#strip').textContent()).toBe(strip);
+  expect(await nums()).toEqual(was);
   await expect.poll(() => saved().items[1].wu?.length).toBe(3);
   /* finishing keeps the warm-up that was done, apart from the working sets */
   await page.click('[data-act="finish"]');

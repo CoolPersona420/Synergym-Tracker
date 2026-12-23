@@ -43,37 +43,36 @@ test('the rest button sits in the bar before Finish, over nothing on the page; i
   expect(await page.locator('textarea.notes').evaluate(t => getComputedStyle(t).resize)).toBe('none');
 });
 
-test('on a phone, an exercise card has Tag and Note as plain words, and Plates on the add row', async ({ page }, info) => {
+test('on a phone, an exercise card is its name and its sets: Tags and Setup note are in its ⋯ menu, Plates on the add row', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'a phone-width card');
   await login(page, new FakeSupabase(history()), 'A');
   await startBench(page);
   const card = page.locator('article.ex').first();
-  await expect(card.locator('.tline.empty')).toHaveText('Tag');
-  await expect(card.locator('.tline.empty')).toHaveAttribute('aria-label', /^Tag it: /);
-  await expect(card.locator('.tl-note')).toHaveText('Note');
-  expect(await card.locator('.tline.empty').evaluate(e => getComputedStyle(e).borderTopStyle)).toBe('none');
-  const tops = await card.locator('.ex-f .btn').evaluateAll(bs => bs.map(b => Math.round(b.getBoundingClientRect().top)));
-  expect(new Set(tops).size).toBe(1);
+  await expect(card.locator('.tline')).toHaveCount(0);
   await expect(card.locator('.ex-f [data-act="plates"]')).toBeVisible();
+  /* the add row is one line */
+  const mids = await card.locator('.ex-f > *').evaluateAll(bs => bs.filter(b => b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 4); }));
+  expect(new Set(mids).size).toBe(1);
+  await card.locator('[data-act="item-menu"]').click();
+  await expect(page.locator('#sheet .menu button', { hasText: 'Tags' })).toBeVisible();
+  await expect(page.locator('#sheet .menu button', { hasText: 'Setup note' })).toBeVisible();
 });
 
-test('an exercise page: recent sets by weight, totals in one card; a lift never logged says so in the list', async ({ page }) => {
+test('an exercise page: recent sets by weight, totals on one line; a lift never logged says so in the list', async ({ page }) => {
   await login(page, new FakeSupabase(history()), 'A');
   await page.goto('/exercises'); await page.waitForSelector('.exrow');
   const bench = page.locator('.exrow', { has: page.locator('.n', { hasText: /^Bench Press$/ }) });
-  await expect(bench.locator('.sub')).toHaveText(/^Weighted · 2 sessions · last /);
+  await expect(bench.locator('.sub')).toHaveText(/^2 sessions · last /);
   await expect(bench.locator('.v')).toContainText('e1RM');
   /* one never logged: says so, with no number or dash beside it */
   const fresh = page.locator('.exrow', { has: page.locator('.sub', { hasText: 'not logged yet' }) }).first();
-  await expect(fresh.locator('.sub')).toHaveText(/^(Weighted|Bodyweight|Cardio) · not logged yet$/);
+  await expect(fresh.locator('.sub')).toHaveText(/^(Not logged yet|Bodyweight · not logged yet)$/);
   await expect(fresh.locator('.v')).toHaveCount(0);
   await expect(fresh).not.toContainText('—');
-  await bench.locator('[data-act="open-ex"]').click();
+  await bench.click();
   await page.waitForSelector('.hist-s');
   await expect(page.locator('.hist-s .sl')).toHaveText(['80 × 8, 7 · 82.5 × 5', '77.5 × 8, 8']);
-  /* the totals: one card of four cells, the numbers not boxed again inside */
-  const kv = page.locator('.kv-card');
-  await expect(kv.locator(':scope > div')).toHaveCount(4);
-  expect(await kv.locator('.term').first().evaluate(t => getComputedStyle(t).borderTopWidth)).toBe('0px');
-  await expect(kv.locator('.term.date')).toHaveCount(1);
+  /* the totals are one line under the records, not a card of their own */
+  await expect(page.locator('.kv-card')).toHaveCount(0);
+  await expect(page.locator('.rec-n')).toContainText('2 sessions');
 });

@@ -1624,7 +1624,7 @@ function coachRecovery(a, nx) {
   const rec = `<section class="card rv co-rec"><div class="card-h"><span class="lbl">Lighter weeks</span>${pill(REC[rk])}</div>
     <div class="co-meter" role="img" aria-label="${dl.weeks} of about ${dl.every} weeks"><i style="width:${pct}%"></i></div><p class="lbl co-mt">${dl.weeks} of ~${dl.every} weeks</p>
     <p class="co-lead">${esc(dl.reasons[0] || '')}</p>${dl.reasons.length > 1 ? whyList(dl.reasons.slice(1)) : ''}
-    ${rk === 'ask' ? '<p class="muted co-dl">It’s your call, one session at a time: switch on <b>Deload</b> in a session to make it lighter.</p>' : ''}
+    ${rk === 'ask' ? '<p class="muted co-dl">It’s your call, one session at a time: in a session’s <b>⋯</b>, choose <b>Make it a deload</b>.</p>' : ''}
     ${rk === 'now' || rk === 'off' || rk === 'soon' || rk === 'ask' ? `<details class="co-more co-how"${rk === 'soon' || rk === 'ask' ? '' : ' open'}><summary>${rk === 'off' ? 'How to take a week off' : 'How to deload'}</summary><p>${rk === 'off' ? HOW_DELOAD.off : HOW_DELOAD.deload}</p></details>` : ''}</section>`;
   const split = `<section class="card rv co-split"><div class="card-h"><span class="lbl">Your split${sp ? ' · ' + esc(sp.name) : ''}</span>${pill(SPLIT_ST[sc.status])}</div>
     ${sc.status !== 'none' ? `<p class="muted co-sub">${sc.weeks ? plural(sc.weeks, 'week') : 'Under a week'} on it · ${plural(sc.sessions, 'session')} · ${sc.perWeek} a week lately</p>` : ''}
@@ -1668,7 +1668,7 @@ function exNext(ex) {
   return `<p class="co-nx"><span class="lbl">Coach · next time</span><b>${tgtText(g, ex.kind === 'bw')}</b> · ${plural(g.sets, 'set')}<small>${WHY[g.why]}</small></p>`;
 }
 /* in a live session: why today's targets are lighter, or that a lift follows a goal's block */
-/* a deload is per session, and the lifter's call: the Deload switch in a session makes that session lighter (about
+/* a deload is per session, and the lifter's call: Make it a deload, in a session's ⋯, makes that session lighter (about
    10% off, half the sets) and marks it, in the Logbook, its calendar, on the session and in an exercise's history */
 const dlTag = s => s.deload ? '<span class="st-dl">Deload</span>' : '';
 /* the switch: on a live session's date line, and on a past session while editing it */
@@ -1949,7 +1949,7 @@ function monthLine(M) {
   return M.count ? `<b>${plural(M.count, 'session')}</b> in ${monName(M.from)}` : `Your first session in ${monName(M.from)} starts the count`;
 }
 const monthTitle = M => M.done ? `${monName(M.from)} in review` : `${monName(M.from)} so far`;
-const liftLine = l => `<div class="lw"><span>${esc(exName(l.exId) || 'Exercise')}</span><span class="muted">${fmtW(roundW(l.from))} → ${fmtW(roundW(l.to))}</span><b${l.pct < 0 ? ' class="dn"' : ''}>${pctTxt(l.pct)}</b></div>`;
+const liftLine = l => `<div class="wk-g"><span>${esc(exName(l.exId) || 'Exercise')}</span><span class="muted">${fmtW(roundW(l.from))} → ${fmtW(roundW(l.to))}</span><b${l.pct < 0 ? ' class="dn"' : ''}>${pctTxt(l.pct)}</b></div>`;
 /* sessions this week, the one count everywhere (Home's This week, the Coach, today's plan): from the start of the
    week you chose in Settings, each with a set logged, as the Week widget counts them */
 const weekCount = () => { const from = weekStart(Date.now()); return sorted().filter(s => s.startedAt >= from && logged(s)).length; };
@@ -2068,13 +2068,13 @@ const WIDGETS = {
     title: 'This week', desc: 'Sessions so far and the lifts that went up',
     card: (open, z) => { const W = thisWeek(), g = W.gains[0], tgt = S.profile.target || 3;
       if (z === 's') return wTile('This week', `${W.count}<small>/${tgt}</small>`, g ? gainText(g) : W.count ? plural(W.count, 'session') : 'Nothing logged yet', open);
-      const lines = W.gains.slice(0, z === 'l' ? 5 : 2).map(x => `<div class="lw"><span>${esc(exName(x.exId) || 'Exercise')}</span><b>+${fmtW(x.by)} ${unit()}</b></div>`).join('');
+      const lines = W.gains.slice(0, z === 'l' ? 5 : 2).map(x => `<div class="wk-g"><span>${esc(exName(x.exId) || 'Exercise')}</span><b>+${fmtW(x.by)} ${unit()}</b></div>`).join('');
       return wHead('This week', `${W.count}/${tgt} sessions`, open) + `<div class="wk-h"><b>${plural(W.count, 'session')}</b>${g ? ` · ${gainText(g)}` : ''}</div>`
         + (lines ? `<div class="wk-gs">${lines}</div>` : `<p class="muted wk-none">${W.count ? 'Beat a recent top weight and it shows up here.' : 'Your first session this week starts the count.'}</p>`)
         + (z === 'l' ? mkv([['volume', W.vol ? fmtVol(W.vol) : '–'], ['vs last week', volDelta(W)], ['lifts up', W.gains.length]]) : ''); },
     full: () => { const W = thisWeek(), from = weekStart(Date.now()), list = sorted().filter(s => s.items.length && s.startedAt >= from);
       return kvs([['Sessions', `${W.count}/${S.profile.target || 3}`], ['Volume', W.vol ? fmtVol(W.vol) : '–'], ['vs last week', volDelta(W)], ['Lifts up', W.gains.length]])
-        + wSect('Lifts that went up', W.gains.length ? `<div class="wk-gs">${W.gains.map(x => `<div class="lw"><span>${esc(exName(x.exId) || 'Exercise')}</span><span class="muted">${fmtW(x.from)} → ${fmtW(x.to)}</span><b>+${fmtW(x.by)} ${unit()}</b></div>`).join('')}</div>` : nothing('Compared with your best in the four weeks before. Nothing has gone up yet this week.'))
+        + wSect('Lifts that went up', W.gains.length ? `<div class="wk-gs">${W.gains.map(x => `<div class="wk-g"><span>${esc(exName(x.exId) || 'Exercise')}</span><span class="muted">${fmtW(x.from)} → ${fmtW(x.to)}</span><b>+${fmtW(x.by)} ${unit()}</b></div>`).join('')}</div>` : nothing('Compared with your best in the four weeks before. Nothing has gone up yet this week.'))
         + wSect('Sessions this week', list.length ? `<div class="list">${list.map(rowSession).join('')}</div>` : nothing('Nothing logged yet this week.')); }
   },
   month: {

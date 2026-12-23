@@ -215,7 +215,8 @@ test('it stays with the bar while scrolling, and only a live session has it: not
   await expect(page.locator('body')).not.toHaveClass(/dock-away/);
   expect(await fab(page).evaluate(el => el.getBoundingClientRect().bottom < innerHeight)).toBe(true);
 
-  await page.locator('[data-act="link-toggle"]').click();
+  await page.click('[data-act="sess-menu"]');
+  await page.locator('#sheet .menu button', { hasText: 'Link sets' }).click();
   await expect(page.locator('[data-act="link-cancel"]')).toBeVisible();
   await expect(fab(page)).toHaveCount(0);
   await page.locator('[data-act="link-cancel"]').click();

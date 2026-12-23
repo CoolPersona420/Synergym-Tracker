@@ -47,7 +47,7 @@ test('a run in any session: time always, the metrics you track, pace worked out,
   await expect(card.locator('.set-pr')).toContainText('Longest + Farthest + Fastest yet');
   await card.locator('[data-act="done"]').click();
   await expect(page.locator('#toast')).toContainText('run yet');
-  await expect(page.locator('#strip')).toContainText('35 min cardio');
+  await expect(page.locator('#tsum')).toContainText('35 min');
   await page.click('[data-act="finish"]');
   await expect.poll(() => sessRow(fake, id)?.ended_at).toBeTruthy();
   const it = sessRow(fake, id).items[0];
@@ -100,7 +100,7 @@ test('a cardio day in a split: minutes planned, and starting it hints the time',
   await expect(page.locator('.ex.cx [data-f="ct"]')).toHaveAttribute('placeholder', '45:00');
   /* ticking it takes the planned time */
   await page.locator('.ex.cx [data-act="done"]').click();
-  await expect(page.locator('#strip')).toContainText('45 min cardio');
+  await expect(page.locator('#tsum')).toContainText('45 min');
 });
 
 test('a cardio exercise has its own page: records, totals and recent bouts', async ({ page }) => {

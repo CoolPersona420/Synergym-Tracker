@@ -71,7 +71,7 @@ function liveSession() {
   return { fake: new FakeSupabase({ defaults: [], exercises: ex, sessions: [live] }), live };
 }
 
-test('the session bar shows when the session started over its sets and volume, Finish in the standout colour, and the rest counting down with no line under it', async ({ page }) => {
+test('the session bar shows when the session started over its sets and volume, Finish solid and the + in the standout colour, and the rest counting down with no line under it', async ({ page }) => {
   const { fake, live } = liveSession();
   await login(page, fake, 'A');
   await page.goto('/session/' + live.id);
@@ -82,8 +82,14 @@ test('the session bar shows when the session started over its sets and volume, F
   await expect(bar.locator('.tsum .tl')).toContainText(/started \d{1,2}[.:]\d{2}/i);
   await expect(bar.locator('.tsum .tl time')).toContainText(String(started[1]).padStart(2, '0'));
   await expect(bar.locator('.tsum .tv')).toContainText('6 sets');
-  const [fin, ring] = await page.evaluate(() => { const p = document.createElement('i'); p.style.background = 'var(--ring)'; document.body.append(p); const r = getComputedStyle(p).backgroundColor; p.remove(); return [getComputedStyle(document.querySelector('.tfin')).backgroundColor, r]; });
-  expect(fin).toBe(ring);
+  const [add, ring] = await page.evaluate(() => { const p = document.createElement('i'); p.style.background = 'var(--ring)'; document.body.append(p); const r = getComputedStyle(p).backgroundColor; p.remove(); return [getComputedStyle(document.querySelector('.transport .t-add')).backgroundColor, r]; });
+  expect(add).toBe(ring);
+  /* Finish is solid ink, its small square the +'s colour, or the words' where the two would be the same */
+  for (const th of ['light', 'dracula']) {
+    await page.evaluate(t => { document.documentElement.dataset.theme = t; }, th); await page.waitForTimeout(400);
+    const [bg, sq] = await page.evaluate(() => ['.tfin', '.tfin i'].map(s => getComputedStyle(document.querySelector(s)).backgroundColor));
+    expect(sq, th).not.toBe(bg);
+  }
   /* tick the last set: the rest timer starts and counts down in the bar; the countdown is the only progress shown,
      with no line along the bar */
   await page.locator('article.ex').first().locator('.chk').nth(2).click();

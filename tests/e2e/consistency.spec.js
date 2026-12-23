@@ -32,14 +32,14 @@ test('when a week off is due, the Coach says so everywhere: no "Train" beside "T
   await expect(page.locator('.co-hero')).toContainText('Make today a rest day');
 });
 
-test('"this week" is one count: Home’s This week and the Coach agree', async ({ page }) => {
+test('"this week" is one count: Home’s row of days and the Coach agree', async ({ page }) => {
   await login(page, new FakeSupabase(noBreak()), 'A');
   const n = await page.evaluate(() => {
     /* sessions since the start of this week (Monday by default) */
     const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime();
   });
   const fake = new FakeSupabase(noBreak()), expected = fake.sessions.filter(s => new Date(s.started_at).getTime() >= n).length;
-  await expect(page.locator('[data-w="coach"] [data-k="week"]')).toContainText(wkOf(expected));
+  await expect(page.locator('.wk-strip')).toHaveAttribute('aria-label', new RegExp(wkOf(expected)));
   await page.goto('/coach');
   await expect(page.locator('.co-hero')).toContainText(expected > 3 ? `${expected} this week · target 3` : `${expected} of 3 this week`);
 });
@@ -64,9 +64,6 @@ test('on a phone, small controls take a fingertip: a tap just beside them still 
   await login(page, new FakeSupabase(noBreak()), 'A');
   const near = async (sel, dx, dy) => page.evaluate(([sel, dx, dy]) => { const el = document.querySelector(sel); el.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = el.getBoundingClientRect();
     const hit = document.elementFromPoint(r.left + r.width / 2 + dx, r.top + r.height / 2 + dy); return !!hit && (hit === el || el.contains(hit)); }, [sel, dx, dy]);
-  /* Home's widget dots are 8px: 16px above one still picks it */
-  await expect(page.locator('.dash-dots button').nth(1)).toBeVisible();
-  expect(await near('.dash-dots button:nth-child(2)', 0, 16)).toBe(true);
   /* the date at the top opens today's summary from a little above or below it */
   expect(await near('.ts-open', 0, 15)).toBe(true);
   await page.goto('/settings');

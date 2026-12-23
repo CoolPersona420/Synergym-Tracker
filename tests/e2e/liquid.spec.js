@@ -63,7 +63,7 @@ test('Start a session opens at its + in its colour (red in Mono), solid and read
   await expect(sp(page)).not.toHaveClass(/\blq-dye\b/);
 });
 
-test('Add exercise hangs from its +, one solid colour; its header is clear until the list runs under it', async ({ page }) => {
+test('Add exercise stands on its + in the bar, one solid colour; its header is clear until the list runs under it', async ({ page }) => {
   await capable(page);
   const data = benchHistory();
   for (const n of ['Incline Press', 'Dumbbell Fly', 'Cable Crossover', 'Barbell Row', 'Lat Pulldown', 'Seated Row', 'Overhead Press', 'Lateral Raise', 'Squat', 'Leg Press', 'Leg Curl', 'Barbell Curl', 'Dips'])
@@ -74,10 +74,11 @@ test('Add exercise hangs from its +, one solid colour; its header is clear until
   await plus.click();
   await settled(page);
   const colour = await paint(plus);
-  await expect(page.locator('#sheet')).toHaveClass(/\bat\b.*\bhang\b|\bhang\b.*\bat\b/);
-  /* from the + where it is now (it keeps its place while hidden): the page may still have been settling when tapped */
-  const at = await plus.boundingBox(), box = await sp(page).boundingBox();
-  expect(Math.abs(box.y - at.y)).toBeLessThanOrEqual(2);
+  await expect(page.locator('#sheet')).toHaveClass(/\bat\b/);
+  await expect(page.locator('#sheet')).not.toHaveClass(/\bhang\b/);
+  /* its foot at the +'s, or 8px clear of the screen's, under the thumb that opened it */
+  const at = await plus.boundingBox(), box = await sp(page).boundingBox(), vh = page.viewportSize().height;
+  expect(Math.abs(box.y + box.height - Math.min(at.y + at.height, vh - 8))).toBeLessThanOrEqual(2);
   expect(await look(page)).toEqual({ dyed: true, bg: colour, blur: 'none' });
   expect(await legible(page)).toBeGreaterThanOrEqual(4.5);
   /* the header that stays put over the list has no colour of its own, so there's no strip above it or step below it */
@@ -224,10 +225,10 @@ const springOf = (page, sel) => page.evaluate(sel => new Promise(r => {
 
 test('a panel grows out of its button on a spring that settles without going visibly past, and goes back into it on one with no give', async ({ page }) => {
   await login(page, new FakeSupabase(benchHistory()), 'A');
-  await page.goto('/history'); await page.waitForTimeout(900);
-  const btn = await page.locator('[data-act="hf-month"]').boundingBox();
+  await page.goto('/logbook'); await page.waitForTimeout(900);
+  const btn = await page.locator('[data-act="lb-jump"]').boundingBox();
   const open = springOf(page, '#sheet .sp');
-  await page.click('[data-act="hf-month"]');
+  await page.click('[data-act="lb-jump"]');
   const o = await open; expect(o).not.toBeNull();
   const s = o.map(k => k.s);
   /* a frame about every 16 ms, worked out in the app, so it moves the same in every browser */

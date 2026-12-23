@@ -6,7 +6,7 @@ import { openLogbook, pickDay } from './logbook.js';
 
 const ago = n => Date.now() - n * 864e5;
 test('a session logged for yesterday from the Logbook shows up on Home, in History and on the exercise', async ({ page }) => {
-  const data = benchHistory(), ex = data.exercises[0], fake = new FakeSupabase(data);
+  const data = { ...benchHistory(), profile: { widgets: ['week:m', 'consistency:m', 'recent:m'] } }, ex = data.exercises[0], fake = new FakeSupabase(data);
   await login(page, fake, 'A');
   /* before: the week widget's count */
   const weekCount = () => page.locator('[data-w="week"]').innerText();

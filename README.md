@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.5.4 alpha" src="https://img.shields.io/badge/version-0.5.4_alpha-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.9.0 alpha" src="https://img.shields.io/badge/version-0.9.0_alpha-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with the consistency badge, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.8.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.8.0-alpha`)
+> **Version 0.9.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.9.0-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -40,14 +40,14 @@
     <td width="33%" valign="top">
       <img src="docs/readme/f-log.webp" alt="An exercise in a live session: last time and the target, sets, and a weight PR" width="100%">
       <h3>Log fast</h3>
-      Last time's numbers as hints and a target to beat. Records are judged as you type; warm-ups, supersets, drop
-      sets, tags and notes are a tap away.
+      Last time's set beside each one and a target to beat. Swipe a set right to tick it, left to delete it. Records are
+      judged as you type.
     </td>
     <td width="33%" valign="top">
-      <img src="docs/readme/f-today.webp" alt="Today's plan: the session in progress, the week so far and what's up next" width="100%">
-      <h3>Today's plan</h3>
-      Swipe Home down (or tap the date): what's in progress, the week so far, and the next day of your split with what
-      to lift.
+      <img src="docs/readme/f-today.webp" alt="Home: the week as a row of days, then today's workout with its lifts, targets and Start" width="100%">
+      <h3>Today, first</h3>
+      Home opens with today's workout: what to lift, what to aim for, and Start. Your week sits above it and your widgets
+      below.
     </td>
     <td width="33%" valign="top">
       <img src="docs/readme/f-coach.webp" alt="The Coach: today's call and the next session's targets" width="100%">
@@ -58,19 +58,19 @@
   </tr>
   <tr>
     <td width="33%" valign="top">
-      <img src="docs/readme/f-logbook.webp" alt="The Logbook list: every session with its intensity" width="100%">
+      <img src="docs/readme/f-logbook.webp" alt="The Logbook: sessions week by week, each with its intensity" width="100%">
       <h3>The Logbook</h3>
-      Every session as a list or a calendar, with search and filters. Edit any of them, or log a day you missed.
+      Every session week by week or on a calendar, with search and filters. Edit any of them, or log a day you missed.
     </td>
     <td width="33%" valign="top">
-      <img src="docs/readme/f-split.webp" alt="A split: Push / Pull / Legs with the coach's view of it" width="100%">
+      <img src="docs/readme/f-split.webp" alt="A split: its days as tabs, and one day's exercises, sets and reps" width="100%">
       <h3>Splits</h3>
-      Plan your week, start any day as a session, put it in your phone's calendar, and share it with another lifter.
+      Plan your week and swipe between its days, start any of them, put it in your phone's calendar, and share it.
     </td>
     <td width="33%" valign="top">
-      <img src="docs/readme/f-exercise.webp" alt="An exercise page: the estimated 1RM and next time's target" width="100%">
+      <img src="docs/readme/f-exercise.webp" alt="An exercise page: the estimated 1RM, its line over time with each record marked, and next time's target" width="100%">
       <h3>Records and your max</h3>
-      Weight and rep PRs for every lift, and an estimated max that updates itself, with the coach's next target.
+      Weight and rep PRs for every lift, and an estimated max that updates itself. Slide along its line to read any session.
     </td>
   </tr>
 </table>
@@ -81,24 +81,25 @@
   <img src="docs/readme/meter.gif" alt="Opening a session from the Logbook: its intensity counts up and the meter fills to 100" width="380">
 </p>
 
-Every session gets a score for how hard it was against your best. The meter beside it fills up to the score, in ink,
-and it sweeps on each time you open a session.
+Every session gets a score for how hard it was against your best. Open one from the Logbook and the meter beside it
+fills up to the score, in ink. While you train, the score is one quiet line, so your sets come first.
 
 ## Liquid Glass
 
-<img src="docs/readme/glass.webp" alt="Glass only where things float, in four themes: the session bar with its rest button and a toast above it, a session's menu as solid paper, and the floating dock, its icons swelling under a finger, the tab's name above them, over a band where the page fades" width="100%">
+<img src="docs/readme/glass.webp" alt="Glass only where things float, in four themes: the session bar with a message above it, a session's menu as solid paper, and the dock with its lens under a finger, the icons swelling and the tab's name above them" width="100%">
 
-The session bar and toasts are clear glass. On Android and computers (Chromium) they bend what lies behind them at the
-rim, like the edge of a thick lens. The phone dock has no bar at all: its icons float over a band at the foot of the
-screen where the page fades into the background, and sliding along them makes them swell like a Mac's dock.
+Glass is only for what floats: the dock, the bar and the small session player over it, and messages. On Android and
+computers (Chromium) it bends what lies behind it at the rim, like the edge of a thick lens. Each piece has a fine rim
+of light that turns with the page as you scroll and leans toward your finger, with a trace of colour at its edge, as cut
+glass has. Slide along the dock and a lens follows your finger, the icons swelling under it like a Mac's dock.
 Everything else is solid, so nothing behind it shows through. A sheet or menu is the colour of the button that opened
 it: the red + opens a red Start, the black + a black Add exercise, with its text in the button's text colour and
 everything on it remade from those two so it stays readable. A see-through button, or a card the colour of the page,
 opens plain paper. A sheet whose list scrolls under a header or a Save row (the
 exercise picker, Muscle groups, Tags) reads as one piece: the header is clear until the list runs under it, then the
 list fades away beneath it in the panel's colour. Round buttons and chips are lightly tinted with one hairline edge,
-and cards are flat: no sheen, no glow, no coloured fringe. Every tint comes from the theme. On iPhone the glass is
-frosted without the bending. Low-end devices, and anyone who turns on Reduce Transparency, get solid surfaces.
+and cards are flat paper. Every tint comes from the theme. On iPhone the glass is frosted, with the same rim of light and lens but
+without the bending, which Safari can't do. Low-end devices, and anyone who turns on Reduce Transparency, get solid surfaces.
 
 ## 19 themes
 
@@ -122,14 +123,16 @@ small preview of the app in its own colours, and a pick colours the whole app at
 
 - **Log sessions:** weight and reps per set (last time's numbers show as hints): type them, or slide a number
   sideways to dial it (a ruler rises over the row, a click for every 2.5 kg, 5 lb or rep; no top, so weight stops
-  only at 0). A tick finishes a set and shows the instant it's tapped. A rest timer counts down in the session bar:
+  only at 0). A tick finishes a set and shows the instant it's tapped; on a phone, swiping a set
+  right does the same and left deletes it, with Undo (`src/ui/setswipe.js`). Beside each set is what it was last time,
+  and its intensity once it's done. Holding an exercise's name opens its menu. A rest timer counts down in the session bar:
   −15 and +15 (hold to keep going), tap the time to skip it, a three-clack countdown and bowls at the end; it
   survives closing the app. The round rest button in the bar, just before Finish, starts a rest any time and pours
   out the rest card; hold it (or right-click) to pick this rest's length. Also drop sets, and linked sets that are
   named automatically (superset, giant set, drop set, rest-pause, pyramid). **⋯ › Replace exercise** swaps an
   exercise for another in the same place (the same
   muscle's listed first), keeping its sets; with sets already logged it asks whether to keep them and swap the
-  rest, or move them all. **+ Warm-up** adds warm-ups that build to the working weight (W1, W2…; never counted
+  rest, or move them all. **Warm-up** adds warm-ups that build to the working weight (W1, W2…; never counted
   toward records, intensity or volume); drag an exercise by its grip to reorder it (sessions and split days); an
   exercise in a session can carry **tags** (the machine, the grip, a belt, paused) for finding sessions again; they
   never change the numbers, carry over to the next session, filter an exercise's recent sets on its page (with that
@@ -154,6 +157,8 @@ small preview of the app in its own colours, and a pick colours the whole app at
   type them, and each exercise page shows its heaviest set, most reps and best reps by weight.
 - **Logbook filters:** in the List, filter by date (presets or any range), split (deleted ones too), exercise, muscle
   group, tag and PR kind, combined with search (which matches tags too).
+- **A session in the background:** on a phone, every other tab shows a small player over the dock with the next set and
+  the rest left. Tap it or swipe it up to go back in; pulling the session down from the top puts it away.
 - **Today's plan / summary:** swipe Home down on a phone (or tap the date) and a panel comes down from the
   top, following the finger; swipe it up to close. It's today's plan until the day's training is done, then
   today's summary: sessions, sets, volume and PRs, the week so far, and the split's next day with what to
@@ -169,14 +174,14 @@ small preview of the app in its own colours, and a pick colours the whole app at
 - **Intensity and records:** every set and session gets an intensity score against your best; each
   exercise has a 1RM: the higher of one you set by hand and your best set's
   estimate, so it updates itself when a set beats it (and follows a corrected set back down); the line under the
-  name shows the change in one piece (est. 1RM 131.5 → 134 kg ↑). Under the score, **Set by set** draws each
-  set's intensity grouped by exercise; in a live session the sets still to do are dots, so it shows how far
-  through you are.
+  name shows the change in one piece (est. 1RM 131.5 → 134 kg ↑). Under a finished session's score, **Set by set** draws each
+  set's intensity grouped by exercise. The 1RM's line on the exercise's page marks each record, and sliding along it
+  reads any session (`src/ui/scrub.js`).
 - **Splits:** weekly plans with days, exercises, sets and reps and linked groups (an exercise's **⋯ › Replace
   exercise** swaps it for another in the same place, keeping its sets, reps and link); start from a template,
   reorder days, and share by @username (an invitation, with an optional message, that the other person accepts,
-  saving a copy to their splits, or declines; the sender sees each answer) or by link. Home suggests the next day, or
-  pick one from Up next.
+  saving a copy to their splits, or declines; the sender sees each answer) or by link. On a phone its days sit a swipe apart, with a tab
+  for each. Home suggests the next day, or pick another from its card.
   **Calendar** adds a split's training days to the phone's own calendar as weekly events (an .ics file made on the
   device): pick the weekdays, a time and a reminder; each event's link (/go/…) opens that day's workout, started.
   A day can be marked "same day as" the one before for training twice a day (Day 1 · 2nd session).
@@ -186,18 +191,17 @@ small preview of the app in its own colours, and a pick colours the whole app at
 - **Rest days:** mark today as a rest day on Home; the start button turns into a moon and stars, and no
   session can be started until the rest day is undone.
 - **Catch-up:** open the app after a day with nothing logged and Home asks about it: the greeting names the gap
-  ("Friday's blank", "3 days blank") and the Up next place shows the last seven days as the Logbook calendar draws
+  ("Friday's blank", "3 days blank") and the place of today's workout shows the last seven days as the Logbook calendar draws
   them, each blank day outlined with a red dot. **Rest day** marks the picked day as rest (with Undo), **Log Friday**
   opens Log a session for that day, a tap picks another day, and **All rest** marks them all. It looks back six days,
   never before the first session or during a live one; ✕ hides it until tomorrow, and **Settings › Training › Ask
   about days I didn't log** turns it off. It stores nothing new: rest days are the profile's existing `rest_days`,
   and the switch and ✕ are kept on the device.
-- **Home:** a greeting with your name, which comes in a different way each time Home opens (a brush stroke, neon, a katana cut or a decode, in a shuffled order), and a second line that pushes you on, made from your own numbers: last time's set to beat on today's first lift, your place in the week, your streak, a tier close at hand, your goal and experience (after training it names a new PR, a finished week or what's next); your consistency badge, top right; the next session (once you've trained, today's session with its sets and volume), and widgets you choose and size: the coach, this week's summary, this month against last
+- **Home:** a greeting with your name, which comes in a different way each time Home opens (a brush stroke, neon, a katana cut or a decode, in a shuffled order), and a second line that pushes you on, made from your own numbers: last time's set to beat on today's first lift, your place in the week, your streak, a tier close at hand, your goal and experience (after training it names a new PR, a finished week or what's next); your consistency badge, top right; your week as a row of days; today's workout with its lifts, targets, about how long it takes and Start (once you've trained, today's session with its sets and volume), and widgets you choose and size: the coach, this week's summary, this month against last
   (how much stronger by each lift's best estimated 1RM, with sessions and volume against the same days; in a month's
   first five days it looks back at the month just gone),
   bodyweight trend, intensity, consistency (a year of it on a phone in two rows of half a year), volume, muscle focus, records, top lifts and your week's plan.
-  Each grows out of its card to fill the screen, with more detail, and shrinks back into the card when you go back. On a phone the widgets are a screen tall: scroll up and Home goes all the way
-  up, a widget filling the screen from just under the clock, and it snaps there or back to the greeting.
+  Each grows out of its card to fill the screen, with more detail, and shrinks back into the card when you go back.
 - **Consistency badge:** a wolf in a medal, six tiers from I to VI, from your consistency score (your weekly target met
   over your last 8 full weeks). The wolf wakes as you climb: asleep in a dotted ring at I, eyes open at II, red eyes at
   III, red compass points at IV, a black medal ringed in red points at V, gold points on a red sun at VI. II comes at a
@@ -226,15 +230,14 @@ small preview of the app in its own colours, and a pick colours the whole app at
   Records for longest, farthest and fastest pace; a page per cardio exercise; cardio days in a split with the
   minutes planned. Cardio counts toward the weekly target and streak (`src/lib/cardio.js`).
 - **Go to month:** tap the Logbook Calendar's month name to jump to any month (a dot marks the months you trained in);
-  the calendar button beside the List's search shows one month; and **Ending** on the opened Consistency map looks back
+  the List's **Date** filter shows one month; and **Ending** on the opened Consistency map looks back
   at the weeks up to any month, counted for that stretch.
 - **Editing or deleting a session:** swipe its row left in the Logbook (List or a day in the Calendar) for Edit and Delete (both beside
   the row on hover on a computer). Delete is also in any session's ⋯ menu, which opens at the ⋯; a live session has **Discard session** under its notes. It always
   asks first, right at the ⋯.
 - **Themes:** Auto (follows the device), ten named palettes, six from Sanzo Wada's *Dictionary of Color Combinations*
-  and two from Hokusai's *Great Wave* (Great Wave and Lotus). Every theme has the same glass:
-  light catches the top edge of cards and pools softly up from the bottom of them, and the floating controls are
-  Liquid Glass tinted with the theme's own colours.
+  and two from Hokusai's *Great Wave* (Great Wave and Lotus). The floating controls are Liquid Glass tinted with the
+  theme's own colours.
 - **Liquid motion:** calm and subtle: everything settles once and nothing bounces. Buttons give a little under your
   finger and ease back once. A panel comes out of the button you tap on a smooth spring that never goes past where it
   lands (it starts exactly on the button, leads slightly along its long side, and what's in it softens into focus as
@@ -328,13 +331,11 @@ progression, more set types, warm-ups, muscle balance and more.
   rim-bending maps are drawn in `src/ui/glass.js`).
   The wolf mascot is the logo, the splash and the app icon
   (`public/icon.svg` and the PNG icons). The wordmark is Teko Bold, slanted 12°. Titles, and your name on Home, are
-  **Synergym Electro**, the app's own face, in capitals (`public/fonts/SynergymElectro.woff2`, self-hosted so it
-  works offline). It is Electroharmonix by Ray Larabie (Typodermic), which he
-  released into the public domain (CC0), with its outlines thickened and drawn 1.2 times wider; Synergym Electro is
-  CC0 too. On Home the name comes in as the page opens, a different way each time from a shuffled deck
+  in the app's own text face, heavier and wider: **Synergym Title** (`public/fonts/SynergymTitle.woff2`, self-hosted so it
+  works offline), made from Zen Kaku Gothic New Black and, like it, under the SIL Open Font License
+  (`SynergymTitle-OFL.txt`). On Home the name comes in as the page opens, a different way each time from a shuffled deck
   (`src/lib/titlefx.js`): a dry-brush stroke, a neon flicker, a katana cut or a decode, never on a refresh and not with
-  Reduce Motion. Home's greeting is Teko like the
-  app's headings; the rest is Zen Kaku Gothic New, numbers Teko, labels
+  Reduce Motion. The rest is Zen Kaku Gothic New, big numbers Teko, and set lists
   Geist Mono.
 
 ## Run your own copy
@@ -437,7 +438,7 @@ Every release is tested on **Dev** before it goes live.
 | `src/main.js` | app state, screens, actions, saving and sync |
 | `src/lib/` | logic with no UI: the coach, progress suggestions, plates, bodyweight and weekly summary, data cleaning, export and import, profile mapping, offline storage and sync, error reports and stats |
 | `public/sw.js` | the service worker: the offline app shell |
-| `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock as its icons swell (`dockdrag.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps (`glass.js`) |
+| `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock as its icons swell (`dockdrag.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`) and sets, and pulling a session down (`setswipe.js`), sliding along a trend (`scrub.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps and its rim of light (`glass.js`) |
 | `src/data/` | starter split templates |
 | `android/twa/` | the Android app that wraps the live site (Trusted Web Activity); `public/.well-known/assetlinks.json` vouches for its signing key |
 | `android/bundled/` | the Android apps with the web app inside (Capacitor, `capacitor.config.json`), in two flavors: `local` (Synergym Local) and `offline` (Synergym Offline: its own package, name and manifest with no INTERNET permission, in `app/src/offline/`); `src/lib/native.js` adapts the page to them |
@@ -513,8 +514,7 @@ every coach hint goes, sessions show plain next-set suggestions, and goals are k
   intermediate, advanced), counted from the last break of 6+ days or the last lighter week, and straight
   away when half the main lifts stall or two keep falling. A full week off after 16 weeks without a break,
   or when lifts stay stuck after a recent deload. A deload is the lifter's call, one session at a time: when one is due the coach asks
-  in a live session (**Deload this session** or **Dismiss**) and nothing changes until they say so. The **Deload**
-  switch on a session's date line makes that session a deload (`sessions.deload`), marked **Deload** in the Logbook
+  in a live session (**Deload this session** or **Dismiss**) and nothing changes until they say so. **Make it a deload** in a session's ⋯ menu makes that session a deload (`sessions.deload`), marked **Deload** in the Logbook
   list and calendar, on the session and in an exercise's recent sets. In a deload session every target is about 10% lighter with half the sets. After a lighter week,
   stalls are ignored for two weeks while lifts bounce back. A week off that's due leads today's call (**Week
   off**, a rest day).

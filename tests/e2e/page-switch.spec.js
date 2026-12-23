@@ -68,7 +68,7 @@ test('a page opened from a list fades up into place, and going back it settles d
   await tab(page, 'exercises').click();
   await page.waitForFunction(() => !document.documentElement.classList.contains('vt'));
   const f = firstFrame(page);
-  await page.locator('.exrow [data-act="open-ex"]').first().click();
+  await page.locator('.exrow[data-act="open-ex"]').first().click();
   const r = await f;
   expect(r.nav).toBe('fwd');
   morphFade(r, 'mf-rise');

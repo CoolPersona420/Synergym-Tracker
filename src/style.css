@@ -542,7 +542,7 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:var
 #view.s-editing .set input,#view.s-editing .notes{animation:field-in .35s var(--ease) both}
 @keyframes field-in{from{background-color:transparent;border-color:transparent}}
 .ed-tag{color:var(--accent);font-weight:700}
-.transport.ed-bar{animation:bar-up .4s var(--ease) both}
+.transport.ed-bar{animation:bar-up .4s var(--ease) backwards}
 @keyframes bar-up{from{transform:translate(-50%,calc(100% + 1rem));opacity:0}}
 @media (prefers-reduced-motion:reduce){.s-edit.nudge,#view.s-editing .set input,#view.s-editing .notes,.transport.ed-bar{animation:none}}
 /* ---------- the session button ---------- */
@@ -1718,8 +1718,8 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
      finger. The swell follows the finger frame by frame, so it has no transition of its own */
   .nav.mag .nav-i{transform:translateX(var(--mx,0px)) scale(var(--ms,1));transition:translate var(--st),color .3s}
   .nav.drag .nav-i.on:not(.hot){color:var(--dock-idle)}
-  /* sliding, the tab's name has the space above the dock: the Start session hint steps out of its way */
-  .nav.drag .nav-train .nl{opacity:0;transition-duration:.12s}
+  /* sliding, the tab's name has the space above the dock: the Start session hint and the mini player step out of its way */
+  .nav.drag :is(.nav-train .nl,.mini){opacity:0;transition-duration:.12s}
   .nav.drag .nav-i.hot{color:var(--ink)}
   .nav.drag .nav-i.hot svg{filter:drop-shadow(var(--ca,0px) 0 0 rgba(255,72,48,.5)) drop-shadow(calc(-1 * var(--ca,0px)) 0 0 rgba(48,132,255,.5))}
   /* the name of the tab under the finger floats above it. It comes out of the icon and goes back into it the way a
@@ -2523,7 +2523,8 @@ html.lite .a-in,html.lite .chk.a-pop,html.lite .tsum.a-bump,html.lite .nav-badge
 .tfin{box-shadow:var(--key);transition:transform .6s var(--spring),box-shadow .3s var(--ease)}
 .tfin:active{transform:scale(.95);box-shadow:var(--key-down);transition-duration:.08s}
 .tfin[data-act="finish"]{padding:0 1.15rem}
-.tfin i{background:var(--ring)}
+/* the square is the +'s colour, except in the themes whose + is Finish's own colour: there it'd vanish */
+.tfin i{background:var(--stop)}
 @media (prefers-reduced-motion:reduce){.tsum .tl i{animation:none}}
 /* the rest button: a round button in the session bar, just before Finish, a light tint of the ink so it reads as one.
    It lights up in the accent while a rest runs. Held, it shows a row of lengths above it (.rest-pick). */
@@ -2672,8 +2673,8 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 
 /* ---------- the Start button is the one standout on every screen: themes that set --orb-ink give it their
    brightest colour; the rest keep their solid ---------- */
-:root{--ring:var(--solid);--ring-ink:var(--solid-ink)}
-:root[data-theme^="wada-"],:root[data-theme="kanagawa"],:root[data-theme="lotus"]{--ring:var(--orb-solid);--ring-ink:var(--orb-ink)}
+:root{--ring:var(--solid);--ring-ink:var(--solid-ink);--stop:var(--solid-ink)}
+:root[data-theme^="wada-"],:root[data-theme="kanagawa"],:root[data-theme="lotus"]{--ring:var(--orb-solid);--ring-ink:var(--orb-ink);--stop:var(--ring)}
 .nav-train .ring{background:var(--ring);color:var(--ring-ink)}
 /* on a phone the label floats beside the + as its own pill, in the same colour; wider, it's plain text in the bar */
 @media (max-width:47.99rem){.nav-train .nl{background:var(--ring);color:var(--ring-ink)}}
@@ -2686,25 +2687,25 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
   --ink:#0E0E0F; --ink-2:#44423E; --muted:#66635D;
   --accent:#0E0E0F; --on-accent:#FFFFFF; --solid:#0E0E0F; --solid-ink:#FFFFFF;
   --glass:rgba(238,237,233,.72); --heat0:#E2E0DA; --heat-ink:#0E0E0F;
-  --orb-solid:#D9241A; --orb-ink:#FFFFFF; --ring:var(--orb-solid); --ring-ink:var(--orb-ink)}
+  --orb-solid:#D9241A; --orb-ink:#FFFFFF; --ring:var(--orb-solid); --ring-ink:var(--orb-ink); --stop:var(--ring)}
 @media (prefers-color-scheme: dark){:root:not([data-theme]){
   --bg:#080808; --page:#080808; --surface:#161616; --surface-2:#222222; --field:#1B1B1B; --line:#2C2C2C;
   --ink:#F3F1EC; --ink-2:#B8B5AE; --muted:#88857F;
   --accent:#F3F1EC; --on-accent:#000000; --solid:#F3F1EC; --solid-ink:#000000;
   --glass:rgba(8,8,8,.7); --heat0:#1F1F1F; --heat-ink:#F3F1EC;
-  --orb-solid:#E8261A; --orb-ink:#FFFFFF; --ring:var(--orb-solid); --ring-ink:var(--orb-ink)}}
+  --orb-solid:#E8261A; --orb-ink:#FFFFFF; --ring:var(--orb-solid); --ring-ink:var(--orb-ink); --stop:var(--ring)}}
 :root[data-theme="dark"]{
   --bg:#080808; --page:#080808; --surface:#161616; --surface-2:#222222; --field:#1B1B1B; --line:#2C2C2C;
   --ink:#F3F1EC; --ink-2:#B8B5AE; --muted:#88857F;
   --accent:#F3F1EC; --on-accent:#000000; --solid:#F3F1EC; --solid-ink:#000000;
   --glass:rgba(8,8,8,.7); --heat0:#1F1F1F; --heat-ink:#F3F1EC;
-  --orb-solid:#E8261A; --orb-ink:#FFFFFF; --ring:var(--orb-solid); --ring-ink:var(--orb-ink)}
+  --orb-solid:#E8261A; --orb-ink:#FFFFFF; --ring:var(--orb-solid); --ring-ink:var(--orb-ink); --stop:var(--ring)}
 
 /* ---------- the wolf always stands out from what's behind it: light on dark, dark on light, its eyes red ---------- */
 .wolf-t .w-body{fill:var(--ink);stroke:var(--ink)}
 :root.is-dark .lockup .wolf{filter:drop-shadow(0 0 1.2rem color-mix(in srgb,var(--ink) 14%,transparent))}
 
-/* ---------- deloads are your call: a Deload switch on a live session's date line, and a question when one is due ---------- */
+/* ---------- deloads are your call: in a session's ⋯, and a question when one is due ---------- */
 .s-meta{display:flex;align-items:center;justify-content:space-between;gap:var(--s-1);flex-wrap:wrap}
 .co-band.co-ask{grid-template-columns:auto minmax(0,1fr);text-align:left;cursor:default}
 .co-band.co-ask > .btns{grid-column:1 / -1;margin:2px 0 0;justify-content:flex-end}
@@ -2811,6 +2812,8 @@ html.lite #view.enter .display .g-name[data-fx="brush"]{animation-name:g-brush-d
 @keyframes g-kat-hide{from{color:transparent}to{color:var(--title-ink)}}
 @keyframes g-kat-top{from{transform:translate(-2.2em,-.1em);opacity:0}25%{opacity:1}99%{opacity:1}to{transform:none;opacity:0}}
 @keyframes g-kat-bot{from{transform:translate(2.2em,.1em);opacity:0}25%{opacity:1}99%{opacity:1}to{transform:none;opacity:0}}
+/* the pieces come in from past the edges: clipped, or they'd widen the page on a narrow phone and push the dock along */
+@media (max-width:47.99rem){#view{overflow-x:clip}}
 /* Decode: each letter flickers through other letters and numbers of the face, then locks in with a brief glow, left
    to right. The stand-ins are drawn in each letter's place (::before), faded; three runs of them take turns */
 #view.enter .display .g-name[data-fx="decode"] .gc{position:relative;display:inline-block;
@@ -3001,6 +3004,9 @@ html.is-dark{--int-hot:#3DD68C}
 .dock-g::before,.transport::before,.mini::before,#toast::before{content:"";position:absolute;z-index:-1;inset:calc(-1 * var(--lg-m));pointer-events:none;background:var(--lg-frost);
   clip-path:inset(var(--lg-m) round var(--lg-r,999px));-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
 html.refract :is(.dock-g,.transport,.mini,#toast)::before{background:var(--lg-tint)}
+/* glass with words on it is thicker, so the page behind never gets into them; the dock has only icons and stays clear */
+.transport,.mini,#toast{--lg-blur:blur(6px)}
+html.refract :is(.transport,.mini,#toast)::before{background:color-mix(in srgb,var(--surface) 62%,transparent)}
 html.refract .dock-g::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-dk)}
 html.refract .mini::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-mn)}
 html.refract .transport::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-tr)}
@@ -3018,7 +3024,8 @@ html:not(.refract) :is(.dock-g,.transport,.mini,#toast)::before{inset:0;clip-pat
 .mini{display:none}
 @media (max-width:47.99rem){
   .mini{display:flex;position:absolute;left:0;right:0;bottom:calc(100% + 10px);height:3.5rem;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:999px;text-align:left;
-    touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;animation:mn-in .42s var(--mf-open) both}
+    touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+    animation:mn-in .42s var(--mf-open) backwards;transition:opacity .2s}
   .mn-i{flex:none;width:2.75rem;height:2.75rem;border-radius:50%;display:grid;place-items:center;background:var(--ring);color:var(--ring-ink)}
   .mn-i .ico{width:20px;height:20px}
   .mn-t{flex:1;min-width:0;display:grid;gap:1px;line-height:1.25}
@@ -3029,7 +3036,8 @@ html:not(.refract) :is(.dock-g,.transport,.mini,#toast)::before{inset:0;clip-pat
   body.has-mini #view{padding-bottom:13rem}
   body.has-mini .dock-veil{height:calc(10.5rem + env(safe-area-inset-bottom,0px))}
 }
-@keyframes mn-in{from{opacity:0;transform:translateY(16px)}}
+/* up from behind the dock, with no fade: a fade would switch its glass off until it ended */
+@keyframes mn-in{from{transform:translateY(calc(100% + .6rem))}}
 @media (prefers-reduced-motion:reduce){.mini{animation:none}}
 /* a set being swiped: what letting go will do comes in beside it */
 .sets.sw-in{overflow-x:clip}

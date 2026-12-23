@@ -12,11 +12,12 @@ const startEmptyWithBench = async page => {
   await page.waitForSelector('.ex .sugg');
 };
 
-test('login shows Home with the weekly summary', async ({ page }) => {
+test('login shows Home with the week as a row of days', async ({ page }) => {
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
-  await expect(page.locator('[data-w="week"]')).toBeVisible();
-  await expect(page.locator('[data-w="week"]')).toContainText(/session/);
+  await expect(page.locator('.wk-strip')).toBeVisible();
+  await expect(page.locator('.wk-strip .wk-d')).toHaveCount(7);
+  await expect(page.locator('.wk-strip')).toHaveAttribute('aria-label', /This week: .* sessions/);
 });
 
 test('next-set suggestion: last 80×8 → try 82.5×8, and Use fills the targets', async ({ page }) => {
@@ -24,8 +25,9 @@ test('next-set suggestion: last 80×8 → try 82.5×8, and Use fills the targets
   await login(page, fake, 'A');
   await startEmptyWithBench(page);
   const sugg = page.locator('.ex .sugg');
-  await expect(sugg).toContainText('80×8');
   await expect(sugg).toContainText('82.5×8');
+  /* what the set was last time stands beside it */
+  await expect(page.locator('.ex .set .int').first()).toHaveText('80×8');
   await sugg.locator('[data-act="sugg-use"]').click();
   await expect(page.locator('.ex .set input[data-f="w"]').first()).toHaveAttribute('placeholder', '82.5');
   await expect(page.locator('.ex .set input[data-f="r"]').first()).toHaveAttribute('placeholder', '8');

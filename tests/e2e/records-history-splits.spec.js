@@ -111,8 +111,9 @@ test('six splits is the limit: new split asks to delete one; past sessions keep 
   await page.locator('#sheet-body [data-act="close"]').first().click();
 
   /* history still names the deleted split, and can filter by it */
+  await page.goto('/session/' + fake.sessions[0].id);
+  await expect(page.locator('.s-meta')).toContainText('Plan 6');
   await page.goto('/history');
-  await expect(page.locator('#hlist .row').first()).toContainText('Plan 6');
   await page.locator('[data-act="hf-toggle"]').click();
   await page.locator('[data-act="hf-pick"][data-k="split"]').click();
   const opt = page.locator('#sheet-body .hf-o', { hasText: 'Plan 6' });
@@ -126,7 +127,8 @@ test('duplicating at the limit is blocked too', async ({ page }) => {
   sixSplits(fake);
   await login(page, fake, 'A');
   await page.goto('/splits');
-  await page.locator('[data-act="dup-split"]').first().click();
+  await page.locator('[data-act="split-menu"]').first().click();
+  await page.locator('#sheet .menu button', { hasText: 'Duplicate' }).click();
   await expect(page.locator('#sheet-body h3')).toHaveText('6 splits is the limit');
   expect(fake.splits).toHaveLength(6);
 });

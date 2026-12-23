@@ -30,10 +30,10 @@ const tap = async (page, loc) => {
 
 test('a panel opens at the button that opened it: down from one near the top, up from one near the bottom', async ({ page }) => {
   await login(page, new FakeSupabase(benchHistory()), 'A');
-  /* Go to month, at the top of the Logbook: the panel's top is the button's, and it spans the button */
-  await page.goto('/history');
+  /* Go to month, at the top of the Logbook's calendar: the panel's top is the button's, and it spans the button */
+  await page.goto('/logbook');
   await still(page);
-  const b = await tap(page, page.locator('[data-act="hf-month"]'));
+  const b = await tap(page, page.locator('[data-act="lb-jump"]'));
   const p = await panel(page);
   expect(p.at && p.hang).toBe(true);
   expect(Math.abs(p.top - b.y)).toBeLessThanOrEqual(2);

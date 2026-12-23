@@ -3,7 +3,6 @@ import { test, expect } from '@playwright/test';
 import crypto from 'node:crypto';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
 /* this week against the target of 3, as the app words it: "2 of 3", and past it "4 · target 3" */
-const wkOf = n => n > 3 ? `${n} · target 3` : `${n} of 3`;
 
 const day = n => new Date(Date.now() - n * 864e5).toISOString();
 const sets = (w, r, n = 3) => Array.from({ length: n }, (_, k) => ({ id: crypto.randomUUID().slice(0, 8) + k, w, r, done: true }));
@@ -53,6 +52,9 @@ test('after a run of training days the coach says rest, and one tap makes it a r
   await expect.poll(() => (fake.profiles[0].rest_days || []).length).toBe(1);
 });
 
+/* the session's own ⋯: Make it a deload, and back */
+const deloadMenu = async (page, label) => { await page.click('[data-act="sess-menu"]'); await page.locator('#sheet-body [data-mi]', { hasText: label }).click(); await expect(page.locator('#sheet')).toBeHidden(); };
+
 test('when lifts stall a deload is due, but it is the lifter’s call, one session at a time: asked, switched on, dismissed, switched off', async ({ page }, info) => {
   const h = benchHistory(), bench = h.exercises[0], squat = { id: crypto.randomUUID(), name: 'Back Squat', muscle: 'Quads', kind: 'w' };
   const flat = Array.from({ length: 9 }, (_, i) => session(41 - i * 5, [{ id: 'b' + i, exId: bench.id, sets: sets(80, 5) }, { id: 's' + i, exId: squat.id, sets: sets(100, 5) }]));
@@ -62,7 +64,7 @@ test('when lifts stall a deload is due, but it is the lifter’s call, one sessi
   if (info.project.name === 'phone') { await expect(page.locator('.co-tabs [data-t="recovery"] .co-dot')).toBeVisible(); await page.locator('.co-tabs [data-t="recovery"]').click(); }
   await expect(page.locator('.co-rec .co-pill')).toHaveText('Deload due');
   await expect(page.locator('.co-rec')).toContainText('2 of your 2 main lifts have stalled');
-  await expect(page.locator('.co-rec .co-dl')).toContainText('switch on Deload in a session');
+  await expect(page.locator('.co-rec .co-dl')).toContainText('choose Make it a deload');
   await page.goto('/');
   await page.locator('[data-act="start-menu"]:visible').first().click();
   await page.click('[data-st-foot="0"]');
@@ -71,22 +73,22 @@ test('when lifts stall a deload is due, but it is the lifter’s call, one sessi
   /* not switched on: full targets, and the session asks */
   await expect(page.locator('.ex .sugg')).not.toContainText('deload');
   await expect(page.locator('.co-band')).toContainText('Deload due');
-  await expect(page.locator('.dl-tog')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.s-meta .st-dl')).toHaveCount(0);
   await page.locator('.co-band [data-act="deload-tog"]').click();
   /* this session is a deload: lighter, fewer sets, the switch on, saved on the session */
   await expect(page.locator('.ex .sugg')).toContainText('deload');
   await expect(page.locator('.ex .sugg')).toContainText('72.5×5');
   await expect(page.locator('.co-band')).toContainText('Deload session');
-  await expect(page.locator('.dl-tog')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.s-meta .st-dl')).toHaveText('Deload');
   const live = () => fake.sessions.find(x => !x.ended_at);
   await expect.poll(() => live()?.deload).toBe(true);
   /* the banner has Dismiss, not End */
   await expect(page.locator('.co-band [data-act="deload-end"]')).toHaveCount(0);
   await page.locator('.co-band [data-act="band-dismiss"]').click();
   await expect(page.locator('.co-band')).toHaveCount(0);
-  await expect(page.locator('.dl-tog')).toHaveAttribute('aria-pressed', 'true');
-  /* the switch turns it off again, at any time */
-  await page.locator('.dl-tog').click();
+  await expect(page.locator('.s-meta .st-dl')).toBeVisible();
+  /* the session's ⋯ turns it off again, at any time */
+  await deloadMenu(page, 'Back to full targets');
   await expect(page.locator('.ex .sugg')).not.toContainText('deload');
   await expect.poll(() => live()?.deload).toBe(false);
 });
@@ -100,10 +102,10 @@ test('a deload is per session: yesterday’s deload session leaves today’s ful
   await page.click('[data-st-foot="0"]');
   await page.click('[data-act="add-ex"]');
   await page.locator('[data-act="pk-pick"]', { hasText: 'Bench Press' }).click();
-  await expect(page.locator('.dl-tog')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.s-meta .st-dl')).toHaveCount(0);
   await expect(page.locator('.ex .sugg')).not.toContainText('deload');
-  await page.locator('.dl-tog').click();
-  await expect(page.locator('.dl-tog')).toHaveAttribute('aria-pressed', 'true');
+  await deloadMenu(page, 'Make it a deload');
+  await expect(page.locator('.s-meta .st-dl')).toHaveText('Deload');
   await expect(page.locator('.ex .sugg')).toContainText('deload');
   await expect(page.locator('.co-band')).toContainText('Deload session');
   await expect.poll(() => fake.sessions.find(x => !x.ended_at)?.deload).toBe(true);
@@ -223,7 +225,7 @@ test('switching the coach off in Settings hides it everywhere, and on again brin
   /* Edit home doesn't offer it, and reordering keeps it saved for later */
   await page.locator('[data-act="edit-home"]').click();
   await expect(page.locator('.wrow[data-id="coach"]')).toHaveCount(0);
-  await page.locator('.wrow[data-id="intensity"] [data-wmv]').first().click();
+  await page.locator('.wrow[data-id="month"] [data-wmv]').first().click();
   await expect.poll(() => (fake.profiles[0].widgets || []).join(',')).toMatch(/^coach/);
   await page.locator('#sheet-body [data-act="close"]').first().click();
   /* a session from the split: the plain rule (last 80×8 → 82.5×8), no coach note */
@@ -263,19 +265,16 @@ test('on a phone the Coach opens full screen, with a close button that goes back
   }
 });
 
-test('the Coach card on Home: the call, then next, week, recovery and goal, each opening its part', async ({ page }) => {
+test('the Coach card on Home: the call, then recovery and goal, each opening its part; the next day is on the Today card, once', async ({ page }) => {
   const fake = withSplit();
   fake.profiles[0].lift_goals = [{ id: 'g', exId: fake.exercises[0].id, kg: 110, at: Date.now() - 864e5, from: 90 }];
   await login(page, fake, 'A');
   const card = page.locator('[data-w="coach"]');
   await expect(card).toContainText('Train');
-  await expect(card.locator('.co-wr[data-k="next"]')).toContainText('Push');
+  await expect(card.locator('.co-wr')).toHaveCount(2);
   /* the 110 kg goal puts bench in its Strength block: 4 reps at 80% of about 101 kg */
-  await expect(card.locator('.co-wr[data-k="next"]')).toContainText('Bench Press 80×4');
-  /* this week counts from its start (Monday by default), like Home's This week */
-  const from = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); })();
-  const inWeek = fake.sessions.filter(s => new Date(s.started_at).getTime() >= from).length;
-  await expect(card.locator('.co-wr[data-k="week"]')).toContainText(wkOf(inWeek));
+  await expect(page.locator('.td')).toContainText('Push');
+  await expect(page.locator('.td-l li', { hasText: 'Bench Press' })).toContainText('80 × 4');
   await expect(card.locator('.co-wr[data-k="recovery"]')).toContainText('weeks');
   await expect(card.locator('.co-wr[data-k="goal"]')).toContainText('110');
   await card.locator('.co-wr[data-k="goal"]').click();
@@ -290,7 +289,7 @@ test('a deload session carries a Deload status: in the Logbook, its calendar day
   await login(page, fake, 'A');
   await page.goto('/history');
   await expect(page.locator('#view .row[data-act="open"] .st-dl')).toHaveCount(1);
-  await expect(page.locator('#view .row[data-act="open"]', { has: page.locator('.st-dl') })).toContainText(new Date(dl.started_at).getDate() + '.');
+  await expect(page.locator('#view .row[data-act="open"]', { has: page.locator('.st-dl') }).locator('.rw-d b')).toHaveText(String(new Date(dl.started_at).getDate()));
   await page.locator('#view .hsearch input.search').fill('deload');
   if (await page.locator('#sheet').isVisible()) await page.keyboard.press('Escape');
   await expect(page.locator('#view .row[data-act="open"]')).toHaveCount(1);

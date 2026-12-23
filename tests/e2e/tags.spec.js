@@ -70,9 +70,12 @@ test('an exercise with no tags offers them; bodyweight works the same way', asyn
   const pull = { id: crypto.randomUUID(), name: 'Pull-up', muscle: 'Back', kind: 'bw' };
   const { live, item } = await setup(page, { extra: [pull] });
   const card = await add(page, live, 'Pull-up');
-  await expect(card.locator('.tline.empty')).toHaveText('Tag');
-  await expect(card.locator('.tline.empty')).toHaveAttribute('aria-label', 'Tag it: grip, paused, rings');
-  await card.locator('.tline.empty').click();
+  /* no empty line on the card: Tags is in its ⋯ menu, with ideas for this exercise */
+  await expect(card.locator('.tline')).toHaveCount(0);
+  await card.locator('[data-act="item-menu"]').click();
+  const tags = page.locator('#sheet .menu button', { hasText: 'Tags' });
+  await expect(tags).toContainText('grip, paused, rings');
+  await tags.click();
   await page.locator('.chip.sug', { hasText: 'Wide grip' }).click();
   await page.locator('[data-act="tg-close"]').click();
   await expect(card.locator('.tl-main .tc')).toHaveText(['Wide grip']);

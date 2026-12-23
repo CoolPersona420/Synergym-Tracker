@@ -70,10 +70,12 @@ test('a missed day: pick it, log a session, and it counts', async ({ page }) => 
   await page.click('[data-act="lb-log"]');
   await page.locator('#sheet button', { hasText: 'Blank session' }).click();
   await expect(page.locator('.ed-bar')).toContainText('Logging');
-  /* every feature: linking sets is there while logging */
-  await expect(page.locator('.ed-bar [data-act="link-toggle"]')).toBeVisible();
   await page.click('[data-act="add-ex"]');
   await page.locator(`[data-act="pk-pick"][data-id="${ex.id}"]`).click();
+  /* every feature: linking sets is there while logging, in the ⋯ menu */
+  await page.click('[data-act="sess-menu"]');
+  await expect(page.locator('#sheet button', { hasText: 'Link sets' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.locator('#view [data-act="done"]').first().click();
   await page.click('[data-act="edit-save"]');
   await expect(page.locator('#toast')).toContainText('Logged for');

@@ -91,7 +91,8 @@ test('Muscle groups\' Save row reaches the pane\'s bottom edge, with an edge beh
 test('the Tags sheet\'s Done row is the same, once it has opened', async ({ page }) => {
   await setup(page);
   await page.setViewportSize({ width: page.viewportSize().width, height: 430 });
-  await page.locator('[data-item="B1"] .tline.empty').click();
+  await page.click('[data-act="item-menu"][data-item="B1"]');
+  await page.locator('#sheet .menu button', { hasText: 'Tags' }).click();
   await expect(page.locator('[data-act="tg-close"]')).toBeVisible();
   await settled(page);
   /* its rows slide into place as it opens; once they have, the edge still knows there's more below */
@@ -109,14 +110,15 @@ test('the Tags sheet\'s Done row is the same, once it has opened', async ({ page
 
 test('a sheet opens at its top, not scrolled to where the last one was left', async ({ page }) => {
   await setup(page);
-  /* short enough that Tags scrolls too; it opens straight from its card, with no short menu on the way to reset it */
+  /* short enough that Tags scrolls too; it opens from the exercise's menu */
   await page.setViewportSize({ width: page.viewportSize().width, height: 430 });
   await openReplace(page);
   await scrollTo(page, 300);
   await expect.poll(() => sp(page).evaluate(e => e.scrollTop)).toBeGreaterThan(100);
   await page.keyboard.press('Escape');
   await expect(page.locator('#sheet')).toBeHidden();
-  await page.locator('[data-item="B1"] .tline.empty').click();
+  await page.click('[data-act="item-menu"][data-item="B1"]');
+  await page.locator('#sheet .menu button', { hasText: 'Tags' }).click();
   await expect(page.locator('[data-act="tg-close"]')).toBeVisible();
   expect(await sp(page).evaluate(e => e.scrollHeight - e.clientHeight)).toBeGreaterThan(0);
   expect(await sp(page).evaluate(e => e.scrollTop)).toBe(0);
