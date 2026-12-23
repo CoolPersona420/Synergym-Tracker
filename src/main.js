@@ -2118,9 +2118,8 @@ function vSession() {
     <button class="iconbtn" data-act="sess-menu" aria-label="Session options">${ICON.dots}</button></header>
   <div class="s-meta lbl rv"><span>${live ? `<i class="live-d" aria-hidden="true"></i>${sp ? `${dayLabel(sp.days, s.splitDay ?? 0)} · ${esc(sp.name)}` : fmtDate(s.startedAt)}<span class="sr"> · live</span>`
       : `${fmtDate(s.startedAt)} · ${fmtTime(s.startedAt)}${sp ? ` · ${esc(sp.name)} · ${dayLabel(sp.days, s.splitDay ?? 0)}` : ''} · ${ed ? '<b class="ed-tag">editing</b>' : 'completed'}`}</span>${dlTag(s)}${ro ? '' : sNow(s, a, live)}</div>${sessCoachBand(s)}
-  ${ro ? `<section class="s-hero rv"><div class="lbl">Session intensity</div>
-    <div class="s-int"><div class="bignum" id="sint">${big(intNum(a))}</div>${meterHTML(a.int)}</div>
-    <div class="tier" id="stier">${tierText(a)}</div></section>
+  ${ro ? `<section class="s-hero rv"><div class="lbl">Session intensity · <span class="tier" id="stier">${tierText(a)}</span></div>
+    <div class="s-int"><div class="bignum" id="sint">${big(intNum(a))}</div>${meterHTML(a.int)}</div></section>
   <div class="wave rv" id="wave"${waveOn(s) ? '' : ' hidden'}>${wave(s)}</div>
   <div class="strip rv" id="strip">${stripHTML(a)}</div>${finCard(s)}` : ''}
   <div class="items" data-ro-list="items">${s.items.map(it => isCardio(exOf(it.exId)) ? cardioCard(it) : exCard(it, gmap)).join('') || `<div class="empty rv"><b>No exercises yet.</b>${ro ? '' : 'Tap + below to add one from your library.'}</div>`}</div>
@@ -3864,18 +3863,17 @@ function finishSheet(s, undo) {
   const cmp = prev ? `Against last ${esc(sessName(prev))} · ${fmtDate(prev.startedAt)}` : rows.some(r => r.kind !== 'new') ? 'Against last time' : 'Top sets';
   let t = .82 + rows.length * .08;
   const html = `<div class="fin${calm() ? '' : ' fin-anim'}">
-    <div class="fin-h"><div class="fin-in" style="${D(.15)}"><span class="lbl">${DAYS[new Date(s.startedAt).getDay()].slice(0, 3)} · ${fmtDate(s.startedAt)} · ${min} min</span>
+    <div class="fin-h"><div class="fin-in" style="${D(.15)}"><span class="lbl">${DAYS[new Date(s.startedAt).getDay()].slice(0, 3)} · ${fmtDate(s.startedAt)} · ${!a.int && a.ct ? 'Cardio' : tier(a.int)}</span>
       <h3 class="fin-t"><svg class="fin-check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M7.2 12.4l3.2 3.2 6.4-6.6"/></svg>${name}, <span>done.</span></h3></div>${xBtn('fin-done', 'Done')}</div>
     ${a.sets ? `<div class="fin-int fin-in" style="${D(.3)}"><span class="n count" data-to="${Math.round(a.int)}" data-dec="0">${Math.round(a.int)}</span>${meterHTML(a.int).replace(' id="smeter"', '')}</div>` : ''}
-    <p class="fin-tier fin-in" style="${D(.38)}">${!a.int && a.ct ? 'Cardio' : tier(a.int)}${a.prs.length ? ` · <em class="pr">${plural(a.prs.length, 'PR')}</em>` : ''}</p>
     <div class="ts-kv fin-kv${tiles.length === 3 ? ' three' : ''}">${tiles.map(([v, l], i) => `<div class="fin-in" style="${D(.5 + i * .07)}"><b>${v}</b><span class="lbl">${l}</span></div>`).join('')}</div>
     ${rows.length ? `<span class="lbl fin-sub fin-in" style="${D(.75)}">${cmp}</span><div class="fin-rows">${rows.map((r, i) => `<div class="fin-row fin-in" style="${D(.82 + i * .08)}">
       <span class="nm"><b><span class="tx">${esc(r.ex.name)}</span>${r.pr ? `<span class="fin-pr" title="${PR_LABEL[r.pr.kind]}">PR</span>` : ''}</b>${r.was ? `<small>was ${topTxt(r.was, r.ex)}${!prev || r.from.id !== prev.id ? ` · ${fmtDate(r.from.startedAt)}` : ''}</small>` : ''}</span>
       <span class="set">${topTxt(r.top, r.ex)}</span>${chgChip(r)}</div>`).join('')}</div>` : ''}
-    ${nx || tg.length ? `<span class="lbl fin-sub fin-in" style="${D(t += .1)}">Next</span><div class="fin-next fin-in" style="${D(t += .06)}">
+    ${nx || tg.length ? `<div class="fin-next fin-in" style="${D(t += .1)}">
       ${nx ? `<div class="up"><b>${esc(nx.type)}</b><span>Up next · ${esc(nx.day)} · ${esc(nx.split)}</span></div>` : ''}
       ${tg.length ? `<div><span class="lbl">${name} next time · ${tgLabel(tg)}</span><div class="fin-tg">${tg.map(x => `<span>${esc(x.ex.name)} <b>${topTxt(x.n, x.ex)}</b></span>`).join('')}</div></div>` : ''}</div>` : ''}
-    <div class="btns fin-in" style="${D(t + .1)}"><button class="btn line" id="fs-undo">${roll('Undo finish')}</button><button class="btn" data-act="fin-done">${roll('Done')}</button></div></div>`;
+    <div class="btns sheet-foot" style="${D(t + .1)}"><button class="btn line" id="fs-undo">${roll('Undo finish')}</button><button class="btn" data-act="fin-done">${roll('Done')}</button></div></div>`;
   openSheet(html, r => {
     sheetAfter = finSettle;
     if (S.fin === s.id && S.view === 'session' && S.arg === s.id) $('#view').classList.add('fin-pre');

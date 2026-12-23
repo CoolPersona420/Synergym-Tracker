@@ -436,8 +436,8 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:var
 .s-name:focus{background:var(--surface)}
 .s-name::placeholder{color:var(--ink)}
 .s-meta{padding:0 4px 4px calc(2.6rem + var(--s-1) + 6px)}
-.s-hero{padding-block:var(--s1) var(--s-1)}
-.s-hero .tier{margin-top:var(--s-1);font-size:.9rem;color:var(--ink-2)}
+.s-hero{padding-block:var(--s0) var(--s-1)}
+.s-hero .tier{color:var(--ink-2)}
 .wave{margin-block:var(--s-1) var(--s-2)}
 .wave .lbl{margin-bottom:6px}
 .nw{white-space:nowrap}
@@ -2629,13 +2629,11 @@ html.is-dark{--int-hot:#3DD68C}
 .s-int{display:flex;align-items:flex-end;gap:var(--s0);margin-top:10px}
 .imeter{flex:1 1 auto;min-width:8.5rem;max-width:15rem;margin-bottom:.35rem}
 .im-bars{display:flex;align-items:flex-end;gap:3px;height:4rem}
-/* On a narrow phone the session's number, its meter and the + share one row: a three-figure number at full size
-   pushed the + off the screen and the whole page sideways (at 100 even on a 390 px iPhone). Under about 384 px
-   the number and the + scale with the card's width and the meter gives way, its bars closing up, so the row
-   always fits; from 412 px up nothing changes. */
+/* A finished session's number and its meter share the row: the number scales with the row's width and the meter takes
+   the rest of it, its bars closing up when that's narrow, so three figures fit too. */
 .s-hero{container:shero/inline-size}
 .s-hero .bignum .n{font-size:min(clamp(5rem,22vw,8.5rem),24cqi)}
-.s-hero .imeter{flex:0 1 8.5rem;width:8.5rem;min-width:5.5rem}
+.s-hero .imeter{flex:1 1 8.5rem;min-width:5.5rem;max-width:26rem}
 @container shero (max-width:22rem){.s-hero .im-bars{gap:2px}.s-hero .s-int{gap:var(--s-1)}}
 .im-bars i{flex:1;height:var(--h);border-radius:2.5px;background:var(--line);transform-origin:50% 100%;
   transition:background-color .28s var(--ease)}
@@ -2665,14 +2663,13 @@ html.is-dark{--int-hot:#3DD68C}
 .fin-t span{color:var(--ink)}
 .fin-anim .fin-in{animation:fin-rise .6s cubic-bezier(.2,.8,.2,1) var(--d,0s) both}
 @keyframes fin-rise{from{opacity:0;transform:translateY(16px)}}
-.fin-int{display:flex;align-items:flex-end;gap:16px;margin:18px 0 4px}
+.fin-int{display:flex;align-items:flex-end;gap:16px;margin:14px 0 16px}
 .fin-int .n{font:700 4.4rem/.82 var(--font-display);font-variant-numeric:tabular-nums;color:var(--ink)}
-.fin-int .imeter{max-width:13rem;margin-bottom:.3rem}
+.fin-int .imeter{max-width:none;margin-bottom:.3rem}
 .fin-anim .fin-int .im-bars i.on{animation:seg-on .32s var(--ease) calc(var(--d) + 200ms) backwards}
-.fin-tier{color:var(--ink-2);font-size:.92rem;margin:4px 0 14px}
 .fin-kv{margin-bottom:0}
 .fin-kv b{font-size:1.35rem}
-.fin-sub{display:block;margin:20px 0 8px}
+.fin-sub{display:block;margin:16px 0 8px}
 .fin-rows{display:flex;flex-direction:column}
 .fin-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .fin-row:first-child{border-top:1px solid var(--line)}
@@ -2688,14 +2685,14 @@ html.is-dark{--int-hot:#3DD68C}
 .fin-ch.up{background:color-mix(in oklch,var(--int-hot) 16%,transparent);color:var(--int-hot)}
 .fin-anim .fin-row .fin-ch{animation:fin-chip .5s cubic-bezier(.34,1.56,.64,1) calc(var(--d) + .18s) both}
 @keyframes fin-chip{from{transform:scale(.4);opacity:0}}
-.fin-next{display:grid;gap:10px}
+.fin-next{display:grid;gap:12px;margin-top:16px}
 .fin-next .up{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
 .fin-next .up b,.fin-nx b{font-size:1.35rem;line-height:1}
 .fin-next .up span{color:var(--ink-2);font-size:.9rem}
 .fin-tg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .fin-tg span{padding:5px 9px;border-radius:999px;background:var(--surface-2);font-size:.8rem}
 .fin-tg b{font-weight:700}
-.fin .btns{margin-top:20px}
+.fin .btns{margin-top:14px;padding-top:10px}
 
 /* The finished session reads as done: small green ticks instead of buttons, no footers under the lifts and no bar,
    a card over the lifts (how it went on last time, what's next) and each lift's top set under its name.
