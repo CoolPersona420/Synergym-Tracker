@@ -58,9 +58,10 @@ export function swipeSets({ enabled = () => true, onDone, onDelete, buzz = () =>
   document.addEventListener('click', e => { if (performance.now() < swallowUntil && e.target instanceof Element && e.target.closest('.set')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 }
 
-/* Pull a live session down by its header to put it away: it keeps running, in the bar above the dock. The same pill
-   that says "Today's plan" on Home says what letting go will do. */
+/* Pull a live session down by its header to put it away: it keeps running, in the bar above the dock. A pill
+   under the top edge says what letting go will do. */
 export function pullAway({ canPull, run, text = 'Minimise', buzz = () => {} }) {
+  document.body.insertAdjacentHTML('beforeend', '<div id="pull-hint" aria-hidden="true"><span class="ph-i"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span><span class="ph-t"></span></div>');
   let g = null; const PULL = 96, hint = () => document.getElementById('pull-hint');
   const off = () => { const h = hint(); if (h) { h.classList.remove('show', 'armed'); h.style.opacity = '0'; } };
   addEventListener('touchstart', e => {

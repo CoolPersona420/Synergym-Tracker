@@ -25,16 +25,6 @@ test('“How the numbers work” closes from the top, without scrolling to the e
   await expect(page.locator('#sheet')).toBeHidden();
 });
 
-test('the today panel has a Close button on phones too', async ({ page }) => {
-  const fake = new FakeSupabase(benchHistory());
-  await login(page, fake, 'A');
-  await page.locator('.ts-open').click();
-  const close = page.locator('#tsheet .tsh-x');
-  await expect(close).toBeVisible();
-  await close.click();
-  await expect(page.locator('#tsheet')).toBeHidden();
-});
-
 test('one close button everywhere: the same round ✕, top right, named Close', async ({ page }, info) => {
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
@@ -57,9 +47,6 @@ test('one close button everywhere: the same round ✕, top right, named Close', 
   await expect(page.locator('#sheet')).toBeHidden();
   await page.goto('/w/week');
   await same('[data-act="w-close"]', 'a full-screen widget');
-  await page.goto('/');
-  await page.locator('.ts-open').click();
-  await same('#tsheet .tsh-x', 'the today panel');
   if (info.project.name === 'phone') { await page.goto('/coach'); await same('.co-top [data-act="coach-close"]', 'the Coach'); }
   /* no sheet header still has a text Close, Done or Later button */
   expect(await page.evaluate(() => [...document.querySelectorAll('.sh-h .btn')].map(b => b.textContent.trim()))).toEqual([]);

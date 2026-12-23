@@ -37,8 +37,8 @@ const firstFrame = page => page.evaluate(() => new Promise(res => {
 }));
 
 /* the old page fades out; the new one moves (up, or down going back) and fades in only as the old one has all but gone */
-const morphFade = (r, move) => {
-  expect(r.oldName).toBe('mf-out');
+const morphFade = (r, move, out = 'mf-out') => {
+  expect(r.oldName).toBe(out);
   expect(r.oldFades).toBe(true);
   expect(r.newNames).toEqual([move, 'mf-show']);
   expect(r.showsAt).toBeGreaterThanOrEqual(r.oldMs * 0.75);
@@ -48,16 +48,16 @@ const morphFade = (r, move) => {
   expect(r.opacity).toBe(1);
 };
 
-test('a tab change is a morph fade: the old page goes in a blink and the new one fades up, never both at once', async ({ page }) => {
+test('a tab change is a morph fade from the tab’s side of the dock: the old page goes in a blink, the new one comes in, never both at once', async ({ page }) => {
   await login(page, new FakeSupabase(), 'A');
   test.skip(!(await page.evaluate(() => 'startViewTransition' in document)), 'no view transitions in this browser');
   await expect(page.locator('#view.enter')).toBeVisible();
-  for (const [to, nav] of [['history', 'tab-fwd'], ['today', 'tab-back']]) {
+  for (const [to, nav, inn, out] of [['history', 'tab-fwd', 'mf-from-r', 'mf-out-l'], ['today', 'tab-back', 'mf-from-l', 'mf-out-r']]) {
     const f = firstFrame(page);
     await tab(page, to).click();
     const r = await f;
     expect(r.nav).toBe(nav);
-    morphFade(r, 'mf-rise');
+    morphFade(r, inn, out);
     await page.waitForFunction(() => !document.documentElement.classList.contains('vt'));
   }
 });

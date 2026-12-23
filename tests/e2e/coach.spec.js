@@ -216,12 +216,9 @@ test('switching the coach off in Settings hides it everywhere, and on again brin
   await expect(page.locator('#toast')).toContainText('Coach off');
   await expect.poll(() => fake.profiles[0].coach_on).toBe(false);
   await expect(page.locator('.toggle[data-act="coach-switch"]')).toHaveAttribute('aria-pressed', 'false');
-  /* Home: no card; the today panel: no coach line */
+  /* Home: no card */
   await page.goto('/');
   await expect(page.locator('[data-w="coach"]')).toHaveCount(0);
-  await page.locator('.ts-open').click();
-  await expect(page.locator('#tsheet .ts-coach')).toHaveCount(0);
-  await page.locator('#tsheet .tsh-x').click();
   /* the widget shelf doesn't offer it, and editing Home keeps it saved for later */
   await page.locator('[data-act="edit-home"]').click();
   await page.locator('.wbar-add').click();

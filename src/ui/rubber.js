@@ -9,7 +9,7 @@ const FIXED = '.transport,.ob-nav';
 /* resistance as in UIScrollView, and the stiffness of the (critically damped) spring back, in rad/s */
 const C = 0.55, W = 14;
 
-/* held(): another gesture (the today panel) has this touch, so leave it alone */
+/* held(): another gesture (a widget being moved) has this touch, so leave it alone */
 export function rubberBand(view, { ios = false, reduced = false, held = () => false } = {}) {
   if (ios) { document.documentElement.classList.add('ios'); return; }
   const se = document.scrollingElement || document.documentElement;

@@ -18,7 +18,6 @@ async function drag(page, y0, y1) {
   return () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 
-/* on Home a pull from the top brings down the today panel instead (records-history-splits.spec.js) */
 test('pulling past the top stretches the page with resistance, then it springs back', async ({ page }, info) => {
   phoneOnly(info);
   await login(page, new FakeSupabase(benchHistory()), 'A');
@@ -34,7 +33,6 @@ test('pulling past the top stretches the page with resistance, then it springs b
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#nav')).translate)).toBe('none');
   await lift();
   await expect.poll(() => topOf(page, el), { timeout: 3000 }).toBeCloseTo(before, 0);
-  await expect(page.locator('#tsheet')).toBeHidden();
 });
 
 test('pulling past the bottom lifts the page, then it springs back', async ({ page }, info) => {

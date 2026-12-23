@@ -4,6 +4,7 @@
    down still scrolls the page (style.css lets the browser have vertical moves only).
    The pill is the switch's ::before, placed by --x and --w (main.js, fluidApply); while dragging they follow the
    finger. Switches drawn without a pill just light the option under the finger. */
+import { lensHold, lensTo, lensDrop } from './lens.js';
 export function segDrag({ enabled = () => true, buzz = () => {} } = {}) {
   let g = null, swallowUntil = 0;
   const buttons = seg => [...seg.querySelectorAll(':scope > button')].filter(b => b.offsetWidth > 0 && !b.disabled);
@@ -30,6 +31,8 @@ export function segDrag({ enabled = () => true, buzz = () => {} } = {}) {
     const seg = e.target instanceof Element ? e.target.closest('.seg') : null; if (!seg) return;
     const bs = buttons(seg); if (bs.length < 2) return;
     g = { id: e.pointerId, seg, bs, x0: e.clientX, y0: e.clientY, on: false, f: 0, k: -1 };
+    /* pressed on the glass itself: it lifts under the finger */
+    if (e.target.closest('button.on')) { const h = g; h.hold = setTimeout(() => { if (g === h) h.lens = lensHold(seg); }, 70); }
   }, true);
   document.addEventListener('pointermove', e => {
     if (!g || e.pointerId !== g.id) return;
@@ -37,18 +40,18 @@ export function segDrag({ enabled = () => true, buzz = () => {} } = {}) {
       const dx = Math.abs(e.clientX - g.x0), dy = Math.abs(e.clientY - g.y0);
       if (dx < 8 && dy < 8) return;
       /* up or down: a scroll, not this */
-      if (dy >= dx) { g = null; return; }
+      if (dy >= dx) { clearTimeout(g.hold); if (g.lens) lensDrop(g.seg); g = null; return; }
       g.on = true; g.r = g.bs.map(b => b.getBoundingClientRect()); g.pill = g.seg.classList.contains('pill');
       try { g.seg.setPointerCapture(e.pointerId); } catch {}
-      g.seg.classList.add('drag');
+      g.seg.classList.add('drag'); clearTimeout(g.hold); if (g.pill) g.lens = lensHold(g.seg);
     }
     g.f = at(e.clientX, g);
-    if (g.pill) { const [x, w] = pillAt(g, g.f); g.seg.style.setProperty('--x', x + 'px'); g.seg.style.setProperty('--w', w + 'px'); }
+    if (g.pill) { const [x, w] = pillAt(g, g.f); g.seg.style.setProperty('--x', x + 'px'); g.seg.style.setProperty('--w', w + 'px'); if (g.lens) lensTo(g.seg, x, w); }
     const k = Math.round(g.f); if (k !== g.k) { g.k = k; light(g, k); buzz(6); }
   });
   const end = cancel => e => {
     if (!g || e.pointerId !== g.id) return;
-    const s = g; g = null; if (!s.on) return;
+    const s = g; g = null; clearTimeout(s.hold); if (!s.on) { if (s.lens) lensDrop(s.seg); return; }
     /* the click a drag ends with isn't a tap on an option */
     swallowUntil = performance.now() + 450;
     const pick = cancel ? s.bs.find(b => b.classList.contains('on')) : s.bs[Math.round(s.f)];
@@ -64,6 +67,7 @@ export function segDrag({ enabled = () => true, buzz = () => {} } = {}) {
       delete s.seg.dataset.dragAt;
       const on = s.seg.querySelector(':scope > button.on');
       if (s.pill && on) { s.seg.style.setProperty('--x', on.offsetLeft + 'px'); s.seg.style.setProperty('--w', on.offsetWidth + 'px'); }
+      if (s.lens) lensDrop(s.seg);
     }
   };
   document.addEventListener('pointerup', end(false));

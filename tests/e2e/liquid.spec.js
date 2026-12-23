@@ -197,18 +197,27 @@ test('an iPhone gets the motion: a panel moves with its shape and lands as frost
   expect((await look(page)).blur).toContain('blur(');
   await expect(sp(page)).not.toHaveClass(/\blq-mv\b/);
   await page.keyboard.press('Escape'); await expect(page.locator('#sheet')).toBeHidden();
-  /* a segmented control's pill and a switch's knob */
+  /* a segmented control's pill and a switch's knob go across as a lens over what's under them (lens.js). An iPhone moves a
+     transform on a thread of its own but sizes on the page's, so the two must never be left to the browser to animate:
+     the lens is placed and sized together, frame by frame */
   await page.goto('/settings'); await page.waitForTimeout(900);
-  const seg = page.locator('.seg.pill:visible').first();
-  const pill = caught(page, () => document.getAnimations().filter(a => a.effect && a.effect.pseudoElement === '::before' && a.effect.target.closest('.seg')));
-  await seg.locator('button:not(.on)').first().click();
-  const pp = (await pill).flatMap(a => a.props);
-  expect(pp).toContain('left'); expect(pp).not.toContain('transform'); expect(pp).not.toContain('translate');
-  const tg = page.locator('.toggle:visible').first();
-  const knob = caught(page, () => document.getAnimations().filter(a => a.effect && a.effect.pseudoElement === '::after' && a.effect.target.classList.contains('toggle')));
-  await tg.click();
-  const kp = (await knob).flatMap(a => a.props);
-  expect(kp).toContain('left'); expect(kp).not.toContain('transform'); expect(kp).not.toContain('translate');
+  const seen = sel => page.evaluate(sel => new Promise(r => { const t0 = performance.now(), out = [];
+    const step = () => { const l = document.querySelector(sel + ' > .lens'); if (l) out.push({ x: new DOMMatrix(l.style.transform).e, w: parseFloat(l.style.width), up: +l.style.getPropertyValue('--l'), own: l.getAnimations().length, words: l.querySelectorAll('.lz-l').length, hid: l.getAttribute('aria-hidden') });
+      if ((out.length && !l) || performance.now() - t0 > 3000) return r(out); requestAnimationFrame(step); }; step(); }), sel);
+  const pill = seen('.seg'); await page.waitForTimeout(60);
+  const seg = page.locator('.seg.pill:visible').first(); await seg.locator('button:not(.on)').first().click();
+  const pp = await pill;
+  expect(pp.length).toBeGreaterThan(5);
+  expect(Math.max(...pp.map(f => f.x)) - Math.min(...pp.map(f => f.x))).toBeGreaterThan(15);
+  expect(Math.max(...pp.map(f => f.up))).toBeGreaterThan(.4);
+  expect(pp.every(f => f.own === 0 && f.hid === 'true')).toBe(true);
+  expect(pp[0].words).toBeGreaterThan(5);
+  const knob = seen('.toggle'); await page.waitForTimeout(60);
+  const tg = page.locator('.toggle:visible').first(); await tg.click();
+  const kp = await knob;
+  expect(kp.length).toBeGreaterThan(5); expect(kp.every(f => f.own === 0)).toBe(true);
+  /* set down, it leaves nothing behind */
+  await expect(page.locator('.lens')).toHaveCount(0);
   await tg.click();
 });
 

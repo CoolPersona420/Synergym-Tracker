@@ -14,6 +14,7 @@
    The light on the rims (initFringe, below) is one light for the whole screen: it follows the finger or the pointer
    and leans as the page scrolls, so the bright arc and its warm and cool ends travel along each rim, then rest. */
 import { LITE } from '../lib/env.js';
+import { rgbaOf } from './liquid.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 export const M = 12;            /* how far each glass layer reaches past its shape (style.css --lg-m) */
@@ -107,22 +108,78 @@ export function initGlass() {
   glassWatch();
 }
 
+/* ---------- what the glass picks up ----------
+   Glass has no colour of its own: it shows what is beside it. Eight places round each piece (five along its top, three
+   along its bottom) are looked up on the page as it is drawn: what is really beside it, on it or under it there, and its colour. The rim
+   carries those colours at those places and they bleed a little way in (style.css: --e0 to --e7), so a red button, a
+   record or a chart's bar sliding past lights the edge it passes and moves along it. Plain surfaces give nothing. */
+const SPOTS = [[0, -1], [.25, -1], [.5, -1], [.75, -1], [1, -1], [0, 1], [.5, 1], [1, 1]], OUT = 9;
+const seen = new Map(), GLASSY = '#nav > .dock-c, #nav > .mini, #view .transport, #toast, .dock-veil, .lens, .sheet .scrim';
+let paper = 0;
+const lightOf = c => (.299 * c[0] + .587 * c[1] + .114 * c[2]) / 255;
+/* an element's own colour, with how strongly it shows on glass (0 to 1): how vivid it is, and how far from the page */
+function colourOf(el) {
+  if (seen.has(el)) return seen.get(el);
+  const s = getComputedStyle(el), svg = el instanceof SVGElement && el.tagName !== 'svg';
+  let c = null;
+  for (const v of svg ? [s.fill, s.stroke] : [s.backgroundColor, el.dataset.glow != null ? s.color : '']) { const q = v && rgbaOf(v); if (q && q[3] > .4) { c = q; break; } }
+  let out = null;
+  if (c) { const vivid = (Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2])) / 255, k = Math.min(.95, vivid * 1.35 + Math.max(0, Math.abs(lightOf(c) - paper) - .25) * .5);
+    out = k > .1 ? `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${k.toFixed(2)})` : ''; }
+  seen.set(el, out); return out;
+}
+const NONE = 'rgba(0,0,0,0)';
+const faded = (c, k) => c.replace(/[\d.]+\)$/, a => (parseFloat(a) * k).toFixed(2) + ')');
+/* the first thing with a colour at a point: beside the glass, or (within) on it and then under it */
+function at(x, y, self, within) {
+  if (y <= 0 || y >= innerHeight) return '';
+  for (const e of document.elementsFromPoint(x, y)) {
+    if (e === self || (self.contains(e) ? !within : e.closest(GLASSY))) continue;
+    const q = colourOf(e); if (q !== null) return q;
+  }
+  return '';
+}
+function lookAround(el, r) {
+  const self = el.closest('.dock-c') || el;
+  SPOTS.forEach(([fx, side], i) => {
+    const edge = side < 0 ? r.top : r.bottom, x = Math.max(1, Math.min(innerWidth - 2, r.left + r.width * fx)), xi = Math.max(r.left + 14, Math.min(r.right - 14, x));
+    /* right beside it; else on it or under it, just inside the rim; else a little further off, fainter */
+    let c = at(x, edge + side * OUT, self, false);
+    if (!c) { c = at(xi, edge - side * 12, self, true); if (c) c = faded(c, .8); }
+    if (!c && side < 0) { c = at(x, edge - 30, self, false); if (c) c = faded(c, .55); }
+    put(el, i, c || NONE);
+  });
+}
+const put = (el, i, c) => { const k = '--e' + i; if (el.style.getPropertyValue(k) !== c) el.style.setProperty(k, c); };
+
 /* ---------- the light on the rims ----------
    Each rim's bright arc faces the light (--fa, its angle) and brightens while things move (--fe, 0 to 1). It runs only
    while something moves, on the two or three pieces of glass on screen, and not at all on a lite device or with
    Reduce motion, where the rims keep their resting light from the top left. */
 const LIT = '#nav > .dock-c s, #nav > .nav-train > .ring, #nav > .mini, #view .transport, #toast.show';
 const REST = 225;               /* degrees: where the light rests */
+const LOOK = 90;                /* ms between looks at what's around while the page moves */
+let nudge = () => {}, flare = () => {};
+/* the page was drawn again: look again, once it has settled */
+export const glassLook = () => nudge();
+/* something just happened at an element (a set ticked): the glass near it flares, facing it */
+export const glint = el => flare(el);
 export function initFringe({ calm = () => false } = {}) {
-  let raf = 0, skip = false, energy = 0, twist = 0, y0 = scrollY, light = null, hosts = [], at = new Map(), stale = true;
+  let raf = 0, skip = false, energy = 0, twist = 0, y0 = scrollY, light = null, hosts = [], at = new Map(), stale = true, looked = 0, later = 0;
   const measure = () => {
-    stale = false; hosts = [...document.querySelectorAll(LIT)].filter(el => el.offsetWidth).map(el => { const r = el.getBoundingClientRect(); return [el, r.left + r.width / 2, r.top + r.height / 2]; });
+    stale = false; hosts = [...document.querySelectorAll(LIT)].filter(el => el.offsetWidth).map(el => { const r = el.getBoundingClientRect(); return [el, r.left + r.width / 2, r.top + r.height / 2, r]; });
+  };
+  const look = () => {
+    looked = performance.now(); if (document.documentElement.classList.contains('vt')) return;
+    const p = rgbaOf(getComputedStyle(document.documentElement, '::after').backgroundColor); paper = p ? lightOf(p) : 0;
+    for (const [el, , , r] of hosts) lookAround(el, r);
   };
   const near = (a, b) => ((b - a + 540) % 360) - 180;
   const step = () => {
     /* every other frame is plenty for a light this faint, and half the work */
     if ((skip = !skip)) { raf = requestAnimationFrame(step); return; }
     raf = 0; if (stale) measure();
+    if (performance.now() - looked > LOOK) look();
     let busy = energy > .012;
     for (const [el, cx, cy] of hosts) {
       const goal = (light ? Math.atan2(light[0] - cx, cy - light[1]) * 180 / Math.PI + 360 : REST + 90) + twist, was = at.get(el) ?? REST + 90, d = near(was, goal), now = was + d * .3;
@@ -132,9 +189,17 @@ export function initFringe({ calm = () => false } = {}) {
     }
     energy *= .86; twist *= .9;
     if (busy) raf = requestAnimationFrame(step);
-    else { for (const [el] of hosts) el.style.setProperty('--fe', '0'); at = new Map(hosts.map(([el]) => [el, at.get(el)])); }
+    else { look(); seen.clear(); for (const [el] of hosts) el.style.setProperty('--fe', '0'); at = new Map(hosts.map(([el]) => [el, at.get(el)])); }
   };
-  const wake = e => { if (calm() || document.hidden) return; energy = Math.min(1, energy + e); if (!raf) { stale = true; raf = requestAnimationFrame(step); } };
+  const wake = e => { if (calm() || document.hidden) return; energy = Math.min(1, energy + e); if (!raf) { stale = true; seen.clear(); raf = requestAnimationFrame(step); } };
+  nudge = () => { if (calm() || looked > performance.now()) return; clearTimeout(later); later = setTimeout(() => { seen.clear(); stale = true; wake(.02); }, 260); };
+  /* its own colour lands on the glass where it faces it, and is gone in half a second */
+  flare = el => {
+    if (calm() || !el) return; const r = el.getBoundingClientRect(), x = r.left + r.width / 2; light = [x, r.top + r.height / 2]; seen.clear(); measure();
+    const c = colourOf(el); looked = performance.now() + 420;
+    if (c) for (const [h, , , b] of hosts) if (b.width > 160) { const n = Math.round(Math.max(0, Math.min(1, (x - b.left) / b.width)) * 4); for (const [d, k] of [[0, 1.6], [-1, .7], [1, .7]]) if (n + d >= 0 && n + d < 5) put(h, n + d, faded(c, k)); }
+    energy = 1; wake(1); clearTimeout(later); later = setTimeout(() => { stale = true; seen.clear(); looked = 0; wake(.05); }, 460);
+  };
   /* a page change scrolls to the top and a tap on the dock moves its capsule: the light sits those out */
   addEventListener('scroll', () => { const d = scrollY - y0; y0 = scrollY; if (document.documentElement.classList.contains('vt')) return; twist = Math.max(-70, Math.min(70, twist + d * .35)); wake(Math.min(.25, Math.abs(d) / 120)); }, { passive: true });
   addEventListener('pointermove', e => { light = [e.clientX, e.clientY]; wake(.05); }, { passive: true });

@@ -13,7 +13,6 @@ test('no errors on any screen or common action', async ({ page }, info) => {
   const routes = ['/', '/history', '/exercises', '/exercises/' + ex.id, '/splits', '/splits/' + h.splits[0].id, '/settings', '/guide', '/coach', '/coach/goals', '/coach/recovery', '/w/week', '/w/intensity', '/w/consistency', '/w/recent', '/w/bw', '/w/prs', '/session/' + h.sessions[0].id, '/nope', '/session/missing', '/exercises/missing'];
   for (const r of routes) { await page.goto(r); await page.waitForTimeout(500); }
   /* actions */
-  await page.goto('/'); await page.locator('.ts-open').click(); await page.waitForTimeout(400); await page.keyboard.press('Escape');
   await page.goto('/history'); await page.locator('.search').fill('Push'); await page.locator('.search').fill(''); await page.click('[data-act="hf-toggle"]');
   await page.goto('/settings'); await page.click('[data-act="how"]'); await page.keyboard.press('Escape');
   await page.click('[data-act="d-week"][data-v="0"]'); await page.click('[data-act="th-pop"]'); await page.click('[data-act="d-theme"][data-t="nord"]'); await page.click('[data-act="thx-close"]'); await page.click('[data-act="th-pop"]'); await page.click('[data-act="d-theme"][data-t="auto"]'); await page.click('[data-act="thx-close"]');

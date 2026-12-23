@@ -29,7 +29,6 @@ import { OP, setOpeningHooks, openOut, openAgain, openingTier } from './ui/openi
 import { TEMPLATES, recommendTemplate } from './data/templates.js';
 import { guideSections, tourSlides } from './ui/guide.js';
 import { rubberBand } from './ui/rubber.js';
-import { topPanel } from './ui/toppanel.js';
 import { swipeRows } from './ui/swiperow.js';
 import { swipeSets, pullAway } from './ui/setswipe.js';
 import { dockDrag, flow } from './ui/dockdrag.js';
@@ -53,7 +52,8 @@ import { medalHTML, badgeSVG, showMedal, mountTierDefs, initBadgeRest } from './
 import * as W from './ui/widgets.js';
 import { homeEdit } from './ui/homeedit.js';
 import { linePool, pickLine } from './lib/greeting.js';
-import { initGlass, glassWatch, initFringe } from './ui/glass.js';
+import { initGlass, glassWatch, glassLook, glint, initFringe } from './ui/glass.js';
+import { initLens, lensAt, lensRun, restOf } from './ui/lens.js';
 
 /* ================= config ================= */
 // The project URL and publishable key are public by design (every browser receives them; Row Level
@@ -556,7 +556,7 @@ const snapW = kg => fromU(Math.round(toU(kg) / loadStep()) * loadStep());
 const dayPlan = (s, exId) => { const sp = s.splitId && S.splits.get(s.splitId), d = sp && sp.days[s.splitDay]; return d ? d.exercises.find(x => x.exId === exId) || null : null; };
 const suggestFor = (s, it) => { const x = dayPlan(s, it.exId); return planFor(it.exId, { reps: x ? x.reps : null, sets: x ? x.sets : it.sets.length || 3, excludeSid: s.id, deload: !!s.deload }); };
 
-/* the one close button: every sheet, the today panel, the Coach and full-screen widgets show it, top right */
+/* the one close button: every sheet, the Coach and full-screen widgets show it, top right */
 /* the control that puts an open panel away, the tour included: a ✕ (style.css, round buttons) */
 const xBtn = (act = 'close', label = 'Close', cls = '', icon = ICON.x) => `<button class="xbtn${cls}" data-act="${act}" aria-label="${label}">${icon}</button>`;
 
@@ -794,9 +794,9 @@ const POPSEL = '.chip,.daysel button,.opt,.theme-card';
 function fluidCapture(root) {
   return {
     /* a switch let go mid-drag (segdrag.js) starts its pill from where the finger left it */
-    seg: $$('.seg, .auth-tabs', root).map(s => { if (s.dataset.dragAt) return s.dataset.dragAt.split(',').map(Number); const b = s.querySelector('button.on'); return b ? [b.offsetLeft, b.offsetWidth] : null; }),
+    seg: $$('.seg, .auth-tabs', root).map(s => { const g = lensAt(s); if (g) return g; if (s.dataset.dragAt) return s.dataset.dragAt.split(',').map(Number); const b = s.querySelector('button.on'); return b ? [b.offsetLeft, b.offsetWidth] : null; }),
     /* a switch let go mid-drag (switchdrag.js) starts its thumb from where the finger left it */
-    tog: $$('.toggle', root).map(t => t.dataset.dragX != null ? { x: +t.dataset.dragX, on: t.classList.contains('on') } : t.classList.contains('on')),
+    tog: $$('.toggle', root).map(t => lensAt(t) ? { lens: lensAt(t) } : t.dataset.dragX != null ? { x: +t.dataset.dragX, on: t.classList.contains('on') } : t.classList.contains('on')),
     pop: $$(POPSEL, root).map(e => e.classList.contains('on'))
   };
 }
@@ -816,6 +816,8 @@ function fluidApply(root, prev) {
     s.classList.add('pill');
     if (!at[i]) { s.style.setProperty('--w', '0px'); return; }
     const [x, w] = at[i], p = prev && prev.seg[i];
+    /* the glass goes across as a lens (lens.js), from wherever it was on the switch this one takes the place of */
+    if (p && lensRun(s, p, [x, w])) { s.style.setProperty('--x', x + 'px'); s.style.setProperty('--w', w + 'px'); return; }
     if (p && (p[0] !== x || p[1] !== w) && pillFlow(s, p, [x, w])) { s.style.setProperty('--x', x + 'px'); s.style.setProperty('--w', w + 'px'); return; }
     if (p && (p[0] !== x || p[1] !== w)) { s.classList.add('nt'); s.style.setProperty('--x', p[0] + 'px'); s.style.setProperty('--w', p[1] + 'px'); void s.offsetWidth; s.classList.remove('nt'); }
     s.style.setProperty('--x', x + 'px'); s.style.setProperty('--w', w + 'px');
@@ -823,6 +825,8 @@ function fluidApply(root, prev) {
   if (!prev) return;
   $$('.toggle', root).forEach((t, i) => {
     const p = prev.tog[i], now = t.classList.contains('on');
+    if (p && p.lens) { lensRun(t, p.lens, restOf(t)); return; }
+    if (p != null && typeof p === 'boolean' && p !== now && lensRun(t, restOf(t, p), restOf(t))) return;
     if (p && typeof p === 'object') {
       t.classList.add('nt', 'tg-from'); t.style.setProperty('--tx', p.x + 'px'); void t.offsetWidth;
       t.classList.remove('nt', 'tg-from'); t.style.removeProperty('--tx'); return;
@@ -969,13 +973,13 @@ function viewFlags(v) {
   v.classList.toggle('fin-pre', !!sv && S.fin === sv.id && locked(sv) && !$('#sheet').hidden);
 }
 function afterRender(entered) {
-  glassWatch();
+  glassWatch(); glassLook();
   if (S.loaded && S.user && S.profile.onboarded) goPending();
   markNew(entered);
   /* a ticked set's check pops; it began in the frame before this drawing (tickNow), so it carries on from there */
   if (S.justDone) {
     const c = $(`#view .chk[data-set="${S.justDone}"]`), t = S.popAt ? performance.now() - S.popAt : 0; S.justDone = null;
-    if (c && !calm() && t < 480) { if (t > 0) c.style.animationDelay = `-${Math.round(t)}ms`; c.classList.add('a-pop'); }
+    if (c && !calm() && t < 480) { if (t > 0) for (const e of [c, c.closest('.set')]) e?.style.setProperty('--at', `-${Math.round(t)}ms`); c.classList.add('a-pop'); c.closest('.set')?.classList.add('swept'); }
   }
   { const n = S.view === 'session' && $('#sint .n'); if (n) { if (Number.isFinite(+n.textContent)) rollTo(n, +n.textContent, 'sint:' + S.arg); else rolled.set('sint:' + S.arg, 0); } }
   if (S.view === 'today' && S.loaded && S.profile.onboarded) tierCheck();
@@ -1427,7 +1431,7 @@ function vToday() {
   const T = tierNow();
   return pageTop('Home', '', false) + `
   <section class="hero rv">
-    <div class="hero-top"><div><button class="lbl eyebrow ts-open" data-act="today-sum" aria-label="Today’s summary" aria-haspopup="dialog">${DAYS[now.getDay()]} · ${fmtDate(now)} · <span data-now="t">${fmtTime(now)}</span>${ICON.down}</button>${disp(lines)}</div>
+    <div class="hero-top"><div><span class="lbl eyebrow">${DAYS[now.getDay()]} · ${fmtDate(now)} · <span data-now="t">${fmtTime(now)}</span></span>${disp(lines)}</div>
     ${T ? `<button class="hero-tier" data-act="w-open" data-id="consistency" aria-label="Consistency badge: ${tierName(T.tier)}. Open Consistency">${badgeSVG(T.tier, { live: true })}<span aria-hidden="true">${TIERS[T.tier]}</span></button>` : ''}</div>
     ${gaps.length ? gapHTML(gaps) : ''}
   </section>
@@ -1435,58 +1439,13 @@ function vToday() {
   <div class="home-edit rv"><button class="btn ghost sm" data-act="edit-home">${ICON.pen}${roll('Edit widgets')}</button></div>`;
 }
 
-/* ---------- Today: a panel from the top. Pull Home down on a phone, or tap the date ----------
-   It's today's plan until the day's training is done, then today's summary. */
+/* the day's training is done: nothing live, and no second session still planned */
 function dayDone() {
   if (activeSession()) return false;
   const n = doneToday().length, nx = nextSplitDay();
   return n >= DAY_MAX || (n > 0 && !(nx && nx.second));
 }
-const todayHint = () => dayDone() ? 'Swipe to see today’s summary' : 'Swipe to see today’s plan';
-function todayContent() {
-  const now = Date.now(), done = doneToday().slice().reverse(), a = activeSession(), nx = nextSplitDay();
-  const tot = done.reduce((t, x) => { const q = S.A.sess.get(x.id); return q ? { sets: t.sets + q.sets, vol: t.vol + q.vol, min: t.min + Math.max(0, Math.round((x.endedAt - x.startedAt) / 6e4)) } : t; }, { sets: 0, vol: 0, min: 0 });
-  const ids = new Set(done.map(x => x.id)), prs = bestPerSession(S.A.rec.events.filter(e => ids.has(e.sid)));
-  const wk = weekCount(), tgt = S.profile.target || 3;
-  let today;
-  if (a) { const q = S.A.sess.get(a.id); today = `<div class="ts-live"><span class="dot live"></span><span><b>${esc(sessName(a))}</b><span class="muted">In progress · ${plural(q ? q.sets : 0, 'set')} logged</span></span><button class="btn sm" data-act="ts-go" data-to="resume" data-id="${a.id}">Resume</button></div>`; }
-  else today = '';
-  if (done.length) today += `<div class="ts-kv"><div><b>${done.length}</b><span class="lbl">${done.length === 1 ? 'session' : 'sessions'}</span></div><div><b>${tot.sets}</b><span class="lbl">sets</span></div><div><b>${fmtVol(tot.vol)}</b><span class="lbl">volume</span></div><div><b>${tot.min}</b><span class="lbl">${tot.min === 1 ? 'minute' : 'minutes'}</span></div></div>
-    <div class="list">${done.map(sessRowToday).join('')}</div>
-    ${prs.length ? `<span class="lbl ts-sub">PRs today</span><div class="ts-prs">${prs.map(p => `<div><span class="pr">${PR_LABEL[p.kind]}</span><b>${esc(exName(p.exId) || 'Exercise')}</b><span>${prSet(p)}</span></div>`).join('')}</div>` : ''}`;
-  else if (!a) today += isRestToday() ? `<p class="ts-note">${ICON.moon}Rest day. Recovery counts.</p>` : ``;
-  const wkBar = `<div class="ts-week"><span class="lbl">This week</span><b>${wkOf(wk, tgt)}</b><span class="ts-bar"><i style="width:${Math.min(100, wk / tgt * 100).toFixed(0)}%"></i></span></div>`;
-  const co = coachOn() && coach().next, cc = co && callOf(co);
-  if (co) today += `<button class="ts-coach" data-act="ts-go" data-to="coach"><span class="co-call-t co-${cc}">${co.when === 'tomorrow' ? 'Tomorrow: ' : ''}${callTitle(co, cc)}</span><span class="muted">${esc(callReason(co))}</span>${ICON.coach}</button>`;
-  return { html: `<div class="sh-h"><div><span class="lbl">${DAYS[new Date(now).getDay()]} · ${fmtDate(now)}</span><h3 id="tsh-title">${dayDone() ? 'Today’s summary' : 'Today’s plan'}</h3></div>${xBtn('top-close', 'Close', ' tsh-x')}</div>
-  <section class="ts-sec">${today}</section>${wkBar}
-  <section class="ts-sec ts-next">${nextBlock(nx, done, a)}</section>` };
-}
-/* the split's next day: when it comes, what to lift, and what to aim for */
-function nextBlock(nx, done, a) {
-  if (!nx) return S.splits.size ? `<span class="lbl ts-sub">Next time</span><p class="muted">Your split has no training days yet.</p>`
-    : `<span class="lbl ts-sub">Next time</span><p class="muted">No split yet. Plan one and your next day shows here, with what to lift.</p><div class="btns"><button class="btn line" data-act="ts-go" data-to="splits">Plan a split</button></div>`;
-  const d = nx.sp.days[nx.i], full = doneToday().length >= DAY_MAX;
-  const when = nx.second && done.length ? 'Later today' : done.length || isRestToday() ? 'Next time' : 'Up next';
-  const fmt = (x, bw) => bw && !x.w ? `${x.r} reps` : `${fmtW(x.w)}×${x.r}`;
-  const rows = d.exercises.map(x => {
-    const e = (x.exId && exOf(x.exId)) || S.library.find(y => y.name.toLowerCase() === String(x.name).toLowerCase());
-    const g = e && planFor(e.id, { reps: x.reps, sets: x.sets });
-    return `<div class="ts-ex"><span><b>${esc(e ? e.name : x.name)}</b><small>${planText(x)}</small></span><span class="ts-t">${g ? `<span class="lbl">Try</span> ${fmt(g.next, e.kind === 'bw')}` : x.kind === 'c' ? '<span class="lbl">Cardio</span>' : '<span class="lbl">First time</span>'}</span></div>`;
-  }).join('');
-  const rest = isRestToday(), canStart = !a && !full && !rest && (!done.length || nx.second);
-  return `<span class="lbl ts-sub">${when}</span><div class="ts-day"><b>${esc(d.type || 'Training')}</b><span class="muted">${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}${nx.picked ? ' · your pick' : ''}</span></div>
-  ${rows ? `<div class="ts-exs">${rows}</div>` : `<p class="muted">No exercises planned for this day yet.</p>`}
-  <div class="btns">${a || full ? `<button class="btn line" data-act="ts-go" data-to="split" data-id="${nx.sp.id}">Open split</button>` : '<button class="btn line" data-act="ts-go" data-to="next">Change day</button>'}${rest && !a && !done.length ? `<button class="btn line" data-act="ts-go" data-to="unrest">Undo rest day</button>` : ''}${canStart && !done.length ? `<button class="btn line" data-act="ts-go" data-to="rest">Rest today</button>` : ''}${canStart ? `<button class="btn" data-act="ts-go" data-to="start" data-sp="${nx.sp.id}" data-day="${nx.i}">Start ${dayLabel(nx.sp.days, nx.i)}</button>` : ''}</div>`;
-}
-/* the panel itself; pulling it down only starts from the top of Home */
-let TP = null, SW = null;
-function todayPanel() {
-  TP = topPanel({
-    content: todayContent, hintText: todayHint, reduced, buzz,
-    canPull: e => coarse.matches && S.view === 'today' && S.loaded && $('#sheet').hidden && scrollY <= 0 && !HE.on() && !e.target.closest('.sheet,input,textarea')
-  });
-}
+let SW = null;
 
 /* ---------- the Coach page: today's call, next session's targets, recovery, the split and goals ---------- */
 const CALL = { train: ['Train', 'Good to go'], easy: ['Go easy', 'Train, but lighter'], rest: ['Rest day', 'Recovery is training too'] };
@@ -1565,6 +1524,7 @@ function coachPlan(a, nx) {
   const list = rows.map(({ x, e, g }) => `<button class="row co-ex" data-act="open-ex" data-id="${e ? e.id : ''}"${e ? '' : ' disabled'}><span class="row-m"><span class="t">${esc(e ? e.name : x.name)}</span><span class="sub">${g ? WHY_SHORT[g.why] : x.kind === 'c' ? 'cardio: go by feel' : 'first time: pick a weight you could lift for 3 more reps'}</span></span>
     <span class="co-tg"><b>${g ? tgtText(g, e.kind === 'bw') : planText(x)}</b><small>${g ? `${g.sets} ${g.sets === 1 ? 'set' : 'sets'}` : 'planned'}${g && g.why === 'goal' ? ' · goal' : x.reps && parseRange(x.reps) ? ` · ${esc(x.reps)}` : ''}</small></span></button>`).join('');
   return `<section class="card rv co-plan"><div class="card-h"><span class="lbl">Next · ${esc(d.type || 'Training')}</span><span class="lbl">${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}</span></div>
+    <button class="linkbtn co-chg" data-act="next-day">Change day</button>
     ${mood ? `<p class="co-mood"><span class="co-pill warn">${mood.t}</span> ${mood.b}</p>` : ''}
     ${list ? `<div class="list">${list}</div>` : `<p class="muted">No exercises on this day yet.</p>`}</section>`;
 }
@@ -1737,7 +1697,7 @@ let HE = null;
 const homeEditor = () => homeEdit({
   grid: () => S.view === 'today' ? $('#dash') : null, list: homeEntries, save: saveEntries, inner: wInner, cell: wCell, name: id => WIDGETS[id].title,
   all: () => Object.keys(WIDGETS).filter(canShow), initial: () => entriesOf(DEFAULT_WIDGETS), start: id => WIDGETS[id].size || 'm',
-  tick: () => buzz(), sound, calm: () => reduced, idle: () => S.loaded && $('#sheet').hidden && !TP.isOpen() && !SPL.el && !OP.el,
+  tick: () => buzz(), sound, calm: () => reduced, idle: () => S.loaded && $('#sheet').hidden && !SPL.el && !OP.el,
   done: () => { if (S.view === 'today') render(false); }, dropped: () => { if (HE && HE.late) { HE.late = false; render(false); } }
 });
 /* your tier, first on the Consistency page (the badge on Home opens it): the emblem comes together as the page lands,
@@ -2894,8 +2854,6 @@ function trend(x, fmt = fmtW, label = 'Estimated 1RM per session', u = unit()) {
 }
 
 /* ---------- Splits ---------- */
-/* this week against the target: "2 of 3", and once past it "4 · target 3" rather than an odd "4 of 3" */
-const wkOf = (wk, tgt) => wk > tgt ? `${wk} · target ${tgt}` : `${wk} of ${tgt}`;
 /* a day's name on the small day bar: long names are shortened (Full body → FB, Upper → UP) when the days are
    many and narrow, so none is cut off mid-word */
 const DAY_SHORT = { upper: 'Up', lower: 'Low', chest: 'Chst', shoulders: 'Shld', arms: 'Arms', back: 'Back' };
@@ -3302,7 +3260,6 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Escape' && !$('#sheet').hidden) return closeSheet();
-  if (e.key === 'Escape' && TP && TP.isOpen()) return TP.close();
   if (e.key === 'Escape' && S.view === 'widget') return back();
   /* L opens the Logbook tab, from anywhere that isn't a text box */
   if ((e.key === 'l' || e.key === 'L') && !e.metaKey && !e.ctrlKey && !e.altKey && S.user && S.loaded && S.profile.onboarded && $('#sheet').hidden && !LB_VIEWS.has(S.view)
@@ -3511,8 +3468,8 @@ function dayPicker({ title, note, onPick, foot = [], marks = true }) {
   const draw = () => {
     const prev = fluidCapture(body), sp = S.splits.get(sel);
     body.innerHTML = `<div class="sh-h"><h3>${esc(title)}</h3>${xBtn()}</div>
-    ${sp ? `${splits.length > 1 ? `<span class="lbl">Split</span><div class="hscroll st-splits">${splits.map(x => `<button class="chip${x.id === sel ? ' on' : ''}" data-st-sp="${x.id}">${esc(x.name)}</button>`).join('')}</div>` : `<span class="lbl">${esc(sp.name)}</span>`}
-      <span class="lbl st-q">Which day?</span>
+    ${sp ? `${splits.length > 1 ? `<span class="lbl">Split</span><div class="hscroll st-splits">${splits.map(x => `<button class="chip${x.id === sel ? ' on' : ''}" data-st-sp="${x.id}">${esc(x.name)}</button>`).join('')}</div>` : ``}
+      <span class="lbl st-q">${splits.length > 1 ? '' : esc(sp.name) + ' · '}Which day?</span>
       <div class="st-days">${sp.days.map((d, i) => { if (isRestDay(d)) return ''; const isNext = nx && nx.sp.id === sp.id && nx.i === i, g = dayGroups(d).size, dn = doneIds.has(sp.id + ':' + i);
         return `<button class="st-day${isNext ? ' next' : ''}${dn ? ' done' : ''}" data-st-day="${i}"><span class="lbl">${dayLabel(sp.days, i)}${dn ? ` · ${ICON.check}done today` : isNext ? ' · up next' : ''}</span><b>${esc(d.type || 'Training')}</b><span class="sub">${d.exercises.length ? esc(d.exercises.slice(0, 4).map(x => x.name).join(' · ')) + (d.exercises.length > 4 ? ` +${d.exercises.length - 4}` : '') : 'No exercises yet'}${g ? ` · ${plural(g, 'linked group')}` : ''}</span></button>`; }).join('')}</div>
       ${note ? `<p class="muted st-note">${note}</p>` : ''}`
@@ -3532,8 +3489,8 @@ function startMenu(force = false) {
   const nx = nextSplitDay(), planned = nx && nx.second && plannedSecond(nx.sp.id, nx.i);
   if (!force && !planned && askSecond(() => startMenu(true))) return;
   const again = doneToday().length > 0;
-  dayPicker({ title: again ? 'Second session today' : 'Start a session', note: 'The session is filled in from that day. Change anything once it starts.',
-    onPick: (sp, i) => startFromSplit(sp, i, true), foot: [{ label: 'Blank session', fn: () => startSession(true) }] });
+  dayPicker({ title: again ? 'Second session today' : 'Start a session', note: 'Filled in from that day. Change anything as you go.',
+    onPick: (sp, i) => startFromSplit(sp, i, true), foot: [{ label: 'Blank session', fn: () => startSession(true) }, ...(again ? [] : [{ label: 'Rest today', fn: () => setRestToday(true) }])] });
 }
 function nextMenu() {
   const nx = nextSplitDay();
@@ -3733,7 +3690,7 @@ function addDrop(setId) {
    once the tick is on screen. Drawing a whole session takes most of a frame on a phone, and the tick used to wait. */
 function tickNow(setId, on, then) {
   const c = $(`#view .chk[data-set="${setId}"]`), row = c && c.closest('.set');
-  if (row) { row.classList.toggle('done', on); c.setAttribute('aria-pressed', String(on)); c.classList.add('now'); if (on && !calm()) c.classList.add('a-pop'); }
+  if (row) { row.classList.toggle('done', on); c.setAttribute('aria-pressed', String(on)); c.classList.add('now'); if (on && !calm()) { c.classList.add('a-pop'); row.classList.add('swept'); glint(c); } }
   S.popAt = performance.now();
   requestAnimationFrame(() => setTimeout(() => { render(false); if (then) then(); }, 0));
 }
@@ -4779,6 +4736,7 @@ const ACT = {
   /* a day's square on the heat map: that day, in the Logbook */
   'lb-day': el => { const t = +el.dataset.t; if (!(t > 0)) return; S.lb = { m: monthOf(t), k: dayKey(t) }; go('logbook'); },
   'coach-tab': el => { S.coachTab = el.dataset.t; if (S.arg) go('coach', null, { replace: true }); else render(false); },
+  'next-day': () => nextMenu(),
   'ts-split': el => go('split', el.dataset.id),
   'goal-menu': el => goalMenu(el.dataset.id),
   'auth-mode': el => { S.authMode = el.dataset.m; S.authMsg = null; S.authSwap = true; render(false); },
@@ -4797,16 +4755,11 @@ const ACT = {
   start: el => startSession(!!el && el.dataset.force === '1'),
   'start-menu': el => atButton(el, () => startMenu()),
   'tier-at': el => tierAt(+el.dataset.t), 'tier-play': () => tierPlay(),
-  'today-sum': () => TP.open(),
-  'top-close': () => TP.close(),
-  'ts-go': el => { const to = el.dataset.to; closeSheet(); TP.close();
-    if (to === 'resume') go('session', el.dataset.id); else if (to === 'split') go('split', el.dataset.id); else if (to === 'splits') go('splits');
-    else if (to === 'start') startFromSplit(el.dataset.sp, +el.dataset.day); else if (to === 'unrest') setRestToday(false); else if (to === 'rest') setRestToday(true); else if (to === 'next') nextMenu(); else if (to === 'coach') go('coach'); },
   'hf-open': () => { if (!S.hf.open) { S.hf.open = true; hfRefresh(); } },
   'hf-toggle': () => { S.hf.open = !S.hf.open; hfRefresh(); },
   'hf-pick': el => hfSheet(el.dataset.k),
   'hf-clear': () => { S.hf = { ...HF0(), open: true }; hfRefresh(); },
-  'open-today': el => { closeSheet(); TP && TP.close(); go('session', el.dataset.id); },
+  'open-today': el => { closeSheet(); go('session', el.dataset.id); },
   'start-day': el => startFromSplit(el.dataset.sp, +el.dataset.day),
   'cal-split': el => calSheet(el.dataset.id),
   resume: el => go('session', el.dataset.id || activeSession()?.id),
@@ -5150,6 +5103,13 @@ document.addEventListener('keydown', e => {
 });
 
 /* ================= rest timer / wake lock / motion ================= */
+/* a figure that changes rolls over digit by digit, like a counter: only the ones that changed, the last first */
+function turnOver(el, was, now) {
+  if (!was || calm() || /[<&]/.test(now + was)) { el.innerHTML = now; return; }
+  const a = [...was], b = [...now], n = b.length; let k = 0; const out = [];
+  for (let i = 1; i <= n; i++) { const c = b[n - i]; out.unshift(c !== a[a.length - i] && /\d/.test(c) ? `<span class="dg" style="--k:${k++}">${c}</span>` : c); }
+  el.innerHTML = out.join('');
+}
 function tick() {
   const now = Date.now(); miniRest();
   const nd = $('[data-now="t"]'); if (nd) { const t = fmtTime(now); if (nd.textContent !== t) nd.textContent = t; }
@@ -5176,7 +5136,7 @@ function tick() {
     if (ts._mode !== 'sum') { ts._mode = 'sum'; ts.className = 'tsum'; ts.title = ''; ts._sum = null;
       ts.innerHTML = `<span class="tl">${s.endedAt ? `<time>${fmtTime(s.startedAt)}</time> – <time>${fmtTime(s.endedAt)}</time>` : `<i></i>Started <time>${fmtTime(s.startedAt)}</time>`}</span><b class="tv"></b>`; }
     const tv = ts.querySelector('.tv'), was = ts._sum;
-    if (tv && sum !== was) { tv.innerHTML = sum; ts._sum = sum; if (was && !calm()) { tv.classList.remove('a-bump'); void tv.offsetWidth; tv.classList.add('a-bump'); } }
+    if (tv && sum !== was) { turnOver(tv, was, sum); ts._sum = sum; }
     if (tr) tr.hidden = true;
   }
 }
@@ -5582,7 +5542,7 @@ async function startApp() {
 }
 function boot() {
   setSplashHooks({ render, playEnter }); setOpeningHooks({ enter: () => playEnter($('#view')) }); mountTierDefs();
-  initGlass(); initBadgeRest(); initFringe({ calm });
+  initGlass(); initLens({ calm }); initBadgeRest(); initFringe({ calm });
   /* the service worker lets the app open without a connection */
   /* (not in the bundled Android app: its files are already on the phone, and a new version comes as a new APK) */
   nativeBoot();
@@ -5595,8 +5555,7 @@ function boot() {
   history.replaceState({ d: 0 }, '', location.pathname + location.search + location.hash);
   lockAppZoom();
   /* pulling past the top or bottom stretches the page and springs back, as on iOS */
-  /* the today panel listens first, so a pull it takes isn't also stretched by the rubber band */
-  todayPanel(); HE = homeEditor();
+  HE = homeEditor();
   SW = swipeRows({ enabled: () => coarse.matches && S.loaded && $('#sheet').hidden, buzz, reduced });
   swipeSets({ enabled: () => S.view === 'session' && $('#sheet').hidden && !S.link && !locked(cur()), onDone: toggleDone, onDelete: (id, row) => foldOut(row, () => removeSet(id)), buzz, reduced });
   pullAway({ canPull: e => coarse.matches && S.view === 'session' && $('#sheet').hidden && scrollY <= 0 && !!e.target.closest('.s-top,.s-meta,.s-now') && !e.target.closest('button,input') && !cur()?.endedAt,
@@ -5626,7 +5585,7 @@ function boot() {
   feelTaps();
   prepareSound({ awake: () => !!S.rest });
   reorderDrag({ onMove: moveIn, enabled: () => !S.link && !S.spLink, buzz, reduced });
-  if (coarse.matches) rubberBand($('#view'), { ios: isIOS(), reduced, held: () => TP.dragging() || HE.busy() });
+  if (coarse.matches) rubberBand($('#view'), { ios: isIOS(), reduced, held: () => HE.busy() });
   const mode = readMode();
   if (mode && mode.mode === 'local') startLocal(); else if (OFFLINE) startOfflineNew(); else route(true);
   if (mode && mode.mode === 'syncing') S.pendingSync = mode;

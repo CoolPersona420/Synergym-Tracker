@@ -59,7 +59,7 @@ function down(e) {
   /* a few pixels each way whatever the size: a chip gives visibly, a wide button only just */
   const ex = Math.min(.05 * w, 4) / w, ey = Math.min(.08 * h, 3) / h;
   const old = held.get(b); if (old) old.a.cancel();
-  const a = b.animate([{ scale: `${1 + ex} ${1 - ey}` }], { duration: 130, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' });
+  const a = b.animate([{ scale: `${1 + ex} ${1 - ey}` }], { duration: 90, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' });
   const st = { a, ex, ey }; held.set(b, st);
   const up = () => { removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); letGo(b, st); };
   addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
@@ -70,7 +70,7 @@ function letGo(b, st) {
   const s = getComputedStyle(b).scale, [cx, cy = cx] = s === 'none' ? [1, 1] : s.split(' ').map(Number);
   st.a.cancel();
   if (Math.abs(cx - 1) < .002 && Math.abs(1 - cy) < .002) return;
-  b.animate([{ scale: `${cx} ${cy}` }, { scale: '1 1' }], { duration: 340, easing: E_OUT });
+  b.animate([{ scale: `${cx} ${cy}` }, { scale: '1 1' }], { duration: 260, easing: E_OUT });
 }
 
 /* ---------- what a panel pours out of ----------
@@ -119,7 +119,7 @@ function sourceOf(from) {
    from the black +): its background is the button's, its text the button's text colour, and everything in it reads
    the same tokens mixed from those two (style.css, .lq-dye). A see-through button (glass) or one the colour of the
    paper (a card) opens a panel of plain paper. */
-const rgbaOf = c => {
+export const rgbaOf = c => {
   let m = c && c.match(/^rgba?\(([^)]+)\)$/);
   if (m) { const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
   m = c && c.match(/^color\(srgb\s+([^)]+)\)$/);
@@ -237,7 +237,7 @@ export function spring(dur) {
 /* The morph-fade spring: resp seconds for one swing, bounce how far short of critical damping (0 none, .06 a hint of
    give that settles at once). Sampled every 16 ms until it is within .15% of rest, so it moves the same in every
    browser, with or without CSS spring curves. ms: how long that takes. */
-export const RESP = .42, BOUNCE = .06;
+export const RESP = .32, BOUNCE = .1;
 export function mfSpring(resp = RESP, bounce = BOUNCE) {
   const w = 2 * Math.PI / resp, z = 1 - bounce, wd = w * Math.sqrt(Math.max(1e-6, 1 - z * z));
   const x = t => z < 1 ? 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t)) : 1 - Math.exp(-w * t) * (1 + w * t);
@@ -269,7 +269,7 @@ function fadeIn(kids, sp, small) {
   return kids.filter(Boolean).slice(0, 8).map((c, i) => {
     const d = small ? 0 : 10 + i * 2;
     return c.animate(sp.xs.map((e, j) => { const t = j / sp.n; return { opacity: num(op(t)), transform: d ? `translateY(${px((1 - e) * d)})` : 'none', offset: t }; }),
-      { duration: sp.ms, delay: small ? 0 : i * 18, fill: 'backwards' });
+      { duration: sp.ms, delay: small ? 0 : i * 14, fill: 'backwards' });
   });
 }
 /* the button's face over the panel, where the shape starts: it fades as the panel opens and comes back as it closes.
@@ -416,9 +416,9 @@ function open(d) {
   const h0 = d.getBoundingClientRect().height; stop(d); d._shut = false; d.classList.remove('lq-shut');
   d.open = true; const h1 = d.getBoundingClientRect().height; if (Math.abs(h1 - h0) < 2) return;
   d.style.overflow = 'clip';
-  const a = d.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 440, easing: 'cubic-bezier(.3,.7,.2,1)' });
+  const a = d.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 300, easing: 'cubic-bezier(.3,.7,.2,1)' });
   const anims = [a, ...inner(d).map((c, i) => c.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
-    { duration: 320, delay: 90 + i * 45, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }))];
+    { duration: 240, delay: 40 + i * 28, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }))];
   d._lq = anims; a.onfinish = () => { if (d._lq === anims) { d._lq = null; d.style.overflow = ''; } };
 }
 function shut(d) {
@@ -427,7 +427,7 @@ function shut(d) {
   if (h1 - h0 < 2) { d.open = false; return; }
   d._shut = true; d.classList.add('lq-shut'); d.style.overflow = 'clip';
   const anims = inner(d).map(c => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-in', fill: 'forwards' }));
-  const a = d.animate([{ height: h1 + 'px' }, { height: h0 + 'px' }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' });
+  const a = d.animate([{ height: h1 + 'px' }, { height: h0 + 'px' }], { duration: 260, easing: 'cubic-bezier(.4,0,.2,1)' });
   anims.unshift(a); d._lq = anims;
   a.onfinish = () => { if (d._lq !== anims) return; for (const x of anims) x.cancel(); d._lq = null; d._shut = false; d.classList.remove('lq-shut'); d.style.overflow = ''; d.open = false; };
 }
@@ -445,7 +445,7 @@ export function pillFlow(seg, [x0, w0], [x, w]) {
   try {
     const a = seg.animate([{ left: x0 + 'px', width: w0 + 'px', easing: 'cubic-bezier(.4,0,.7,.6)' },
       { left: tx + 'px', width: tw + 'px', offset: .45, easing: 'cubic-bezier(.2,.5,.2,1)' },
-      { left: x + 'px', width: w + 'px' }], { duration: 440, pseudoElement: '::before' });
+      { left: x + 'px', width: w + 'px' }], { duration: 300, pseudoElement: '::before' });
     /* the pill's own slide (a CSS transition) stays off while this runs: a transition would win over it */
     seg.classList.add('nt'); a.onfinish = a.oncancel = () => seg.classList.remove('nt');
     return true;
@@ -454,11 +454,11 @@ export function pillFlow(seg, [x0, w0], [x, w]) {
 /* a switch's knob, to on or off: it stretches a little toward where it's going, then the back catches up */
 export function knobFlow(t, on) {
   if (!liquid() || !t.animate) return false;
-  const [a, b] = on ? ['0rem', '1.2rem'] : ['1.2rem', '0rem'];
+  const [a, b] = on ? ['3px', 'calc(100% - 3px - var(--kw))'] : ['calc(100% - 3px - var(--kw))', '3px'];
   try {
-    const k = t.animate([{ left: `calc(3px + ${a})`, width: '1.55rem', easing: 'cubic-bezier(.4,0,.7,.6)' },
-      { left: `calc(3px + ${on ? '.5rem' : '0rem'})`, width: '2.25rem', offset: .42, easing: 'cubic-bezier(.2,.5,.2,1)' },
-      { left: `calc(3px + ${b})`, width: '1.55rem' }], { duration: 420, pseudoElement: '::after' });
+    const k = t.animate([{ left: a, width: 'var(--kw)', easing: 'cubic-bezier(.4,0,.7,.6)' },
+      { left: on ? '8px' : '3px', width: 'calc(var(--kw) + .5rem)', offset: .42, easing: 'cubic-bezier(.2,.5,.2,1)' },
+      { left: b, width: 'var(--kw)' }], { duration: 300, pseudoElement: '::after' });
     t.classList.add('lq-k'); k.onfinish = k.oncancel = () => t.classList.remove('lq-k');
     return true;
   } catch { return false; }

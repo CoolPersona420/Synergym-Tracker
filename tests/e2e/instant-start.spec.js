@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
 /* this week against the target of 3, as the app words it: "2 of 3", and past it "4 · target 3" */
-const wkOf = n => n > 3 ? `${n} · target 3` : `${n} of 3`;
+const wkOf = n => `${n} of 3`;
 
 const snapCount = page => page.evaluate(() => new Promise(res => { const r = indexedDB.open('sg-snap', 1);
   r.onupgradeneeded = () => r.result.createObjectStore('snap');
@@ -58,10 +58,8 @@ test('a setting changed on another device applies once the server’s copy arriv
   /* the other device switched to Sunday; this one opens from its own copy, still on Monday, then hears from the server */
   fake.profiles[0].week_start = 0;
   await page.reload();
-  await page.locator('.ts-open').click();
-  await expect(page.locator('#tsheet .ts-week b')).toHaveText(wkOf(dow));
+  await expect(page.locator('[data-w="week"]')).toContainText(wkOf(dow));
   /* the theme too, which is set outside the page's own drawing */
-  await page.locator('#tsheet .tsh-x').click();
   fake.profiles[0].theme = 'nord';
   await page.waitForTimeout(1500);
   await page.reload();

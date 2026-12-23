@@ -93,7 +93,7 @@ computers (Chromium) it bends what lies behind it at the rim, like the edge of a
 of light that turns with the page as you scroll and leans toward your finger, with a trace of colour at its edge, as cut
 glass has. The dock has one small capsule of it, under the tab you're on; hold the tab and the capsule opens into its
 menu. What opens over the page for a moment is
-frosted, the page a soft blur behind it: a menu, the read-out as you slide along a chart, the hint as you pull Home down.
+frosted, the page a soft blur behind it: a menu, the read-out as you slide along a chart, the hint as you pull a session away.
 Only these small pieces blur, never the whole screen, so it stays smooth.
 Everything else is solid, so nothing behind it shows through. A sheet, or a menu from a coloured button, is the colour of the button that opened
 it: the red + opens a red Start, the black + a black Add exercise, with its text in the button's text colour and
@@ -162,10 +162,6 @@ small preview of the app in its own colours, and a pick colours the whole app at
   group, tag and PR kind, combined with search (which matches tags too).
 - **A session in the background:** on a phone, every tab shows a small player over the dock with the next set and
   the rest left. Tap it or swipe it up to go back in; pulling the session down from the top puts it away.
-- **Today's plan / summary:** swipe Home down on a phone (or tap the date) and a panel comes down from the
-  top, following the finger; swipe it up to close. It's today's plan until the day's training is done, then
-  today's summary: sessions, sets, volume and PRs, the week so far, and the split's next day with what to
-  lift and what to aim for.
 - **Coach:** reads your log and says what to do next (see [Coach](#coach)):
   - **targets** for every exercise (weight, reps and sets) that climb through your split's rep ranges,
     filled in when you start a split day and shown in the session;
@@ -281,7 +277,7 @@ small preview of the app in its own colours, and a pick colours the whole app at
   stays in the app. It has no internet permission, so it never syncs, shares or checks for updates, and Android
   doesn't back its data up to the cloud; **Settings › On this phone › Back up now** saves a full backup instead.
 - **Week start:** weeks start on Monday, Sunday or Saturday (**Settings › Training**), for the weekly
-  target, streaks, charts and the today panel.
+  target, streaks and charts.
 - **Phone app:** install it to the Home Screen (the login page's **Install the app** shows how on each device, or opens the browser's own install prompt). It opens without a connection and never zooms. A floating dock
   holds the five tabs (Home, Splits, Exercises, Logbook, Settings), with the + session button beside it. It has no bar:
   the icons float over a band where the page fades into its colour, and a small glass capsule lies under the tab you're on,
@@ -497,7 +493,7 @@ once in the Vercel dashboard: project → Analytics → Enable.
 The coach is a set of plain rules over your own log (`src/lib/coach.js`, pure functions with unit tests).
 It runs in your browser, needs no extra data, and is worked out again only when finished sessions,
 exercises, splits, goals or the date change, so the app stays as quick as before (three years of
-four sessions a week takes a few milliseconds). Open it from its card on Home, the today panel, or the
+four sessions a week takes a few milliseconds). Open it from its card on Home, or the
 sidebar on a computer: a short summary (train, go easy or rest, with the main reason and the next step) over
 three tabs, **Plan**, **Goals** and **Recovery**, so it reads without scrolling. On a computer it shows everything at
 once instead: the summary as a wide banner, then the next session and goals beside recovery, which stays in view. It also shows up where you

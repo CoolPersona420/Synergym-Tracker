@@ -64,8 +64,6 @@ test('on a phone, small controls take a fingertip: a tap just beside them still 
   await login(page, new FakeSupabase(noBreak()), 'A');
   const near = async (sel, dx, dy) => page.evaluate(([sel, dx, dy]) => { const el = document.querySelector(sel); el.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = el.getBoundingClientRect();
     const hit = document.elementFromPoint(r.left + r.width / 2 + dx, r.top + r.height / 2 + dy); return !!hit && (hit === el || el.contains(hit)); }, [sel, dx, dy]);
-  /* the date at the top opens today's summary from a little above or below it */
-  expect(await near('.ts-open', 0, 15)).toBe(true);
   await page.goto('/settings');
   /* once the page has settled in */
   await expect(page.locator('.toggle').first()).toBeVisible(); await page.waitForTimeout(1200);
