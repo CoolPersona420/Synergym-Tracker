@@ -3435,19 +3435,29 @@ html.lite .ex.lit::after{content:none}
 }
 
 /* ---------- Exercises: the figure, and the trend in each row ---------- */
-.bm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 12px 14px 16px;margin-top:10px}
-.bm-s{align-self:stretch;display:flex;flex-direction:column;min-width:0}
-.bm-n{display:flex;align-items:baseline;gap:6px;margin:6px 0 10px}.bm-n b{font:700 3.1rem/.9 var(--font-display)}.bm-n span{font-size:.8rem;line-height:1.15;color:var(--muted)}
-.bm-t{display:grid;gap:9px}.bm-t span{display:grid;grid-template-columns:1fr auto;font-size:.8rem;gap:4px 6px}.bm-t em{font-style:normal;color:var(--ink-2)}.bm-t i{grid-column:1/-1;height:3px;border-radius:3px;background:var(--ink)}
-.bm-s h3{font-size:1.15rem;line-height:1.1;margin:auto 0 0}.bm-s h3~p{margin:0 0 auto}.bm-s h3+p{margin:0}
-.bm-s p{margin:auto 0 0;padding-top:8px;font-size:.78rem;line-height:1.3;color:var(--muted)}.bm-s .bm-n+p{margin-top:0}.bm-s .bm-up{margin-top:0;color:var(--ink-2)}.bm-up b{color:var(--ring)}
-.bm-f{display:flex;gap:2px}.bm-f svg{height:224px;width:auto;overflow:visible}
-.bm-f path{fill:color-mix(in srgb,var(--ink) 11%,var(--card,var(--surface)))}
-.bm-f .g{fill:color-mix(in srgb,var(--ink) var(--k,11%),var(--card,var(--surface)));cursor:pointer;transition:fill .3s var(--ease),opacity .3s var(--ease)}
-.bm-f.sel .g{opacity:.4}.bm-f.sel .g.on{fill:var(--ring);opacity:1}
+.bm{--off:color-mix(in srgb,var(--ink) 11%,var(--surface));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:14px 10px 14px 16px;margin-top:10px}
+.bm-s{display:flex;flex-direction:column;min-width:0}
+.bm-n{display:flex;align-items:baseline;gap:6px;margin:6px 0 8px}.bm-n b{font:700 3.1rem/.9 var(--font-display)}.bm-n span{font-size:.8rem;color:var(--muted)}
+.bm-t{display:grid;gap:9px}.bm-t span{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:.8rem;gap:4px 6px}.bm-t em{font-style:normal;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bm-t i{grid-column:1/-1;height:3px;border-radius:3px;background:var(--ink)}
+.bm-s h3{font-size:1.15rem;line-height:1.1;margin:auto 0 0}.bm-s p{margin:0;padding-top:6px;font-size:.8rem;line-height:1.3;color:var(--muted)}.bm-s h3~p:last-child{margin-bottom:auto}
+.bm-s .bm-up{color:var(--ink-2)}.bm-up b{color:var(--ring)}
+.bm-w{display:flex;align-items:flex-end;gap:4px;height:52px;padding-top:10px;margin-top:auto}.bm-w i{flex:1;max-width:22px;border-radius:3px;background:color-mix(in srgb,var(--ink) 26%,var(--surface))}.bm-w i:last-child{background:var(--ring)}.bm-wl{padding-top:5px}
+.bm-f{display:flex;gap:2px;cursor:pointer;-webkit-tap-highlight-color:transparent}.bm-f svg{height:clamp(176px,57vw,224px);width:auto;overflow:visible}
+.bm-f svg,.bm-f svg path{pointer-events:auto}.bm-f path{fill:var(--off)}.bm-f path[data-m]{fill:color-mix(in srgb,var(--ink) var(--k,11%),var(--surface));transition:fill .3s var(--ease),opacity .3s var(--ease)}
+.bm-f.sel path[data-m]{opacity:.4}.bm-f.sel path.on{fill:var(--ring);opacity:1}
+@keyframes bm-in{from{fill:var(--off)}}
+#view.enter .bm-f.in path[style]{animation:bm-in .55s var(--ease) calc(160ms + var(--i)*32ms) backwards}
+#exmap~.toolbar{margin-block:12px 10px}
 .exrow.ln{grid-template-columns:minmax(0,1fr) 64px 4.1rem;column-gap:14px}.exrow .wi-sp{width:64px;height:28px}
 .exrow .v small.up{color:var(--ring);font-weight:650}
-@keyframes bm-in{from{fill:color-mix(in srgb,var(--ink) 11%,var(--card,var(--surface)))}}
-.bm-f .g[style]{animation:bm-in .6s var(--ease) calc(120ms + var(--i)*45ms) backwards}
-#exmap~.toolbar{margin-block:12px 10px}
-.exrow.wide{grid-template-columns:minmax(0,1fr) auto;row-gap:10px;padding-block:14px 16px}.exrow.wide .wi-ln{grid-area:2/1/3/3;height:84px;max-height:none;margin-right:6px}
+/* one muscle picked: each of its lifts opens out into its whole line */
+.exrow.wide{grid-template-columns:minmax(0,1fr) auto;row-gap:10px;padding-block:14px 16px}.exrow.wide .wi-ln{grid-area:2/1/3/3;height:84px;max-height:none;margin-right:6px}.exrow.wide .wi-ln i{box-shadow:0 0 0 3px var(--bg)}
+@media (max-width:39.99rem){.bm-t span:nth-child(n+5){display:none}}
+@media (max-width:22rem){.exrow.ln:not(.wide){grid-template-columns:minmax(0,1fr) 44px 3.6rem;column-gap:10px}.exrow:not(.wide) .wi-sp{width:44px}}
+/* room to spare: every muscle's sets beside a bigger figure, and the lifts in two columns */
+@media (min-width:40rem){
+  .bm{padding:20px 24px;column-gap:clamp(24px,6vw,72px)}.bm-f{gap:14px}.bm-f svg{height:280px}
+  .bm-n b{font-size:4.2rem}.bm-n{margin-block:10px 16px}.bm-t{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}.bm-t span{font-size:.9rem;align-content:start}
+  .bm-s p{font-size:.95rem}.bm-w{height:106px;gap:8px}.bm-w i{max-width:44px;border-radius:5px}
+  #exlist{columns:2;column-gap:clamp(24px,4vw,48px)}#exlist .mg{break-inside:avoid}#exlist:has(.mg:only-child),#exlist:has(.empty){columns:1}
+}

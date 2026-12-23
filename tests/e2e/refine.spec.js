@@ -62,7 +62,7 @@ test('an exercise page: recent sets by weight, totals on one line; a lift never 
   await login(page, new FakeSupabase(history()), 'A');
   await page.goto('/exercises'); await page.waitForSelector('.exrow');
   const bench = page.locator('.exrow', { has: page.locator('.n', { hasText: /^Bench Press$/ }) });
-  await expect(bench.locator('.sub')).toHaveText(/^2 sessions · last /);
+  await expect(bench.locator('.sub')).toHaveText(/^2 sessions · \d/);
   await expect(bench.locator('.v')).toContainText('e1RM');
   /* one never logged: says so, with no number or dash beside it */
   const fresh = page.locator('.exrow', { has: page.locator('.sub', { hasText: 'not logged yet' }) }).first();

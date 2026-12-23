@@ -151,7 +151,10 @@ function note(hosts, done) {
       if (!walk) { job = jobs.shift(); if (!job) { things = found; own = on; done(); return; } walk = document.createTreeWalker(job[0], NodeFilter.SHOW_ELEMENT, enter); }
       const e = walk.nextNode(); if (!e) { walk = null; continue; }
       const q = colourOf(e); if (q === null) continue;
-      const b = e.getBoundingClientRect(), y = job[2] ? scrollY : 0; if (b.width > 3 && b.height > 3) job[1].push([b.left, b.top + y, b.right, b.bottom + y, q]);
+      const b = e.getBoundingClientRect(), y = job[2] ? scrollY : 0;
+      /* a chart's line is no block of colour: all that its box holds is the thin line */
+      if ((b.width > 28 || b.height > 28) && e instanceof SVGElement && getComputedStyle(e).fill === 'none') continue;
+      if (b.width > 3 && b.height > 3) job[1].push([b.left, b.top + y, b.right, b.bottom + y, q]);
     }
     idle(some);
   };

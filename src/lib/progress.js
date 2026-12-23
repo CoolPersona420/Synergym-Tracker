@@ -52,3 +52,10 @@ export function upLine(changes, deload = false) {
   if (u) return { up: true, text: u === n ? (n === 1 ? '↑ on 1 lift' : `↑ on all ${n} lifts`) : `↑ on ${u} of ${n} lifts` };
   return { up: false, text: c.every(x => x.kind === 'same') ? 'Matched last time' : 'Not up on last time' };
 }
+
+/* How much a lift's best estimate of the last 30 days is above (or below) the 30 days before, to a tenth.
+   pts: [{t, v}]; null without a session in both */
+export function monthGain(pts, now = Date.now()) {
+  const best = (a, b) => (pts || []).reduce((m, p) => p.t > now - a * 864e5 && p.t <= now - b * 864e5 && p.v > m ? p.v : m, 0), n = best(30, 0), o = best(60, 30);
+  return n && o ? Math.round((n - o) * 10) / 10 : null;
+}

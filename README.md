@@ -231,6 +231,8 @@ small preview of the app in its own colours, and a pick colours the whole app at
   bottom.
 - **Bodyweight log**, the **Logbook's List** with search, and an **exercise library** of your own with editable
   muscle groups.
+- **Exercises on a figure:** front and back, each muscle as dark as the sets it got in the last seven days. Tap one for its
+  sets, its last eight weeks, its best gain and its lifts. Every lift shows its trend and what it gained in 30 days.
 - **Cardio:** add a run, ride, row, swim (or any cardio of your own) to any session. Time is always logged;
   choose what else to track: distance with pace or speed worked out, heart rate, calories, effort 1–10.
   Records for longest, farthest and fastest pace; a page per cardio exercise; cardio days in a split with the
@@ -445,8 +447,8 @@ Every release is tested on **Dev** before it goes live.
 | `src/main.js` | app state, screens, actions, saving and sync |
 | `src/lib/` | logic with no UI: the coach, progress suggestions, plates, bodyweight and weekly summary, data cleaning, export and import, profile mapping, offline storage and sync, error reports and stats |
 | `public/sw.js` | the service worker: the offline app shell |
-| `src/ui/` | brand and icons, themes, the login splash (`splash.js`), the tier emblems (`badge.js`) and the opening they play (`opening.js`), Home's widgets (`widgets.js`) and their editing (`homeedit.js`), the user guide, and the gestures: the dock's press, slide and hold (`dockdrag.js`) and the menu it opens (`holdmenu.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`) and sets, and pulling a session down (`setswipe.js`), sliding along a trend (`scrub.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps and its rim of light (`glass.js`), and its lenses, on switches (`lens.js`) and on the dock (`docklens.js`) |
-| `src/data/` | starter split templates |
+| `src/ui/` | brand and icons, themes, the login splash (`splash.js`), the tier emblems (`badge.js`) and the opening they play (`opening.js`), the figure on Exercises (`bodymap.js`), Home's widgets (`widgets.js`) and their editing (`homeedit.js`), the user guide, and the gestures: the dock's press, slide and hold (`dockdrag.js`) and the menu it opens (`holdmenu.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`) and sets, and pulling a session down (`setswipe.js`), sliding along a trend (`scrub.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps and its rim of light (`glass.js`), and its lenses, on switches (`lens.js`) and on the dock (`docklens.js`) |
+| `src/data/` | starter split templates, and the figure's outlines (`figure.js`, from react-native-body-highlighter, MIT) |
 | `android/twa/` | the Android app that wraps the live site (Trusted Web Activity); `public/.well-known/assetlinks.json` vouches for its signing key |
 | `android/bundled/` | the Android apps with the web app inside (Capacitor, `capacitor.config.json`), in two flavors: `local` (Synergym Local) and `offline` (Synergym Offline: its own package, name and manifest with no INTERNET permission, in `app/src/offline/`); `src/lib/native.js` adapts the page to them |
 | `android/offline.mjs` | Synergym Offline's front page at build time: `index.html` with `window.SYNERGYM_OFFLINE` set and a check that it loads nothing from another host |

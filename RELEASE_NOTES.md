@@ -20,6 +20,10 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
   slides past. Tick a set and the glass near it catches the light.
 - **It shows when you beat yourself:** go past last time and the set says by how much (+1 rep, +2.5 kg) and keeps a small
   ↑. The bar's rim fills as the session's sets get done, and light runs round an exercise's card when it's finished.
+- **Exercises shows your body, not just a list:** a figure at the top, front and back, with each muscle as dark as the sets it
+  got in the last seven days. Tap a muscle for its sets, its last eight weeks, its best gain and its lifts, each with its
+  whole line. Every lift in the list has its trend beside it and what it gained in 30 days. On a tablet or a computer the
+  lifts stand in two columns.
 - **Today's plan is gone:** Home opens straight on your widgets. To put another day next, open the Coach and tap
   **Change day**; the + still starts any day, or takes today off.
 - **Quicker, calmer motion:** pages and panels arrive sooner on one spring, and each tab comes in from its own side of the
