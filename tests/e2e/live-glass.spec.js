@@ -45,6 +45,24 @@ test('a segmented control’s glass lifts into a lens over the words it crosses,
   expect(Math.abs(pill - on)).toBeLessThan(1);
 });
 
+test('every switch in the app has the lens: Logbook’s, Coach’s tabs, an on/off switch, the login’s', async ({ page }) => {
+  await capable(page);
+  const tapped = async (sel, at) => {
+    await expect(page.locator(sel).first()).toBeVisible(); await page.waitForTimeout(500);
+    const seen = watchLens(page, sel); await page.evaluate(([s, a]) => { const c = document.querySelector(s); (a ? c.querySelector(a) : c).click(); }, [sel, at]);
+    const f = await seen; expect(f.length, sel).toBeGreaterThan(5); expect(Math.max(...f.map(k => k.up)), sel).toBeGreaterThan(.3);
+    await expect(page.locator('.lens')).toHaveCount(0);
+  };
+  const fake = lifting([[80, 8]]); await fake.attach(page, 'A'); await page.goto('/'); await tapped('.auth-tabs', 'button:not(.on)');
+  await login(page, fake, 'A');
+  /* a switch drawn afresh wears its glass at once: its words don't fade over from the plain switch's colours */
+  await page.goto('/history'); await page.evaluate(() => { window.__c = []; new MutationObserver(() => { const b = document.querySelector('.lb-mode [data-v="logbook"].on'); if (b && window.__c.length < 6) requestAnimationFrame(() => window.__c.push(b.getAnimations().filter(a => a.transitionProperty === 'color').length)); }).observe(document.querySelector('#view'), { childList: true, subtree: true }); });
+  await tapped('.lb-mode', 'button:not(.on)'); expect(await page.evaluate(() => window.__c.reduce((a, b) => a + b, 0))).toBe(0); await expect(page).toHaveURL(/logbook/);
+  await tapped('.lb-mode', 'button:not(.on)'); await expect(page).toHaveURL(/history/);
+  await page.goto('/settings'); await tapped('.toggle');
+  if (await page.evaluate(() => innerWidth < 900)) { await page.goto('/coach'); await tapped('.co-tabs', 'button:not(.on)'); }
+});
+
 test('a control in a panel that draws itself again keeps its glass', async ({ page }) => {
   await capable(page); await login(page, lifting([[80, 8]]), 'A');
   await page.evaluate(() => { document.querySelector('#nav [data-v="splits"]').click(); });
@@ -69,7 +87,7 @@ test('the session bar’s rim takes its colours from the real buttons on it, and
   await capable(page); await login(page, lifting([[80, 8]]), 'A');
   await page.goto('/session/' + NOW); await expect(page.locator('.transport')).toBeVisible();
   const near = () => page.evaluate(() => { const t = document.querySelector('.transport'), n = c => (c.match(/[\d.]+/g) || []).map(Number);
-    const own = n(getComputedStyle(t.querySelector('.t-add')).backgroundColor), rim = n(t.style.getPropertyValue('--e0')); return { own: own.slice(0, 3).map(Math.round), rim: rim.slice(0, 3).map(Math.round), a: rim[3] }; });
+    const own = n(getComputedStyle(t.querySelector('.t-add')).backgroundColor), rim = n(t.querySelector('.gl.on')?.style.getPropertyValue('--e0') || ''); return { own: own.slice(0, 3).map(Math.round), rim: rim.slice(0, 3).map(Math.round), a: rim[3] }; });
   await expect.poll(async () => (await near()).a).toBeGreaterThan(.2);
   const a = await near(); expect(a.rim).toEqual(a.own);
   await page.evaluate(() => { document.documentElement.dataset.theme = 'nord'; });

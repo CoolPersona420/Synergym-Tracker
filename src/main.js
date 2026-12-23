@@ -672,11 +672,12 @@ function lbMode(v) {
   if (v) { try { localStorage.setItem('sg-lbmode', v); } catch {} return v; }
   try { const m = localStorage.getItem('sg-lbmode'); return LB_VIEWS.has(m) ? m : 'history'; } catch { return 'history'; }
 }
-/* the switch's pill, back where it was for a frame, then let go: it glides to the side just picked */
+/* the switch's glass goes across from where it was on the other view (or, with no lens, the pill is put back there for a
+   frame and let go: it glides to the side just picked) */
 function lbGlide(v) {
-  const m = $('.lb-mode', v), p = S.lbPill; S.lbPill = null; if (!m || !p || !p[1]) return;
+  const m = $('.lb-mode', v), p = S.lbPill; S.lbPill = null; if (!m || !p || lensRun(m, p, restOf(m))) return;
   const x = m.style.getPropertyValue('--x'), w = m.style.getPropertyValue('--w');
-  m.classList.add('nt'); m.style.setProperty('--x', p[0]); m.style.setProperty('--w', p[1]); void m.offsetWidth;
+  m.classList.add('nt'); m.style.setProperty('--x', p[0] + 'px'); m.style.setProperty('--w', p[1] + 'px'); void m.offsetWidth;
   m.classList.remove('nt'); m.style.setProperty('--x', x); m.style.setProperty('--w', w);
 }
 /* the tab's header, the same in both views so nothing moves when it flips */
@@ -707,7 +708,7 @@ function route(enter = true) {
   if (changed) S.tierAt = null;
   /* Calendar to List and back: the switch's pill glides from where it was, the page under the header slides
      sideways (Calendar is on the left, List on the right), as a tab change does, and nothing rises in again */
-  if (lbSwap) { const m = $('#view .lb-mode'); S.lbPill = m ? [m.style.getPropertyValue('--x'), m.style.getPropertyValue('--w')] : null; S.lbSwap = true; dir = v === 'history' ? 'lb-fwd' : 'lb-back'; }
+  if (lbSwap) { const m = $('#view .lb-mode'); S.lbPill = m && (lensAt(m) || restOf(m)); S.lbSwap = true; dir = v === 'history' ? 'lb-fwd' : 'lb-back'; }
   /* an expanded view (a widget or the Coach, full screen) grows out of the card or button it was opened from, and
      shrinks back into it on the way back, if it's still there */
   let grew = null;
@@ -811,9 +812,10 @@ function wireScrollers(root) {
 }
 function fluidApply(root, prev) {
   wireScrollers(root);
-  const segs = $$('.seg, .auth-tabs', root), at = segs.map(s => { const b = s.querySelector('button.on'); return b ? [b.offsetLeft, b.offsetWidth] : null; });
+  /* dressed as glass first, then measured: the other way round, the words faded over from the plain switch's colours */
+  const segs = $$('.seg, .auth-tabs', root); for (const s of segs) s.classList.add('pill');
+  const at = segs.map(s => { const b = s.querySelector('button.on'); return b ? [b.offsetLeft, b.offsetWidth] : null; });
   segs.forEach((s, i) => {
-    s.classList.add('pill');
     if (!at[i]) { s.style.setProperty('--w', '0px'); return; }
     const [x, w] = at[i], p = prev && prev.seg[i];
     /* the glass goes across as a lens (lens.js), from wherever it was on the switch this one takes the place of */
@@ -2135,7 +2137,7 @@ const intNum = a => a.int ? Math.round(a.int) : '–';
 const sNow = (s, a, live) => `<section class="s-now" aria-label="Session intensity"><div class="wave" id="wave"${waveOn(s) ? '' : ' hidden'}>${wave(s)}</div><div class="bignum" id="sint">${big(intNum(a))}</div><div class="s-now-t"><span class="sr">Intensity</span><div class="tier" id="stier">${tierText(a, live)}</div></div></section>`;
 /* the chart of a session being lifted has a shape to show from its third set */
 const waveOn = s => s.items.reduce((n, it) => n + it.sets.filter(st => (S.A.set.get(st.id) || 0) > 0 || (+st.t > 0 && st.e)).length, 0) >= (locked(s) ? 1 : 3);
-const tierText = (a, live = false) => `${!a.int && a.ct ? 'Cardio' : !a.int && live ? 'No sets yet' : tier(a.int)}${a.prs.length ? ` · <em class="pr">${a.prs.length} PR</em>` : ''}${a.calib ? ' · calibrating' : ''}`;
+const tierText = (a, live = false) => `${!a.int && a.ct ? 'Cardio' : !a.int && live ? 'No sets yet' : tier(a.int)}${a.prs.length && (a.int || a.ct || !live) ? ` · <em class="pr">${a.prs.length} PR</em>` : ''}${a.calib ? ' · calibrating' : ''}`;
 const stripHTML = a => `${a.sets || !a.ct ? `<span><b>${fmtVol(a.vol)}</b></span><span><b>${a.sets}</b> set${a.sets === 1 ? '' : 's'}</span>` : ''}${a.ct ? `<span><b>${fmtMin(a.ct)}</b> cardio</span>` : ''}<span><b>${a.ex}</b> exercise${a.ex === 1 ? '' : 's'}</span>${a.prs.length ? `<span class="pr">${a.prs.length} record${a.prs.length === 1 ? '' : 's'}</span>` : ''}`;
 /* set by set: one bar per set, its height the set's intensity, grouped by exercise with a gap between. A live session
    shows each set still to do as a dot in its exercise's group, so the strip reads as how far through you are; a

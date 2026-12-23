@@ -122,6 +122,7 @@ const lightOf = c => (.299 * c[0] + .587 * c[1] + .114 * c[2]) / 255;
 function colourOf(el) {
   if (seen.has(el)) return seen.get(el);
   const s = getComputedStyle(el), svg = el instanceof SVGElement && el.tagName !== 'svg';
+  if (s.visibility === 'hidden') return null;
   let c = null;
   for (const v of svg ? [s.fill, s.stroke] : [s.backgroundColor, el.dataset.glow != null ? s.color : '']) { const q = v && rgbaOf(v); if (q && q[3] > .4) { c = q; break; } }
   let out = null;
@@ -131,27 +132,56 @@ function colourOf(el) {
 }
 const NONE = 'rgba(0,0,0,0)';
 const faded = (c, k) => c.replace(/[\d.]+\)$/, a => (parseFloat(a) * k).toFixed(2) + ')');
-/* the first thing with a colour at a point: beside the glass, or (within) on it and then under it */
-function at(x, y, self, within) {
-  if (y <= 0 || y >= innerHeight) return '';
-  for (const e of document.elementsFromPoint(x, y)) {
-    if (e === self || (self.contains(e) ? !within : e.closest(GLASSY))) continue;
-    const q = colourOf(e); if (q !== null) return q;
-  }
-  return '';
+/* Everything with a colour on the page, and on each piece of glass, noted down once the page has settled: [left, top,
+   right, bottom, colour], in the order it is drawn. While the page moves, looking is then only sums; asking the browser
+   what is at a point instead took most of a slow phone's time as it scrolled. Noted a few milliseconds at a time,
+   between frames. */
+let things = [], own = new Map(), noting = 0;
+const idle = f => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 300 }) : setTimeout(f, 16));
+function note(hosts, done) {
+  const id = ++noting, view = document.getElementById('view'); if (!view) return;
+  const found = [], on = new Map(), jobs = [[view, found, true], ...hosts.map(h => { const l = []; on.set(h, l); return [h, l, false]; })];
+  let job = null, walk = null;
+  /* on the page: not the glass itself, nor what is on it, nor anything else that stays put as the page moves */
+  const enter = e => (job[2] && e !== view && (e.matches(GLASSY) || getComputedStyle(e).position === 'fixed') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
+  const some = () => {
+    if (id !== noting) return;
+    for (const t = performance.now(); performance.now() - t < 4;) {
+      if (!walk) { job = jobs.shift(); if (!job) { things = found; own = on; done(); return; } walk = document.createTreeWalker(job[0], NodeFilter.SHOW_ELEMENT, enter); }
+      const e = walk.nextNode(); if (!e) { walk = null; continue; }
+      const q = colourOf(e); if (q === null) continue;
+      const b = e.getBoundingClientRect(), y = job[2] ? scrollY : 0; if (b.width > 3 && b.height > 3) job[1].push([b.left, b.top + y, b.right, b.bottom + y, q]);
+    }
+    idle(some);
+  };
+  idle(some);
 }
+const hit = (list, x, y) => { for (let i = list.length - 1; i >= 0; i--) { const b = list[i]; if (x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]) return b[4]; } return null; };
+/* the first thing with a colour at a point: beside the glass, or (on) on it and then under it */
+const at = (x, y, on) => (y <= 0 || y >= innerHeight ? '' : (on && hit(on, x, y)) ?? hit(things, x, y + scrollY) ?? '');
 function lookAround(el, r) {
-  const self = el.closest('.dock-c') || el;
-  SPOTS.forEach(([fx, side], i) => {
+  const on = own.get(el) || [];
+  return SPOTS.map(([fx, side]) => {
     const edge = side < 0 ? r.top : r.bottom, x = Math.max(1, Math.min(innerWidth - 2, r.left + r.width * fx)), xi = Math.max(r.left + 14, Math.min(r.right - 14, x));
     /* right beside it; else on it or under it, just inside the rim; else a little further off, fainter */
-    let c = at(x, edge + side * OUT, self, false);
-    if (!c) { c = at(xi, edge - side * 12, self, true); if (c) c = faded(c, .8); }
-    if (!c && side < 0) { c = at(x, edge - 30, self, false); if (c) c = faded(c, .55); }
-    put(el, i, c || NONE);
+    let c = at(x, edge + side * OUT);
+    if (!c) { c = at(xi, edge - side * 12, on); if (c) c = faded(c, .8); }
+    if (!c && side < 0) { c = at(x, edge - 30); if (c) c = faded(c, .55); }
+    return c || NONE;
   });
 }
-const put = (el, i, c) => { const k = '--e' + i; if (el.style.getPropertyValue(k) !== c) el.style.setProperty(k, c); };
+/* The colours are drawn on two layers (style.css, .gl): new ones go on the layer out of sight and the two change over by
+   opacity alone, which costs a slow phone nothing. A redraw or a new message may have taken the layers away */
+const shown = new WeakMap();
+function put(el, colours) {
+  let two = [...el.querySelectorAll(':scope > .gl')];
+  if (two.length < 2) { two.forEach(e => e.remove()); two = [0, 1].map(() => el.appendChild(Object.assign(document.createElement('i'), { className: 'gl', ariaHidden: 'true' }))); shown.delete(el); }
+  const key = colours.join(); if (shown.get(el) === key) return; shown.set(el, key);
+  const now = two[0].classList.contains('on') ? 1 : 0;
+  colours.forEach((c, i) => two[now].style.setProperty('--e' + i, c)); two[now].classList.add('on'); two[1 - now].classList.remove('on');
+}
+/* what each piece shows at the moment */
+const showing = el => (shown.get(el)?.match(/rgba\([^)]*\)/g)) || SPOTS.map(() => NONE);
 
 /* ---------- the light on the rims ----------
    Each rim's bright arc faces the light (--fa, its angle) and brightens while things move (--fe, 0 to 1). It runs only
@@ -166,40 +196,50 @@ export const glassLook = () => nudge();
 /* something just happened at an element (a set ticked): the glass near it flares, facing it */
 export const glint = el => flare(el);
 export function initFringe({ calm = () => false } = {}) {
-  let raf = 0, skip = false, energy = 0, twist = 0, y0 = scrollY, light = null, hosts = [], at = new Map(), stale = true, looked = 0, later = 0;
+  let raf = 0, skip = false, energy = 0, twist = 0, y0 = scrollY, light = null, hosts = [], at = new Map(), stale = true, looked = 0, later = 0, moved = true;
+  /* only glass that can be seen: during a session the dock is there but out of sight */
+  const inSight = el => el.offsetWidth > 0 && (el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true }) ?? true);
   const measure = () => {
-    stale = false; hosts = [...document.querySelectorAll(LIT)].filter(el => el.offsetWidth).map(el => { const r = el.getBoundingClientRect(); return [el, r.left + r.width / 2, r.top + r.height / 2, r]; });
+    const had = hosts.map(([el]) => el);
+    stale = false; hosts = [...document.querySelectorAll(LIT)].filter(inSight).map(el => { const r = el.getBoundingClientRect(); return [el, r.left + r.width / 2, r.top + r.height / 2, r]; });
+    return hosts.some(([el]) => !had.includes(el));   /* is there a piece that wasn't there before? */
   };
   const look = () => {
     looked = performance.now(); if (document.documentElement.classList.contains('vt')) return;
-    const p = rgbaOf(getComputedStyle(document.documentElement, '::after').backgroundColor); paper = p ? lightOf(p) : 0;
-    for (const [el, , , r] of hosts) lookAround(el, r);
+    /* all of it read first, then written: a colour set between two looks makes the browser work the page out again */
+    const found = hosts.map(([el, , , r]) => lookAround(el, r)); hosts.forEach(([el], h) => put(el, found[h]));
+    moved = false;
   };
+  /* the page has settled, or grown or shrunk since: note it down again, then look */
+  let tall = 0;
+  const survey = () => { if (calm()) return; const p = rgbaOf(getComputedStyle(document.documentElement, '::after').backgroundColor); paper = p ? lightOf(p) : 0;
+    tall = document.documentElement.scrollHeight; seen.clear(); measure(); note(hosts.map(([el]) => el), look); };
   const near = (a, b) => ((b - a + 540) % 360) - 180;
   const step = () => {
     /* every other frame is plenty for a light this faint, and half the work */
     if ((skip = !skip)) { raf = requestAnimationFrame(step); return; }
-    raf = 0; if (stale) measure();
-    if (performance.now() - looked > LOOK) look();
-    let busy = energy > .012;
+    raf = 0; if (stale && (measure() || document.documentElement.scrollHeight !== tall)) { moved = true; nudge(); }
+    /* only the page moving changes what's beside it; a light that is just fading has nothing new to see */
+    if (moved && performance.now() - looked > LOOK) look();
+    let busy = energy > .04;
     for (const [el, cx, cy] of hosts) {
       const goal = (light ? Math.atan2(light[0] - cx, cy - light[1]) * 180 / Math.PI + 360 : REST + 90) + twist, was = at.get(el) ?? REST + 90, d = near(was, goal), now = was + d * .3;
       if (Math.abs(d) > .5) busy = true;
       at.set(el, now);
       el.style.setProperty('--fa', now.toFixed(1) + 'deg'); el.style.setProperty('--fe', energy.toFixed(3));
     }
-    energy *= .86; twist *= .9;
+    energy *= .8; twist *= .85;
     if (busy) raf = requestAnimationFrame(step);
-    else { look(); seen.clear(); for (const [el] of hosts) el.style.setProperty('--fe', '0'); at = new Map(hosts.map(([el]) => [el, at.get(el)])); }
+    else { if (moved) look(); for (const [el] of hosts) el.style.setProperty('--fe', '0'); at = new Map(hosts.map(([el]) => [el, at.get(el)])); }
   };
-  const wake = e => { if (calm() || document.hidden) return; energy = Math.min(1, energy + e); if (!raf) { stale = true; seen.clear(); raf = requestAnimationFrame(step); } };
-  nudge = () => { if (calm() || looked > performance.now()) return; clearTimeout(later); later = setTimeout(() => { seen.clear(); stale = true; wake(.02); }, 260); };
+  const wake = e => { if (calm() || document.hidden) return; energy = Math.min(1, energy + e); if (!raf) { stale = true; raf = requestAnimationFrame(step); } };
+  nudge = () => { if (calm() || looked > performance.now()) return; clearTimeout(later); later = setTimeout(survey, 260); };
   /* its own colour lands on the glass where it faces it, and is gone in half a second */
   flare = el => {
     if (calm() || !el) return; const r = el.getBoundingClientRect(), x = r.left + r.width / 2; light = [x, r.top + r.height / 2]; seen.clear(); measure();
     const c = colourOf(el); looked = performance.now() + 420;
-    if (c) for (const [h, , , b] of hosts) if (b.width > 160) { const n = Math.round(Math.max(0, Math.min(1, (x - b.left) / b.width)) * 4); for (const [d, k] of [[0, 1.6], [-1, .7], [1, .7]]) if (n + d >= 0 && n + d < 5) put(h, n + d, faded(c, k)); }
-    energy = 1; wake(1); clearTimeout(later); later = setTimeout(() => { stale = true; seen.clear(); looked = 0; wake(.05); }, 460);
+    if (c) for (const [h, , , b] of hosts) if (b.width > 160) { const all = showing(h), n = Math.round(Math.max(0, Math.min(1, (x - b.left) / b.width)) * 4); for (const [d, k] of [[0, 1.6], [-1, .7], [1, .7]]) if (n + d >= 0 && n + d < 5) all[n + d] = faded(c, k); put(h, all); }
+    energy = 1; wake(1); clearTimeout(later); later = setTimeout(() => { looked = 0; survey(); }, 460);
   };
   /* what lies over the page or colours it changed: the opening or a panel is gone, a page has finished coming in, or
      there's another theme */
@@ -207,7 +247,7 @@ export function initFringe({ calm = () => false } = {}) {
   changed.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] }); changed.observe(document.body, { childList: true });
   if (sheet) changed.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
   /* a page change scrolls to the top and a tap on the dock moves its capsule: the light sits those out */
-  addEventListener('scroll', () => { const d = scrollY - y0; y0 = scrollY; if (document.documentElement.classList.contains('vt')) return; twist = Math.max(-70, Math.min(70, twist + d * .35)); wake(Math.min(.25, Math.abs(d) / 120)); }, { passive: true });
+  addEventListener('scroll', () => { const d = scrollY - y0; y0 = scrollY; moved = true; if (document.documentElement.classList.contains('vt')) return; twist = Math.max(-70, Math.min(70, twist + d * .35)); wake(Math.min(.25, Math.abs(d) / 120)); }, { passive: true });
   addEventListener('pointermove', e => { light = [e.clientX, e.clientY]; wake(.05); }, { passive: true });
   addEventListener('pointerdown', e => { light = [e.clientX, e.clientY]; if (!e.target.closest?.('#nav')) wake(.35); }, { passive: true });
 }

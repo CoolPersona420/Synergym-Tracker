@@ -2774,11 +2774,12 @@ html.is-dark{--int-hot:#3DD68C}
 /* the pill in a dark theme: lighter than its track, and clear */
 :root.is-dark{--lg-pill:color-mix(in srgb,var(--ink) 17%,transparent);--lg-pill-rim:inset 0 0 0 .5px var(--lg-edge),inset 0 1px 0 rgba(255,255,255,.16),0 2px 6px -2px rgba(0,0,0,.5)}
 /* what the glass picks up from around it (glass.js, lookAround): five colours along its top, three along its bottom. Named
-   as colours so that a change glides */
-@property --e0{syntax:'<color>';inherits:true;initial-value:rgba(0,0,0,0)}@property --e1{syntax:'<color>';inherits:true;initial-value:rgba(0,0,0,0)}
-@property --e2{syntax:'<color>';inherits:true;initial-value:rgba(0,0,0,0)}@property --e3{syntax:'<color>';inherits:true;initial-value:rgba(0,0,0,0)}
-@property --e4{syntax:'<color>';inherits:true;initial-value:rgba(0,0,0,0)}@property --e5{syntax:'<color>';inherits:true;initial-value:rgba(0,0,0,0)}
-@property --e6{syntax:'<color>';inherits:true;initial-value:rgba(0,0,0,0)}@property --e7{syntax:'<color>';inherits:true;initial-value:rgba(0,0,0,0)}
+   as colours and kept to the layer they are set on, so a change doesn't restyle every button on the bar */
+@property --fa{syntax:'<angle>';inherits:false;initial-value:315deg}@property --fe{syntax:'<number>';inherits:false;initial-value:0}
+@property --e0{syntax:'<color>';inherits:false;initial-value:rgba(0,0,0,0)}@property --e1{syntax:'<color>';inherits:false;initial-value:rgba(0,0,0,0)}
+@property --e2{syntax:'<color>';inherits:false;initial-value:rgba(0,0,0,0)}@property --e3{syntax:'<color>';inherits:false;initial-value:rgba(0,0,0,0)}
+@property --e4{syntax:'<color>';inherits:false;initial-value:rgba(0,0,0,0)}@property --e5{syntax:'<color>';inherits:false;initial-value:rgba(0,0,0,0)}
+@property --e6{syntax:'<color>';inherits:false;initial-value:rgba(0,0,0,0)}@property --e7{syntax:'<color>';inherits:false;initial-value:rgba(0,0,0,0)}
 
 /* ---- floating glass ---- */
 @media (max-width:47.99rem){
@@ -2792,16 +2793,20 @@ html.is-dark{--int-hot:#3DD68C}
   clip-path:inset(var(--lg-m) round var(--lg-r,999px));-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
 /* glass with words on it is thicker, so the page behind never gets into them; the dock has only icons and stays clear */
 html.refract :is(.transport,.mini,#toast)::before{background:color-mix(in srgb,var(--surface) 62%,transparent)}
-/* and those colours bleed a little way into the glass */
-:is(.transport,.mini,#toast)::before,.dock-c s{--in:42%;background-image:
+/* those colours: a layer of their own just over the glass (.gl, put there by glass.js), so the light turning on the rim
+   doesn't work them out again. They bleed a little way in, and are clear on the rim itself. There are two, and a change
+   goes from one to the other by opacity */
+.gl{position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;--in:42%;opacity:0;transition:opacity .22s linear;background-image:
   radial-gradient(28% 95% at 2% 0,color-mix(in srgb,var(--e0) var(--in),transparent),transparent),radial-gradient(28% 95% at 25% 0,color-mix(in srgb,var(--e1) var(--in),transparent),transparent),
   radial-gradient(28% 95% at 50% 0,color-mix(in srgb,var(--e2) var(--in),transparent),transparent),radial-gradient(28% 95% at 75% 0,color-mix(in srgb,var(--e3) var(--in),transparent),transparent),
   radial-gradient(28% 95% at 98% 0,color-mix(in srgb,var(--e4) var(--in),transparent),transparent)}
-/* the picked-up colours glide; each keeps the motion of its own beside them. Not in the dock: only transforms move
-   there, so its colours just change */
-:root{--te:--e0 .22s,--e1 .22s,--e2 .22s,--e3 .22s,--e4 .22s,--e5 .22s,--e6 .22s,--e7 .22s}
-.transport{transition:var(--te)}
-.mini{transition:opacity 0s,var(--te)}
+.gl::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.25px;--e0:inherit;--e1:inherit;--e2:inherit;--e3:inherit;--e4:inherit;--e5:inherit;--e6:inherit;--e7:inherit;
+  background:linear-gradient(90deg,var(--e0),var(--e1),var(--e2),var(--e3),var(--e4)) top/100% 55% no-repeat,linear-gradient(90deg,var(--e5),var(--e6),var(--e7)) bottom/100% 45% no-repeat;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.gl.on{opacity:1}
+:is(.dock-c s,.nav-train .ring) > .gl{z-index:0}
+.nav-train .ring > .gl{background:none}
+.transport::after,.mini::after,#toast::after,.dock-c s::after,.nav-train .ring::after{--fa:inherit;--fe:inherit}
 html.refract .mini::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-mn)}
 html.refract .transport::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-tr)}
 html.refract #toast::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-to)}
@@ -2810,8 +2815,7 @@ html.refract #toast::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#l
    whole box whatever clip-path cuts it to. So there the session bar's and the toast's glass is their own box. */
 html:not(.refract) :is(.transport,.mini,#toast)::before{inset:0;clip-path:none;border-radius:inherit}
 .dock-c s::after,.transport::after,.mini::after,#toast::after,.nav-train .ring::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.25px;pointer-events:none;
-  background:linear-gradient(90deg,var(--e0),var(--e1),var(--e2),var(--e3),var(--e4)) top/100% 55% no-repeat,linear-gradient(90deg,var(--e5),var(--e6),var(--e7)) bottom/100% 45% no-repeat,
-    conic-gradient(from calc(var(--fa,315deg) - 60deg),transparent 0deg,var(--lg-w) 26deg,var(--lg-arc) 52deg,var(--lg-arc) 68deg,var(--lg-c) 94deg,transparent 120deg,
+  background:conic-gradient(from calc(var(--fa,315deg) - 60deg),transparent 0deg,var(--lg-w) 26deg,var(--lg-arc) 52deg,var(--lg-arc) 68deg,var(--lg-c) 94deg,transparent 120deg,
     transparent 188deg,var(--lg-c) 212deg,var(--lg-arc2) 232deg,var(--lg-arc2) 248deg,var(--lg-w) 268deg,transparent 292deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
   opacity:calc(.6 + .4 * var(--fe,0))}
@@ -2930,7 +2934,7 @@ html.refract{--fr-bg:color-mix(in srgb,var(--surface) 84%,transparent);--fr-blur
 /* the light on it: a bright rim that turns as it goes, a sheen across the top, light gathered at its foot */
 .lens::before{content:"";position:absolute;z-index:1;inset:0;border-radius:inherit;box-shadow:inset 0 1px 1px rgba(255,255,255,calc(.18 + .3*var(--l))),inset 0 -7px 9px -7px rgba(255,255,255,calc(.42*var(--l))),inset 0 0 0 .5px var(--lg-edge)}
 .lens::after{content:"";position:absolute;z-index:2;inset:0;border-radius:inherit;padding:1.25px;opacity:var(--l);
-  background:conic-gradient(from calc(var(--fa,315deg) - 60deg),transparent 0deg,var(--lg-w) 26deg,var(--lg-arc) 52deg,var(--lg-arc) 68deg,var(--lg-c) 94deg,transparent 120deg,
+  --fa:inherit;background:conic-gradient(from calc(var(--fa,315deg) - 60deg),transparent 0deg,var(--lg-w) 26deg,var(--lg-arc) 52deg,var(--lg-arc) 68deg,var(--lg-c) 94deg,transparent 120deg,
     transparent 188deg,var(--lg-c) 212deg,var(--lg-arc2) 232deg,var(--lg-arc2) 248deg,var(--lg-w) 268deg,transparent 292deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 /* the control's own bead or pill steps aside for it */
@@ -2945,9 +2949,9 @@ html.refract{--fr-bg:color-mix(in srgb,var(--surface) 84%,transparent);--fr-blur
 .chk.a-pop .ico path{stroke-dasharray:26;animation:tick-draw .26s cubic-bezier(.4,0,.2,1) var(--at,0s) backwards}
 @keyframes tick-draw{from{stroke-dashoffset:26}}
 .set.swept{position:relative}
-.set.swept:not(.sw)::after{content:"";position:absolute;inset:0 0 auto;height:2.75rem;border-radius:var(--r-sm);pointer-events:none;background:linear-gradient(100deg,transparent 30%,var(--lg-w) 41%,color-mix(in srgb,var(--lg-arc) 34%,transparent) 50%,var(--lg-c) 59%,transparent 70%) no-repeat;background-size:60% 100%;
+.set.swept:not(.sw)::after{content:"";position:absolute;left:0;top:0;width:42%;height:2.75rem;border-radius:var(--r-sm);pointer-events:none;opacity:0;background:linear-gradient(100deg,transparent 8%,var(--lg-w) 30%,color-mix(in srgb,var(--lg-arc) 34%,transparent) 50%,var(--lg-c) 70%,transparent 92%);
   animation:sweep .5s cubic-bezier(.3,.1,.2,1) var(--at,0s) both}
-@keyframes sweep{from{background-position:-160% 0;opacity:1}75%{opacity:1}to{background-position:260% 0;opacity:0}}
+@keyframes sweep{from{transform:none;opacity:0}22%,70%{opacity:1}to{transform:translateX(138%);opacity:0}}
 .dg{display:inline-block;animation:dg .34s var(--mf-pop) calc(var(--k)*26ms) backwards}
 @keyframes dg{from{transform:translateY(.7em);opacity:0}}
 @media (prefers-reduced-motion:reduce){.chk.a-pop .ico path,.set.swept::after,.dg{animation:none}.set.swept::after{content:none}}
