@@ -282,8 +282,8 @@ small preview of the app in its own colours, and a pick colours the whole app at
   target, streaks, charts and the today panel.
 - **Phone app:** install it to the Home Screen (the login page's **Install the app** shows how on each device, or opens the browser's own install prompt). It opens without a connection and never zooms. A floating dock
   holds the five tabs (Home, Splits, Exercises, Logbook, Settings), with the + session button beside it. It has no bar:
-  the icons float over a band where the page fades into its colour, and a small glass capsule lies under the tab you're on.
-  Tap a tab and the capsule springs to it, stretching as it goes. Press one and its name rises out of the icon. Slide along them and
+  the icons float over a band where the page fades into its colour, and a small glass capsule lies under the tab you're on,
+  whose icon is drawn solid. Tap a tab and the capsule springs to it, stretching as it goes. Press one and its name rises out of the icon. Slide along them and
   the capsule goes with your finger; rest on a tab and the page turns to it while your finger is still down, and Back takes
   you to where the slide began. Hold one for a menu of what you most likely want: today's workout, your splits, the last lifts and sessions, or the theme;
   slide straight up onto a line to pick it. Taps count however quickly they come, even while a page is still changing. The dock stays put while you

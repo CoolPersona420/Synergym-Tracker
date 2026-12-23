@@ -54,7 +54,7 @@ test('phone: a floating glass dock of icons, with the session button beside it; 
   const geo = () => page.evaluate(() => { const n = document.querySelector('#nav'), r = n.getBoundingClientRect(), f = n.querySelector('.nav-train .ring').getBoundingClientRect(), on = n.querySelector('.nav-i.on'), idle = n.querySelector('.nav-i:not(.on)');
     const tabs = [...n.querySelectorAll('.nav-i')].filter(b => b.offsetWidth).map(b => b.getBoundingClientRect()), last = tabs[tabs.length - 1], cs = getComputedStyle(n);
     return { left: r.left, bottom: innerHeight - r.bottom, fabLeft: f.left, fabMid: f.top + f.height / 2, mid: r.top + r.height / 2,
-      onInk: getComputedStyle(on).color, idleInk: getComputedStyle(idle).color, onStroke: parseFloat(getComputedStyle(on.querySelector('svg')).strokeWidth), idleStroke: parseFloat(getComputedStyle(idle.querySelector('svg')).strokeWidth), lastRight: last.right, lastMid: last.left + last.width / 2,
+      onInk: getComputedStyle(on).color, idleInk: getComputedStyle(idle).color, onFill: getComputedStyle(on.querySelector('.so')).fillOpacity, idleFill: getComputedStyle(idle.querySelector('.so')).fillOpacity, lastRight: last.right, lastMid: last.left + last.width / 2,
       bg: cs.backgroundColor, img: cs.backgroundImage, bf: cs.backdropFilter, before: getComputedStyle(n, '::before').content, label: getComputedStyle(n.querySelector('.nav-i .roll')).width }; });
   const home = await geo();
   /* no bar: the dock itself draws nothing, its capsule lies under the icons (.dock-c); centred as a group, floating; the button just right of them, level with them; names hidden */
@@ -65,7 +65,7 @@ test('phone: a floating glass dock of icons, with the session button beside it; 
   expect(home.fabLeft).toBeGreaterThan(home.lastRight - 1); expect(Math.abs(home.fabMid - home.mid)).toBeLessThan(2);
   /* no dot or circle marks the tab you're on: its icon does, darker and bolder than the rest */
   await expect(page.locator('#nav .nav-glow')).toHaveCount(0);
-  expect(home.onInk).not.toBe(home.idleInk); expect(home.onStroke).toBeGreaterThan(home.idleStroke);
+  expect(home.onInk).not.toBe(home.idleInk); expect([home.onFill, home.idleFill]).toEqual(['1', '0']);
   expect(home.label).toBe('1px');
   await page.locator('.nav-train').evaluate(el => { el.dataset.mark = 'same'; });
   /* the tabs are the same buttons on every page, so they can glide apart */

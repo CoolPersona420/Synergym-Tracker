@@ -1695,7 +1695,15 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   .nav-i .roll{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .nav-i svg{width:25px;height:25px;padding:0;background:none!important;animation:none!important}
   .nav-i.on{color:var(--ink)}
-  .nav-i.on svg{stroke-width:2.25}
+  /* the tab you're on is drawn solid, the others in outline: .so fills, .cut (the book's lines, the nut's hole) turns
+     to the capsule's colour, .bar (the dumbbell, all line) thickens. Sliding, solid goes with the finger */
+  .nav-i .so{fill:currentColor;fill-opacity:0}
+  .nav-i:is(.on,.hot) .so{fill-opacity:1}
+  .nav-i:is(.on,.hot) .cut{stroke:var(--surface)}
+  .nav-i:is(.on,.hot) circle.cut{fill:var(--surface);stroke:none}
+  .nav-i:is(.on,.hot) .bar{stroke-width:3.1}
+  .nav.drag .nav-i.on:not(.hot) :is(.so,.cut,.bar){fill-opacity:0;stroke:currentColor;stroke-width:inherit}
+  .nav.drag .nav-i.on:not(.hot) circle.cut{fill:none}
   /* the capsule: .dock-c spans the tabs' slots, <b> is one slot and stands on the tab you're on (--on, main.js and
      dockdrag.js), <s> is the capsule in its middle. On Settings it glides apart with the tabs, on their timing. All
      of it moves by transform, so a page being drawn behind it can't hold it up */

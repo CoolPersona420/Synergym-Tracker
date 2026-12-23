@@ -281,3 +281,17 @@ test('phone: with a finger, a menu held open stays when you let go, on every tab
   await page.waitForTimeout(300); const b = await menu.locator('button').last().boundingBox(); await page.touchscreen.tap(b.x + 40, b.y + b.height / 2);
   await expect(page).toHaveURL(/\/logbook$/);
 });
+
+test('phone: the tab you are on is drawn solid, the others in outline, and sliding takes it along', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the phone dock');
+  await capable(page);
+  await login(page, many(), 'A'); await page.waitForTimeout(700);
+  const solid = () => page.evaluate(() => [...document.querySelectorAll('#nav > .nav-i')].filter(b => b.offsetParent && [...b.querySelectorAll('.so')].some(p => getComputedStyle(p).fillOpacity === '1')).map(b => b.dataset.v));
+  await expect.poll(solid).toEqual(['today']);
+  await page.click('#nav [data-v="history"]'); await expect.poll(solid).toEqual(['history']);
+  await page.waitForTimeout(900);
+  const [x, y] = await at(page, 'history'), [x2] = await at(page, 'splits');
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move((x + x2) / 2, y, { steps: 6 }); await page.mouse.move(x2, y, { steps: 6 });
+  await expect.poll(solid).toEqual(['splits']);
+  await page.mouse.up();
+});
