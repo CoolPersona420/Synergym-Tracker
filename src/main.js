@@ -7,7 +7,7 @@ import { analyse, readiness, withBreak, prescribe, parseRange, goalPlan } from '
 import { suggestNext, liftChange, upLine, monthGain } from './lib/progress.js';
 import * as ldb from './lib/localdb.js';
 import { planSync } from './lib/sync.js';
-import { bodyAt, bodyMap, bodyPick } from './ui/bodymap.js';
+import { bodyAt, bodyMap, bodyPick, dayFigure } from './ui/bodymap.js';
 import { DEFAULT_EXERCISES } from './data/exercises.js';
 import { reduced, LITE, isIOS } from './lib/env.js';
 import { installHow } from './lib/install.js';
@@ -2923,24 +2923,67 @@ function dayShort(name, n) {
 function dayBar(days, next = -1) {
   return `<div class="daybar">${days.map((d, i) => `<span class="${isRestDay(d) ? 'rest' : 'on'}${i === next ? ' next' : ''}${isSecond(days, i) ? ' twin' : ''}" title="${dayLabel(days, i)}: ${esc(d.type || 'Untitled')}">${esc(isRestDay(d) ? 'rest' : dayShort(d.type || dayLabel(days, i).toLowerCase(), days.length))}</span>`).join('')}</div>`;
 }
+/* ---------- Splits: each day as a figure, its muscles lit ---------- */
+const daySets = d => { const m = new Map(); for (const x of d.exercises) { const g = exOf(x.exId)?.muscle || x.muscle; if (g && g !== 'Cardio') m.set(g, (m.get(g) || 0) + (+x.sets || 0)); } return m; };
+const TPL_MUSCLE = new Map(DEFAULT_EXERCISES.map(e => [e[0], e[1]]));
+const tplDays = t => t.plan.map(([type, ex]) => ({ type, rest: !ex, exercises: (ex || []).map(([name, sets, reps]) => ({ name, sets, reps, muscle: TPL_MUSCLE.get(name) })) }));
+/* a day's name under its figure: the letter of A / B days only when it is all that tells them apart */
+function figName(days, i) {
+  const on = days.filter(d => !isRestDay(d)).map(d => /^(.+) ([A-F])$/.exec(d.type.trim())), m = /^(.+) ([A-F])$/.exec(days[i].type.trim());
+  if (!m) return dayShort(days[i].type || dayLabel(days, i), days.length < 7 ? days.length : 6);
+  return on.every(x => x && x[1] === m[1]) ? m[2] : dayShort(m[1], 5);
+}
+/* the round you're in: which of its days are done, and when. A round starts over when a day comes up that isn't later */
+function splitRound(sp) {
+  const l = sorted().filter(s => s.splitId === sp.id && s.splitDay != null).reverse(), nx = nextSplitDay(); let n = 0, prev = Infinity, at = new Map();
+  for (const s of l) { if (s.splitDay <= prev) { n++; at = new Map(); } at.set(s.splitDay, s.startedAt); prev = s.splitDay; }
+  if (nx && nx.sp.id === sp.id && nx.i <= prev) { n++; at = new Map(); }
+  return { n, at, since: l[0]?.startedAt };
+}
+/* a split's days in a row. on: the day picked; next: the day up next; tap: each one is a button */
+function dayRow(days, { on = -1, next = -1, at = new Map(), tap = '' } = {}) {
+  return `<div class="dys" style="--n:${days.length}">${days.map((d, i) => { const rest = isRestDay(d); if (rest && tap !== 'sp-day') return `<span class="dy rest" title="Rest"><i></i></span>`;
+    if (rest) return `<button class="dy rest${i === on ? ' on' : ''}" data-act="${tap}" data-day="${i}" aria-current="${i === on}" aria-label="${dayLabel(days, i)}: rest"><i></i></button>`;
+    const t = at.get(i), k = i === next ? 'Next' : t ? `${ICON.check}${new Date(t).toLocaleDateString('en', { weekday: 'short' })}` : '';
+    const h = `${dayFigure(daySets(d))}<b>${esc(figName(days, i))}</b>${next >= 0 ? `<small${i === next ? ' class="nx"' : ''}>${k}</small>` : ''}`;
+    return tap ? `<button class="dy${i === on ? ' on' : ''}" data-act="${tap}" data-day="${i}" aria-pressed="${i === on}" aria-label="${esc(d.type || dayLabel(days, i))}">${h}</button>` : `<span class="dy">${h}</span>`; }).join('')}</div>`;
+}
+const dayMuscles = d => [...daySets(d)].sort((a, b) => b[1] - a[1]);
+/* the day picked: what it trains, and its lifts */
+function nowDay(sp, i) {
+  const d = sp.days[i], m = dayMuscles(d), n = m.reduce((a, b) => a + b[1], 0);
+  return `<div class="sn-t"><b>${esc(d.type || dayLabel(sp.days, i))}</b><span>${m.map(x => esc(x[0])).slice(0, 4).join(', ')}</span><em>${plural(n, 'set')}</em></div>
+  ${d.exercises.slice(0, 6).map(x => `<div class="sn-x"><span>${esc(exOf(x.exId)?.name || x.name)}</span><b>${x.sets || '–'}${x.reps ? ` × ${esc(String(x.reps).replace('-', '–'))}` : ''}</b></div>`).join('')}${d.exercises.length > 6 ? `<div class="sn-x"><span>${d.exercises.length - 6} more</span></div>` : ''}`;
+}
+/* the whole round, muscle by muscle, and what it leaves out */
+function roundSets(days) { const m = new Map(); for (const d of days) if (!isRestDay(d)) for (const [g, n] of daySets(d)) m.set(g, (m.get(g) || 0) + n); return m; }
+function roundLine(sp) {
+  const m = roundSets(sp.days), l = [...m].sort((a, b) => b[1] - a[1]), n = l.reduce((a, b) => a + b[1], 0), full = m.has('Full body'); if (!n) return '';
+  const miss = full ? [] : ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core'].filter(g => !m.get(g));
+  return `<p class="sn-r"><b>${n} sets a round.</b> ${esc(l[0][0])} get${/s$/.test(l[0][0]) ? '' : 's'} the most, ${l[0][1]}. ${miss.length ? `Nothing yet for ${miss.slice(0, 3).join(miss.length === 2 ? ' or ' : ', ')}.` : 'Every muscle gets some.'}</p>`;
+}
 function vSplits() {
-  const mine = [...S.splits.values()].sort((a, b) => b.updatedAt - a.updatedAt), nx = nextSplitDay(), inv = invites();
-  const card = sp => { const tr = sp.days.filter(d => !isRestDay(d)), exn = tr.reduce((x, d) => x + d.exercises.length, 0), shared = (S.recipients.get(sp.id) || []).length;
-    return `<div class="split-card rv"><button class="sc-main" data-act="open-split" data-id="${sp.id}"><div><h3>${esc(sp.name)}</h3><div class="muted" style="font-size:13px;margin-top:2px">${plural(sp.days.length, 'day')} · ${tr.length} training · ${plural(exn, 'exercise')}${sp.copiedFrom ? ` · from ${esc(sp.copiedFrom)}` : ''}${sp.shareToken || shared ? ` · shared` : ''}</div></div>
-    ${dayBar(sp.days, nx && nx.sp.id === sp.id ? nx.i : -1)}</button>
-    <button class="iconbtn sc-more" data-act="split-menu" data-id="${sp.id}" aria-label="Options for ${esc(sp.name)}">${ICON.dots}</button></div>`; };
-  const tcard = t => `<button class="split-card tpl rv" data-act="tpl-view" data-id="${t.id}"><div><h3>${esc(t.name)}</h3><div class="muted" style="font-size:13px;margin-top:2px">${esc(t.desc)}</div></div>${dayBar(t.plan.map(([ty, ex]) => ({ type: ty, rest: !ex, exercises: [] })))}<span class="sc-go" aria-hidden="true">↗</span></button>`;
-  const shcard = sp => `<div class="split-card inv rv"><button class="sc-main" data-act="open-shared" data-id="${sp.id}"><div><h3>${esc(sp.name)}</h3><div class="from" style="margin-top:4px">from @${esc(sp.from || 'someone')} · ${agoText(sp.sharedAt)} · ${plural(sp.days.filter(d => !isRestDay(d)).length, 'training day')}</div></div>${dayBar(sp.days)}</button>
+  const nx = nextSplitDay(), mine = [...S.splits.values()].sort((a, b) => (nx ? (b.id === nx.sp.id) - (a.id === nx.sp.id) : 0) || b.updatedAt - a.updatedAt), inv = invites();
+  const more = sp => `<button class="iconbtn sc-more" data-act="split-menu" data-id="${sp.id}" aria-label="Options for ${esc(sp.name)}">${ICON.dots}</button>`;
+  const now = sp => { const r = splitRound(sp), on = S.snDay?.id === sp.id && sp.days[S.snDay.i] && !isRestDay(sp.days[S.snDay.i]) ? S.snDay.i : nx.i, wk = r.since ? Math.round((Date.now() - r.since) / 6048e5) : 0;
+    return `<section class="split-card sn rv"><button class="sc-main" data-act="open-split" data-id="${sp.id}"><h3>${esc(sp.name)}</h3><span class="sn-s">${r.since ? `Round ${r.n}${wk > 1 ? ` · ${wk} weeks on it` : ''}` : 'Ready for its first round'}</span></button>${more(sp)}
+    ${dayRow(sp.days, { on, next: nx.i, at: r.at, tap: 'sn-day' })}
+    <button class="sn-d" data-act="open-split" data-id="${sp.id}">${nowDay(sp, on)}</button>${roundLine(sp)}</section>`; };
+  const card = sp => { const tr = sp.days.filter(d => !isRestDay(d)), shared = (S.recipients.get(sp.id) || []).length;
+    return `<div class="split-card rv"><button class="sc-main" data-act="open-split" data-id="${sp.id}"><div><h3>${esc(sp.name)}</h3><span class="sn-s">${plural(tr.length, 'training day')}${sp.copiedFrom ? ` · from ${esc(sp.copiedFrom)}` : ''}${sp.shareToken || shared ? ` · shared` : ''}</span></div>${dayRow(sp.days)}</button>${more(sp)}</div>`; };
+  const tcard = t => `<button class="tp rv" data-act="tpl-view" data-id="${t.id}"><span class="tp-h"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span>${dayRow(tplDays(t))}</button>`;
+  const shcard = sp => `<div class="split-card inv rv"><button class="sc-main" data-act="open-shared" data-id="${sp.id}"><div><h3>${esc(sp.name)}</h3><div class="from" style="margin-top:4px">from @${esc(sp.from || 'someone')} · ${agoText(sp.sharedAt)} · ${plural(sp.days.filter(d => !isRestDay(d)).length, 'training day')}</div></div>${dayRow(sp.days)}</button>
     ${sp.message ? `<p class="inv-msg">“${esc(sp.message)}”</p>` : ''}<div class="inv-acts"><button class="btn line" data-act="inv-decline" data-id="${sp.id}">${roll('Decline')}</button><button class="btn" data-act="inv-accept" data-id="${sp.id}">${roll('Accept')}</button></div></div>`;
+  const rec = mine.length ? null : recommendTemplate(S.profile.target, S.profile.experience);
+  const start = t => `<section class="split-card sn rv"><button class="sc-main" data-act="tpl-view" data-id="${t.id}"><span class="lbl">A good first split for you</span><h3>${esc(t.name)}</h3><span class="sn-s">${esc(t.desc)}</span>${dayRow(tplDays(t))}</button><button class="btn lg" data-act="tpl-use" data-id="${t.id}">Use this split</button><p class="sn-hint">It becomes yours to rename, reorder and edit.</p></section>`;
+  const rest = TEMPLATES.filter(t => t !== rec);
   return pageTop('Splits') + `
   <div class="rv pagehead"><h1 class="h1">Splits</h1><div class="ph-a"><button class="iconbtn ph-new" data-act="new-split" aria-label="New split">${ICON.plus}<span>New split</span></button></div></div>
   ${inv.length ? `<div class="mgroup rv"><span class="lbl">Waiting for you</span><span class="lbl">${inv.length} new</span></div>
   <div class="split-grid" style="margin:12px 0 18px">${inv.map(shcard).join('')}</div>` : ''}
-  <div class="mgroup rv"><span class="lbl">Your splits</span><span class="lbl">${mine.length} of ${SPLIT_MAX}</span></div>
-  <div class="split-grid" style="margin-top:8px">${mine.map(card).join('') || `<div class="empty rv"><b>No splits yet.</b>A split plans your week: how many days, what each trains, and the exercises with sets and reps. Push / Pull / Legs is a good place to start.</div>`}</div>
-  <div class="mgroup rv"><span class="lbl">Templates</span><span class="lbl">${TEMPLATES.length}</span></div>
-  <p class="muted rv" style="font-size:13px;margin-top:8px">Tap one to see it. Using it makes your own copy.</p>
-  <div class="split-grid" style="margin-top:8px">${TEMPLATES.map(tcard).join('')}</div>`;
+  <div class="split-grid sn-g">${rec ? start(rec) : mine.map(sp => nx && sp.id === nx.sp.id ? now(sp) : card(sp)).join('')}</div>
+  <div class="mgroup rv"><span class="lbl">${rec ? 'Or start from another' : 'Templates'}</span><span class="lbl">Tap to look inside</span></div>
+  <div class="tps">${rest.map(tcard).join('')}</div>`;
 }
 function vSplit() {
   const sp = S.splits.get(S.arg), rec = S.recipients.get(sp.id), tr = sp.days.filter(d => !isRestDay(d)).length;
@@ -2952,12 +2995,21 @@ function vSplit() {
   <span class="lbl">${tr} training · ${sp.days.length - tr} rest${rec && rec.length ? ` · shared with ${rec.length}` : ''}${sp.shareToken ? ' · link on' : ''}</span></div>
   ${splitCoach(sp)}
   ${dayTabs(sp)}
-  <div class="days sp-days rv">${sp.days.map((d, i) => dayCard(d, i, false, sp.days)).join('')}</div>`;
+  <div class="days sp-days rv">${sp.days.map((d, i) => dayCard(d, i, false, sp.days)).join('')}</div>
+  ${roundCard(sp)}`;
 }
 /* the split's days as tabs. On a phone the days sit side by side: tap a day, or swipe to the next, one at a time (the
    browser's own scrolling, so it's as smooth as the phone is); on a computer they're all on the page and a tab goes to
    its day. S.spAt keeps the day you're on while the page is drawn again. */
-const dayTabs = sp => { const at = spDay(sp); return `<div class="daybar tabs" role="group" aria-label="Days">${sp.days.map((d, i) => `<button class="${isRestDay(d) ? 'rest' : 'on'}${i === at ? ' next' : ''}${isSecond(sp.days, i) ? ' twin' : ''}" data-act="sp-day" data-day="${i}" aria-current="${i === at}" aria-label="${dayLabel(sp.days, i)}: ${esc(d.type || 'Untitled')}">${esc(isRestDay(d) ? 'rest' : dayShort(d.type || dayLabel(sp.days, i).toLowerCase(), sp.days.length))}</button>`).join('')}</div>`; };
+const dayTabs = sp => dayRow(sp.days, { on: spDay(sp), tap: 'sp-day' }).replace('class="dys"', 'class="dys tabs rv" role="group" aria-label="Days"');
+/* what a whole round trains, on the figure and in numbers, and what it leaves out */
+const GROUPS10 = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core'];
+function roundCard(sp) {
+  const m = roundSets(sp.days), l = [...m].sort((a, b) => b[1] - a[1]), n = l.reduce((a, b) => a + b[1], 0); if (!n) return '';
+  const miss = m.has('Full body') ? [] : GROUPS10.filter(g => !m.get(g)), max = l[0][1];
+  return `<section class="card bm rd rv"><div class="bm-s"><span class="lbl">A whole round</span><div class="bm-n"><b>${n}</b><span>sets</span></div><div class="bm-t">${l.slice(0, 10).map(([k, v]) => `<span><em>${esc(k)}</em><b>${v}</b><i style="width:${Math.round(v / max * 100)}%"></i></span>`).join('')}</div></div>${bodyMap(l.map(x => x[0]), m).replace(' data-act="map"', '')}
+  <p class="rd-m">${miss.length ? `Nothing yet for <b>${miss.slice(0, 3).join(miss.length === 2 ? '</b> or <b>' : '</b>, <b>')}</b>.` : 'Every muscle gets some work.'}</p></section>`;
+}
 const spDay = sp => { if (!S.spAt || S.spAt.id !== sp.id) S.spAt = { id: sp.id, i: 0 }; return S.spAt.i = Math.max(0, Math.min(sp.days.length - 1, S.spAt.i)); };
 function spGo(i, smooth = true) {
   const box = $('#view .sp-days'), d = box && box.children[i], sp = curSplit(); if (!d || !sp) return; S.spAt = { id: sp.id, i };
@@ -2965,7 +3017,7 @@ function spGo(i, smooth = true) {
   if (box.scrollWidth > box.clientWidth + 1) box.scrollTo({ left: d.offsetLeft - box.firstElementChild.offsetLeft, behavior: how }); else if (smooth) d.scrollIntoView({ block: 'center', behavior: how });
   spMark(i);
 }
-const spMark = i => document.querySelectorAll('#view .daybar.tabs button').forEach((b, k) => { b.classList.toggle('next', k === i); b.setAttribute('aria-current', k === i); });
+const spMark = i => document.querySelectorAll('#view .dys.tabs button').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-current', k === i); });
 /* swiped: the tab follows the day that fills the screen */
 document.addEventListener('scroll', e => { const b = e.target; if (!(b instanceof Element) || !b.classList.contains('sp-days') || !S.spAt) return;
   const i = Math.round(b.scrollLeft / (b.scrollWidth / b.children.length)); if (i !== S.spAt.i && b.children[i]) { S.spAt.i = i; spMark(i); haptic(); } }, { capture: true, passive: true });
@@ -4923,6 +4975,8 @@ const ACT = {
   'rest-pick': el => { const s = cur(); closeRestPick(); if (!s || s.endedAt) return; startRest(s, +el.dataset.s); $('.rest-fab')?.focus({ preventScroll: true }); },
   'new-split': () => splitRoom() && menuSheet('New split', [{ label: 'Blank split', hint: '3 empty days', fn: newSplit }, ...TEMPLATES.map(t => ({ label: t.name, hint: plural(t.days, 'day') + ' a week', fn: () => { const sp = splitFromTemplate(t); go('split', sp.id); toast('Template added. Make it yours.'); } }))]),
   'open-split': el => go('split', el.dataset.id),
+  'sn-day': el => { const sp = nextSplitDay()?.sp, i = +el.dataset.day, c = el.closest('.sn'); if (!sp) return; S.snDay = { id: sp.id, i }; c.querySelectorAll('.dy[data-day]').forEach(b => { const on = +b.dataset.day === i; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); c.querySelector('.sn-d').innerHTML = nowDay(sp, i); glassLook(); },
+  'tpl-use': el => { const t = TEMPLATES.find(x => x.id === el.dataset.id); if (!t || !splitRoom()) return; const sp = splitFromTemplate(t); go('split', sp.id); toast('Template added. Make it yours.'); },
   'open-shared': el => go('shared', el.dataset.id),
   'split-menu': el => splitMenu(el.dataset.id),
   'share-split': el => shareSheet(el.dataset.id),
