@@ -177,3 +177,15 @@ test('Home’s second line is made for you, fits one line, and changes as Home o
   expect(seen.has('push today.')).toBe(false);
   expect([...seen].some(t => /beat 80×8\.|session \d of 3\.|chase the pr\.|add a little more\.|form first\.|learn it\. own it\./.test(t))).toBe(true);
 });
+
+test('the badge on Home rests while the page scrolls and while it is out of sight, then goes on', async ({ page }) => {
+  await page.addInitScript(() => { for (const k of ['hardwareConcurrency', 'deviceMemory']) Object.defineProperty(navigator, k, { get: () => 8 }); });
+  await login(page, new FakeSupabase({ exercises: [ex], sessions: history(40), profile: { display_name: 'Alex' } }), 'A');
+  await expect(page.locator('.hero-tier svg.badge-art.t6.live')).toBeVisible();
+  const states = () => page.evaluate(() => [...new Set(document.querySelector('#view .badge-art.live').getAnimations({ subtree: true }).filter(a => a.animationName).map(a => a.playState))].join());
+  await expect.poll(states).toBe('running');
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.evaluate(() => scrollTo(0, 400)); await expect.poll(states).toBe('paused');
+  await page.waitForTimeout(400); expect(await states(), 'still out of sight').toBe('paused');
+  await page.evaluate(() => scrollTo(0, 0)); await expect.poll(states).toBe('running');
+});

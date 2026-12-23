@@ -219,3 +219,14 @@ export function showMedal(el, t, { still = false, lite = false, from = null } = 
   play(el, [{ opacity: 1 }, { opacity: 1 }], end, 1, { fill: 'none' }).onfinish = live;
   return stop;
 }
+
+/* the badge on Home rests while the page moves and once it's out of sight, so a scroll has nothing else to draw;
+   it goes on from where it was */
+export function initBadgeRest() {
+  let t = 0, held = [];
+  const seen = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+  addEventListener('scroll', () => {
+    if (!t && !held.length) { held = document.querySelector('#view .badge-art.live')?.getAnimations({ subtree: true }).filter(a => a.animationName && a.playState === 'running') || []; for (const a of held) a.pause(); }
+    clearTimeout(t); t = setTimeout(() => { t = 0; const el = held[0]?.effect?.target; if (el?.isConnected && !seen(el)) return; for (const a of held) if (a.effect?.target?.isConnected) a.play(); held = []; }, 180);
+  }, { passive: true });
+}

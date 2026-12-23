@@ -49,7 +49,7 @@ import { buildIcs, weekPlan, sessionMinutes, DEFAULT_DAYS } from './lib/ics.js';
 import { trackErrors, startAnalytics } from './lib/telemetry.js';
 import { nextFx } from './lib/titlefx.js';
 import { tierOf, TIERS, RULES, HOLD } from './lib/tier.js';
-import { badgeSVG, showMedal, mountTierDefs } from './ui/badge.js';
+import { badgeSVG, showMedal, mountTierDefs, initBadgeRest } from './ui/badge.js';
 import * as W from './ui/widgets.js';
 import { homeEdit } from './ui/homeedit.js';
 import { linePool, pickLine } from './lib/greeting.js';
@@ -5577,7 +5577,7 @@ async function startApp() {
 }
 function boot() {
   setSplashHooks({ render, playEnter }); setOpeningHooks({ enter: () => playEnter($('#view')) }); mountTierDefs();
-  initGlass(); initFringe({ calm });
+  initGlass(); initBadgeRest(); initFringe({ calm });
   /* the service worker lets the app open without a connection */
   /* (not in the bundled Android app: its files are already on the phone, and a new version comes as a new APK) */
   nativeBoot();
