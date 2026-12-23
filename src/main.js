@@ -7,6 +7,7 @@ import { analyse, readiness, withBreak, prescribe, parseRange, goalPlan } from '
 import { suggestNext, liftChange, upLine } from './lib/progress.js';
 import * as ldb from './lib/localdb.js';
 import { planSync } from './lib/sync.js';
+import { bodyMap } from './ui/bodymap.js';
 import { DEFAULT_EXERCISES } from './data/exercises.js';
 import { reduced, LITE, isIOS } from './lib/env.js';
 import { installHow } from './lib/install.js';
@@ -2768,6 +2769,7 @@ function vExercises() {
   return pageTop('Exercises', `<span class="lbl">${active.length} total · ${custom} custom</span>`) + `
   <div class="rv pagehead"><h1 class="h1">Exercises</h1>
   <div class="ph-a"><button class="iconbtn ph-new" data-act="new-ex" aria-label="Add exercise">${ICON.plus}<span>Add exercise</span></button><button class="iconbtn" data-act="lib-menu" aria-label="Library options">${ICON.dots}</button></div></div>
+  <div id="exmap" class="rv">${mapCard().h()}</div>
   <div class="toolbar rv"><input class="search" data-f="exq" placeholder="Search exercises" value="${esc(S.exq)}" autocomplete="off"></div>
   <div class="hscroll rv" id="exm">${muscleChips()}</div>
   <div id="exlist" class="rv">${exList()}</div>`;
@@ -2781,19 +2783,46 @@ function exList() {
   let h = '';
   if (!lib.length) h = `<div class="empty"><b>${q || m ? 'No exercises match.' : 'Your list is empty.'}</b>${q ? `Add “${esc(S.exq.trim())}” as a new exercise with the button above.` : 'Add one with the button above, or restore the default list from the menu.'}</div>`;
   const groups = new Map(); for (const e of lib) { if (!groups.has(e.muscle)) groups.set(e.muscle, []); groups.get(e.muscle).push(e); }
-  const order = [...muscles(), ...[...groups.keys()].filter(k => !muscles().includes(k))];
+  const wk = new Map(muscleSets(7)), order = [...muscles(), ...[...groups.keys()].filter(k => !muscles().includes(k))];
   for (const mg of order) { const es = groups.get(mg); if (!es) continue;
-    h += `<div class="mgroup"><span class="lbl">${esc(mg)}</span><span class="lbl">${es.length}</span></div><div class="list">${es.map(exRow).join('')}</div>`; }
+    h += `<div class="mgroup"><span class="lbl">${esc(mg)}</span><span class="lbl">${wk.get(mg) ? plural(wk.get(mg), 'set') + ' in 7 days' : es.length}</span></div><div class="list">${es.map(exRow).join('')}</div>`; }
   if (arch.length) h += `<div class="mgroup"><button class="lbl" data-act="toggle-arch">${roll((S.showArchived ? 'Hide' : 'Show') + ' removed (' + arch.length + ')')}</button><span class="lbl">Kept for history</span></div>${S.showArchived ? `<div class="list">${arch.map(exRow).join('')}</div>` : ''}`;
   return h;
+}
+/* the figure at the top of Exercises: each muscle as dark as the sets it got in the last seven days. Tapping one shows
+   its lifts below, and what it has done */
+function mapCard() {
+  const sets = new Map(muscleSets(7)), all = sets.get('Full body') || 0, tot = [...sets.values()].reduce((a, b) => a + b, 0), m = S.exm && S.exm !== 'Custom' ? S.exm : '';
+  const kg = l => `${fmtW(l)} ${unit()}`, day = t => { const n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return n < 1 ? 'today' : n < 2 ? 'yesterday' : n < 14 ? `${n} days ago` : fmtDate(t); };
+  let side;
+  if (m) {
+    const l = S.library.filter(e => !e.archived && e.muscle === m).map(e => ({ e, x: S.A.ex.get(e.id) })).filter(o => o.x), last = Math.max(0, ...l.map(o => o.x.last)), top = l.map(o => ({ n: o.e.name, d: gain30(o.x) })).filter(o => o.d > 0).sort((a, b) => b.d - a.d)[0];
+    side = `<span class="lbl">${esc(m)}</span><div class="bm-n"><b>${(sets.get(m) || 0) + (m === 'Full body' ? 0 : all)}</b><span>sets in<br>7 days</span></div><p>${last ? `Last trained ${day(last)}` : 'Not logged yet'}</p>${top ? `<p class="bm-up"><b>↑ ${kg(top.d)}</b> on ${esc(top.n)} in 30 days</p>` : ''}`;
+  } else {
+    const top = [...sets].slice(0, 4), max = top[0]?.[1] || 1, miss = muscles().filter(k => k !== 'Full body' && !sets.has(k) && !all && S.library.some(e => e.muscle === k && !e.archived));
+    side = `<span class="lbl">Last 7 days</span>${tot ? `<div class="bm-n"><b>${tot}</b><span>${tot === 1 ? 'set' : 'sets'}</span></div><div class="bm-t">${top.map(([k, n]) => `<span><em>${esc(k)}</em><b>${n}</b><i style="width:${Math.round(n / max * 100)}%"></i></span>`).join('')}</div>${miss.length ? `<p>${esc(miss.slice(0, 2).join(', '))}${miss.length > 2 ? ` +${miss.length - 2}` : ''} to go</p>` : ''}` : `<h3>${S.sessions.size ? 'Rested and ready' : 'Yours to fill in'}</h3><p>Each set you log fills in the muscle it works.</p><p>Tap a muscle to see its lifts.</p>`}`;
+  }
+  return { side, h: () => `<section class="card bm"><div class="bm-s">${side}</div>${bodyMap(sets, all, m)}</section>` };
+}
+/* a muscle picked or let go: the words change and its part of the figure takes the colour, the rest stays as drawn */
+function mapPick() {
+  const c = $('#exmap .bm'); if (!c) return;
+  c.querySelector('.bm-s').innerHTML = mapCard().side; const f = c.querySelector('.bm-f'), m = S.exm;
+  f.classList.toggle('sel', !!f.querySelector(`[data-m="${CSS.escape(m)}"]`)); f.querySelectorAll('.g').forEach(p => p.classList.toggle('on', p.dataset.m === m));
+}
+/* how much a lift's best estimate of the last 30 days beats the 30 days before (null without both) */
+function gain30(x) {
+  const t = Date.now(), best = (a, b) => Math.max(0, ...x.pts.filter(p => p.t > t - a * 864e5 && p.t <= t - b * 864e5).map(p => p.v)), n = best(30, 0), o = best(60, 30);
+  return n && o ? Math.round((n - o) * 10) / 10 : null;
 }
 /* a row of the Exercises list: a lift never logged says so under its name, with no number beside it. A tap opens its
    page, which has Edit; holding it goes straight to Edit */
 function exRow(e) {
-  const row = (sub, n, l) => `<button class="exrow" data-act="open-ex" data-id="${e.id}" data-long><span class="row-m"><span class="n">${esc(e.name)}${e.isDefault ? '' : '<span class="badge acc">Custom</span>'}${e.archived ? '<span class="badge">Removed</span>' : ''}</span><span class="sub">${sub}</span></span>${n ? `<span class="v">${n}<small>${l}</small></span>` : ''}</button>`;
+  const wide = S.exm && S.exm !== 'Custom' && !S.exq, row = (sub, n, l, line, up) => `<button class="exrow${line ? ' ln' : ''}${line && wide ? ' wide' : ''}" data-act="open-ex" data-id="${e.id}" data-long><span class="row-m"><span class="n">${esc(e.name)}${e.isDefault ? '' : '<span class="badge acc">Custom</span>'}${e.archived ? '<span class="badge">Removed</span>' : ''}</span><span class="sub">${sub}</span></span>${n && line ? (wide ? W.curve(W.points(line)) : W.spark(line)) : ''}${n ? `<span class="v">${n}<small${up ? ' class="up"' : ''}>${l}</small></span>` : ''}</button>`;
   if (isCardio(e)) { const r = S.A.cr.ex.get(e.id); return row(r ? `${plural(r.n, 'session')} · last ${fmtDate(r.last)}` : 'Not logged yet', r && fmtDur(r.long.v), 'longest'); }
   const x = S.A.ex.get(e.id), bw = e.kind === 'bw' ? 'Bodyweight · ' : '';
-  return row(x ? `${bw}${plural(x.n, 'session')} · last ${fmtDate(x.last)}` : bw ? bw + 'not logged yet' : 'Not logged yet', x && fmtW(x.best), 'e1RM');
+  const g = x && gain30(x);
+  return row(x ? `${plural(x.n, 'session')} · ${fmtDate(x.last)}` : bw ? bw + 'not logged yet' : 'Not logged yet', x && fmtW(x.best), g > 0 ? `↑ ${fmtW(g)}` : g === null ? 'e1RM' : 'steady', x && x.pts.filter((p, i, l) => i === l.length - 1 || !S.sessions.get(p.sid)?.deload).slice(wide ? -30 : -14).map(p => p.v), g > 0);
 }
 function vExercise() {
   if (isCardio(exOf(S.arg))) return vCardio(exOf(S.arg));
@@ -4798,7 +4827,7 @@ const ACT = {
   'edit-orm': el => editOneRm(el.dataset.id),
   'edit-muscles': editMuscles,
   'open-ex': el => { if (!S.link) go('exercise', el.dataset.id); },
-  'exm': el => { S.exm = el.dataset.m; $('#exm').innerHTML = muscleChips(); $('#exlist').innerHTML = exList(); },
+  'exm': el => { S.exm = el.closest('.bm') && S.exm === el.dataset.m ? '' : el.dataset.m; mapPick(); $('#exm').innerHTML = muscleChips(); $('#exlist').innerHTML = exList(); },
   'toggle-arch': () => { S.showArchived = !S.showArchived; $('#exlist').innerHTML = exList(); },
   'lib-menu': () => menuSheet('Exercise list', [
     { label: 'Edit muscle groups', hint: 'add, rename, remove', fn: editMuscles },
