@@ -201,7 +201,7 @@ h1,h2,h3{font-weight:700;text-wrap:balance;letter-spacing:-.02em;line-height:1.1
 .nav-train{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:var(--t-xs);color:var(--ink)}
 .nav-train .ring{width:2.9rem;height:2.9rem;border-radius:50%;background:var(--solid);color:var(--solid-ink);display:grid;place-items:center;position:relative;box-shadow:var(--gloss);transition:transform .45s var(--ease)}
 .nav-train:hover .ring{transform:scale(1.06)}
-.nav-train.live .ring::after{content:"";position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg);animation:pulse 1.6s infinite}
+.nav-train.live .ring::before{content:"";position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg);animation:pulse 1.6s infinite}
 .nav-train .nl{display:none}
 @keyframes pulse{50%{opacity:.35}}
 body.in-session .nav{display:none}
@@ -309,33 +309,11 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:var
 .bignum .n{font-weight:800;font-size:clamp(3.3rem,14vw,var(--t5));line-height:.9;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .bignum.md .n{font-size:clamp(2.618rem,10vw,var(--t4))}
 
-/* ---------- hero (the screenshot look) ---------- */
-.hero{position:relative;overflow:hidden;background:var(--hero-bg);color:var(--hero-ink);border-radius:var(--r-lg);padding:var(--s2) var(--s1) var(--s1);margin-block:var(--s-1) var(--s0);isolation:isolate}
+/* ---------- Home: the greeting ---------- */
+.hero{margin-block:var(--s-1) var(--s0)}
 .hero .eyebrow{color:var(--hero-ink-2)}
 .display{color:var(--hero-ink);margin-top:var(--s-1)}
 .display em{color:var(--hero-accent)}
-.statgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s1) var(--s0);margin-top:var(--s2)}
-.stat .n{display:block;font-weight:800;font-size:clamp(2.3rem,9vw,var(--t3));line-height:1;letter-spacing:-.04em;color:var(--hero-ink);font-variant-numeric:tabular-nums}
-.stat .l{display:block;margin-top:var(--s-2);font-size:clamp(.95rem,3.6vw,1.1rem);font-weight:500;color:var(--hero-ink-2);line-height:1.3}
-.stat .l small{color:var(--hero-ink-2);opacity:.75;font-size:.8em}
-.hero-cta{display:flex;align-items:center;justify-content:space-between;gap:var(--s0);margin-top:var(--s2);padding-top:var(--s1);border-top:1px solid var(--hero-line)}
-.hero-cta .what{min-width:0}
-.hero-cta .what b{display:block;font-size:var(--t1);font-weight:700;letter-spacing:-.02em}
-.hero-cta .what span{font-size:.88rem;color:var(--hero-ink-2)}
-.hero .fab{background:var(--hero-ink);color:var(--hero-deep)}
-.hero .btn.line{color:var(--hero-ink);box-shadow:inset 0 0 0 1px var(--hero-line)}
-@media (max-width:47.99rem){
-  .hero{margin-left:calc(var(--gl) * -1);margin-right:calc(var(--gr) * -1);border-radius:0 0 var(--r-lg) var(--r-lg);padding:var(--s0) var(--gr) var(--s-1) var(--gl);margin-top:calc(var(--s-1) * -1)}
-  .hero .display{margin-top:var(--s-2)}
-  .hero .hero-top{gap:var(--s-1)}
-  .hero .hero-cta{margin-top:var(--s-1);padding-top:var(--s-1)}
-}
-
-@media (min-width:48rem){
-  .hero{display:grid;grid-template-columns:1.618fr 1fr;column-gap:var(--s2);padding:var(--s2)}
-  .hero .statgrid{margin-top:0;align-self:end}
-  .hero .hero-cta{grid-column:1/-1}
-}
 
 /* ---------- today ---------- */
 .dash{display:grid;gap:var(--s0);grid-template-columns:minmax(0,1fr)}
@@ -438,7 +416,15 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:var
 .s-name:focus{background:var(--surface)}
 .s-name::placeholder{color:var(--ink)}
 .s-meta{padding:0 4px 4px calc(2.6rem + var(--s-1) + 6px)}
-.s-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--s0);padding-block:var(--s1) var(--s-1)}
+.s-hero{padding-block:var(--s1) var(--s-1)}
+/* a live session's numbers: one short row, so the first set is high on the screen */
+.s-now{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:12px;padding:2px 4px var(--s0)}
+.s-now .bignum .n{font-size:3.1rem;line-height:.82}
+.s-now-t .lbl{display:block;margin-bottom:2px}
+.s-now .tier{font-size:.95rem;font-weight:600;color:var(--ink);white-space:nowrap}
+.s-now .wave{margin:0;justify-self:end;width:100%;max-width:15rem}
+.s-now .wave .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.s-now .wave svg{height:2.6rem}
 .s-hero .tier{margin-top:var(--s-1);font-size:.9rem;color:var(--ink-2)}
 .wave{margin-block:var(--s-1) var(--s-2)}
 .wave .lbl{margin-bottom:6px}
@@ -457,20 +443,20 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:var
 .ex-h button.nm{display:block;text-align:left}
 .ex-h .sub{font-size:.8rem;color:var(--muted);margin-top:2px}
 .sets{display:grid;gap:6px}
-.set,.set-head{display:grid;grid-template-columns:2.9rem minmax(0,1fr) minmax(0,1fr) 2.5rem 2.6rem;gap:var(--s-1);align-items:center}
+.set,.set-head{display:grid;grid-template-columns:2.6rem minmax(0,1fr) minmax(0,1fr) 3.4rem 2.75rem;gap:var(--s-1);align-items:center}
 .set{border-radius:var(--r-sm);transition:background .25s}
 .set-head span{text-align:center}
 .set-head span:first-child{text-align:left;padding-left:6px}
-.set-head span:nth-child(4){text-align:right}
-.sno{height:2.6rem;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-left:8px;border-radius:var(--r-sm);font-weight:700;font-size:1.05rem;line-height:1}
+.sno{height:2.75rem;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-left:8px;border-radius:var(--r-sm);font-weight:700;font-size:1.05rem;line-height:1}
 .sno:hover{background:var(--surface-2)}
 .gtag{font-family:var(--font-mono);font-size:9px;letter-spacing:.04em;line-height:1;padding:2px 4px;border-radius:3px;background:var(--accent);color:var(--on-accent);margin-top:3px}
-.set input{width:100%;height:2.6rem;border-radius:var(--r-sm);border:1px solid transparent;background:var(--field);text-align:center;font-weight:600;font-size:1rem;outline:none;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.set input{width:100%;height:2.75rem;border-radius:var(--r-sm);border:1px solid transparent;background:var(--field);text-align:center;font-weight:600;font-size:1rem;outline:none;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
 .set input:focus{border-color:var(--accent)}
 .set input::placeholder{color:var(--muted);opacity:.8;font-weight:500}
-.set .int{font-weight:700;font-size:1rem;text-align:right;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.set .int{font-weight:700;font-size:1rem;text-align:center;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.set .int.was{font-weight:500;font-size:.8rem;letter-spacing:-.02em;color:var(--muted);white-space:nowrap}
 .set .int.top{color:var(--accent)}
-.chk{width:2.6rem;height:2.6rem;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1.5px var(--line);display:grid;place-items:center;color:transparent;transition:background .25s,color .25s}
+.chk{width:2.75rem;height:2.75rem;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1.5px var(--line);display:grid;place-items:center;color:color-mix(in srgb,var(--muted) 55%,transparent);transition:background .25s,color .25s}
 .chk .ico{width:20px;height:20px;stroke-width:2.2}
 .set.done .chk{background:var(--solid);box-shadow:none;color:var(--solid-ink)}
 .set.done input{background:transparent}
@@ -601,7 +587,9 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:var
 .transport .tb{width:2.75rem;height:2.75rem;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:600;font-size:.8rem}
 .transport .tb:hover{background:var(--surface-2)}
 .transport .tb.on{background:var(--accent);color:var(--on-accent)}
-.tdiv{width:1px;height:1.5rem;background:var(--line);flex:none}
+/* + in the bar wears the dock +'s colour, and so does the panel it opens */
+.transport .t-add,.transport .t-add:hover{background:var(--ring);color:var(--ring-ink)}
+.t-add .ico{width:22px;height:22px}
 .tfin{height:2.75rem;padding:0 var(--s0);border-radius:999px;display:flex;align-items:center;gap:var(--s-1);background:var(--solid);color:var(--solid-ink);font-size:.9rem;font-weight:700;flex:none}
 .tfin i{width:9px;height:9px;border-radius:2px;background:var(--accent);display:block}
 .tlink{flex:1;min-width:0;padding-left:var(--s-1);font-size:.8rem;line-height:1.25}
@@ -863,12 +851,6 @@ h2,h3,.ex-h h3,.sh-h h3,.row .t{font-weight:800;letter-spacing:-.02em}
 .nav-i,.nav-train{font-weight:700}
 .top .ttl b{font-size:1.25rem;line-height:1.1}
 
-/* hero art */
-.hero{isolation:isolate}
-.hero-art{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;border-radius:inherit}
-.hero-art::before{content:"";position:absolute;inset:0;background-image:radial-gradient(var(--hero-line) 1.3px,transparent 1.6px);background-size:16px 16px;-webkit-mask-image:linear-gradient(105deg,transparent 30%,#000 80%);mask-image:linear-gradient(105deg,transparent 30%,#000 80%)}
-.hero-cta .what:empty{display:none}
-.hero-cta:has(.what:empty){justify-content:flex-end}
 .sheet-foot{position:sticky;bottom:calc(var(--sp-pb) * -1);margin:var(--s0) calc(var(--sp-pr) * -1) calc(var(--sp-pb) * -1) calc(var(--sp-pl) * -1);padding:var(--s0) var(--sp-pr) var(--sp-pb) var(--sp-pl)}
 
 /* ---------- phone fixes ---------- */
@@ -876,40 +858,22 @@ h2,h3,.ex-h h3,.sh-h h3,.row .t{font-weight:800;letter-spacing:-.02em}
   header.top > div > .lbl:not(.sync){display:none}
   .pagehead{flex-wrap:wrap}
   .pagehead .h1{flex:1 1 100%}
-  .set,.set-head{grid-template-columns:2.4rem minmax(0,1fr) minmax(0,1fr) 2.3rem 2.6rem;gap:6px}
+  .set,.set-head{grid-template-columns:2.2rem minmax(0,1fr) minmax(0,1fr) 3.1rem 2.75rem;gap:6px}
   .ex{padding:var(--s-1) var(--s-1) var(--s-1)}
-  .stat .l{font-size:.9rem}
-  .hero-cta .what b{font-size:var(--t1)}
   .tsum{font-size:.95rem}
 }
 header.top .ttl{gap:2px}header.top .ttl .brand .mark{width:1.7rem;height:1.7rem}header.top .ttl .wordmark{font-size:1.45rem}header.top .ttl > .muted{font-size:.78rem;padding-left:calc(1.7rem + var(--s-1))}
 header.top .ttl.no-logo > .muted{padding-left:0;font-size:.9rem;font-weight:600;color:var(--ink-2)}
 
 /* ---------- phone: floating new-session button, no + in the Today panel, swipeable dashboard ---------- */
-.dash-dots{display:none}
 @media (max-width:47.99rem){
   /* the + leaves the dock and floats above it, bottom right */
   .nav-train{position:absolute;right:var(--gr);bottom:calc(100% + var(--s0));z-index:21}
   .nav-train .ring{width:3.75rem;height:3.75rem;box-shadow:0 .618rem 1.618rem rgba(0,0,0,.35),0 0 0 4px var(--bg)}
   .nav-train .ring .ico{width:26px;height:26px}
   .nav{justify-content:space-around}
-  /* Today panel: no + inside it */
-  .hero-cta .fab{display:none!important}
-  .hero-cta:has(.what:empty):not(:has(.btn)){display:none}
-  /* dashboard cards become a swipeable carousel */
-  #dash{display:flex;gap:var(--s-1);overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-left:calc(var(--gl) * -1);margin-right:calc(var(--gr) * -1);padding:2px var(--gr) 2px var(--gl);scroll-padding:0 var(--gr) 0 var(--gl)}
-  #dash::-webkit-scrollbar{display:none}
-  #dash > *{flex:0 0 88%;min-width:0;scroll-snap-align:center;scroll-snap-stop:always}
-  .dash-dots{display:flex;justify-content:center;gap:8px;margin-top:var(--s0)}
-  .dash-dots button{width:8px;height:8px;border-radius:999px;background:var(--line);transition:width .35s var(--ease),background .35s}
-  .dash-dots button.on{width:22px;background:var(--ink)}
 }
 
-/* ---------- Today: totals live on the main board ---------- */
-.hero-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s0);margin-top:var(--s1);padding-top:var(--s0);border-top:1px solid var(--hero-line)}
-.hm{display:flex;flex-direction:column;gap:5px;min-width:0}
-.hm-n{font-family:var(--font-display);font-weight:600;font-size:var(--t2);line-height:.9;color:var(--hero-ink);font-variant-numeric:tabular-nums;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hm-l{font-weight:500;font-family:var(--font-ui);font-size:.78rem;color:var(--hero-ink-2);white-space:nowrap}
 .hero-ctl{display:flex;align-items:center;gap:var(--s0);margin-top:var(--s0)}
 .hero-ctl .seg{margin-left:auto;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px var(--hero-line)}
 .hero-ctl .seg button{color:var(--hero-ink-2)}
@@ -919,7 +883,6 @@ header.top .ttl.no-logo > .muted{padding-left:0;font-size:.9rem;font-weight:600;
 .hero-ctl .range{flex:1;min-width:0;width:auto;background:var(--hero-line)}
 .hero-ctl .range::-webkit-slider-thumb{background:var(--hero-ink);border-color:var(--hero-deep)}
 .hero-ctl .range::-moz-range-thumb{background:var(--hero-ink);border-color:var(--hero-deep)}
-@media (max-width:47.99rem){.hm-n{font-size:1.618rem}}
 
 /* ---------- motion: one system for every screen size ----------
    Morph fade page changes (View Transitions API), masked headline lines, staggered rise, a mascot splash on load and
@@ -1046,7 +1009,7 @@ button,a,label,input,select,textarea,[data-act]{touch-action:manipulation}
   /* save bar appears above the tab bar only when there is something to save */
   .savebar{position:fixed;left:var(--gl);right:var(--gr);bottom:calc(5.4rem + env(safe-area-inset-bottom,0px));margin:0;transform:translateY(1rem);opacity:0;pointer-events:none;transition:transform .35s var(--ease),opacity .25s}
   .savebar.dirty{transform:none;opacity:1;pointer-events:auto}
-  body.on-prefs .nav-train{display:none}
+  body:is(.on-prefs,.has-mini) .nav-train{display:none}
   body.on-prefs #view{padding-bottom:10rem}
 }
 @media (max-width:47.99rem){
@@ -1162,41 +1125,13 @@ html[data-nav="shrink"]::view-transition-new(root){animation:mf-undim var(--morp
 .chip:active,.seg button:active,.stepper button:active{transform:scale(.92)}
 
 /* scroll-linked motion where the browser supports it (no JS, runs off the main thread) */
-@supports (animation-timeline: scroll()){
-  .hero .display{animation:par-up linear both;animation-timeline:scroll(root);animation-range:0 70vh}
-  .hero-art{animation:par-down linear both;animation-timeline:scroll(root);animation-range:0 100vh}
-  @keyframes par-up{to{translate:0 -22%;opacity:.2}}
-  @keyframes par-down{to{translate:0 18%}}
-  @media (max-width:47.99rem){
-    #dash > *{animation:card-focus linear both;animation-timeline:view(inline)}
-    #view.enter #dash > .rv{animation:rise .9s var(--ease) both,card-focus linear both;animation-timeline:auto,view(inline);animation-delay:calc(var(--i,0) * 62ms),0s}
-    html[data-nav] #view.enter.vt-in #dash > .rv{animation-name:none,card-focus}
-    @keyframes card-focus{0%{scale:.9}38%,62%{scale:1}100%{scale:.9}}
-  }
-}
 @media (prefers-reduced-motion:reduce){
-  body::before,.hero .display,.hero-art,#dash > *{animation:none!important}
+  body::before{animation:none!important}
   ::view-transition-old(root),::view-transition-new(root){animation:none!important}
 }
-@media (max-width:47.99rem){
-  .hero{padding-top:var(--s-1)}
-  /* keep the Blank session button clear of the floating + */
-  .hero-cta{flex-direction:column;align-items:flex-start;gap:var(--s-1)}
-  .hero-cta .btn{margin-right:auto}
-}
-
 /* ======================================================================
    Home v3: board without dots, five stats, widgets, fluid controls
    ====================================================================== */
-.hero-art{display:none}
-.statgrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--s1) var(--s0)}
-.stat{grid-column:span 2;min-width:0}
-.stat.hi{grid-column:span 3}
-.stat:not(.hi) .n{font-size:clamp(1.9rem,7vw,2.4rem)}
-.stat:not(.hi) .l{font-size:.85rem}
-/* tap for another: a quiet shuffle mark by the name; the words fade out and back in */
-.q-next{display:inline-flex;opacity:.55;transition:opacity .2s}.q-next .ico{width:13px;height:13px}
-
 /* widgets */
 @media (min-width:48rem){#dash{grid-auto-flow:row dense}}
 .card.w[data-act]{cursor:pointer}
@@ -1207,8 +1142,6 @@ html[data-nav="shrink"]::view-transition-new(root){animation:mf-undim var(--morp
 .card.w[data-act]:active{transform:scale(.985)}
 .home-edit{display:flex;justify-content:center;margin:var(--s1) 0 var(--s0)}
 .home-edit .btn .ico{width:15px;height:15px}
-/* phones: on the left, clear of the new-session button floating bottom right */
-@media (max-width:47.99rem){.home-edit{justify-content:flex-start}}
 .heat.dense{gap:2px}.heat.dense i{border-radius:2px}
 .chart .vb{fill:var(--ink);opacity:.85}.chart .vb.now{fill:var(--accent);opacity:1}.chart .vb0{fill:var(--line)}
 .hbars{display:grid;gap:10px}
@@ -1294,9 +1227,10 @@ html[data-nav] #view.enter.vt-in .rv{animation-name:none}
   #dash{grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch}
   #dash > .w{grid-column:span var(--span,3)}
 }
+/* phones: two columns; small widgets share a row (--half, main.js packSpans) */
 @media (max-width:47.99rem){
-  #dash > .w-s{flex-basis:62%}
-  #dash > .w-m,#dash > .w-l{flex-basis:88%}
+  #dash{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #dash > .w{grid-column:span var(--half,2);padding:18px}
 }
 .w-s{display:flex;flex-direction:column}
 .tile{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;flex:1;min-height:6.5rem;text-align:left;width:100%}
@@ -1343,7 +1277,6 @@ html[data-nav] #view.enter.vt-in .rv{animation-name:none}
 .st-day:active{transform:scale(.98)}
 .st-note{font-size:12px;margin:var(--s0) 0 0}
 .st-foot{margin-top:var(--s0)}
-@media (max-width:47.99rem){#dash{align-items:flex-start}#dash > .w-s .tile{min-height:7.5rem}}
 
 /* ---------- rest days ---------- */
 /* rest days are striped, as in the Logbook, with finer stripes for the smaller cells and the key */
@@ -1371,10 +1304,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 .split-card{min-width:0}
 .split-card > *{min-width:0;max-width:100%}
 
-/* Home board without the stat block: the greeting across the top, the + row below it */
-.hero{display:block!important}
 .hero-top{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1)}
-.hero .hero-cta{margin-top:var(--s1)}
 
 /* phones: no top title bar on any page; a solid strip keeps content from showing behind the status bar */
 @media (max-width:47.99rem){
@@ -1382,70 +1312,62 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   body:not(.bare):not(.in-session) #view{padding-top:var(--s1)}
   html::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);background-image:var(--page);background-size:100vw 120vh;background-position:0 -10vh;background-repeat:no-repeat;z-index:30;pointer-events:none}
 }
-/* phones: Home scrolls all the way up. Its cards are a screen tall (main.js sizeDash) and the page snaps either to the
-   top or to the cards, a card then filling the screen from just under the status bar. The greeting scrolls away
-   whole: no fading half-way, which left a ghost of it under the clock */
-@media (max-width:47.99rem){
-  html.home{scroll-snap-type:y proximity}
-  body{scroll-snap-align:start;scroll-margin-top:env(safe-area-inset-top,0px)}
-  #view #dash{scroll-snap-align:start;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 12px)}
-  #view.home{padding-bottom:var(--home-end,9rem)}
-  .hero .display{animation:none!important}
-}
+/* ---------- Home: this week in seven days ---------- */
+.wk-strip{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;max-width:34rem;margin-top:var(--s0);padding:2px 0;background:none;color:var(--ink);text-align:center;border-radius:1rem}
+.wk-ds{display:flex;justify-content:space-between}
+.wk-d,.wk-n{display:grid;justify-items:center;gap:6px}
+.wk-strip i{font-style:normal;font-size:.75rem;line-height:1;color:var(--muted)}
+.wk-d b{display:grid;place-items:center;width:2.125rem;height:2.125rem;border-radius:50%;font-size:.95rem;font-weight:500;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.wk-d.fut b{color:var(--muted)}
+.wk-d.on b{background:var(--solid);color:var(--solid-ink)}
+.wk-d.rd b{background:var(--surface-2);color:var(--ink-2)}
+.wk-d b .ico{width:15px;height:15px;stroke-width:2.6}.wk-d.rd b .ico{stroke-width:1.9}
+.wk-d.now i{color:var(--ink);font-weight:700}
+.wk-d.now b{font-weight:700;box-shadow:inset 0 0 0 2px var(--ring)}
+.wk-d.now:not(.on) b{color:var(--ink)}
+.wk-d.now.on b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ring)}
+.wk-n{padding-left:14px;border-left:1px solid var(--line)}
+.wk-n b{height:2.125rem;line-height:2.125rem;font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
+.wk-n small{font-size:.875rem;font-weight:500;color:var(--muted)}
 
-/* Home: the up-next dropdown */
-.what-pick{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:0;margin:0;background:none;text-align:left;min-width:0;max-width:100%;-webkit-tap-highlight-color:transparent}
-.what-pick .wp-d,.what-pick .wp-m{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;max-width:100%}
-.what-pick .wp-sub{font-size:.88rem;color:var(--hero-ink-2)}
-.what-pick .dd{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--surface-2);color:var(--ink);font-style:normal;transition:transform .55s var(--spring),background .3s,color .3s}
+/* ---------- Home: the Today card ---------- */
+.hero-cta{margin-top:var(--s0)}
+.td{display:grid;gap:14px;padding:18px;border-radius:1.6rem;background:var(--surface);border:1px solid var(--line)}
+.td-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s0);width:100%;min-width:0;padding:0;background:none;color:var(--ink);text-align:left;-webkit-tap-highlight-color:transparent}
+.td-t{display:grid;gap:3px;min-width:0}
+.td-t .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.td-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.td .dd{display:grid;place-items:center;flex:none;width:2.75rem;height:2.75rem;margin-right:-6px;border-radius:50%;background:var(--surface-2);color:var(--ink);font-style:normal;transition:transform .55s var(--spring),background .3s,color .3s}
+.td .dd .ico{width:16px;height:16px;stroke-width:2.2}
 .what-pick.open .dd{transform:rotate(180deg);background:var(--solid);color:var(--solid-ink)}
-.what-pick:focus-visible{outline:none}.what-pick:focus-visible .wp-chip{box-shadow:inset 0 0 0 2px var(--accent)!important}
-
-/* desktop: a soft pill names the split and day; the day name underlines on hover */
-.wp-d .wp-chip{font-weight:500;display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 6px 5px 12px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);font-family:var(--font-ui);font-size:.78rem;color:var(--ink-2);transition:background .4s var(--ease),box-shadow .4s var(--ease),transform .5s var(--spring)}
-.wp-d .wp-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:inherit!important;color:inherit!important}
-.wp-d .dd{width:1.3rem;height:1.3rem}.wp-d .dd .ico{width:11px;height:11px;stroke-width:2.6}
-.hero-cta .what-pick .wp-d > b{display:inline-block;max-width:100%;color:var(--ink);background-image:linear-gradient(currentColor,currentColor);background-repeat:no-repeat;background-position:0 100%;background-size:0% 2px;padding-bottom:3px;transition:background-size .7s var(--ease)}
-.what-pick:active .wp-d .wp-chip{transform:scale(.96)}
-.what-pick.open .wp-d .wp-chip{background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink-2)}
-.hero-cta .what-pick.open .wp-d > b{background-size:100% 2px}
-
-/* phones: one soft outlined field holds the split/day line and the day name, chevron on the right */
-.wp-m .wp-chip{display:inline-flex;align-items:center;gap:var(--s0);max-width:100%;padding:.7rem .7rem .7rem 1.1rem;border-radius:1.4rem;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);transition:background .4s var(--ease),box-shadow .4s var(--ease),transform .5s var(--spring)}
-.wp-m .wp-txt{display:flex;flex-direction:column;gap:4px;min-width:0;color:var(--ink)}
-.hero-cta .what-pick .wp-m .wp-t{font-weight:500;font-family:var(--font-ui);font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hero-cta .what-pick .wp-m .wp-txt b{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1;color:var(--ink)}
-.wp-m .dd{width:2rem;height:2rem}.wp-m .dd .ico{width:14px;height:14px;stroke-width:2.4}
-.what-pick:active .wp-m .wp-chip{transform:scale(.97)}
-.what-pick.open .wp-m .wp-chip{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--ink-2)}
-.what-pick > span.wp-sub{margin-top:4px}
-
-@media (min-width:48rem){.what-pick .wp-m{display:none}}
-@media (max-width:47.99rem){.what-pick .wp-d{display:none}}
-@media (hover:hover){
-  .what-pick:hover .wp-chip{background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink-2)}
-  .what-pick:hover .dd{transform:translateY(2px)}
-  .what-pick.open:hover .dd{transform:rotate(180deg)}
-  .hero-cta .what-pick:hover .wp-d > b{background-size:100% 2px}
+.what-pick:active .dd{transform:scale(.9)}
+@media (hover:hover){.what-pick:hover .dd{transform:translateY(2px)}.what-pick.open:hover .dd{transform:rotate(180deg)}}
+.td-l{display:grid;margin:0;padding:0;list-style:none}
+.td-l li{display:grid;grid-template-columns:minmax(0,1fr) auto 3.4rem;align-items:baseline;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:.95rem}
+.td-l li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.td-l b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.td-l .pl{grid-column:2/-1;font-weight:500;color:var(--ink-2)}
+.td-l small{font-size:.8rem;color:var(--muted);text-align:right;white-space:nowrap}
+.td-l .more{display:block;color:var(--muted);font-size:.85rem;padding-bottom:0}
+.td-m{margin:0;font-size:.875rem;line-height:1.45;color:var(--ink-2)}
+.td-go{width:100%;height:3.375rem;font-size:1.05rem;overflow:hidden}
+.td-go .ico{width:18px;height:18px}
+.td-qs{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 12px;min-height:2.75rem;margin-block:-6px -10px}
+.td-q{display:inline-flex;align-items:center;gap:7px;height:2.75rem;padding:0;background:none;color:var(--ink);font-size:.9rem;font-weight:500}
+.td-q .ico{width:16px;height:16px;color:var(--ink-2)}
+.td-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:10px}
+.td-two .btn{height:3rem;padding:0 12px}
+.td-bar{height:5px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.td-bar i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .4s var(--ease)}
+.td.gaps{padding-bottom:14px}
+/* a wide screen: the day and its button on the left, its lifts on the right */
+@media (min-width:48rem){
+  .td{padding:22px 24px}
+  .td:not(:has(.td-l)){max-width:34rem}
+  .td:has(.td-l){grid-template:"h l" auto "g l" auto "q l" auto "x l" 1fr/minmax(0,1fr) minmax(0,1.25fr);column-gap:40px;align-items:start}
+  .td .td-l{grid-area:l}.td .td-l li:first-child{border-top:0}
+  .td:has(.td-l) > .td-h{grid-area:h}.td:has(.td-l) > .td-go{grid-area:g}.td:has(.td-l) > .td-qs{grid-area:q}
 }
-.hero-cta .what-pick .wp-d .wp-chip{font-size:var(--t-xs);color:var(--ink-2)}
-/* the exercise list under the up-next selector is hidden everywhere; the picker shows each day's exercises */
-.what-pick > .wp-sub{display:none}
-
-
-/* Home action row: one rhythm across states */
-.hero-cta{align-items:center}
-.what-pick.live .wp-d .wp-chip{padding-right:12px}
-.what-pick.live .wp-d .wp-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 1.6s infinite;flex:none}
-@media (max-width:47.99rem){
-  /* the field spans the row so its edges line up with the rest of the page */
-  .hero-cta .what-pick{align-self:stretch;width:100%}
-  .what-pick .wp-m{width:100%}
-  .hero-cta .what-pick .wp-m .wp-chip{width:100%;justify-content:space-between}
-  .what-pick.live .dd{background:var(--solid);color:var(--solid-ink)}
-  .what-pick.live .dd .ico{width:13px;height:13px;margin-left:2px}
-}
-@media (max-width:47.99rem){.hero-cta{align-items:stretch}.hero-cta > div{align-self:flex-start}}
 
 /* ---------- splash: eyes open, then the wolf swallows the screen ---------- */
 #splash{background:transparent}
@@ -1543,13 +1465,11 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 .imp-warn b{display:block;color:var(--bad);margin-bottom:2px}
 
 /* ---------- next-set suggestion ---------- */
-.sugg{display:flex;align-items:center;justify-content:space-between;gap:var(--s-1);margin:0 0 var(--s-1);padding:8px 8px 8px 12px;border-radius:var(--r-md);background:color-mix(in srgb,var(--accent) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 18%,var(--line))}
-.sugg-t{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;font-size:.92rem;min-width:0}
-.sugg-t .lbl{font-size:.68rem}
-.sugg-t b{font-family:var(--font-display);font-size:1.15rem;letter-spacing:.01em}
-.sugg-t .arr{color:var(--muted)}
-.sugg-t small{flex-basis:100%;color:var(--muted);font-size:.75rem}
-.sugg .btn{flex:none}
+.sugg{display:flex;align-items:center;gap:10px;min-height:2.25rem;margin:0 0 6px;padding:0 0 0 4px}
+.sugg-t{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:.92rem}
+.sugg-t b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sugg-t small{color:var(--muted);font-size:.8rem}
+.sugg .chip{flex:none;min-height:2.25rem;font-weight:600}
 .ex-f .ex-plates{margin-left:auto}
 
 /* ---------- plate calculator ---------- */
@@ -1743,7 +1663,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   .nav-train{right:6px;bottom:calc(100% + 12px);visibility:visible;transition:transform .5s var(--spring),opacity .3s var(--ease),visibility 0s}
   .nav-train .ring{box-shadow:0 .618rem 1.618rem rgba(0,0,0,.3),0 0 0 4px var(--bg)}
   /* hidden on Settings and full-screen widgets: it sinks and shrinks into the dock */
-  body.on-prefs .nav-train,body.in-full .nav-train{display:flex;transform:translateY(28px) scale(.2);opacity:0;pointer-events:none;visibility:hidden;transition:transform .4s cubic-bezier(.5,0,.75,0),opacity .25s .08s,visibility 0s .4s}
+  body:is(.on-prefs,.has-mini) .nav-train,body.in-full .nav-train{display:flex;transform:translateY(28px) scale(.2);opacity:0;pointer-events:none;visibility:hidden;transition:transform .4s cubic-bezier(.5,0,.75,0),opacity .25s .08s,visibility 0s .4s}
   body.in-full .nav{display:flex;transform:translateY(calc(100% + 24px + env(safe-area-inset-bottom,0px)));opacity:0;pointer-events:none;visibility:hidden;transition:transform .45s var(--ease),opacity .3s,visibility 0s .45s}
   #view{padding-bottom:9rem}
 }
@@ -1771,7 +1691,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
      dock's place altogether if asked to) */
   @supports (width:round(down,1px,1px)){.nav{--side:round(down,max(10px,calc(50% - (var(--dw) + var(--xr)) / 2)),1px)}}
   /* to Settings the + minimizes first; only then (0.42 s) do the tabs spread into its place */
-  body.on-prefs .nav{--sp:calc(var(--xr) / 5);--st:.6s cubic-bezier(.4,0,.2,1) .42s}
+  body:is(.on-prefs,.has-mini) .nav{--sp:calc(var(--xr) / 5);--st:.6s cubic-bezier(.4,0,.2,1) .42s}
   html.lite .nav{background:none}
   .nav-i{position:relative;z-index:1;flex:1 1 0;min-width:0;height:100%;padding:0;gap:0;display:grid;place-items:center;border-radius:999px;color:var(--muted);
     translate:calc((var(--i) + .5) * var(--sp)) 0;transition:translate var(--st),color .3s,transform .2s var(--ease)}
@@ -1783,7 +1703,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   .nav-i.on svg{stroke-width:2.25}
   /* the glass spans the tabs; the lens is a slot wide and stands on the tab you're on (--on, main.js and dockdrag.js) */
   .dock-g{display:block;position:absolute;z-index:0;inset:0 var(--xr) 0 0;border-radius:999px;pointer-events:none;transition:right var(--st)}
-  body.on-prefs .dock-g{right:0}
+  body:is(.on-prefs,.has-mini) .dock-g{right:0}
   .dock-l{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / 5);border-radius:999px;transform:translateX(calc(var(--on,0) * 100%)) scale(var(--lx,1),var(--ly,1));
     background:var(--lg-lens);box-shadow:var(--lg-lens-rim);transition:transform .5s var(--mf-open),opacity .25s}
   .no-on .dock-l{opacity:0}
@@ -1820,11 +1740,11 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
      as if stepping off the end of the dock, the + turning a quarter, solid until nearly gone; then the tabs spread
      into its place. Back on another tab they close up first and the + grows in from the right with a little
      overshoot. */
-  body.on-prefs .nav-train,body.in-full .nav-train{transform:translate(28px,-50%) scale(.08);opacity:0;
+  body:is(.on-prefs,.has-mini) .nav-train,body.in-full .nav-train{transform:translate(28px,-50%) scale(.08);opacity:0;
     transition:transform .48s cubic-bezier(.45,0,.35,1),opacity .14s linear .34s,visibility 0s .48s}
   /* one transform per rule: the CSS build folds separate scale / rotate into transform, which would skip the transition */
   .nav-train .ring .ico{transition:transform .55s var(--ease) .42s}
-  body.on-prefs .nav-train:not(.live):not(.rest) .ring .ico{transform:rotate(90deg);transition:transform .48s cubic-bezier(.45,0,.35,1)}
+  body:is(.on-prefs,.has-mini) .nav-train:not(.live):not(.rest) .ring .ico{transform:rotate(90deg);transition:transform .48s cubic-bezier(.45,0,.35,1)}
   /* its first-run hint floats above it */
   .nav-train .nl{right:0;top:auto;bottom:calc(100% + 12px);transform:translateY(8px)}
   body.fab-hint .nav-train .nl{transform:none}
@@ -1843,20 +1763,8 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   ::view-transition-old(veil){display:none}
 }
 @media (max-width:47.99rem) and (hover:hover){.nav-train:hover .nl{transform:none}}
-@media (prefers-reduced-motion:reduce){.nav-i,.nav-tip,.dock-veil,.nav-train,body.on-prefs .nav-train,body.in-full .nav-train,.nav-train .ring .ico{transition:none}}
+@media (prefers-reduced-motion:reduce){.nav-i,.nav-tip,.dock-veil,.nav-train,body:is(.on-prefs,.has-mini) .nav-train,body.in-full .nav-train,.nav-train .ring .ico{transition:none}}
 @media (prefers-reduced-motion:reduce){.nav{transition-duration:.01s}}
-
-/* ---------- phone Home: every widget the same size, filling the space to the dock ---------- */
-@media (max-width:47.99rem){
-  #dash{align-items:stretch}
-  #dash > .w,#dash > .w-s,#dash > .w-m,#dash > .w-l{flex:0 0 86%;min-height:var(--dash-h,auto);display:flex;flex-direction:column}
-  #dash > .w .chart{flex:1;display:flex;flex-direction:column;justify-content:flex-end;min-height:0}
-  #dash > .w .chart svg{flex:1;height:auto;min-height:6.5rem}
-  #dash > .w .list,#dash > .w .hbars,#dash > .w .plan,#dash > .w .wk-gs{flex:1}
-  #dash > .w .mkv{margin-top:auto}
-  #dash > .w .heat{margin-top:auto;margin-bottom:auto}
-  #dash > .w .empty{flex:1;display:grid;place-items:center;text-align:center}
-}
 
 /* ---------- quick splash when the app opens on a phone ---------- */
 /* the quick splash: the wolf arrives (0.42 s), its eyes flare (at about 0.37 s), and at 0.45 s it zooms past
@@ -1883,13 +1791,8 @@ html.app-mode body{overflow-x:clip}
 a.srow{color:inherit;text-decoration:none}
 
 /* done for today, and twice-a-day split days */
-.hero-cta .done-today{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-1);min-width:0;max-width:100%}
-/* one field holds the status and the session, like the Up next field it replaces */
-.dt-field{display:flex;align-items:center;justify-content:space-between;gap:var(--s-1);width:min(26rem,100%);padding:.75rem .75rem .75rem 1.1rem;border-radius:1.4rem;background:color-mix(in srgb,var(--good) 7%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--good) 45%,transparent)}
-.dt-t{display:flex;flex-direction:column;gap:5px;min-width:0}
-.hero-cta .done-today .dt-t i{font-weight:500;font-style:normal;font-family:var(--font-ui);font-size:.78rem;color:var(--good);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hero-cta .done-today .dt-t b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1;color:var(--ink)}
-.hero-cta .done-today .dt-c{display:grid;place-items:center;flex:none;width:2.3rem;height:2.3rem;border-radius:50%;background:var(--good);color:var(--bg)}
+.td.done-today .lbl{color:var(--good)}
+.dt-c{display:grid;place-items:center;flex:none;width:2.3rem;height:2.3rem;border-radius:50%;background:var(--good);color:var(--bg)}
 .dt-c .ico{width:15px;height:15px;stroke-width:3}
 .dt-check .ico{width:12px;height:12px;stroke-width:3}
 #view.enter .dt-c{animation:dt-pop .7s var(--spring) .25s both}
@@ -1915,7 +1818,6 @@ a.srow{color:inherit;text-decoration:none}
 .day-c{color:var(--ink-2)}
 .recs .rec-top.rec-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .day-two[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--accent)}
-@media (max-width:47.99rem){.hero-cta .done-today{align-self:stretch;width:100%}.dt-field{width:100%}}
 
 /* records: the line under a set that just became a PR, and the exercise page's records card */
 .set-pr{grid-column:1/-1;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;margin:-2px 0 4px 3.4rem;padding:5px 10px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:inset 2px 0 0 var(--accent);font-size:.8rem;line-height:1.35}
@@ -2109,26 +2011,18 @@ a.srow{color:inherit;text-decoration:none}
 .co-wide .co-more[open]{padding-bottom:var(--s-2)}
 @media (max-width:59.99rem){.co-top + header.top{display:none!important}}
 /* the coach elsewhere: the Home card, the today panel, a session, an exercise, a split */
-.co-wc{display:flex;flex-direction:column;gap:4px}
+.co-wc{display:flex;flex-direction:column;gap:4px}.co-wc .co-call-t{font-size:1.25rem}
 .co-wc .muted{font-size:.85rem;line-height:1.4}
 .co-wwhy{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .co-wrows{display:grid;margin-top:var(--s-1);border-top:1px solid var(--line)}
 .co-wr{display:grid;grid-template-columns:4.6rem minmax(0,1fr);align-items:center;gap:8px;min-height:2.1rem;padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .co-wr:last-child{border-bottom:0}
-.co-wr .lbl{font-size:.62rem}
 /* a long value wraps to a second line rather than losing its end */
 .co-wv{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-width:0;font-size:.85rem;line-height:1.35;color:var(--ink-2)}
 .co-wv b{font-weight:700;color:var(--ink)}
 .co-wv .co-warn{color:var(--bad)}
-.co-wbar{flex:1;max-width:7rem;height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden}
-.co-wbar i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
 @media (hover:hover){.co-wr:hover .co-wv{color:var(--ink)}}
-.co-wn{display:grid;gap:5px;margin-top:var(--s0)}
-.co-wn > .lbl{display:block;margin-bottom:2px}
 .co-wt{font-style:normal;flex:none}
-.co-wn small{color:var(--muted);font-size:.72rem}
-.co-wn span{display:flex;justify-content:space-between;gap:8px;font-size:.82rem;color:var(--ink-2);font-variant-numeric:tabular-nums}
-.co-wn b{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ts-coach{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--s-1);width:100%;margin-top:var(--s0);padding:var(--s-1) var(--s0);border-radius:var(--r-md);background:var(--surface-2);text-align:left}
 .ts-coach .co-call-t{font-size:1.4rem}
 .ts-coach .muted{font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2413,10 +2307,9 @@ html.lb-swap header.top{view-transition-name:lbbar}
    44px (Apple's and Google's minimum) on touch screens ---------- */
 @media (pointer:coarse){
   /* above their neighbours, so the hit area isn't covered by the next line */
-  .dash-dots button,.day-mv .iconbtn.sm,.linkbtn,.ts-open,.toggle{position:relative;z-index:1}
-  .dash-dots button::before,.day-mv .iconbtn.sm::before,.linkbtn::before,.ts-open::before,.toggle::before{content:"";position:absolute;left:50%;top:50%;translate:-50% -50%}
+  .day-mv .iconbtn.sm,.linkbtn,.ts-open,.toggle{position:relative;z-index:1}
+  .day-mv .iconbtn.sm::before,.linkbtn::before,.ts-open::before,.toggle::before{content:"";position:absolute;left:50%;top:50%;translate:-50% -50%}
   /* the dots sit 16px apart: each takes its share of the row, full height */
-  .dash-dots button::before{width:calc(100% + 8px);height:44px}
   /* the two day arrows are stacked: wide enough, and tall enough between them */
   .day-mv .iconbtn.sm::before{width:44px;height:calc(100% + 8px)}
   .linkbtn::before,.ts-open::before{width:calc(100% + 12px);height:44px}
@@ -2459,19 +2352,7 @@ html.ro-dragging,html.ro-dragging *{user-select:none;-webkit-user-select:none;cu
 /* ---------- tags: the line on a card, the tags sheet and the exercise page's filter ---------- */
 .tg-lead{font-size:.86rem;margin:var(--s-1) 0 var(--s0)}
 .tg-chips{margin-bottom:2px}
-.tline-w{display:flex;gap:6px;align-items:stretch;margin:-2px 0 var(--s-1)}
-.tline{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:5px 5px 5px 6px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--field)}
-/* no tags yet: "Tag" and "Note" as two plain words with their icons, not boxes */
-.tline-w:has(.tline.empty){gap:18px;align-items:center}
-.tline.empty{flex:none;gap:7px;min-height:2.25rem;padding:0 2px;border:0;background:none;color:var(--muted);font-size:.84rem;text-align:left}
-.tline.empty .ico{width:15px;height:15px;flex:none}
-.tline.empty:hover{color:var(--ink)}
-.tline.ro{margin:-2px 0 var(--s-1);background:transparent;border-color:transparent;padding:0}
-.tl-main{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px;align-items:center;text-align:left;min-height:30px}
-.tl-go{font-weight:500;flex:none;font-family:var(--font-ui);font-size:.78rem;color:var(--ink-2);padding:7px 9px;border-radius:999px;white-space:nowrap}
-.tl-note{flex:none;display:flex;align-items:center;gap:6px;min-height:2.25rem;padding:0 4px;border-radius:var(--r-md);font-size:.84rem;color:var(--muted)}
-.tl-note .ico{width:14px;height:14px}
-.tl-note:hover{color:var(--ink)}
+.tline{display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%;min-height:30px;margin:-2px 0 var(--s-1);padding-left:4px;text-align:left}
 .tc{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:.8rem;font-weight:500;color:var(--ink-2);line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.addc{border:1px dashed var(--line);background:transparent;color:var(--ink-2)}
 .chip.sug{border:1px dashed var(--line);background:transparent;color:var(--muted)}
@@ -2507,7 +2388,9 @@ html.ro-dragging,html.ro-dragging *{user-select:none;-webkit-user-select:none;cu
 .set.wu .sno{font-size:.9rem;color:var(--ink-2)}
 .wu-note{font-size:12px;color:var(--muted);margin:0 0 6px 4px}
 /* the add buttons and Plates share one row; on the narrowest phones they wrap */
-.ex-f{flex-wrap:wrap;gap:6px}
+.ex-f{align-items:center;gap:4px}
+.ex-f .linkbtn{text-decoration:none;min-height:2.75rem;padding:0 12px;font-size:.88rem;font-weight:500;color:var(--ink-2)}
+.ex-f .ex-add{gap:6px;min-height:2.75rem}.ex-f .ex-add .ico{width:16px;height:16px}
 .ex-f .btn.sm{padding:0 .8rem}
 
 /* ---------- reps in reserve: the question under a set just ticked, and the answer under its number ---------- */
@@ -2603,14 +2486,6 @@ html.kb-open .sheet .scrim{bottom:calc(var(--vv-h,0px) - 100vh - 100px)}
 /* in the computer's sidebar the count sits at the end of the Splits row */
 @media (min-width:60rem){.nav-badge{top:50%;left:auto;right:10px;translate:0 -50%}}
 
-/* the day's numbers sit inside the card of the session they describe */
-.hero-cta .done-today .dt-t .dt-s{font-size:.8rem;color:var(--hero-ink-2);line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* phone Home: one even rhythm from the greeting down to the first widget */
-@media (max-width:47.99rem){
-  .hero .hero-cta{margin-top:var(--s0);padding-top:var(--s0);gap:.75rem}
-  .hero{margin-bottom:var(--s-2)}
-}
-
 /* small moments (main.js: markNew, rollTo, foldOut): what's new rises in, a ticked check pops, the session bar
    nudges when its count changes, a new badge pops; none with Reduce motion or on a slow device */
 /* something new in a list wells up from its top edge and wobbles once */
@@ -2653,8 +2528,8 @@ html.lite .a-in,html.lite .chk.a-pop,html.lite .tsum.a-bump,html.lite .nav-badge
 @container tbar (max-width:21rem){#trest{display:none!important}}
 .tfin{box-shadow:var(--key);transition:transform .6s var(--spring),box-shadow .3s var(--ease)}
 .tfin:active{transform:scale(.95);box-shadow:var(--key-down);transition-duration:.08s}
-.tfin[data-act="finish"]{background:var(--ring);color:var(--ring-ink);padding:0 1.15rem}
-.tfin[data-act="finish"] i{background:currentColor;opacity:.92}
+.tfin[data-act="finish"]{padding:0 1.15rem}
+.tfin i{background:var(--ring)}
 @media (prefers-reduced-motion:reduce){.tsum .tl i{animation:none}}
 /* the rest button: a round button in the session bar, just before Finish, a light tint of the ink so it reads as one.
    It lights up in the accent while a rest runs. Held, it shows a row of lengths above it (.rest-pick). */
@@ -2808,7 +2683,7 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 .nav-train .ring{background:var(--ring);color:var(--ring-ink)}
 /* on a phone the label floats beside the + as its own pill, in the same colour; wider, it's plain text in the bar */
 @media (max-width:47.99rem){.nav-train .nl{background:var(--ring);color:var(--ring-ink)}}
-.nav-train.live .ring::after{background:var(--ring-ink);box-shadow:0 0 0 2px var(--ring)}
+.nav-train.live .ring::before{background:var(--ring-ink);box-shadow:0 0 0 2px var(--ring)}
 
 /* ---------- Auto, Mono Light and Mono Dark: the default, refined. Black and white warmed a touch towards paper and
    sumi ink, and the wolf's red eyes as the one standout (the Start button) ---------- */
@@ -2837,14 +2712,6 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 
 /* ---------- deloads are your call: a Deload switch on a live session's date line, and a question when one is due ---------- */
 .s-meta{display:flex;align-items:center;justify-content:space-between;gap:var(--s-1);flex-wrap:wrap}
-.dl-tog{font-weight:500;display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 7px;border-radius:999px;background:var(--surface);box-shadow:var(--key-soft),inset 0 0 0 1px var(--line);
-  font-family:var(--font-ui);font-size:.78rem;color:var(--ink-2);transition:transform .5s var(--spring),background .3s var(--ease),color .3s}
-.dl-tog i{position:relative;width:24px;height:14px;border-radius:999px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);transition:background .3s var(--ease)}
-.dl-tog i::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--muted);transition:transform .45s var(--spring),background .3s}
-.dl-tog.on{color:var(--ink)}
-.dl-tog.on i{background:var(--ring)}
-.dl-tog.on i::after{transform:translateX(10px);background:var(--ring-ink)}
-.dl-tog:active{transform:scale(.94);transition-duration:.08s}
 .co-band.co-ask{grid-template-columns:auto minmax(0,1fr);text-align:left;cursor:default}
 .co-band.co-ask > .btns{grid-column:1 / -1;margin:2px 0 0;justify-content:flex-end}
 .co-dl{justify-content:flex-start;margin-top:var(--s-1)}
@@ -2895,7 +2762,7 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 @font-face{font-family:"Synergym Title";src:url(/fonts/SynergymTitle.woff2) format("woff2");font-weight:400 900;font-display:swap}
 :root{--font-title:"Synergym Title",var(--font-ui)}
 .display,.display em,.h1,.ttl-c,.s-name,.sp-name,.auth-box h2,.ob h1,.co-tt,.auth-box h2 em,.ob h1 em,.fin-t,.fin-next .up b,.fin-nx b,
-.day-type,.split-card h3,.hero-cta .what b,.co-call-t,.co-gt h3,.ts-day b,.guide-sec .gt b,.tour h3,.upd h2,.top .ttl b,.hero-tier,.tier-n,.tier-g,.tier-list li b,.tu-t{
+.day-type,.split-card h3,.td-t b,.co-call-t,.co-gt h3,.ts-day b,.guide-sec .gt b,.tour h3,.upd h2,.top .ttl b,.hero-tier,.tier-n,.tier-g,.tier-list li b,.tu-t{
   font-family:var(--font-title);font-style:normal;font-weight:700;font-synthesis:none;letter-spacing:-.012em;text-transform:none}
 /* page titles are sized so the longest one, Consistency, fits beside a close button on any phone: 34px on a 393px phone,
    27px at 320, up to 46px */
@@ -2904,7 +2771,7 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 .co-tt{font-size:1.5rem;line-height:1.15}
 .s-name{font-size:1.75rem;line-height:1.15;height:auto;padding-left:8px}
 .day-type{font-size:1.25rem;line-height:1.1}
-.split-card h3,.hero-cta .what b{font-size:1.5rem;line-height:1.1}
+.split-card h3,.td-t b{font-size:1.5rem;line-height:1.1}
 /* Home's greeting: the hello and the name on one line, what to do about it under it, smaller and quieter */
 .display{font-size:clamp(1.9rem,9.2vw,3.4rem);line-height:1.08}
 @media (min-width:48rem) and (max-height:31rem){.hero .display{font-size:clamp(1.7rem,8vh,2.2rem)}}
@@ -2997,10 +2864,8 @@ html.is-dark{--int-hot:#3DD68C}
    the number and the + scale with the card's width and the meter gives way, its bars closing up, so the row
    always fits; from 412 px up nothing changes. */
 .s-hero{container:shero/inline-size}
-.s-hero>div{flex:0 1 auto;min-width:0}
 .s-hero .bignum .n{font-size:min(clamp(5rem,22vw,8.5rem),24cqi)}
 .s-hero .imeter{flex:0 1 8.5rem;width:8.5rem;min-width:5.5rem}
-.s-hero .fab{min-width:clamp(3.25rem,18cqi,4.236rem);height:clamp(3.25rem,18cqi,4.236rem)}
 @container shero (max-width:22rem){.s-hero .im-bars{gap:2px}.s-hero .s-int{gap:var(--s-1)}}
 .im-bars i{flex:1;height:var(--h);border-radius:2.5px;background:var(--line);transform-origin:50% 100%;
   transition:background-color .45s var(--ease)}
@@ -3142,25 +3007,52 @@ html.is-dark{--int-hot:#3DD68C}
 }
 /* the dock, the session bar and the toast: the glass is their ::before, a little larger than they are and clipped to
    them; the light on the rim is their ::after, a ring a pixel and a bit wide */
-.dock-g,.transport,#toast{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--lg-drop),var(--lg-rim),var(--lg-fringe),var(--lg-body)}
-.dock-g::before,.transport::before,#toast::before{content:"";position:absolute;z-index:-1;inset:calc(-1 * var(--lg-m));pointer-events:none;background:var(--lg-frost);
+.dock-g,.transport,.mini,#toast{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--lg-drop),var(--lg-rim),var(--lg-fringe),var(--lg-body)}
+.dock-g::before,.transport::before,.mini::before,#toast::before{content:"";position:absolute;z-index:-1;inset:calc(-1 * var(--lg-m));pointer-events:none;background:var(--lg-frost);
   clip-path:inset(var(--lg-m) round var(--lg-r,999px));-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
-html.refract :is(.dock-g,.transport,#toast)::before{background:var(--lg-tint)}
+html.refract :is(.dock-g,.transport,.mini,#toast)::before{background:var(--lg-tint)}
 html.refract .dock-g::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-dk)}
+html.refract .mini::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-mn)}
 html.refract .transport::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-tr)}
 html.refract #toast::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-to)}
 
 /* Without the bending (Safari, Firefox) there is nothing to reach outward for, and Safari frosts a backdrop-filter's
    whole box whatever clip-path cuts it to. So there the session bar's and the toast's glass is their own box. */
-html:not(.refract) :is(.dock-g,.transport,#toast)::before{inset:0;clip-path:none;border-radius:inherit}
-.dock-g::after,.transport::after,#toast::after,.nav-train .ring::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.25px;pointer-events:none;
+html:not(.refract) :is(.dock-g,.transport,.mini,#toast)::before{inset:0;clip-path:none;border-radius:inherit}
+.dock-g::after,.transport::after,.mini::after,#toast::after,.nav-train .ring::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.25px;pointer-events:none;
   background:conic-gradient(from calc(var(--fa,315deg) - 60deg),transparent 0deg,var(--lg-w) 26deg,var(--lg-arc) 52deg,var(--lg-arc) 68deg,var(--lg-c) 94deg,transparent 120deg,
     transparent 188deg,var(--lg-c) 212deg,var(--lg-arc2) 232deg,var(--lg-arc2) 248deg,var(--lg-w) 268deg,transparent 292deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
   opacity:calc(.6 + .4 * var(--fe,0))}
+/* a live session, away from its page: a bar of the same glass over the dock */
+.mini{display:none}
+@media (max-width:47.99rem){
+  .mini{display:flex;position:absolute;left:0;right:0;bottom:calc(100% + 10px);height:3.5rem;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:999px;text-align:left;
+    touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;animation:mn-in .42s var(--mf-open) both}
+  .mn-i{flex:none;width:2.75rem;height:2.75rem;border-radius:50%;display:grid;place-items:center;background:var(--ring);color:var(--ring-ink)}
+  .mn-i .ico{width:20px;height:20px}
+  .mn-t{flex:1;min-width:0;display:grid;gap:1px;line-height:1.25}
+  .mn-t b{font-size:.95rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mn-t span::first-letter{text-transform:uppercase}
+  .mn-t span{font-size:.8rem;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .mn-r{flex:none;font-size:1.05rem;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+  body.has-mini #view{padding-bottom:13rem}
+  body.has-mini .dock-veil{height:calc(10.5rem + env(safe-area-inset-bottom,0px))}
+}
+@keyframes mn-in{from{opacity:0;transform:translateY(16px)}}
+@media (prefers-reduced-motion:reduce){.mini{animation:none}}
+/* a set being swiped: what letting go will do comes in beside it */
+.sets.sw-in{overflow-x:clip}
+.set.sw{position:relative;will-change:transform}
+.set.sw::before,.set.sw::after{position:absolute;top:0;height:2.75rem;width:8.5rem;display:flex;align-items:center;border-radius:var(--r-sm);font-size:.9rem;font-weight:700;color:var(--ink-2);background:var(--surface-2);transition:background .16s,color .16s}
+.set.sw.r::before{content:attr(data-r);right:calc(100% + 8px);justify-content:flex-end;padding-right:16px}
+.set.sw.l::after{content:"Delete";left:calc(100% + 8px);padding-left:16px}
+.set.sw.go.r::before{background:var(--solid);color:var(--solid-ink)}
+.set.sw.go.l::after{background:var(--bad);color:var(--bg)}
+[data-long]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* a page change turns the dock into a picture for a moment, with nothing behind it to bend: it fogs over until it is live again */
-.dock-g::before{transition:background-color .16s}
-html.vt .dock-g::before{background:var(--lg-fog)}
+:is(.dock-g,.mini)::before{transition:background-color .16s}
+html.vt :is(.dock-g,.mini)::before{background:var(--lg-fog)}
 
 /* ---- thick glass ---- */
 /* sheets: a pane of frosted glass; on phones and tablets it floats a little above the bottom edge */
@@ -3317,7 +3209,7 @@ html.th-now,html.th-now *,html.th-now *::before,html.th-now *::after{transition:
    html.lq is on when it runs (not with Reduce motion or on a slow device). A button's press is a squash and a wobble
    drawn from script on the scale property, so the pressed shrinks here give way to it; panels pour and drain from
    script too. What's left for CSS: the toast, a deleted row, sections' arrows and a switch's knob. */
-html.lq :is(.btn,.chip,.opt,.fab:not(.rest-fab),.iconbtn,.xbtn,.row,.ss-set,.lb-d,.st-day,.stepper button,.rir-bar button,.cal-days button,.transport .tb,.tfin,.dl-tog,.th-cur,.thx-c,.lb-jump,.mp-m,.guide-toc a,.rc-min):active{transform:none}
+html.lq :is(.btn,.chip,.opt,.fab:not(.rest-fab),.iconbtn,.xbtn,.row,.ss-set,.lb-d,.st-day,.stepper button,.rir-bar button,.cal-days button,.transport .tb,.tfin,.th-cur,.thx-c,.lb-jump,.mp-m,.guide-toc a,.rc-min):active{transform:none}
 html.lq .btn:not([disabled]):active{transform:translateY(1px)}
 /* a panel on its way between its button and where it sits is moved and scaled by registered values the pour animates
    (liquid.js mv), plus how far the button has gone since (--lq-fx, --lq-fy), so it moves in step with its shape */
@@ -3431,7 +3323,7 @@ html.lite .w-ex{background:var(--surface-2);box-shadow:none}
 @media (prefers-reduced-motion:reduce){.live-d{animation:none}}
 /* 0.7.3: the catch-up. Home's Up next place asks about the days you didn't log: the last seven days as the Logbook's
    calendar draws them (shade is effort, stripes are rest, the ring is today), the open days outlined with a red dot */
-.hero-cta .gap{width:100%;max-width:27rem;display:flex;flex-direction:column;gap:12px}
+.gap{display:flex;flex-direction:column;gap:12px}
 .gap-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .gap-acts{display:flex;align-items:center;gap:4px;flex:none}
 .gap-all{font-weight:500;display:inline-flex;align-items:center;gap:6px;padding:8px 6px;background:none;border:0;font-family:var(--font-ui);font-size:.78rem;color:var(--ink);white-space:nowrap;cursor:pointer}
@@ -3444,7 +3336,7 @@ html.lite .w-ex{background:var(--surface-2);box-shadow:none}
 .gap .lb-d.open.sel{box-shadow:inset 0 0 0 1.5px var(--ink),0 0 0 2px var(--surface),0 0 0 4.5px var(--accent)}
 .gap-q{margin:0;font-size:.88rem;color:var(--hero-ink-2)}
 .gap-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.gap-row .btn,.hero-cta .gap-row .btn{flex:none;margin:0}
+.gap-row .btn{flex:none;margin:0}
 /* on a wide screen the Logbook's days turn into tall cards; the strip keeps its square days */
 @media (min-width:75rem){
   .gap .lb-wk .lbl{text-align:center;padding-left:0}

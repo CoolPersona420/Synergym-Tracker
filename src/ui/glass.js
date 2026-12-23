@@ -80,7 +80,7 @@ function filter(id, W, H, key, draw, reach) {
 /* draw (or redraw) the maps for whatever glass is on screen now. It runs when a glass shape is first laid out or
    changes size (the observer below, which the browser calls once the page is laid out, so measuring costs nothing);
    glassWatch() hands it newly drawn glass */
-const SHAPES = [['#nav > .dock-g', 'lg-dk'], ['#view .transport', 'lg-tr'], ['#toast', 'lg-to']];
+const SHAPES = [['#nav > .dock-g', 'lg-dk'], ['#view .transport', 'lg-tr'], ['#toast', 'lg-to'], ['#nav > .mini', 'lg-mn']];
 let later = 0;
 export function glassWatch() { if (svg && ro) for (const [sel] of SHAPES) { const el = document.querySelector(sel); if (el) ro.observe(el); } }
 function glassRefresh() {
@@ -114,7 +114,7 @@ export function initGlass() {
    Each rim's bright arc faces the light (--fa, its angle) and brightens while things move (--fe, 0 to 1). It runs only
    while something moves, on the two or three pieces of glass on screen, and not at all on a lite device or with
    Reduce motion, where the rims keep their resting light from the top left. */
-const LIT = '#nav > .dock-g, #nav > .nav-train > .ring, #view .transport, #toast.show';
+const LIT = '#nav > .dock-g, #nav > .nav-train > .ring, #nav > .mini, #view .transport, #toast.show';
 const REST = 225;               /* degrees: where the light rests */
 export function initFringe({ calm = () => false } = {}) {
   let raf = 0, energy = 0, twist = 0, y0 = scrollY, light = null, hosts = [], at = new Map(), stale = true;

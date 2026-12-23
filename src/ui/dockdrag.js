@@ -109,7 +109,7 @@ export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, c
   };
 
   nav.addEventListener('pointerdown', e => {
-    if (g || e.button !== 0 || !enabled() || e.target.closest('.nav-train')) return;
+    if (g || e.button !== 0 || !enabled() || e.target.closest('.nav-train,.mini')) return;
     const c = cells(); if (c.length < 2) return;
     /* a new press while the last swell is still settling starts clean */
     if (amt) clear();
@@ -154,7 +154,7 @@ export function dockDrag(nav, { enabled = () => true, onPick, buzz = () => {}, c
   };
   nav.addEventListener('pointerup', end(false));
   nav.addEventListener('pointercancel', end(true));
-  nav.addEventListener('click', e => { if (performance.now() < swallowUntil && !e.target.closest('.nav-train')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  nav.addEventListener('click', e => { if (performance.now() < swallowUntil && !e.target.closest('.nav-train,.mini')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   /* a plain tap on another tab hops it too */
   nav.addEventListener('click', e => { const c = e.target.closest('.nav-i'); if (c && !c.classList.contains('on') && enabled()) bounce(c); });
 }

@@ -29,6 +29,7 @@ import { guideSections, tourSlides } from './ui/guide.js';
 import { rubberBand } from './ui/rubber.js';
 import { topPanel } from './ui/toppanel.js';
 import { swipeRows } from './ui/swiperow.js';
+import { swipeSets, pullAway } from './ui/setswipe.js';
 import { dockDrag } from './ui/dockdrag.js';
 import { tactile } from './ui/tactile.js';
 import { liquidInit, liquid, pour, drain, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow, knobFlow, tapped, spring as settle } from './ui/liquid.js';
@@ -777,7 +778,7 @@ const isTyping = () => { const a = document.activeElement; return !!(a && /^(INP
 function soft() { clearTimeout(rT); rT = setTimeout(() => { if (isTyping()) { S.pendingRender = true; return; } render(false); }, 60); }
 document.addEventListener('focusout', () => setTimeout(() => { if (S.pendingRender && !isTyping()) { S.pendingRender = false; render(false); } }, 320));
 
-const KEEPX = ['#dash', '.hscroll', '.themes'];
+const KEEPX = ['.hscroll', '.themes'];
 /* fluid controls: segmented pills slide, switches glide, chips pop, even though views re-render */
 const POPSEL = '.chip,.daysel button,.opt,.theme-card';
 function fluidCapture(root) {
@@ -874,7 +875,6 @@ function render(enter) {
   bc.toggle('on-prefs', app && (S.view === 'prefs' || S.view === 'guide'));
   bc.toggle('in-full', app && (S.view === 'widget' || S.view === 'coach'));
   document.documentElement.classList.toggle('home', home); v.classList.toggle('home', home);
-  if (home) seedDash($('#dash', v), v);
   viewFlags(v);
   if (!enter) v.classList.remove('enter');
   fluidApply(v, fprev);
@@ -883,7 +883,7 @@ function render(enter) {
   relink();
   if (enter) {
     const hr = S.view === 'today' && S.homeRestore;
-    if (hr) { const d = $('#dash', v); if (d) d.scrollLeft = hr.x; scrollTo(0, hr.y); S.homeRestore = null; } else scrollTo(0, 0);
+    if (hr) { scrollTo(0, hr.y); S.homeRestore = null; } else scrollTo(0, 0);
     if (S.lbSwap) { S.lbSwap = false; v.classList.remove('enter'); lbGlide(v); }
     else if (!SPL.el && !QS.el) playEnter(v, true);
   }
@@ -917,69 +917,7 @@ function playEnter(v, fresh = false) {
   late.forEach(el => rvObs.observe(el));
 }
 
-function wireCarousel() {
-  const d = $('#dash'), dots = $$('#dash-dots button'); if (!d || !dots.length) return;
-  let raf = 0;
-  d.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
-    const kids = [...d.children], mid = d.scrollLeft + d.clientWidth / 2;
-    let best = 0, bd = Infinity; kids.forEach((k, i) => { const c = k.offsetLeft + k.offsetWidth / 2, dd = Math.abs(c - mid); if (dd < bd) { bd = dd; best = i; } });
-    dots.forEach((b, i) => { b.classList.toggle('on', i === best); b.setAttribute('aria-selected', i === best); });
-  }); }, { passive: true });
-}
-/* phones: the widget carousel is one card size, a screen tall: scrolled all the way up (the page snaps there,
-   style.css), a card fills the screen from just under the status bar down to the dots, Edit home and the dock */
-const PHONE_MQ = matchMedia('(max-width:47.99rem)'), phoneDash = () => PHONE_MQ.matches;
-const DASH_TOP = 12;
-/* a style is set only when it changes: setting one, even to what it was, makes the page work its styles out again */
-const setVar = (el, k, v) => { if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v); };
-/* the sizes are kept on the phone for its screen size, so even the first Home after opening the app is drawn at its
-   final size and laid out once */
-const DASH_KEY = 'sg-dash', vpKey = () => innerWidth + 'x' + innerHeight;
-let dashH = '', homeEnd = '', dashKept = null;
-/* a newly drawn Home starts at the size worked out last time, set as it is drawn, before anything is measured, so
-   the page is laid out once at its final size (setting it after would lay it out again) */
-function seedDash(d, v) {
-  if (!phoneDash()) return;
-  if (dashKept == null) try { dashKept = localStorage.getItem(DASH_KEY) || ''; const m = JSON.parse(dashKept || 'null'); if (m && m.vp === vpKey()) { dashH = m.h || ''; homeEnd = m.e || ''; } } catch { dashKept = ''; }
-  if (dashH && !d.style.getPropertyValue('--dash-h')) d.style.setProperty('--dash-h', dashH);
-  if (homeEnd && !v.style.getPropertyValue('--home-end')) v.style.setProperty('--home-end', homeEnd);
-}
-function sizeDash() {
-  const d = $('#dash'), v = $('#view'); if (!d) return;
-  if (!phoneDash()) return d.style.removeProperty('--dash-h');
-  seedDash(d, v);
-  const dots = $('#dash-dots'), edit = $('#view .home-edit'), nav = $('#nav'), fab = nav && $('.nav-train', nav);
-  const below = (dots ? dots.offsetHeight + 14 : 0) + (edit ? edit.offsetHeight + 22 : 0);
-  /* the dock and the new-session button floating above it (from layout, not its entrance animation), so Edit home
-     never ends up under the button */
-  let top = nav && !nav.hidden ? nav.getBoundingClientRect().top + Math.min(0, fab && fab.offsetParent === nav ? fab.offsetTop : 0) : innerHeight;
-  /* and the band behind the dock where the page fades, which reaches higher: at the end of the page nothing is under it */
-  const veil = $('#app > .dock-veil');
-  if (nav && !nav.hidden && veil && getComputedStyle(veil).display !== 'none') top = Math.min(top, innerHeight - veil.offsetHeight);
-  const dock = nav && !nav.hidden ? innerHeight - top + 12 : 24;
-  const rs = getComputedStyle(document.documentElement), safe = parseFloat(rs.paddingTop) || 0, min = 15 * 16;
-  /* the page ends just past the dock and that button, so at the end Edit home sits right above them (style.css) */
-  const em = edit ? parseFloat(getComputedStyle(edit).marginBottom) || 0 : 0;
-  homeEnd = Math.max(16, Math.round(dock + 12 - em - (parseFloat(rs.paddingBottom) || 0))) + 'px';
-  setVar(v, '--home-end', homeEnd);
-  /* the first time, a close guess, so the page below is laid out near its final size */
-  if (!d.style.getPropertyValue('--dash-h')) d.style.setProperty('--dash-h', Math.max(min, Math.floor(innerHeight - safe - DASH_TOP - below - dock)) + 'px');
-  /* then exactly: the page ends where a card, scrolled up to just under the status bar, leaves room for everything
-     under it (the dots, Edit home and the page's own space for the dock), so the end of the page is where it snaps.
-     None of that depends on the cards' own height, so it comes out the same whatever they're set to now */
-  const card = d.firstElementChild; if (!card) return;
-  const dTop = d.getBoundingClientRect().top + scrollY, rest = document.documentElement.scrollHeight - dTop - d.offsetHeight;
-  const h = Math.max(min, Math.floor(innerHeight - safe - DASH_TOP - rest - (d.offsetHeight - card.offsetHeight))) + 'px';
-  setVar(d, '--dash-h', h);
-  dashH = h; const keep = JSON.stringify({ vp: vpKey(), h, e: homeEnd });
-  if (keep !== dashKept) { dashKept = keep; try { localStorage.setItem(DASH_KEY, keep); } catch { /* storage off */ } }
-}
-addEventListener('resize', () => { if (S.view === 'today') sizeDash(); });
-/* the greeting can change height after it's drawn (its font arriving), so the widgets refit with it */
-const heroFit = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (S.view === 'today') sizeDash(); }) : null;
-/* a newly drawn Home is sized there too: the observer is called as soon as the page has been laid out (and before it
-   is shown), so measuring it costs nothing, where measuring straight after drawing made the browser lay it out early,
-   then again */
+const PHONE_MQ = matchMedia('(max-width:47.99rem)'), onPhone = () => PHONE_MQ.matches;
 /* small moments, kept slight (0.2–0.5 s) and skipped with Reduce motion or on a slow device: what appears after a
    change rises in (only what is new, so typing never makes the page move), a ticked set's check pops, the session
    bar nudges when its count changes, the session's intensity rolls to its new value, and what is removed folds away */
@@ -1025,10 +963,9 @@ function afterRender(entered) {
     const c = $(`#view .chk[data-set="${S.justDone}"]`), t = S.popAt ? performance.now() - S.popAt : 0; S.justDone = null;
     if (c && !calm() && t < 480) { if (t > 0) c.style.animationDelay = `-${Math.round(t)}ms`; c.classList.add('a-pop'); }
   }
-  { const n = S.view === 'session' && $('#sint .n'); if (n) rollTo(n, +n.textContent || 0, 'sint:' + S.arg); }
-  if (S.view === 'today') { if (!heroFit || !$('#view .hero')) sizeDash(); wireCarousel(); if (S.loaded && S.profile.onboarded) tierCheck(); }
+  { const n = S.view === 'session' && $('#sint .n'); if (n) { if (Number.isFinite(+n.textContent)) rollTo(n, +n.textContent, 'sint:' + S.arg); else rolled.set('sint:' + S.arg, 0); } }
+  if (S.view === 'today' && S.loaded && S.profile.onboarded) tierCheck();
   if (S.view === 'logbook') wireLogbook();
-  if (heroFit) { heroFit.disconnect(); const h = S.view === 'today' && $('#view .hero'); if (h) heroFit.observe(h); }
   if (S.view === 'today' && S.loaded && !S.hinted && coarse.matches && !reduced) {
     S.hinted = true;
     let n = 0; try { n = +localStorage.getItem('sg-fab-hint') || 0; localStorage.setItem('sg-fab-hint', n + 1); } catch {}
@@ -1067,6 +1004,7 @@ function renderNav() {
   /* the dock's glass (phone), and in it the lens over the tab you're on, which glides to the next one */
   const at = ['today', 'splits', 'exercises', 'history', 'prefs'].indexOf(key);
   if (!nav.querySelector(':scope > .dock-g')) { const g = document.createElement('div'); g.className = 'dock-g'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<i class="dock-l"></i>'; nav.prepend(g); glassWatch(); }
+  drawMini(nav, a);
   nav.classList.toggle('no-on', at < 0); if (at >= 0) nav.style.setProperty('--on', at);
   /* the tabs are kept too, so they can glide when the dock stretches; only which one is on changes */
   const sig = coachOn() ? 'coach' : '-', tabs = [...nav.querySelectorAll(':scope > .nav-i')];
@@ -1089,8 +1027,29 @@ function renderNav() {
     fab.innerHTML = `<span class="ring">${a ? ICON.play : rest ? ICON.rest : ICON.plus}</span><span class="nl">${roll(a ? 'Resume session' : rest ? 'Rest day' : 'Start session')}</span>`;
   }
 }
+/* A live session away from its page (phone): a bar of glass over the dock with what's next and the rest left, tapped or
+   swiped up to go back to it. Home has the session on its Today card, so there the round button stays instead. */
+function drawMini(nav, a) {
+  let m = nav.querySelector(':scope > .mini'); const on = !!a && !['today', 'session'].includes(S.view);
+  document.body.classList.toggle('has-mini', on);
+  if (!on) { if (m) m.remove(); return; }
+  if (!m) {
+    m = document.createElement('button'); m.className = 'mini'; m.dataset.act = 'resume'; nav.prepend(m); glassWatch();
+    let y0 = null;
+    m.addEventListener('pointerdown', e => { y0 = e.clientY; });
+    m.addEventListener('pointermove', e => { if (y0 != null && y0 - e.clientY > 26) { y0 = null; buzz(10); go('session', m.dataset.id); } });
+  }
+  m.dataset.id = a.id; m.setAttribute('aria-label', 'Back to your session');
+  const html = `<span class="mn-i">${ICON.play}</span><span class="mn-t">${nextSet(a)}</span><span class="mn-r" id="mn-r"></span>`;
+  if (m._h !== html) { m._h = html; m.innerHTML = html; }
+  miniRest();
+}
+function miniRest() {
+  const r = $('#mn-r'); if (!r) return; const left = S.rest ? S.rest.end - Date.now() : 0, t = left > 0 ? mmss(left) : '';
+  if (r.textContent !== t) r.textContent = t;
+}
 function buildTabs(nav, fab, it) {
-  for (const c of [...nav.children]) if (c !== fab && !c.classList.contains('dock-g')) c.remove();
+  for (const c of [...nav.children]) if (c !== fab && !c.matches('.dock-g,.mini')) c.remove();
   fab.insertAdjacentHTML('beforebegin', `<div class="nav-brand">${brand()}</div>${it('today', 'Home', ICON.home)}${it('splits', 'Splits', ICON.split)}`);
   fab.insertAdjacentHTML('afterend', `${it('exercises', 'Exercises', ICON.ex)}${it('history', 'Logbook', ICON.book)}${coachOn() ? it('coach', 'Coach', ICON.coach, ' nav-desk nav-coach') : ''}${it('prefs', 'Settings', ICON.prefs, ' nav-desk')}`);
 }
@@ -1288,11 +1247,33 @@ const pendingPublic = () => { try { const t = localStorage.getItem('sg-open-spli
 /* the greeting varies per visit, but stays put while you use the app */
 const SEED = Math.random();
 const pick = (arr, salt = 0) => arr[Math.floor(((SEED * 9301 + salt * 49297) % 1) * arr.length)];
-/* up-next dropdown: desktop shows a small pill over the day name; phones show one outlined field holding both */
-const pickBtn = (label, day, sub, o = {}) => `<button class="what what-pick${o.cls ? ' ' + o.cls : ''}" ${o.attrs || 'data-act="next-pick" aria-haspopup="dialog" aria-expanded="false"'} aria-label="${o.aria || 'Change what’s up next'}">
-  <span class="wp-d" aria-hidden="true"><span class="wp-chip"><span class="wp-t">${label}</span>${o.deskIcon === false ? '' : `<i class="dd">${o.icon || ICON.down}</i>`}</span><b>${day}</b></span>
-  <span class="wp-m" aria-hidden="true"><span class="wp-chip"><span class="wp-txt"><span class="wp-t">${label}</span><b>${day}</b></span><i class="dd">${o.icon || ICON.down}</i></span></span>
-  <span class="wp-sub">${sub}</span></button>`;
+/* Home's Today card: what today holds and one button for it. Its head names the day; when the day can be changed the
+   head is a button that opens the picker, and the day travels into it (dayCarry) */
+const tdHead = (label, name, pick) => { const t = `<span class="td-t"><span class="lbl">${label}</span><b>${name}</b></span>`;
+  return pick ? `<button class="td-h what-pick" data-act="next-pick" aria-haspopup="dialog" aria-expanded="false" aria-label="Change what’s up next">${t}<i class="dd">${ICON.down}</i></button>` : `<div class="td-h">${t}</div>`; };
+/* the day's lifts, each with today's target (or the split's plan, for a lift never done); five fit, a longer day says how many more */
+function tdLifts(d) {
+  const list = dayTargets(d), max = list.length > 5 ? 4 : 5; if (!list.length) return '';
+  return `<ul class="td-l">${list.slice(0, max).map(t => `<li><span>${esc(t.e ? t.e.name : t.x.name)}</span>${t.g ? `<b>${shortTarget(t)}</b><small>${plural(t.g.sets, 'set')}</small>` : `<b class="pl">${planText(t.x)}</b>`}</li>`).join('')}${list.length > max ? `<li class="more">+ ${list.length - max} more</li>` : ''}</ul>`;
+}
+/* 60 × 9, or 12 reps for a bodyweight lift with no load */
+const shortTarget = t => t.e.kind === 'bw' && !t.g.next.w ? `${t.g.next.r} reps` : `${fmtW(t.g.next.w)} × ${t.g.next.r}`;
+/* how long this day has taken: the middle of its last five sessions, to the nearest five minutes */
+function dayMins(sp, i) {
+  const v = sorted().filter(s => s.endedAt && s.splitId === sp.id && (s.splitDay ?? 0) === i && logged(s)).slice(0, 5).map(s => (s.endedAt - s.startedAt) / 6e4).filter(x => x >= 10 && x <= 240).sort((a, b) => a - b);
+  return v.length ? Math.round(v[v.length >> 1] / 5) * 5 : 0;
+}
+/* this week in seven days: a trained day is filled, a rest day has a moon, today is ringed; then the sessions done of
+   the week's target. It opens the calendar. */
+function weekStrip() {
+  const rd = new Set(S.profile.restDays || []), tk = dayKey(Date.now()), day = new Date(weekStart(Date.now())); day.setHours(12, 0, 0, 0);
+  const on = new Set(sorted().filter(s => s.startedAt >= weekStart(Date.now()) && logged(s)).map(s => dayKey(s.startedAt)));
+  let out = '';
+  for (let i = 0; i < 7; i++, day.setDate(day.getDate() + 1)) { const k = dayKey(day), c = on.has(k) ? 'on' : rd.has(k) ? 'rd' : '';
+    out += `<span class="wk-d ${c}${k === tk ? ' now' : k > tk ? ' fut' : ''}"><i>${DAYS[day.getDay()][0]}</i><b>${c === 'on' ? ICON.check : c === 'rd' ? ICON.moon : day.getDate()}</b></span>`; }
+  const n = weekCount(), tgt = S.profile.target || 3;
+  return `<button class="wk-strip rv" data-act="nav" data-v="logbook" aria-label="This week: ${wkOf(n, tgt)} sessions. Open the calendar"><span class="wk-ds" aria-hidden="true">${out}</span><span class="wk-n" aria-hidden="true"><i>Week</i><b>${n}<small>/${tgt}</small></b></span></button>`;
+}
 /* rest days are chosen by hand from Home */
 const isRestToday = () => (S.profile.restDays || []).includes(dayKey(Date.now()));
 function setRestToday(on) {
@@ -1437,31 +1418,35 @@ function vToday() {
   /* the name is set apart in the greeting: in the titles' face and the accent colour, and it comes in a different way
      each time Home opens */
   const fx = titleFx(S.animate), nm = raw && nameHTML(raw, fx);
-  let lines, cta;
+  let lines, card, cls = '';
+  const restBtn = `<button class="td-q" data-act="rest-today">${ICON.moon}Rest day</button>`;
   if (a) {
-    const sa = S.A.sess.get(a.id);
-    lines = [greet(nm), say(esc(cheer('session', { setsLeft: a.items.reduce((n, it) => n + it.sets.filter(st => !setLogged(st)).length, 0) })))];
-    cta = `${pickBtn(`In progress · ${plural(sa.sets, 'set')} logged`, esc(sessName(a)), '', { cls: 'live', attrs: `data-act="resume" data-id="${a.id}"`, aria: 'Resume session', icon: ICON.play, deskIcon: false })}<button class="fab magnet" data-act="resume" data-id="${a.id}" aria-label="Resume session"><span class="fab-l" aria-hidden="true">Resume session</span>${ICON.play}</button>`;
+    const n = a.items.reduce((t, it) => t + it.sets.length, 0), done = S.A.sess.get(a.id)?.sets || 0;
+    lines = [greet(nm), say(esc(cheer('session', { setsLeft: a.items.reduce((t, it) => t + it.sets.filter(st => !setLogged(st)).length, 0) })))]; cls = 'live';
+    card = `${tdHead(`<i class="live-d" aria-hidden="true"></i>In progress · ${done ? `${done} of ${plural(Math.max(n, done), 'set')}` : 'no sets yet'}`, esc(sessName(a)))}
+      <span class="td-bar" aria-hidden="true"><i style="width:${n ? Math.min(100, done / Math.max(n, done) * 100).toFixed(0) : 0}%"></i></span>
+      <button class="btn td-go" data-act="resume" data-id="${a.id}">${ICON.play}Resume</button>`;
   } else if (nx && nx.second) {
     /* the split plans a second session today and the first is done */
     const d = nx.sp.days[nx.i], first = done.find(s => s.splitId === nx.sp.id && s.splitDay === nx.i - 1);
     lines = [greet(nm), say(esc(cheer('second')))];
-    cta = `${pickBtn(`${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}`, esc(d.type || 'Training'), '')}
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${first ? `<button class="btn line sm dt-done" data-act="open" data-id="${first.id}">${ICON.check}${ord(dayNum(nx.sp.days, nx.i - 1)[1])} session done</button>` : ''}<button class="btn line sm" data-act="start" data-force="1">${ICON.blank}Blank session</button><button class="fab magnet" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}" aria-label="Start ${dayLabel(nx.sp.days, nx.i)}"><span class="fab-l" aria-hidden="true">Start ${ord(dayNum(nx.sp.days, nx.i)[1])} session</span>${ICON.plus}</button></div>`;
+    card = `${tdHead(`${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}`, esc(d.type || 'Training'), true)}${tdLifts(d)}
+      <button class="btn td-go" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}">Start ${ord(dayNum(nx.sp.days, nx.i)[1])} session</button>
+      ${first ? `<div class="td-qs"><button class="td-q dt-done" data-act="open" data-id="${first.id}">${ICON.check}${ord(dayNum(nx.sp.days, nx.i - 1)[1])} session done</button></div>` : ''}`;
   } else if (done.length) {
     /* trained today: show it as done; the split's next day waits for the next visit */
     const last = done[0], tot = done.reduce((t, x) => { const q = S.A.sess.get(x.id); return q ? { sets: t.sets + q.sets, vol: t.vol + q.vol } : t; }, { sets: 0, vol: 0 });
-    lines = doneLines(done, nx, nm);
-    cta = `<div class="what done-today"><span class="dt-field"><span class="dt-t"><i>Completed today${done.length > 1 ? ` · ${done.length} sessions` : ''}</i><b>${done.slice().reverse().map(x => esc(sessName(x))).join(' + ')}</b><span class="dt-s">${plural(tot.sets, 'set')} · ${fmtVol(tot.vol)}${nx ? ` · next: ${esc(nx.sp.days[nx.i].type || 'Training')}, ${dayLabel(nx.sp.days, nx.i)}` : ''}</span></span><span class="dt-c" aria-hidden="true">${ICON.check}</span></span></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${done.length > 1 ? `<button class="btn line sm" data-act="today-sessions">View sessions</button>` : `<button class="btn line sm" data-act="open" data-id="${last.id}">View session</button><button class="btn line sm" data-act="second">${ICON.plus}Second session</button>`}</div>`;
+    lines = doneLines(done, nx, nm); cls = 'done-today';
+    card = `<div class="td-h"><span class="td-t"><span class="lbl">Completed today${done.length > 1 ? ` · ${done.length} sessions` : ''}</span><b>${done.slice().reverse().map(x => esc(sessName(x))).join(' + ')}</b></span><span class="dt-c" aria-hidden="true">${ICON.check}</span></div>
+      <p class="td-m">${plural(tot.sets, 'set')} · ${fmtVol(tot.vol)}${nx ? ` · next: ${esc(nx.sp.days[nx.i].type || 'Training')}, ${dayLabel(nx.sp.days, nx.i)}` : ''}</p>
+      <div class="td-two">${done.length > 1 ? `<button class="btn line" data-act="today-sessions">View sessions</button>` : `<button class="btn line" data-act="open" data-id="${last.id}">View session</button><button class="btn line" data-act="second">${ICON.plus}Second session</button>`}</div>`;
   } else if (isRestToday()) {
-    lines = [hi ? `Rest day, ${nm}.` : 'Rest day.', say(esc(cheer('rest')))];
-    cta = nx ? `${pickBtn(`Rest day · up next${nx.picked ? ' · your pick' : ''}`, `${esc(nx.sp.days[nx.i].type || 'Training')}`, `${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)} · waits for tomorrow`)}`
-      : `<div class="what"><span>Rest day</span><b>Recovery counts</b><span>Logged for today</span></div>`;
-    cta += `
-      <div style="display:flex;gap:8px;align-items:center"><button class="btn line sm" data-act="rest-undo">${ICON.moon}Undo rest day</button></div>`;
+    lines = [hi ? `Rest day, ${nm}.` : 'Rest day.', say(esc(cheer('rest')))]; cls = 'rest';
+    card = `${nx ? `${tdHead(`Rest day · up next${nx.picked ? ' · your pick' : ''}`, esc(nx.sp.days[nx.i].type || 'Training'), true)}<p class="td-m">${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)} · waits for tomorrow</p>`
+      : `${tdHead('Rest day', 'Recovery counts')}<p class="td-m">Logged for today.</p>`}
+      <button class="btn line td-go" data-act="rest-undo">${ICON.moon}Undo rest day</button>`;
   } else if (nx) {
-    const d = nx.sp.days[nx.i];
+    const d = nx.sp.days[nx.i], mins = dayMins(nx.sp, nx.i), ty = esc(d.type || 'Training');
     /* the greeting agrees with the coach: no "is calling" when a week off or a rest day is the call */
     const co = coachOn() && coach().next, cc = co && co.when === 'today' && callOf(co);
     /* the line pushes you on, made from your numbers; the day itself is named in the card below */
@@ -1469,24 +1454,28 @@ function vToday() {
       : cc === 'easy' ? [greet(nm), say(esc(cheer('easy', { day: d.type || 'Training' })))]
       : coachOn() && coach().deload.status === 'now' ? [greet(nm), say(esc(cheer('deload')))]
       : [greet(nm), say(esc(cheer('train', { lift: liftToBeat(d) })))];
-    cta = `${pickBtn(`${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}${nx.picked ? ' · your pick' : ''}`, `${esc(d.type || 'Training')}`, `${d.exercises.slice(0, 3).map(x => esc(x.name)).join(' · ') || 'No exercises planned yet'}${d.exercises.length > 3 ? ` +${d.exercises.length - 3}` : ''}`)}
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn line sm" data-act="rest-today">${ICON.moon}Rest day</button><button class="btn line sm" data-act="start">${ICON.blank}Blank session</button><button class="fab magnet" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}" aria-label="Start session"><span class="fab-l" aria-hidden="true">Start session</span>${ICON.plus}</button></div>`;
+    card = `${tdHead(`${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}${nx.picked ? ' · your pick' : ''}`, ty, true)}
+      ${tdLifts(d) || '<p class="td-m">No exercises planned for this day yet. Add them in the split, or as you train.</p>'}
+      <button class="btn td-go" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}">Start ${ty}</button>
+      <div class="td-qs">${d.exercises.length ? `<span class="td-m">${plural(d.exercises.length, 'exercise')}${mins ? ` · about ${mins} min` : ''}</span>` : ''}${restBtn}</div>`;
   } else {
     lines = [greet(nm), say(esc(cheer(list.length ? 'free' : 'first')))];
-    cta = `<div class="what"></div>
-      <div style="display:flex;gap:8px;align-items:center"><button class="btn line sm" data-act="rest-today">${ICON.moon}Rest day</button><button class="fab magnet" data-act="start-menu" aria-label="Start session"><span class="fab-l" aria-hidden="true">Start session</span>${ICON.plus}</button></div>`;
+    card = `${tdHead(S.splits.size ? 'Your split has no training days yet' : 'No split yet', 'Train your way')}
+      <p class="td-m">Plan a split and each day’s lifts and targets show here. Or just start.</p>
+      <button class="btn td-go" data-act="start-menu">Start session</button>
+      <div class="td-qs"><button class="td-q" data-act="nav" data-v="splits">${ICON.split}Plan a split</button>${restBtn}</div>`;
   }
   const gaps = gapDays();
-  if (gaps.length) { lines = [greet(nm), say(esc(gapLine(gaps)))]; cta = gapHTML(gaps); }
-  const ents = homeEntries(), spans = packSpans(ents.map(e => WSPAN[e.size])), ws = ents.map(e => e.id), T = tierNow();
+  if (gaps.length) { lines = [greet(nm), say(esc(gapLine(gaps)))]; card = gapHTML(gaps); cls = 'gaps'; }
+  const ents = homeEntries(), wide = packSpans(ents.map(e => WSPAN[e.size])), half = packSpans(ents.map(e => e.size === 's' ? 1 : 2), 2), T = tierNow();
   return pageTop('Home', '', false) + `
   <section class="hero rv">
     <div class="hero-top"><div><button class="lbl eyebrow ts-open" data-act="today-sum" aria-label="Today’s summary" aria-haspopup="dialog">${DAYS[now.getDay()]} · ${fmtDate(now)} · <span data-now="t">${fmtTime(now)}</span>${ICON.down}</button>${disp(lines)}</div>
     ${T ? `<button class="hero-tier" data-act="w-open" data-id="consistency" aria-label="Consistency badge: ${tierName(T.tier)}. Open Consistency">${badgeSVG(T.tier, { live: true })}<span aria-hidden="true">${TIERS[T.tier]}</span></button>` : ''}</div>
-    <div class="hero-cta">${cta}</div>
+    ${gaps.length ? '' : weekStrip()}
+    <div class="hero-cta"><div class="td ${cls}">${card}</div></div>
   </section>
-  ${ws.length ? `<div class="dash" id="dash">${ents.map((e, i) => wCard(e.id, phoneDash() ? 'm' : e.size, spans[i])).join('')}</div>
-  <div class="dash-dots" id="dash-dots" role="tablist" aria-label="Home widgets">${ws.map((id, i) => `<button role="tab" data-act="dash-go" data-i="${i}" aria-label="${esc(WIDGETS[id].title)}"${i ? '' : ' class="on" aria-selected="true"'}></button>`).join('')}</div>`
+  ${ents.length ? `<div class="dash" id="dash">${ents.map((e, i) => wCard(e.id, e.size, wide[i], half[i])).join('')}</div>`
     : `<div class="empty rv"><b>Your home screen is empty.</b>Add widgets to see your training at a glance.</div>`}
   <div class="home-edit rv"><button class="btn ghost sm" data-act="edit-home">${ICON.pen}${roll('Edit home')}</button></div>`;
 }
@@ -1681,7 +1670,6 @@ function exNext(ex) {
    10% off, half the sets) and marks it, in the Logbook, its calendar, on the session and in an exercise's history */
 const dlTag = s => s.deload ? '<span class="st-dl">Deload</span>' : '';
 /* the switch: on a live session's date line, and on a past session while editing it */
-const deloadTog = s => `<button class="dl-tog${s.deload ? ' on' : ''}" data-act="deload-tog" data-id="${s.id}" aria-pressed="${!!s.deload}" title="${s.deload ? 'Back to full targets' : 'Make this a deload session'}"><i></i>Deload</button>`;
 /* banners closed with Dismiss, for this visit */
 const BAND_OFF = new Set();
 const dismissBtn = s => `<button class="btn sm ghost" data-act="band-dismiss" data-id="${s.id}">${roll('Dismiss')}</button>`;
@@ -1753,7 +1741,7 @@ function goalMenu(exId) {
 }
 
 /* ---------- Home widgets ---------- */
-const DEFAULT_WIDGETS = ['coach', 'week', 'month', 'intensity', 'consistency', 'recent'];
+const DEFAULT_WIDGETS = ['coach', 'intensity', 'month:s', 'consistency:s'];
 /* stored as "id:size" (size s, m or l); older plain ids get the widget's default size */
 const WSIZES = [['s', 'S', 'Small'], ['m', 'M', 'Medium'], ['l', 'L', 'Large']], WSPAN = { s: 2, m: 3, l: 6 };
 function homeEntries() {
@@ -1769,16 +1757,13 @@ const saveEntries = list => {
   out.push(...raw.filter(r => String(r).startsWith('~')));
   S.profile.widgets = out; queue('p', 400);
 };
-/* desktop grid is 6 columns: small 2, medium 3, large 6. Rows are packed in order and the last widget in a
-   row stretches to close any gap, so the layout always fits edge to edge. */
-function packSpans(spans) {
-  const out = [...spans]; let used = 0, last = -1;
-  for (let i = 0; i < out.length; i++) {
-    if (used + out[i] > 6) { if (last >= 0) out[last] += 6 - used; used = 0; }
-    used += out[i]; last = i; if (used === 6) used = 0;
-  }
-  if (used && last >= 0) out[last] += 6 - used;
-  return out;
+/* Home's grid is 6 columns on a computer (small 2, medium 3, large 6) and 2 on a phone (small 1, the rest 2). Rows are
+   packed in order and each one fills the width: small ones on their own row share it, otherwise the last one stretches. */
+function packSpans(spans, cols = 6) {
+  const out = [...spans]; let from = 0, used = 0;
+  const close = to => { const n = to - from, gap = cols - used; if (n && gap) { if (cols % n === 0 && new Set(out.slice(from, to)).size === 1) out.fill(cols / n, from, to); else out[to - 1] += gap; } from = to; used = 0; };
+  out.forEach((s, i) => { if (used + s > cols) close(i); used += s; });
+  close(out.length); return out;
 }
 const WOPT = (() => { try { return JSON.parse(localStorage.getItem('sg-wopt') || '{}') || {}; } catch { return {}; } })();
 const wopt = id => { const o = WIDGETS[id].opts; if (!o) return null; return o.some(x => x[0] === WOPT[id]) ? WOPT[id] : o[0][0]; };
@@ -1788,9 +1773,9 @@ const wHead = (l, r, open) => `<div class="card-h"><span class="lbl">${l}</span>
 const kvs = pairs => `<div class="kv wf-kv">${pairs.map(([k, v]) => `<div><span class="lbl">${k}</span><div class="term">${v}</div></div>`).join('')}</div>`;
 const wSect = (t, html) => `<section class="card wf-sec"><div class="card-h"><span class="lbl">${t}</span></div>${html}</section>`;
 const nothing = t => `<div class="empty">${t}</div>`;
-function wCard(id, size = 'm', span = WSPAN[size]) {
+function wCard(id, size = 'm', span = WSPAN[size], half = 2) {
   const W = WIDGETS[id], open = !!(W.full || W.link);
-  return `<section class="card w w-${size} rv" data-w="${id}"${open ? ` data-act="${W.link ? 'nav' : 'w-open'}" ${W.link ? `data-v="${W.link}"` : `data-id="${id}"`} role="button" tabindex="0" aria-label="Open ${esc(W.title)}"` : ''} style="--span:${span}">${W.card(open, size)}</section>`;
+  return `<section class="card w w-${size} rv" data-w="${id}"${open ? ` data-act="${W.link ? 'nav' : 'w-open'}" ${W.link ? `data-v="${W.link}"` : `data-id="${id}"`} role="button" tabindex="0" aria-label="Open ${esc(W.title)}"` : ''} style="--span:${span};--half:${half}">${W.card(open, size)}</section>`;
 }
 /* the consistency badge on its page: the tier now, what the next one takes, and the six tiers with what each asks */
 /* the six tiers in two groups */
@@ -1851,7 +1836,7 @@ function vWidget() {
     <header class="wf-top"><div><span class="lbl">${esc(W.desc)}</span><h1 class="h1">${esc(W.title)}</h1></div>${xBtn('w-close')}</header>
     <div class="wf-opts">${W.opts ? `<span class="seg" role="group" aria-label="Range">${W.opts.map(([v, l]) => `<button class="${o === v ? 'on' : ''}" data-act="w-opt" data-id="${id}" data-v="${v}">${l}</button>`).join('')}</span>` : ''}
     ${W.end ? `<button class="chip wf-end${S.cEnd ? ' on' : ''}" data-act="c-end" aria-haspopup="dialog" aria-label="Weeks ending ${S.cEnd ? monYear(S.cEnd) : 'now'}. Change">${ICON.today}<span>Ending <b>${S.cEnd ? monYear(S.cEnd) : 'now'}</b></span>${ICON.down}</button>` : ''}
-    ${ent && !phoneDash() ? `<span class="wf-size"><span class="lbl">Size on home</span><span class="seg" role="group" aria-label="Size on home">${WSIZES.map(([z, l, t]) => `<button class="${ent.size === z ? 'on' : ''}" data-act="w-size" data-id="${id}" data-v="${z}" aria-label="${t}">${l}</button>`).join('')}</span></span>` : ''}</div>
+    ${ent ? `<span class="wf-size"><span class="lbl">Size on home</span><span class="seg" role="group" aria-label="Size on home">${WSIZES.map(([z, l, t]) => `<button class="${ent.size === z ? 'on' : ''}" data-act="w-size" data-id="${id}" data-v="${z}" aria-label="${t}">${l}</button>`).join('')}</span></span>` : ''}</div>
     <div class="wf-body">${W.full(o)}</div></div>`;
 }
 function chartDays(days) {
@@ -1884,7 +1869,7 @@ function heatWeeks(weeks, end = Date.now()) {
   /* days after the end (a past month's last week runs on into the next month) are left blank, like the future */
   const ctx = { di: dayIntensity(), tk: dayKey(Date.now()), now: Date.now(), until: isNow ? 0 : startOfDay(end) + 864e5 - 1, rd: new Set(S.profile.restDays || []), open: FINE.matches };
   /* a year on a phone is two rows of half a year, older above, so each day is twice the size */
-  if (weeks > 30 && phoneDash()) {
+  if (weeks > 30 && onPhone()) {
     const half = Math.ceil(weeks / 2), mid = shiftWeek(start, half);
     return `<div class="heat-rows" aria-label="Training days, last ${weeks} weeks">`
       + `<div><span class="lbl">${monYr(start)} – ${monYr(mid - 864e5)}</span><div class="heat">${heatCells(start, half, ctx)}</div></div>`
@@ -1980,27 +1965,18 @@ function bwChart(days) {
 }
 const WIDGETS = {
   coach: {
-    title: 'Coach', desc: 'Today’s call, what’s next, your week, recovery and goals', link: 'coach',
+    title: 'Coach', desc: 'Today’s call, your recovery and your goal', link: 'coach',
     card: (open, z) => { const a = coach(), r = a.next, c = callOf(r), when = r.when === 'tomorrow' ? 'Tomorrow' : 'Today';
       if (z === 's') return wTile('Coach', callTitle(r, c), when.toLowerCase(), open);
-      const nx = nextSplitDay(), day = nx && nx.sp.days[nx.i], tg = day ? dayTargets(day).filter(t => t.g) : [];
-      const wk = weekCount(), tgt = S.profile.target || 3, dk = recKey(a.deload);
+      const dk = recKey(a.deload);
       const g = a.goals.find(x => x.status !== 'no-data') || a.goals[0];
       /* each row opens its part of the Coach */
       const row = (k, v, t) => `<div class="co-wr" data-k="${k.toLowerCase()}" data-act="coach-go" data-t="${t}"><span class="lbl">${k}</span><span class="co-wv">${v}</span></div>`;
-      /* compact targets (80×9) so a row never clips its reps */
-      const short = t => t.e.kind === 'bw' && !t.g.next.w ? `${t.g.next.r} reps` : `${fmtW(t.g.next.w)}×${t.g.next.r}`;
-      /* the tall phone card and the large one list the session's targets underneath, so their Next row just names the day */
-      const list = (phoneDash() || z === 'l') && tg.length > 1 && c !== 'rest', first = tg[0];
-      const next = !day ? 'Plan a split to get targets' : `<b>${esc(day.type || 'Training')}</b>${first && !list ? ` · ${esc(first.e.name)} ${short(first)}${tg.length > 1 ? ` <span class="muted">+${tg.length - 1}</span>` : ''}` : ` · ${plural(day.exercises.length, 'exercise')}`}`;
       const when2 = t => t - Date.now() < 300 * 864e5 ? 'by ' + new Date(t).toLocaleDateString('en-GB', { month: 'short' }) : monthYear(t);
       const goal = !g ? 'Set a goal' : g.status === 'no-data' ? `<b>${esc(exOf(g.goal.exId)?.name || 'Lift')} ${fmtW(g.goal.kg)}</b> · log it to start` : `<b>${esc(exOf(g.goal.exId)?.name || 'Lift')} ${fmtW(g.goal.kg)}</b> · ${Math.round(g.progress * 100)}%${g.status === 'ready' ? ' · test it' : g.eta && g.eta.likely ? ` · ${when2(g.eta.likely)}` : ''}`;
-      const rows = row(c === 'rest' ? 'After' : 'Next', next, 'plan')
-        + row('Week', `<b>${wkOf(wk, tgt)}</b><span class="co-wbar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(wk / tgt * 100))}%"></i></span>`, 'plan')
-        + row('Recovery', ['soon', 'now', 'ask', 'off'].includes(dk) ? `<b class="co-warn">${REC[dk][0]}</b>` : `${a.deload.weeks} of ~${a.deload.every} weeks`, 'recovery')
+      const rows = row('Recovery', ['soon', 'now', 'ask', 'off'].includes(dk) ? `<b class="co-warn">${REC[dk][0]}</b>` : `Next deload in about ${plural(Math.max(1, a.deload.every - a.deload.weeks), 'week')}`, 'recovery')
         + row('Goal', goal, 'goals');
-      const more = list ? `<div class="co-wn"><span class="lbl">Targets · ${esc(day.type || 'next session')} · ${unit()}</span>${tg.slice(0, 4).map(t => `<span><b>${esc(t.e.name)}</b><i class="co-wt">${short(t)} <small>× ${t.g.sets}</small></i></span>`).join('')}</div>` : '';
-      return wHead('Coach', when, open) + `<div class="co-wc"><b class="co-call-t co-${c}">${callTitle(r, c)}</b><span class="muted co-wwhy">${esc(callReason(r))}</span></div><div class="co-wrows">${rows}</div>${more}`; }
+      return wHead('Coach', when, open) + `<div class="co-wc"><b class="co-call-t co-${c}">${callTitle(r, c)}</b><span class="muted co-wwhy">${esc(callReason(r))}</span></div><div class="co-wrows">${rows}</div>`; }
   },
   intensity: {
     title: 'Intensity', desc: 'How hard each training day was', opts: [[30, '30d'], [90, '90d'], [365, '1y']],
@@ -2021,7 +1997,7 @@ const WIDGETS = {
   consistency: {
     title: 'Consistency', desc: 'Training days against your weekly target', opts: [[18, '18w'], [52, '52w']],
     card: (open, z) => { const C = consistency(), T = tierNow();
-      if (z === 's') return `<div class="card-h"><span class="lbl">Consistency</span>${open ? `<span class="w-ex" aria-hidden="true">${ICON.expand}</span>` : ''}</div><div class="tile"><span class="tile-tr"><span class="tile-n">${C.score == null ? '–' : Math.round(C.score)}</span>${T ? badgeSVG(T.tier, { cls: 'tile-badge' }) : ''}</span><span class="tile-c">${T ? `${tierName(T.tier)} · ` : ''}${plural(C.streak, 'wk')} streak</span></div>`;
+      if (z === 's') return `<div class="card-h"><span class="lbl">Consistency</span>${open ? `<span class="w-ex" aria-hidden="true">${ICON.expand}</span>` : ''}</div><div class="tile"><span class="tile-tr"><span class="tile-n">${C.score == null ? '–' : Math.round(C.score)}</span>${T ? badgeSVG(T.tier, { cls: 'tile-badge' }) : ''}</span><span class="tile-c">${C.streak || !T ? `${plural(C.streak, 'week')} in a row` : tierName(T.tier)}</span></div>`;
       const wk = z === 'l' ? 26 : 18, base = wHead(`Consistency · ${wk}w`, T ? `<span class="w-tier">${badgeSVG(T.tier)}${tierName(T.tier)}</span>` : `${C.target}/wk target`, open) + heatWeeks(wk) + heatKey;
       return z === 'l' ? base + mkv([['this week', `${C.thisWeek}/${C.target}`], ['streak', plural(C.streak, 'wk')], ['best streak', plural(bestStreak(), 'wk')]]) : base; },
     /* the map ends this week, or in a month picked with Ending (S.cEnd): then what's counted is those weeks, and
@@ -2103,7 +2079,7 @@ const WIDGETS = {
     title: 'This month', desc: 'Your lifts, sessions and volume against last month', opts: [['this', 'This month'], ['last', 'Last month']],
     card: (open, z) => { const M = monthAt();
       if (z === 's') return wTile(M.done ? monName(M.from) : 'This month', M.strength != null ? pctTxt(M.strength) : `${M.count}`, M.strength != null ? `stronger than ${monName(M.prevFrom, true)}` : plural(M.count, 'session').replace(/^\d+ /, '') + (M.done ? '' : ' so far'), open);
-      const up = M.lifts.filter(l => l.pct > 0).slice(0, z === 'l' || phoneDash() ? 4 : 2);
+      const up = M.lifts.filter(l => l.pct > 0).slice(0, z === 'l' ? 4 : 2);
       return wHead(monthTitle(M), plural(M.count, 'session'), open) + `<div class="wk-h mo-h">${monthLine(M)}</div>`
         + (up.length ? `<div class="wk-gs">${up.map(liftLine).join('')}</div>` : `<p class="muted wk-none">${M.lifts.length ? 'No lift is above last month’s best yet. Plenty of month left.' : `Train a lift you did in ${monName(M.prevFrom)} to compare it.`}</p>`)
         + (z === 'l' ? mkv([['sessions', M.count], [`volume vs ${monName(M.prevFrom, true)}`, M.volPct == null ? '–' : pctTxt(M.volPct)], ['records', M.prs]]) : ''); },
@@ -2143,10 +2119,9 @@ function editHome() {
     const rects = new Map($$('.wrow', body).map(r => [r.dataset.id, r.getBoundingClientRect().top])), prev = fluidCapture(body);
     const ents = homeEntries(), on = ents.map(e => e.id), sizes = new Map(ents.map(e => [e.id, e.size])), all = [...on, ...Object.keys(WIDGETS).filter(id => !on.includes(id) && (id !== 'coach' || coachOn()))];
     body.innerHTML = `<div class="sh-h"><h3>Edit home</h3>${xBtn()}</div>
-    <p class="muted" style="font-size:13px;margin-bottom:var(--s0)">${phoneDash() ? 'Choose your widgets and their order. On a phone they’re all one size and fill the screen.' : 'Choose your widgets, their order and size (S, M, L). Home fits them to your screen.'} Tap a widget on Home to open it full screen. Changes save automatically.</p>
+    <p class="muted" style="font-size:13px;margin-bottom:var(--s0)">Choose your widgets, their order and size. ${onPhone() ? 'Two small ones share a row.' : 'Home fits them to your screen.'} Tap a widget on Home to open it full screen. Changes save automatically.</p>
     <div class="sg-b wlist">${all.map(id => { const W = WIDGETS[id], i = on.indexOf(id), shown = i >= 0;
-      /* phones show every widget at one size, so sizes are only offered on wider screens */
-      const z = shown && !phoneDash() ? sizes.get(id) : null;
+      const z = shown ? sizes.get(id) : null;
       return `<div class="srow wrow${shown ? '' : ' off'}" data-id="${id}"><span class="k">${esc(W.title)}<small>${esc(W.desc)}</small>${z ? `<span class="seg wsz" role="group" aria-label="${esc(W.title)} size">${WSIZES.map(([v, l, t]) => `<button class="${z === v ? 'on' : ''}" data-wsz="${id}" data-v="${v}" aria-label="${t}">${l}</button>`).join('')}</span>` : ''}</span><span class="wctl">${shown ? `<button class="iconbtn sm" data-wmv="${id}" data-d="-1"${i === 0 ? ' disabled' : ''} aria-label="Move ${esc(W.title)} up">${ICON.up}</button><button class="iconbtn sm" data-wmv="${id}" data-d="1"${i === on.length - 1 ? ' disabled' : ''} aria-label="Move ${esc(W.title)} down">${ICON.down}</button>` : ''}<button class="toggle${shown ? ' on' : ''}" data-wtg="${id}" aria-pressed="${shown}" aria-label="Show ${esc(W.title)}"></button></span></div>`; }).join('')}</div>
     <div class="btns" style="margin-top:var(--s0)"><button class="btn line" id="wh-reset">Reset to default</button></div>`;
     fluidApply(body, prev);
@@ -2183,23 +2158,26 @@ function vSession() {
     <input class="s-name" data-f="sname" value="${esc(s.name || '')}" placeholder="${esc(sessName({ ...s, name: null }))}" aria-label="Session name" maxlength="80"${ro ? ' readonly' : ''}>
     ${ro && S.lbCtx === s.id ? `<button class="btn line sm s-edit" data-act="sess-edit">${ICON.pen}Edit</button>` : ''}
     <button class="iconbtn" data-act="sess-menu" aria-label="Session options">${ICON.dots}</button></header>
-  <div class="s-meta lbl rv"><span>${live ? `<i class="live-d" aria-hidden="true"></i>${sp ? `${dayLabel(sp.days, s.splitDay ?? 0)} · ${esc(sp.name)} · ` : ''}from ${fmtTime(s.startedAt)}<span class="sr"> · live</span>`
-      : `${fmtDate(s.startedAt)} · ${fmtTime(s.startedAt)}${sp ? ` · ${esc(sp.name)} · ${dayLabel(sp.days, s.splitDay ?? 0)}` : ''} · ${ed ? '<b class="ed-tag">editing</b>' : 'completed'}`}</span>${live || ed ? deloadTog(s) : dlTag(s)}</div>${sessCoachBand(s)}
-  <section class="s-hero rv"><div><div class="lbl">Session intensity</div>
+  <div class="s-meta lbl rv"><span>${live ? `<i class="live-d" aria-hidden="true"></i>${sp ? `${dayLabel(sp.days, s.splitDay ?? 0)} · ${esc(sp.name)}` : fmtDate(s.startedAt)}<span class="sr"> · live</span>`
+      : `${fmtDate(s.startedAt)} · ${fmtTime(s.startedAt)}${sp ? ` · ${esc(sp.name)} · ${dayLabel(sp.days, s.splitDay ?? 0)}` : ''} · ${ed ? '<b class="ed-tag">editing</b>' : 'completed'}`}</span>${dlTag(s)}</div>${sessCoachBand(s)}
+  ${ro ? `<section class="s-hero rv"><div class="lbl">Session intensity</div>
     <div class="s-int"><div class="bignum" id="sint">${big(intNum(a))}</div>${meterHTML(a.int)}</div>
-    <div class="tier" id="stier">${tierText(a, live)}</div></div>
-    <button class="fab magnet" data-act="add-ex" aria-label="Add exercise"><span class="fab-l" aria-hidden="true">Add exercise</span>${ICON.plus}</button></section>
+    <div class="tier" id="stier">${tierText(a)}</div></section>
   <div class="wave rv" id="wave"${waveOn(s) ? '' : ' hidden'}>${wave(s)}</div>
-  <div class="strip rv" id="strip">${stripHTML(a)}</div>${ro ? finCard(s) : ''}
-  <div class="items" data-ro-list="items">${s.items.map(it => isCardio(exOf(it.exId)) ? cardioCard(it) : exCard(it, gmap)).join('') || `<div class="empty rv"><b>No exercises yet.</b>Tap + to add one from your library.</div>`}</div>
+  <div class="strip rv" id="strip">${stripHTML(a)}</div>${finCard(s)}`
+    : `<section class="s-now rv" aria-label="Session intensity"><div class="bignum" id="sint">${big(intNum(a))}</div>
+    <div class="s-now-t"><span class="lbl">Intensity</span><div class="tier" id="stier">${tierText(a, live)}</div></div>
+    <div class="wave" id="wave"${waveOn(s) ? '' : ' hidden'}>${wave(s)}</div></section>`}
+  <div class="items" data-ro-list="items">${s.items.map(it => isCardio(exOf(it.exId)) ? cardioCard(it) : exCard(it, gmap)).join('') || `<div class="empty rv"><b>No exercises yet.</b>${ro ? '' : 'Tap + below to add one from your library.'}</div>`}</div>
   <div class="groups" id="gsum">${groupsHTML(groups)}</div>
   <textarea class="notes rv" data-f="notes" placeholder="${ro ? 'No notes' : 'Notes: how it felt, sleep, anything worth remembering'}" maxlength="4000"${ro ? ' readonly' : ''}>${esc(s.notes || '')}</textarea>
   ${live && !S.link ? `<div class="discard-bar rv"><button class="linkbtn discard" data-act="sess-del" data-id="${s.id}">${ICON.trash}Discard session</button></div>` : ''}
   ${live || ed ? '' : `<div class="done-bar rv"><button class="btn" data-act="repeat" data-id="${s.id}">${roll('Repeat this session')}</button><button class="btn ghost" data-act="sess-edit">${ICON.pen}${roll('Edit')}</button></div>`}
   ${transport(s)}`;
 }
-/* before its first working set a live session shows a dash and what will fill in, not a zero and an empty chart, so
-   its first exercise sits higher, set 1 on screen */
+/* A live session leads with its sets: its intensity, tier and set-by-set chart share one short row, and the bar at the
+   foot has the totals. A finished one opens on the big number. Before the first working set there's a dash, not a zero
+   and an empty chart. */
 const intNum = a => a.int ? Math.round(a.int) : '–';
 const waveOn = s => s.items.some(it => it.sets.some(st => (S.A.set.get(st.id) || 0) > 0 || (+st.t > 0 && st.e)));
 const tierText = (a, live = false) => `${!a.int && a.ct ? 'Cardio' : !a.int && live ? 'No sets yet' : tier(a.int)}${a.prs.length ? ` · <em class="pr">${a.prs.length} PR</em>` : ''}${a.calib ? ' · calibrating' : ''}`;
@@ -2224,20 +2202,17 @@ function wave(s) {
 /* the handle to drag an exercise to a new place: a live session, or one being edited, outside linking */
 const gripFor = () => { const s = cur(); return s && !locked(s) && !S.link ? '<span class="grip" data-grip aria-hidden="true" title="Drag to reorder"></span>' : ''; };
 /* ---------- tags and the setup note, on an exercise's card ----------
-   The tags line shows the exercise's tags in this session; tapping it opens the tags sheet. With none yet it offers
-   them in a quiet line, "Tag" and "Note" as plain words, so the card stays about the sets. Tags are labels (the machine, the grip, a belt): they help you find sessions again and never change the
-   numbers. The setup note (seat, grip) is the exercise's own and shows under the line. A finished session shows its
-   tags as they were, without the offers. */
-const TAG_ICO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg>';
+   The tags line shows the exercise's tags in this session; tapping it opens the tags sheet. With none, there is no
+   line: the exercise's menu (its ⋯, or holding its name) offers Tags and Setup note, so the card stays about the sets.
+   Tags are labels (the machine, the grip, a belt): they help you find sessions again and never change the numbers. The
+   setup note (seat, grip) is the exercise's own and shows under the line. */
 const tagHint = ex => ex.kind === 'w' ? 'machine, belt, grip' : isCardio(ex) ? 'treadmill, outdoors' : 'grip, paused, rings';
 const tagChips = it => itemTags(it).map(t => `<span class="tc">${esc(t)}</span>`).join('');
 function tagLine(ex, it) {
   if (!ex || !ex.id || !it) return '';
-  const s = cur(), open = s && !locked(s), ls = itemTags(it), note = !ex.note && open ? `<button class="tl-note" data-act="ex-note" data-id="${ex.id}">${ICON.pen}Note</button>` : '';
-  if (!open) return ls.length ? `<div class="tline ro">${tagChips(it)}</div>` : '';
-  const go = `data-act="tags" data-id="${ex.id}" data-item="${it.id}"`;
-  if (!ls.length) return `<div class="tline-w"><button class="tline empty" ${go} aria-label="Tag it: ${tagHint(ex)}" title="Tag it: ${tagHint(ex)}">${TAG_ICO}<span class="tl">Tag</span></button>${note}</div>`;
-  return `<div class="tline-w"><div class="tline"><button class="tl-main" ${go} aria-label="Tags: ${esc(ls.join(', '))}. Change">${tagChips(it)}</button><button class="tl-go" ${go} aria-hidden="true" tabindex="-1">Change</button></div>${note}</div>`;
+  const s = cur(), ls = itemTags(it); if (!ls.length) return '';
+  if (!s || locked(s)) return `<div class="tline ro">${tagChips(it)}</div>`;
+  return `<button class="tline tl-main" data-act="tags" data-id="${ex.id}" data-item="${it.id}" aria-label="Tags: ${esc(ls.join(', '))}. Change">${tagChips(it)}</button>`;
 }
 /* a session's sets on one line, the same weight said once: "67.5 × 6, 6, 5 · 70 × 3" */
 function setRun(sets) {
@@ -2332,14 +2307,22 @@ function tagsSheet(exId, itemId = null, o = {}) {
 }
 const setInt = st => { const p = S.A.set.get(st.id); return p ? Math.round(p) : '·'; };
 function exCard(it, gmap) {
-  const ex = exOf(it.exId) || { name: 'Deleted exercise', muscle: '', kind: 'w' }, bw = ex.kind === 'bw';
+  const ex = exOf(it.exId) || { name: 'Deleted exercise', muscle: '', kind: 'w' }, bw = ex.kind === 'bw', last = lastSetsFor(it.exId, S.arg);
   return `<article class="ex rv" data-item="${it.id}" data-ro="${it.id}">
-  <div class="ex-h">${gripFor()}<button class="nm" data-act="open-ex" data-id="${esc(it.exId)}"><h3>${esc(ex.name)}</h3><div class="sub" data-orm="${it.id}">${ormLine(cur() || { id: null }, it)}</div>${locked(cur()) ? finTop(it, cur()) : ''}</button>
+  <div class="ex-h">${gripFor()}<button class="nm" data-act="open-ex" data-id="${esc(it.exId)}" data-long><h3>${esc(ex.name)}</h3><div class="sub" data-orm="${it.id}">${ormLine(cur() || { id: null }, it)}</div>${locked(cur()) ? finTop(it, cur()) : ''}</button>
   <button class="iconbtn" data-act="item-menu" data-item="${it.id}" aria-label="Exercise options">${ICON.dots}</button></div>
   ${tagLine(ex, it)}${noteLine(ex)}${suggLine(it, bw)}
-  <div class="set-head lbl"><span>Set</span><span>${bw ? '+' + unit() : unit()}</span><span>Reps</span><span>Int</span><span></span></div>
-  ${it.wu ? '<p class="wu-note">Warm-ups first · not counted in records, intensity or volume</p>' : ''}<div class="sets">${(it.wu || []).map(wuRow).join('')}${it.sets.map((st, i) => setRow(st, i, gmap, it)).join('')}</div>
-  <div class="ex-f">${!bw && !it.wu && !locked(cur()) && !it.sets.some(x => x.done) ? `<button class="btn ghost sm" data-act="add-wu" data-item="${it.id}">${roll('+ Warm-up')}</button>` : ''}<button class="btn ghost sm" data-act="add-set" data-item="${it.id}">${roll('+ Set')}</button>${it.sets.length ? `<button class="btn line sm" data-act="add-drop" data-set="${it.sets[it.sets.length - 1].id}">${roll('+ Drop')}</button>` : ''}${bw ? '' : `<button class="btn ghost sm ex-plates" data-act="plates" data-item="${it.id}">${roll('Plates')}</button>`}</div></article>`;
+  <div class="set-head lbl"><span>Set</span><span>${bw ? '+' + unit() : unit()}</span><span>Reps</span><span data-lih="${it.id}">${lastOrInt(it)}</span><span></span></div>
+  ${it.wu ? '<p class="wu-note">Warm-ups first · not counted in records, intensity or volume</p>' : ''}<div class="sets">${(it.wu || []).map(wuRow).join('')}${it.sets.map((st, i) => setRow(st, i, gmap, it, last)).join('')}</div>
+  <div class="ex-f"><button class="btn ghost sm ex-add" data-act="add-set" data-item="${it.id}">${ICON.plus}Add set</button>${!bw && !it.wu && !locked(cur()) && !it.sets.some(x => x.done) ? `<button class="linkbtn" data-act="add-wu" data-item="${it.id}">Warm-up</button>` : ''}${bw ? '' : `<button class="linkbtn ex-plates" data-act="plates" data-item="${it.id}">Plates</button>`}</div></article>`;
+}
+/* The fourth column. Until a set is done it shows what you did for it last time; once it's ticked, the set's intensity.
+   The heading follows: Last until the exercise has a set done, then Int. */
+const lastTxt = (l, bw) => !l || !(+l.r > 0) ? '' : bw && !(+l.w > 0) ? `${l.r}` : `${fmtW(l.w || 0)}×${l.r}`;
+const lastOrInt = it => it.sets.some(st => S.A.set.get(st.id)) || !lastSetsFor(it.exId, S.arg) ? 'Int' : 'Last';
+function intCell(st, l, bw) {
+  const p = S.A.set.get(st.id), was = p ? '' : lastTxt(l, bw);
+  return p || !was ? `<span class="int${p >= 99.5 ? ' top' : ''}" data-int="${st.id}">${setInt(st)}</span>` : `<span class="int was" data-int="${st.id}" data-was="${was}" title="Last time">${was}</span>`;
 }
 /* A cardio exercise in a session: one bout, with time always and the metrics chosen for it (distance with its
    pace or speed, average heart rate, calories, effort 1–10). The chips under the name choose them; they're
@@ -2349,7 +2332,7 @@ function cardioCard(it) {
   const ex = exOf(it.exId), ro = locked(cur()), m = itemMetrics(it);
   const chips = ro ? '' : `<div class="cx-m hscroll" role="group" aria-label="What to track"><span class="lbl">Track</span>${METRICS.map(([k, l]) => `<button class="chip${m.includes(k) ? ' on' : ''}" data-act="c-m" data-item="${it.id}" data-k="${k}" aria-pressed="${m.includes(k)}">${l}</button>`).join('')}</div>`;
   return `<article class="ex cx rv" data-item="${it.id}" data-ro="${it.id}">
-  <div class="ex-h">${gripFor()}<button class="nm" data-act="open-ex" data-id="${esc(it.exId)}"><h3>${esc(ex.name)}</h3><div class="sub" data-crl="${it.id}">${cardioLine(it)}</div></button>
+  <div class="ex-h">${gripFor()}<button class="nm" data-act="open-ex" data-id="${esc(it.exId)}" data-long><h3>${esc(ex.name)}</h3><div class="sub" data-crl="${it.id}">${cardioLine(it)}</div></button>
   <button class="iconbtn" data-act="item-menu" data-item="${it.id}" aria-label="Exercise options">${ICON.dots}</button></div>
   ${tagLine(ex, it)}${noteLine(ex)}${chips}${it.sets.map(st => boutRow(it, st, ex, m, ro)).join('')}</article>`;
 }
@@ -2398,13 +2381,18 @@ function ensureCardio(key) {
     e = { id: uuid(), name: taken ? `${c.name} (cardio)` : c.name, muscle: 'Cardio', kind: 'c', archived: false, isDefault: true, oneRm: null, oneRmAt: null }; S.library.push(e); queue('x:' + e.id, 0); }
   return e;
 }
-/* "Last 80×8 → try 82.5×8": shown while the session is live and the exercise has history */
+/* the sets "Use" would fill: the working ones still to do (a lighter set, hinted under last time's weight, stays as it
+   is while there are others) */
+const suggSets = (it, g) => { const open = it.sets.filter(st => !st.done && st.w == null), work = open.filter(st => st.pw == null || st.pw >= g.last.w - 1e-6); return work.length ? work : open; };
+/* "Try 82.5×8, and why", on one line, while the session is live, the exercise has history and there's a set left to do
+   (what you did last time is in each set's own row). Use is there while the sets don't already say so. */
 function suggLine(it, bw) {
   const s = cur(); if (!s || s.endedAt) return '';
-  const g = suggestFor(s, it); if (!g) return '';
+  const g = suggestFor(s, it); if (!g || (it.sets.length && it.sets.every(st => st.done))) return '';
+  const use = it.sets.length < g.sets || suggSets(it, g).some(st => st.pw !== g.next.w || st.pr !== g.next.r);
   const fmt = x => bw && !x.w ? `${x.r} reps` : `${fmtW(x.w)}×${x.r}`;
-  const why = `${g.sets} ${g.sets === 1 ? 'set' : 'sets'} · ${WHY_SHORT[g.why] || ''}`;
-  return `<div class="sugg"><span class="sugg-t"><span class="lbl">Last</span> ${fmt(g.last)} <span class="arr" aria-hidden="true">→</span> <span class="lbl">Try</span> <b>${fmt(g.next)}</b><small>${why}</small></span><button class="btn ghost sm" data-act="sugg-use" data-item="${it.id}">${roll('Use')}</button></div>`;
+  const why = [it.sets.length !== g.sets ? plural(g.sets, 'set') : '', WHY_SHORT[g.why]].filter(Boolean).join(' · ');
+  return `<div class="sugg"><span class="sugg-t"><span class="lbl">Try</span> <b>${fmt(g.next)}</b><small>${why}</small></span>${use ? `<button class="chip" data-act="sugg-use" data-item="${it.id}">Use</button>` : ''}</div>`;
 }
 /* a warm-up set: W1, W2…, the same fields as a working set, lighter on the page */
 function wuRow(st, i) {
@@ -2416,14 +2404,14 @@ function wuRow(st, i) {
   <span class="int">·</span>
   <button class="chk" data-act="done" data-set="${st.id}" aria-label="${st.done ? 'Mark warm-up not done' : 'Mark warm-up done'}" aria-pressed="${!!st.done}">${ICON.check}</button></div>`;
 }
-function setRow(st, i, gmap, it) {
-  const g = gmap.get(st.id), p = S.A.set.get(st.id), sel = S.link && S.link.has(st.id), ro = locked(cur()) ? ' readonly' : '';
+function setRow(st, i, gmap, it, last) {
+  const g = gmap.get(st.id), sel = S.link && S.link.has(st.id), ro = locked(cur()) ? ' readonly' : '';
   const sx = suspects().get(st.id);
   return `<div class="set${st.done ? ' done' : ''}${sel ? ' sel' : ''}" data-susk="${sx ? sx.kind : ''}"${S.link ? ` data-act="link-pick" data-set="${st.id}"` : ''}>
   <button class="sno" data-act="set-menu" data-set="${st.id}" aria-label="Set ${i + 1} options">${i + 1}<span data-gtag="${st.id}">${g ? `<span class="gtag">${g.ab}·${g.letter}</span>` : ''}</span>${st.rir != null ? rirDots(st.rir) : ''}</button>
   <input data-f="w" data-set="${st.id}" inputmode="decimal" enterkeyhint="next" value="${fmtW(st.w)}" placeholder="${st.pw != null ? fmtW(st.pw) : '0'}" aria-label="Weight, set ${i + 1}" autocomplete="off"${ro}>
   <input data-f="r" data-set="${st.id}" inputmode="numeric" enterkeyhint="next" value="${st.r ?? ''}" placeholder="${st.pr ?? '0'}" aria-label="Reps, set ${i + 1}" autocomplete="off"${ro}>
-  <span class="int${p >= 99.5 ? ' top' : ''}" data-int="${st.id}">${setInt(st)}</span>
+  ${intCell(st, last && last[i], (exOf(it.exId) || {}).kind === 'bw')}
   <button class="chk" data-act="done" data-set="${st.id}" aria-label="${st.done ? 'Mark set not done' : 'Mark set done'}" aria-pressed="${!!st.done}">${ICON.check}</button>
   ${prLine(st)}${susLine(st)}${rirAsk(st, i, it)}${rirTip(st, it)}</div>`;
 }
@@ -2465,6 +2453,8 @@ function groupsHTML(groups) {
   return groups.map(g => { const names = [...new Set(g.m.map(x => exOf(x.it.exId)?.name || '?'))];
     return `<div class="grp"><span class="gtag">${g.ab}·${g.letter}</span><span><b style="font-weight:500">${g.type}</b> <span class="muted">· ${g.m.length} sets · ${esc(names.join(' + '))}</span></span><button class="gx lbl" data-act="unlink" data-g="${g.g}">${roll('Unlink')}</button></div>`; }).join('');
 }
+/* + in the bar, in the theme's own + colour, so it's always at the thumb; the panel it opens is the same colour */
+const addExBtn = `<button class="tb t-add" data-act="add-ex" aria-label="Add exercise" title="Add exercise">${ICON.plus}</button>`;
 function transport(s) {
   if (S.link) {
     const sel = [...S.link], prev = sel.length >= 2 ? previewGroup(s, sel) : null;
@@ -2472,16 +2462,15 @@ function transport(s) {
     <div class="tlink"><b>${sel.length < 2 ? 'Select sets to link' : prev.type}</b><span class="muted">${sel.length} selected${sel.length < 2 ? ' · tap 2 or more' : ''}</span></div>
     <button class="tfin" data-act="link-do"${sel.length < 2 ? ' disabled style="opacity:.4"' : ''}>Link</button></div>`;
   }
-  const live = !s.endedAt;
   /* a finished session has no bar: it reads as done */
   if (locked(s)) return '';
-  if (editing(s)) return `<div class="transport ed-bar"><button class="tb" data-act="edit-discard" aria-label="Discard changes" title="Discard changes">${ICON.x}</button><button class="tb" data-act="link-toggle" aria-label="Link sets into a superset, giant set or drop set" title="Link sets">${ICON.link}</button><span class="tdiv"></span>
+  if (editing(s)) return `<div class="transport ed-bar"><button class="tb" data-act="edit-discard" aria-label="Discard changes" title="Discard changes">${ICON.x}</button>${addExBtn}
   <div class="tlink"><b>${S.edit.orig ? 'Editing' : `Logging ${fmtDate(s.startedAt)}`}</b><span class="muted">Save to keep it</span></div>
   <button class="tfin" data-act="edit-save">Save</button></div>`;
-  return `<div class="transport">${locked(s) ? '' : `<button class="tb" data-act="link-toggle" aria-label="Link sets into a superset, giant set or drop set" title="Link sets">${ICON.link}</button><span class="tdiv"></span>`}
+  return `<div class="transport">${addExBtn}
   <div class="tsum" id="tsum" data-act="rest-tap"></div>
   <span id="trest" hidden style="display:flex;gap:2px"><button class="tb" data-act="rest-add" data-d="-15" data-hold aria-label="15 seconds less">−15</button><button class="tb" data-act="rest-add" data-d="15" data-hold aria-label="15 seconds more">+15</button></span>
-  ${live ? `${restFabHTML(s)}<button class="tfin" data-act="finish"><i></i>Finish</button>` : `<button class="tfin" data-act="back">Done</button>`}</div>`;
+  ${restFabHTML(s)}<button class="tfin" data-act="finish"><i></i>Finish</button></div>`;
 }
 /* the rest button sits in the bar, just before Finish, so it covers nothing on the page: a tap starts a rest of the
    usual length, whether or not ticking starts one, and pours the button out into the rest card (openRestCard); held,
@@ -2653,7 +2642,7 @@ function liveRefresh() {
   const sp = $('#strip'); if (sp) sp.innerHTML = stripHTML(a);
   const groups = groupsOf(s), gmap = new Map(); for (const g of groups) for (const x of g.m) gmap.set(x.st.id, g);
   for (const it of s.items) for (const st of it.sets) {
-    const el = $(`[data-int="${st.id}"]`); if (el) { el.textContent = setInt(st); el.classList.toggle('top', (S.A.set.get(st.id) || 0) >= 99.5); }
+    const el = $(`[data-int="${st.id}"]`); if (el) { const p = S.A.set.get(st.id) || 0, was = !p && el.dataset.was; el.textContent = was || setInt(st); el.classList.toggle('was', !!was); el.classList.toggle('top', p >= 99.5); }
     const gt = $(`[data-gtag="${st.id}"]`); if (gt) { const g = gmap.get(st.id); gt.innerHTML = g ? `<span class="gtag">${g.ab}·${g.letter}</span>` : ''; }
     const sb2 = $(`[data-sus="${st.id}"]`); if (sb2) { const x = S.A.sus.get(st.id), h = x ? susInner(x, st) : '';
       if (sb2.innerHTML !== h) { sb2.innerHTML = h; sb2.hidden = !x; } const row = sb2.closest('.set'); if (row) row.dataset.susk = x ? x.kind : ''; }
@@ -3560,7 +3549,7 @@ function startMenu(force = false) {
    card into the sheet; closing, back from the day picked (or the one up next) into the card as it's drawn again. */
 function dayCarry(card) {
   const r0 = card.getBoundingClientRect();
-  const parts = c => { const m = c && c.isConnected && c.querySelector('.wp-m'); return m && m.getClientRects().length ? { t: m.querySelector('.wp-t'), b: m.querySelector('.wp-txt b'), dd: m.querySelector('.dd') } : null; };
+  const parts = c => { return c && c.isConnected && c.getClientRects().length ? { t: c.querySelector('.lbl'), b: c.querySelector('b'), dd: c.querySelector('.dd') } : null; };
   /* the card as it is now (Home may have been drawn again): the one nearest where it was */
   const now = () => { if (card.isConnected) return card; let best = null, bd = Infinity;
     for (const c of $$('.what-pick[data-act="next-pick"]')) { const r = c.getBoundingClientRect(), d = Math.abs(r.top - r0.top) + Math.abs(r.left - r0.left); if (r.width && d < bd) { bd = d; best = c; } }
@@ -4309,8 +4298,8 @@ function editDate() {
 function useSuggestion(itemId) {
   const s = cur(), it = s && s.items.find(x => x.id === itemId); if (!it) return;
   const g = suggestFor(s, it); if (!g) return;
-  const open = it.sets.filter(st => !st.done && st.w == null), work = open.filter(st => st.pw == null || st.pw >= g.last.w - 1e-6);
-  for (const st of work.length ? work : open) { st.pw = g.next.w; st.pr = g.next.r; }
+  const open = it.sets.filter(st => !st.done && st.w == null);
+  for (const st of suggSets(it, g)) { st.pw = g.next.w; st.pr = g.next.r; }
   for (let i = 0, add = Math.max(open.length ? 0 : 1, g.sets - it.sets.length); i < add; i++) it.sets.push({ id: sid(), w: null, r: null, pw: g.next.w, pr: g.next.r, done: false, g: null });
   queue('s:' + s.id, 300); render(false); buzz(); toast(`Target set: ${exOf(it.exId)?.kind === 'bw' && !g.next.w ? g.next.r + ' reps' : fmtW(g.next.w) + ' ' + unit() + ' × ' + g.next.r}`);
 }
@@ -4350,7 +4339,7 @@ function setMenu(setId) {
   if (f.wu) {
     if (locked(s)) return plates.length ? plateSheet(w) : nudgeEdit();
     const drop = list => { f.it.wu = list; if (!f.it.wu.length) delete f.it.wu; queue('s:' + s.id, 300); render(false); };
-    return menuSheet(`${ex?.name || 'Exercise'} · warm-up ${f.i + 1}`, [...plates, { label: 'Delete this warm-up', warn: true, fn: () => drop(f.it.wu.filter(x => x !== st)) },
+    return menuSheet(`${ex?.name || 'Exercise'} · warm-up ${f.i + 1}`, [...plates, { label: 'Delete this warm-up', warn: true, fn: () => removeSet(st.id) },
       { label: 'Delete all warm-ups', warn: true, fn: () => drop([]) }]);
   }
   if (locked(s)) return S.lbCtx === s.id ? menuSheet(`${ex?.name || 'Set'} · set ${f.i + 1}`, [...plates, { label: 'Edit session', hint: 'to change this set', fn: startEdit }]) : plates.length ? plateSheet(w) : nudgeEdit();
@@ -4359,8 +4348,24 @@ function setMenu(setId) {
     { label: 'Duplicate set', fn: () => { const c = { ...clone(st), id: sid(), done: false, g: null }; delete c.rir; f.it.sets.splice(f.i + 1, 0, c); queue('s:' + s.id, 300); render(false); } }];
   if (st.done && !isCardio(ex)) items.push({ label: 'Reps left (RIR)', hint: st.rir != null ? rirText(st.rir) : 'how many more you had', fn: () => { S.rirAsk = st.id; S.rirTip = null; render(false); } });
   if (st.g) items.push({ label: 'Unlink from group', fn: () => { st.g = null; cleanGroups(s); queue('s:' + s.id, 300); render(false); } });
-  items.push({ label: 'Delete set', warn: true, fn: () => foldOut($(`#view [data-set="${st.id}"]`)?.closest('.set'), () => { const k = f.it.sets.indexOf(st); if (k >= 0) f.it.sets.splice(k, 1); cleanGroups(s); queue('s:' + s.id, 300); render(false); }) });
+  items.push({ label: 'Delete set', warn: true, fn: () => foldOut($(`#view [data-set="${st.id}"]`)?.closest('.set'), () => removeSet(st.id)) });
   menuSheet(`${exOf(f.it.exId)?.name || 'Set'} · set ${f.i + 1}`, items);
+}
+/* a set goes at once (from its menu, or swiped left) and the message brings it back where it was, its group with it */
+function removeSet(setId) {
+  const s = cur(), f = s && findSet(s, setId); if (!f || locked(s)) return;
+  const { it, st, wu } = f, list = wu ? it.wu : it.sets, k = list.indexOf(st), gs = new Map(); if (k < 0) return;
+  for (const x of s.items) for (const y of x.sets) if (y.g) gs.set(y.id, y.g);
+  list.splice(k, 1); if (wu && !list.length) delete it.wu;
+  if (S.rirAsk === setId) S.rirAsk = null;
+  cleanGroups(s); queue('s:' + s.id, 300); buzz(10); render(false);
+  toast(wu ? 'Warm-up deleted' : 'Set deleted', { label: 'Undo', fn: () => {
+    const s2 = S.sessions.get(s.id), it2 = s2 && s2.items.find(x => x.id === it.id); if (!it2 || locked(s2)) return;
+    const l2 = wu ? (it2.wu = it2.wu || []) : it2.sets; if (l2.some(x => x.id === st.id)) return;
+    l2.splice(Math.min(k, l2.length), 0, st);
+    for (const x of s2.items) for (const y of x.sets) if (!y.g && gs.has(y.id)) y.g = gs.get(y.id);
+    cleanGroups(s2); queue('s:' + s2.id, 300); render(false);
+  } });
 }
 /* Superset with…: the session's other exercises, each with its sets as chips; tapping one links it with this set.
    A set that's already in a group brings this one into it (three exercises make a giant set). + New set adds a
@@ -4401,6 +4406,7 @@ function itemMenu(itemId) {
   const mv = d => { const j = i + d; if (j < 0 || j >= s.items.length) return; [s.items[i], s.items[j]] = [s.items[j], s.items[i]]; queue('s:' + s.id, 300); render(false); };
   const items = []; if (i > 0) items.push({ label: 'Move up', fn: () => mv(-1) }); if (i < s.items.length - 1) items.push({ label: 'Move down', fn: () => mv(1) });
   const ex = exOf(it.exId);
+  if (ex) items.push({ label: 'Tags', hint: itemTags(it).join(', ') || tagHint(ex), fn: () => tagsSheet(ex.id, it.id) }, { label: 'Setup note', hint: ex.note || 'seat, grip, stance', fn: () => noteSheet(ex.id) });
   items.push({ label: 'Replace exercise', hint: 'same spot, same sets', fn: () => openPicker('replace', { item: it.id, exId: it.exId, name: ex?.name || 'exercise', muscle: ex?.muscle || '', cardio: isCardio(ex), n: it.sets.length }) });
   items.push({ label: 'Exercise history', fn: () => go('exercise', it.exId) });
   items.push({ label: 'Remove from session', warn: true, fn: () => { const rm = () => foldOut($(`#view .ex[data-item="${it.id}"]`), () => { const k = s.items.indexOf(it); if (k >= 0) s.items.splice(k, 1); cleanGroups(s); queue('s:' + s.id, 0); render(false); });
@@ -4455,9 +4461,13 @@ function swapItem(s, it, ex, split) {
 }
 function sessMenu() {
   const s = cur(); if (!s) return;
-  if (editing(s)) return menuSheet(sessName(s), [{ label: 'Save', fn: saveEditSheet }, { label: 'Change date and time', fn: editDate }, { label: S.edit.orig ? 'Discard changes' : 'Discard this session', warn: true, fn: discardEdit }, ...(S.edit.orig ? [{ label: 'Delete session', warn: true, stay: true, fn: () => askDelete(s.id) }] : [])]);
+  /* Link sets and Deload are asked for once in a while, so they live here and not on the page */
+  const more = [
+    ...(s.items.some(it => !isCardio(exOf(it.exId))) ? [{ label: 'Link sets', hint: 'superset, giant set or drop set', fn: () => ACT['link-toggle']() }] : []),
+    { label: s.deload ? 'Back to full targets' : 'Make it a deload', hint: s.deload ? 'end this session’s deload' : 'about 10% lighter, half the sets', fn: () => ACT['deload-tog']({ dataset: { id: s.id } }) }];
+  if (editing(s)) return menuSheet(sessName(s), [{ label: 'Save', fn: saveEditSheet }, ...more, { label: 'Change date and time', fn: editDate }, { label: S.edit.orig ? 'Discard changes' : 'Discard this session', warn: true, fn: discardEdit }, ...(S.edit.orig ? [{ label: 'Delete session', warn: true, stay: true, fn: () => askDelete(s.id) }] : [])]);
   menuSheet(sessName(s), [
-    ...(s.endedAt ? [{ label: 'Edit session', hint: 'then save as today’s, or update this one', fn: startEdit }] : []),
+    ...(s.endedAt ? [{ label: 'Edit session', hint: 'then save as today’s, or update this one', fn: startEdit }] : more),
     { label: 'Change date', fn: editDate },
     ...(s.endedAt ? [{ label: 'Repeat this session', fn: () => repeatSession(s.id) }, { label: 'Reopen as live', hint: 'resume logging', fn: () => { if (activeSession()) return toast('Another session is live'); s.endedAt = null; queue('s:' + s.id, 0); render(false); } }] : []),
     { label: s.endedAt ? 'Delete session' : 'Discard session', warn: true, stay: true, fn: () => askDelete(s.id) }
@@ -4779,7 +4789,6 @@ const ACT = {
   'edit-ex': el => editExercise(el.dataset.id),
   'edit-orm': el => editOneRm(el.dataset.id),
   'edit-muscles': editMuscles,
-  'dash-go': el => { const d = $('#dash'), k = d && d.children[+el.dataset.i]; if (k) d.scrollTo({ left: k.offsetLeft - (d.clientWidth - k.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' }); },
   'open-ex': el => { if (!S.link) go('exercise', el.dataset.id); },
   'exm': el => { S.exm = el.dataset.m; $('#exm').innerHTML = muscleChips(); $('#exlist').innerHTML = exList(); },
   'toggle-arch': () => { S.showArchived = !S.showArchived; $('#exlist').innerHTML = exList(); },
@@ -4915,7 +4924,7 @@ const ACT = {
   import: () => $('#imp').click(),
   close: closeSheet,
   'fin-done': finDone,
-  'w-open': el => { S.homeRestore = { y: scrollY, x: $('#dash')?.scrollLeft || 0 }; go('widget', el.dataset.id); },
+  'w-open': el => { S.homeRestore = { y: scrollY }; go('widget', el.dataset.id); },
   'w-opt': el => { const v = el.dataset.v; WOPT[el.dataset.id] = /^\d+$/.test(v) ? +v : v; try { localStorage.setItem('sg-wopt', JSON.stringify(WOPT)); } catch {} render(false); },
   'w-close': () => back(),
   'rest-today': () => setRestToday(true),
@@ -5113,7 +5122,7 @@ document.addEventListener('keydown', e => {
 
 /* ================= rest timer / wake lock / motion ================= */
 function tick() {
-  const now = Date.now();
+  const now = Date.now(); miniRest();
   const nd = $('[data-now="t"]'); if (nd) { const t = fmtTime(now); if (nd.textContent !== t) nd.textContent = t; }
   const s = cur(), ts = $('#tsum'); if (RC && (!s || !ts || S.view !== 'session' || !$('.rest-fab'))) closeRestCard(true);
   if (!s || !ts || S.view !== 'session') return;
@@ -5560,7 +5569,10 @@ function boot() {
   /* the today panel listens first, so a pull it takes isn't also stretched by the rubber band */
   todayPanel();
   SW = swipeRows({ enabled: () => coarse.matches && S.loaded && $('#sheet').hidden, buzz, reduced });
-  dockDrag($('#nav'), { enabled: () => phoneDash() && S.loaded && $('#sheet').hidden, onPick: el => go(el.dataset.v), buzz, calm });
+  swipeSets({ enabled: () => S.view === 'session' && $('#sheet').hidden && !S.link && !locked(cur()), onDone: toggleDone, onDelete: (id, row) => foldOut(row, () => removeSet(id)), buzz, reduced });
+  pullAway({ canPull: e => coarse.matches && S.view === 'session' && $('#sheet').hidden && scrollY <= 0 && !!e.target.closest('.s-top,.s-meta,.s-now') && !e.target.closest('button,input') && !cur()?.endedAt,
+    text: 'Minimise', buzz, run: () => go('today') });
+  dockDrag($('#nav'), { enabled: () => onPhone() && S.loaded && $('#sheet').hidden, onPick: el => go(el.dataset.v), buzz, calm });
   /* buttons press like keys and leave a drop of ink */
   tactile({ reduced });
   liquidInit({ isCalm: calm });
@@ -5573,7 +5585,8 @@ function boot() {
   /* steppers repeat while held */
   holdRepeat({ run: el => { const fn = ACT[el.dataset.act]; if (!fn) return false; try { return fn(el, null) !== false; } catch (err) { console.error(err); return false; } } });
   /* held: the rest button offers a length (before feelTaps, so the click a hold ends with isn't felt as a tap) */
-  longPress({ run: el => { if (el.dataset.act === 'rest-fab') openRestPick(el); } });
+  longPress({ run: el => { if (el.dataset.act === 'rest-fab') return openRestPick(el);
+    const x = el.closest('.ex[data-item]'); if (x && !S.link) { buzz(10); itemMenu(x.dataset.item); } } });
   /* every tap is felt and heard (after the slides above, which swallow the click a slide ends with) */
   feelTaps();
   prepareSound({ awake: () => !!S.rest });
