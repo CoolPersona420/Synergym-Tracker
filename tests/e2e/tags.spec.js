@@ -31,7 +31,8 @@ test('added to a session it starts with last time’s tags; the hints are last t
   const { live, item } = await setup(page);
   const card = await add(page, live);
   await expect(card.locator('.tl-main .tc')).toHaveText(['Hammer', 'Rope']);
-  await expect(card.locator('.sugg')).toContainText('25×12');
+  /* last time's sets are in the Last column until a set is done */
+  await expect(card.locator('.set').first()).toContainText('25×12');
   await expect.poll(() => item()?.tags).toEqual(['Hammer', 'Rope']);
 });
 

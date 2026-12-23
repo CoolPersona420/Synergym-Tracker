@@ -57,9 +57,9 @@ test('phone: a floating glass dock of icons, with the session button beside it; 
       onInk: getComputedStyle(on).color, idleInk: getComputedStyle(idle).color, onStroke: parseFloat(getComputedStyle(on.querySelector('svg')).strokeWidth), idleStroke: parseFloat(getComputedStyle(idle.querySelector('svg')).strokeWidth), lastRight: last.right, lastMid: last.left + last.width / 2,
       bg: cs.backgroundColor, img: cs.backgroundImage, bf: cs.backdropFilter, before: getComputedStyle(n, '::before').content, label: getComputedStyle(n.querySelector('.nav-i .roll')).width }; });
   const home = await geo();
-  /* the glass is its own layer, under the icons (.dock-g), so the dock itself draws nothing; centred as a group, floating; the button just right of them, level with them; names hidden */
+  /* no bar: the dock itself draws nothing, its capsule lies under the icons (.dock-c); centred as a group, floating; the button just right of them, level with them; names hidden */
   expect(home.bg).toBe('rgba(0, 0, 0, 0)'); expect(home.img).toBe('none'); expect(home.bf).toBe('none'); expect(home.before).toBe('none');
-  await expect(page.locator('#nav > .dock-g')).toHaveCount(1);
+  await expect(page.locator('#nav > .dock-c')).toHaveCount(1);
   await expect(page.locator('#nav .nav-end')).toHaveCount(0);
   expect(home.left).toBeGreaterThan(10); expect(home.bottom).toBeGreaterThanOrEqual(10);
   expect(home.fabLeft).toBeGreaterThan(home.lastRight - 1); expect(Math.abs(home.fabMid - home.mid)).toBeLessThan(2);
@@ -146,7 +146,7 @@ test('on a lite device the band behind the phone dock is the same fade into the 
   await page.evaluate(() => document.documentElement.classList.add('lite'));
   const v = await page.evaluate(() => { const el = document.querySelector('.dock-veil'); return { image: getComputedStyle(el).backgroundImage, bf: getComputedStyle(el).backdropFilter }; });
   expect(v.image).toContain('linear-gradient');
-  expect(v.image).toContain('rgb(46, 52, 64) 100%');
+  expect(v.image).toContain('rgb(46, 52, 64) 70%');
   expect(v.bf).toBe('none');
 });
 
@@ -257,8 +257,7 @@ test('phone: the + minimizes before the tabs spread; back, the tabs close up bef
   await login(page, new FakeSupabase(benchHistory()), 'A');
   await page.waitForTimeout(800);
   /* sample the + (scale) and how far the last tab has spread (into the +'s room) every frame across the switch, and
-     what is animating: everything that moves goes by transform, which phones run smoothly even when the page is busy
-     (but the glass behind the tabs, one empty layer whose right edge follows them: scaled, its round ends would warp) */
+     what is animating: everything that moves goes by transform, which phones run smoothly even when the page is busy */
   const sample = () => page.evaluate(async () => {
     const n = document.querySelector('#nav'), f = n.querySelector('.nav-train'), last = n.querySelector('.nav-i[data-v="prefs"]'), out = [], t0 = performance.now(), props = new Set();
     const at = () => last.getBoundingClientRect().left - n.getBoundingClientRect().left, base = at() - (parseFloat(getComputedStyle(last).translate) || 0);
@@ -266,7 +265,6 @@ test('phone: the + minimizes before the tabs spread; back, the tabs close up bef
       const m = new DOMMatrix(getComputedStyle(f).transform);
       out.push({ t: performance.now() - t0, s: Math.hypot(m.a, m.b), d: at() - base });
       for (const a of n.getAnimations({ subtree: true })) {
-        if (a.transitionProperty === 'right' && a.effect.target.matches('.dock-g')) continue;
         if (a.transitionProperty || a.animationName) { props.add(a.transitionProperty || a.animationName); continue; }
         /* the tab's hop is scripted: what it animates */
         for (const k of a.effect.getKeyframes()) for (const p of Object.keys(k)) if (!['offset', 'computedOffset', 'easing', 'composite'].includes(p)) props.add(p);
@@ -288,7 +286,7 @@ test('phone: the + minimizes before the tabs spread; back, the tabs close up bef
   expect(ret[ret.length - 1].s).toBeGreaterThan(0.95);
 });
 
-test('phone: slide along the dock: the icons swell like a Mac\'s dock with the name above, the tab you let go on opens; a tap still opens too', async ({ page }, info) => {
+test('phone: slide along the dock: the icons swell with the name above and the page turns under the finger, one step back however far; a tap still opens too', async ({ page }, info) => {
   phoneOnly(info);
   await login(page, new FakeSupabase(benchHistory()), 'A');
   await page.waitForTimeout(800);
@@ -296,24 +294,28 @@ test('phone: slide along the dock: the icons swell like a Mac\'s dock with the n
   const home = await box('today'), hist = await box('history'), y = home.y + home.height / 2;
   await page.mouse.move(home.x + home.width / 2, y); await page.mouse.down();
   const steps = 12; for (let i = 1; i <= steps; i++) await page.mouse.move(home.x + home.width / 2 + (hist.x - home.x) * i / steps, y);
-  /* mid-drag: the dock is in its drag state and the tab under the finger is lit */
+  /* passing over tabs turns nothing until the finger rests: the tab you're on stays marked; the one under it is lit */
+  await expect(page.locator('#nav [data-v="today"]')).toHaveClass(/\bon\b/);
   await expect(page.locator('#nav')).toHaveClass(/drag/);
   await expect(page.locator('#nav [data-v="history"]')).toHaveClass(/hot/);
   /* the tab under the finger swells most, its neighbours less, the far ones not at all; its name floats above it */
   await page.waitForTimeout(400);
   const ms = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#nav .nav-i')].filter(c => c.offsetWidth).map(c => [c.dataset.v, new DOMMatrix(getComputedStyle(c).transform).a])));
-  expect(ms.history).toBeGreaterThan(1.55); expect(ms.exercises).toBeGreaterThan(1.1); expect(ms.exercises).toBeLessThan(ms.history); expect(ms.today).toBeCloseTo(1, 2);
+  expect(ms.history).toBeGreaterThan(1.27); expect(ms.exercises).toBeGreaterThan(1.05); expect(ms.exercises).toBeLessThan(ms.history); expect(ms.today).toBeCloseTo(1, 2);
   await expect(page.locator('#nav .nav-tip')).toHaveText('Logbook');
   const tip = await page.locator('#nav .nav-tip').boundingBox(), icon = await page.locator('#nav [data-v="history"] svg').boundingBox();
   expect(Math.abs(tip.x + tip.width / 2 - (icon.x + icon.width / 2))).toBeLessThan(6); expect(tip.y + tip.height).toBeLessThan(icon.y);
-  /* the tab you're on stays marked until you let go */
-  await expect(page.locator('#nav [data-v="today"]')).toHaveClass(/\bon\b/);
-  await page.mouse.up();
-  await expect(page).toHaveURL(/\/history$/);
+  /* it has rested there: the page has turned with the finger still down */
+  await expect(page).toHaveURL(/\/history$/); await expect(page.locator('#nav [data-v="history"]')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#nav')).toHaveClass(/drag/);
+  /* on to Exercises, and let go before it turns: it opens at once. Back goes to where the slide began */
+  const ex = await box('exercises'); await page.mouse.move(ex.x + ex.width / 2, y, { steps: 3 }); await page.mouse.up();
+  await expect(page).toHaveURL(/\/exercises$/);
   await expect(page.locator('#nav')).not.toHaveClass(/drag/);
   /* the swell settles back, and nothing is left on the tabs */
   await expect(page.locator('#nav')).not.toHaveClass(/\bmag\b/);
-  expect(await page.evaluate(() => [...document.querySelectorAll('#nav .nav-i')].every(c => getComputedStyle(c).transform === 'none' && !c.style.getPropertyValue('--ms')))).toBe(true);
+  expect(await page.evaluate(() => [...document.querySelectorAll('#nav .nav-i')].every(c => getComputedStyle(c).transform === 'none' && !c.style.transform))).toBe(true);
+  await page.goBack(); await expect(page).toHaveURL(/\/$/);
   /* a plain tap */
   await page.click('#nav [data-v="splits"]');
   await expect(page).toHaveURL(/\/splits$/);

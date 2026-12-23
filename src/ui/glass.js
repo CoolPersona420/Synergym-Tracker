@@ -1,5 +1,5 @@
-/* Liquid Glass: what floats over the page (the dock, the session bar, the toast) is clear glass that bends what lies
-   behind it at the rim (style.css, "Liquid Glass").
+/* Liquid Glass: what floats over the page (the session bar, the mini player, the toast) is clear glass that bends what
+   lies behind it at the rim (style.css, "Liquid Glass").
 
    The bending is an SVG displacement map run through backdrop-filter, which only Chromium does; there <html> gets
    .refract. It bends red a little more than green and blue a little less, as real glass does, so a sharp edge passing
@@ -80,11 +80,9 @@ function filter(id, W, H, key, draw, reach) {
 /* draw (or redraw) the maps for whatever glass is on screen now. It runs when a glass shape is first laid out or
    changes size (the observer below, which the browser calls once the page is laid out, so measuring costs nothing);
    glassWatch() hands it newly drawn glass */
-const SHAPES = [['#nav > .dock-g', 'lg-dk'], ['#view .transport', 'lg-tr'], ['#toast', 'lg-to'], ['#nav > .mini', 'lg-mn']];
-let later = 0;
+const SHAPES = [['#view .transport', 'lg-tr'], ['#toast', 'lg-to'], ['#nav > .mini', 'lg-mn']];
 export function glassWatch() { if (svg && ro) for (const [sel] of SHAPES) { const el = document.querySelector(sel); if (el) ro.observe(el); } }
 function glassRefresh() {
-  clearTimeout(later);
   for (const [sel, id] of SHAPES) {
     const el = document.querySelector(sel);
     if (!el || !el.offsetWidth) continue;
@@ -104,8 +102,7 @@ export function initGlass() {
   svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.id = 'lg-defs';
   svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
   document.body.appendChild(svg);
-  /* the dock glides wider on Settings: one map once it's there, not one a frame */
-  ro = new ResizeObserver(es => { if (es.some(e => e.target.classList.contains('dock-g') && made.has('lg-dk'))) { clearTimeout(later); later = setTimeout(glassRefresh, 120); } else glassRefresh(); });
+  ro = new ResizeObserver(glassRefresh);
   const toast = document.getElementById('toast'); if (toast) ro.observe(toast);
   glassWatch();
 }
@@ -114,29 +111,32 @@ export function initGlass() {
    Each rim's bright arc faces the light (--fa, its angle) and brightens while things move (--fe, 0 to 1). It runs only
    while something moves, on the two or three pieces of glass on screen, and not at all on a lite device or with
    Reduce motion, where the rims keep their resting light from the top left. */
-const LIT = '#nav > .dock-g, #nav > .nav-train > .ring, #nav > .mini, #view .transport, #toast.show';
+const LIT = '#nav > .dock-c s, #nav > .nav-train > .ring, #nav > .mini, #view .transport, #toast.show';
 const REST = 225;               /* degrees: where the light rests */
 export function initFringe({ calm = () => false } = {}) {
-  let raf = 0, energy = 0, twist = 0, y0 = scrollY, light = null, hosts = [], at = new Map(), stale = true;
+  let raf = 0, skip = false, energy = 0, twist = 0, y0 = scrollY, light = null, hosts = [], at = new Map(), stale = true;
   const measure = () => {
     stale = false; hosts = [...document.querySelectorAll(LIT)].filter(el => el.offsetWidth).map(el => { const r = el.getBoundingClientRect(); return [el, r.left + r.width / 2, r.top + r.height / 2]; });
   };
   const near = (a, b) => ((b - a + 540) % 360) - 180;
   const step = () => {
+    /* every other frame is plenty for a light this faint, and half the work */
+    if ((skip = !skip)) { raf = requestAnimationFrame(step); return; }
     raf = 0; if (stale) measure();
     let busy = energy > .012;
     for (const [el, cx, cy] of hosts) {
-      const goal = (light ? Math.atan2(light[0] - cx, cy - light[1]) * 180 / Math.PI + 360 : REST + 90) + twist, was = at.get(el) ?? REST + 90, d = near(was, goal), now = was + d * .16;
+      const goal = (light ? Math.atan2(light[0] - cx, cy - light[1]) * 180 / Math.PI + 360 : REST + 90) + twist, was = at.get(el) ?? REST + 90, d = near(was, goal), now = was + d * .3;
       if (Math.abs(d) > .5) busy = true;
       at.set(el, now);
       el.style.setProperty('--fa', now.toFixed(1) + 'deg'); el.style.setProperty('--fe', energy.toFixed(3));
     }
-    energy *= .93; twist *= .95;
+    energy *= .86; twist *= .9;
     if (busy) raf = requestAnimationFrame(step);
     else { for (const [el] of hosts) el.style.setProperty('--fe', '0'); at = new Map(hosts.map(([el]) => [el, at.get(el)])); }
   };
   const wake = e => { if (calm() || document.hidden) return; energy = Math.min(1, energy + e); if (!raf) { stale = true; raf = requestAnimationFrame(step); } };
-  addEventListener('scroll', () => { const d = scrollY - y0; y0 = scrollY; twist = Math.max(-70, Math.min(70, twist + d * .35)); wake(Math.min(.25, Math.abs(d) / 120)); }, { passive: true });
+  /* a page change scrolls to the top and a tap on the dock moves its capsule: the light sits those out */
+  addEventListener('scroll', () => { const d = scrollY - y0; y0 = scrollY; if (document.documentElement.classList.contains('vt')) return; twist = Math.max(-70, Math.min(70, twist + d * .35)); wake(Math.min(.25, Math.abs(d) / 120)); }, { passive: true });
   addEventListener('pointermove', e => { light = [e.clientX, e.clientY]; wake(.05); }, { passive: true });
-  addEventListener('pointerdown', e => { light = [e.clientX, e.clientY]; wake(.35); }, { passive: true });
+  addEventListener('pointerdown', e => { light = [e.clientX, e.clientY]; if (!e.target.closest?.('#nav')) wake(.35); }, { passive: true });
 }

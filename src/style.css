@@ -849,9 +849,6 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:15;margin-le
 /* ---------- theme picker ---------- */
 
 /* settings save bar */
-.savebar{position:sticky;bottom:calc(var(--s0) + env(safe-area-inset-bottom,0px));z-index:12;display:flex;align-items:center;gap:var(--s-1);margin-top:var(--s1);padding:var(--s-1) var(--s-1) var(--s-1) var(--s0);border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
-.savebar #savemsg{flex:1;min-width:0;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:59.99rem){.savebar{bottom:calc(5.2rem + env(safe-area-inset-bottom,0px))}}
 /* 1RM prompt */
 /* muscle group editor */
 .mg-list{display:grid;gap:6px}
@@ -905,6 +902,8 @@ header.top .ttl.no-logo > .muted{padding-left:0;font-size:.9rem;font-weight:600;
 /* the dock holds still while the page changes: it is named only while a change runs (main.js: html.vt), since a
    named element is a backdrop root, and its glass could not frost what lies behind it */
 html.vt .nav{view-transition-name:nav}
+/* a slide along the dock begun during the change is the dock's, not a scroll (dockdrag.js: lent) */
+html.vt{touch-action:pan-y}
 ::view-transition-old(nav),::view-transition-new(nav){animation:none}
 /* the page and the dock never change place or size in a page change, so their boxes don't animate: that animation
    (of width and height) can't run on the graphics chip, and laid the page out again every frame of every change */
@@ -1020,8 +1019,6 @@ button,a,label,input,select,textarea,[data-act]{touch-action:manipulation}
   .srow .k small{display:none}
   .srow .field{width:9.5rem}
   /* save bar appears above the tab bar only when there is something to save */
-  .savebar{position:fixed;left:var(--gl);right:var(--gr);bottom:calc(5.4rem + env(safe-area-inset-bottom,0px));margin:0;transform:translateY(1rem);opacity:0;pointer-events:none;transition:transform .35s var(--ease),opacity .25s}
-  .savebar.dirty{transform:none;opacity:1;pointer-events:auto}
   body:is(.on-prefs,.has-mini) .nav-train{display:none}
   body.on-prefs #view{padding-bottom:10rem}
 }
@@ -1030,9 +1027,6 @@ button,a,label,input,select,textarea,[data-act]{touch-action:manipulation}
   /* it runs to the card's edges, but its tiles start and end in line with the rows above and below: snapping
      uses scroll-padding (padding alone is ignored, so the first tile was pulled to the edge), and a spacer
      stands in for end padding, which Safari leaves out of a scroller */
-  .savebar #savemsg{display:none}
-  .savebar #discard-prefs{flex:1}
-  .savebar #save-prefs{flex:1.618}
 }
 
 /* ======================================================================
@@ -1672,19 +1666,19 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 ::view-transition-old(nav){display:none}
 @media (prefers-reduced-motion:reduce){.nav,.nav-train{transition:none}}
 
-/* ---------- the dock (phone): a capsule of clear glass over the page (see "Liquid Glass"), with the session button
-   floating level with it at the right. A lens of brighter glass lies over the tab you're on and glides to the next.
-   Slide along the icons and they swell as a Mac's dock does, the lens going with your finger (src/ui/dockdrag.js). On
-   Settings, which has no session button, the button minimizes and the dock spreads into its place. Tab names stay for
-   screen readers. ---------- */
-.nav-tip,.dock-veil,.dock-g{display:none}
+/* ---------- the dock (phone): no bar, only its icons over the page, which fades into its own colour beneath them. One
+   capsule of glass lies under the tab you're on and springs to the next (.dock-c). The session button floats level with
+   it at the right. Press a tab for its name, slide along them to turn the pages, hold one for a menu of its latest
+   (src/ui/dockdrag.js). On Settings, which has no session button, the button minimizes and the tabs spread into its
+   place. Tab names stay for screen readers. ---------- */
+.nav-tip,.dock-veil,.dock-c{display:none}
 @media (max-width:47.99rem){
   /* The dock's box always spans the tabs and the button, and never changes size: a page change snapshots the dock and
      would stretch that picture to a new size, squeezing everything in it. What moves on Settings moves by transform,
      which phones run smoothly at their full frame rate even while the page changes: the tabs glide apart and
      the + minimizes where it stands. --sp is how much each tab's slot widens, --st the
      timing of the spread (to Settings once the + has gone, back at once). */
-  .nav{--dw:17rem;--fw:3.75rem;--fg:10px;--xr:calc(var(--fw) + var(--fg));--sp:0px;--st:.55s cubic-bezier(.4,0,.2,1);
+  .nav{--dw:17rem;--fw:3.5rem;--fg:10px;--xr:calc(var(--fw) + var(--fg));--sp:0px;--st:.55s cubic-bezier(.4,0,.2,1);
     --side:max(10px,calc(50% - (var(--dw) + var(--xr)) / 2));
     left:var(--side);right:var(--side);height:var(--fw);padding:6px calc(6px + var(--xr)) 6px 6px;gap:0;justify-content:stretch;container-type:inline-size;
     border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;touch-action:none}
@@ -1702,26 +1696,29 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   .nav-i svg{width:25px;height:25px;padding:0;background:none!important;animation:none!important}
   .nav-i.on{color:var(--ink)}
   .nav-i.on svg{stroke-width:2.25}
-  /* the glass spans the tabs; the lens is a slot wide and stands on the tab you're on (--on, main.js and dockdrag.js) */
-  .dock-g{display:block;position:absolute;z-index:0;inset:0 var(--xr) 0 0;border-radius:999px;pointer-events:none;transition:right var(--st)}
-  body:is(.on-prefs,.has-mini) .dock-g{right:0}
-  .dock-l{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / 5);border-radius:999px;transform:translateX(calc(var(--on,0) * 100%)) scale(var(--lx,1),var(--ly,1));
-    background:var(--lg-lens);box-shadow:var(--lg-lens-rim);transition:transform .5s var(--mf-open),opacity .25s}
-  .no-on .dock-l{opacity:0}
-  .nav.drag .dock-l{--lx:1.2;--ly:1.26;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+  /* the capsule: .dock-c spans the tabs' slots, <b> is one slot and stands on the tab you're on (--on, main.js and
+     dockdrag.js), <s> is the capsule in its middle. On Settings it glides apart with the tabs, on their timing. All
+     of it moves by transform, so a page being drawn behind it can't hold it up */
+  .dock-c{display:block;position:absolute;z-index:0;inset:0 calc(6px + var(--xr)) 0 6px;pointer-events:none;translate:calc((var(--on,0) + .5) * var(--sp)) 0;transition:translate var(--st)}
+  .dock-c > b{position:absolute;inset:0 auto 0 0;width:20%;display:grid;place-items:center;transform:translateX(calc(var(--on,0) * 100%)) scale(var(--cs,1));transition:transform .5s var(--mf-open)}
+  .dock-c s{position:relative;flex:none;width:3.4rem;height:2.625rem;border-radius:999px;background:var(--lg-lens);box-shadow:var(--lg-lens-rim)}
+  .no-on .dock-c{display:none}
+  .nav.drag .dock-c{transition:none}
+  .nav.drag .dock-c > b{--cs:1.16;transition:transform .16s cubic-bezier(.2,.8,.2,1)}
   /* with no dot, the tab you're on is told by its icon alone. The others take the theme's muted colour eased a fifth
      toward the page: in every theme that keeps them 3:1 or more on the band, and the tab you're on 2.3:1 or more
      apart from them (tests/e2e/dock.spec.js checks each theme) */
   .nav{--dock-idle:color-mix(in srgb,var(--muted) 80%,var(--bg))}
   .nav-i:not(.on){color:var(--dock-idle)}
-  /* sliding along the dock: each tab swells and parts (--ms and --mx, from dockdrag.js), in the lens under the
-     finger. The swell follows the finger frame by frame, so it has no transition of its own */
-  .nav.mag .nav-i{transform:translateX(var(--mx,0px)) scale(var(--ms,1));transition:translate var(--st),color .3s}
+  /* sliding along the dock: the tabs swell and part (dockdrag.js) in the capsule under the finger, following it frame
+     by frame, so the swell has no transition of its own */
+  .nav.mag .nav-i{transition:translate var(--st),color .2s}
   .nav.drag .nav-i.on:not(.hot){color:var(--dock-idle)}
   /* sliding, the tab's name has the space above the dock: the Start session hint and the mini player step out of its way */
-  .nav.drag :is(.nav-train .nl,.mini){opacity:0;transition-duration:.12s}
+  .nav.named :is(.nav-train .nl,.mini){opacity:0;transition-duration:.12s}
+  /* sliding off Settings, the + waits until the tabs have closed up */
+  .nav.wide .nav-train{opacity:0;visibility:hidden;transition:none}
   .nav.drag .nav-i.hot{color:var(--ink)}
-  .nav.drag .nav-i.hot svg{filter:drop-shadow(var(--ca,0px) 0 0 rgba(255,72,48,.5)) drop-shadow(calc(-1 * var(--ca,0px)) 0 0 rgba(48,132,255,.5))}
   /* the name of the tab under the finger floats above it. It comes out of the icon and goes back into it the way a
      panel comes out of its button (dockdrag.js): rising and growing from the icon, its words softening into focus,
      settling once without going past. Sliding on, it glides to the next tab on the same calm curve, its width follows
@@ -1732,7 +1729,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
     transition:translate .3s var(--spring-open),width .3s var(--spring-open)}
   .nav-tip > b{position:absolute;left:50%;top:5px;translate:-50% 0;font:inherit}
   .nav-tip.jump{transition:none}
-  .nav.drag .nav-tip{opacity:1}
+  .nav.named .nav-tip{opacity:1}
   /* the session button: at the right end of the dock's box, centred on the icons */
   .nav-train{left:auto;right:0;top:50%;bottom:auto;transform:translateY(-50%) scale(1);
     transition:transform .6s var(--spring) .42s,opacity .14s linear .42s,visibility 0s .42s}
@@ -1753,8 +1750,8 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
      the foot, so the floating icons stand clear of whatever scrolls under them. Only paint, no blur: nothing can drop it
      (Safari lost a blur on a tab change or mid-scroll), it looks the same everywhere and costs nothing to draw. It is
      part of the page, not the dock, and it holds still while the page changes (below). */
-  .dock-veil{display:block;position:fixed;z-index:19;left:0;right:0;bottom:0;height:calc(6rem + env(safe-area-inset-bottom,0px));pointer-events:none;
-    background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 34%,transparent) 45%,var(--bg) 100%);
+  .dock-veil{display:block;position:fixed;z-index:19;left:0;right:0;bottom:0;height:calc(8.25rem + env(safe-area-inset-bottom,0px));pointer-events:none;
+    background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 80%,transparent) 40%,var(--bg) 70%);
     transition:translate .45s var(--ease),visibility 0s}
   body.in-session .dock-veil,body.in-full .dock-veil{translate:0 100%;visibility:hidden;transition:translate .45s var(--ease),visibility 0s .45s}
   body.no-nav .dock-veil{display:none}
@@ -1764,7 +1761,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   ::view-transition-old(veil){display:none}
 }
 @media (max-width:47.99rem) and (hover:hover){.nav-train:hover .nl{transform:none}}
-@media (prefers-reduced-motion:reduce){.nav-i,.nav-tip,.dock-veil,.nav-train,body:is(.on-prefs,.has-mini) .nav-train,body.in-full .nav-train,.nav-train .ring .ico{transition:none}}
+@media (prefers-reduced-motion:reduce){.nav-i,.nav-tip,.dock-veil,.dock-c,.dock-c > b,.nav-train,body:is(.on-prefs,.has-mini) .nav-train,body.in-full .nav-train,.nav-train .ring .ico{transition:none}}
 @media (prefers-reduced-motion:reduce){.nav{transition-duration:.01s}}
 
 /* ---------- quick splash when the app opens on a phone ---------- */
@@ -2952,7 +2949,7 @@ html.is-dark{--int-hot:#3DD68C}
 #view.fin-go .fin-top{transition:opacity .45s,transform .45s var(--ease);transition-delay:calc(.3s + var(--i,0) * 90ms)}
 
 /* ---------- Liquid Glass (src/ui/glass.js; --lg-m matches M there). One material in three thicknesses, every colour taken from the theme:
-   - floating glass (the dock, the session bar, the toast): clear, and in Chromium it bends what lies behind it at the
+   - floating glass (the session bar, the mini player, the toast): clear, and in Chromium it bends what lies behind it at the
      rim, splitting it into a hair of colour; elsewhere it is frosted a little more. One light travels along every rim
      as you scroll and touch (glass.js, initFringe);
    - thick glass (sheets, Today's plan): frosted enough that text on it reads as on paper.
@@ -2963,19 +2960,17 @@ html.is-dark{--int-hot:#3DD68C}
    for less transparency get solid surfaces. ---------- */
 :root{
   --lg-m:12px;
-  --lg-tint:color-mix(in srgb,var(--surface) 34%,transparent);
   --lg-frost:color-mix(in srgb,var(--surface) 68%,transparent);
   --lg-ctl:color-mix(in srgb,var(--surface-2) 62%,transparent);
   --lg-edge:color-mix(in srgb,var(--ink) 9%,transparent);
   --lg-hi:rgba(255,255,255,.7);--lg-hi2:transparent;--lg-sheen:transparent;--lg-shade:transparent;
   --lg-warm:transparent;--lg-cool:transparent;
   --lg-drop:0 14px 30px -14px rgba(0,0,0,.26),0 1px 3px rgba(0,0,0,.05);
-  --lg-blur:blur(3.5px);--lg-tone:saturate(1.6) brightness(1.04);
+  --lg-blur:blur(6px);--lg-tone:saturate(1.6) brightness(1.04);
   --lg-lens:color-mix(in srgb,var(--surface) 72%,transparent);--lg-lens-rim:inset 0 0 0 .5px var(--lg-edge),inset 0 1px 0 var(--lg-hi),0 2px 8px -3px rgba(0,0,0,.16);
   --lg-fog:color-mix(in srgb,var(--surface) 88%,transparent);
   --lg-arc:rgba(255,255,255,1);--lg-arc2:rgba(255,255,255,.7);--lg-w:rgba(255,104,64,.34);--lg-c:rgba(64,140,255,.34)}
 :root.is-dark{
-  --lg-tint:color-mix(in srgb,var(--surface) 42%,transparent);
   --lg-frost:color-mix(in srgb,var(--surface) 72%,transparent);
   --lg-ctl:color-mix(in srgb,var(--surface-2) 58%,transparent);
   --lg-hi:rgba(255,255,255,.08);--lg-hi2:transparent;--lg-sheen:transparent;--lg-shade:transparent;
@@ -3000,22 +2995,19 @@ html.is-dark{--int-hot:#3DD68C}
 }
 /* the dock, the session bar and the toast: the glass is their ::before, a little larger than they are and clipped to
    them; the light on the rim is their ::after, a ring a pixel and a bit wide */
-.dock-g,.transport,.mini,#toast{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--lg-drop),var(--lg-rim),var(--lg-fringe),var(--lg-body)}
-.dock-g::before,.transport::before,.mini::before,#toast::before{content:"";position:absolute;z-index:-1;inset:calc(-1 * var(--lg-m));pointer-events:none;background:var(--lg-frost);
+.transport,.mini,#toast{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--lg-drop),var(--lg-rim),var(--lg-fringe),var(--lg-body)}
+.transport::before,.mini::before,#toast::before{content:"";position:absolute;z-index:-1;inset:calc(-1 * var(--lg-m));pointer-events:none;background:var(--lg-frost);
   clip-path:inset(var(--lg-m) round var(--lg-r,999px));-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
-html.refract :is(.dock-g,.transport,.mini,#toast)::before{background:var(--lg-tint)}
 /* glass with words on it is thicker, so the page behind never gets into them; the dock has only icons and stays clear */
-.transport,.mini,#toast{--lg-blur:blur(6px)}
 html.refract :is(.transport,.mini,#toast)::before{background:color-mix(in srgb,var(--surface) 62%,transparent)}
-html.refract .dock-g::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-dk)}
 html.refract .mini::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-mn)}
 html.refract .transport::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-tr)}
 html.refract #toast::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-to)}
 
 /* Without the bending (Safari, Firefox) there is nothing to reach outward for, and Safari frosts a backdrop-filter's
    whole box whatever clip-path cuts it to. So there the session bar's and the toast's glass is their own box. */
-html:not(.refract) :is(.dock-g,.transport,.mini,#toast)::before{inset:0;clip-path:none;border-radius:inherit}
-.dock-g::after,.transport::after,.mini::after,#toast::after,.nav-train .ring::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.25px;pointer-events:none;
+html:not(.refract) :is(.transport,.mini,#toast)::before{inset:0;clip-path:none;border-radius:inherit}
+.dock-c s::after,.transport::after,.mini::after,#toast::after,.nav-train .ring::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.25px;pointer-events:none;
   background:conic-gradient(from calc(var(--fa,315deg) - 60deg),transparent 0deg,var(--lg-w) 26deg,var(--lg-arc) 52deg,var(--lg-arc) 68deg,var(--lg-c) 94deg,transparent 120deg,
     transparent 188deg,var(--lg-c) 212deg,var(--lg-arc2) 232deg,var(--lg-arc2) 248deg,var(--lg-w) 268deg,transparent 292deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
@@ -3034,11 +3026,14 @@ html:not(.refract) :is(.dock-g,.transport,.mini,#toast)::before{inset:0;clip-pat
   .mn-t span{font-size:.8rem;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
   .mn-r{flex:none;font-size:1.05rem;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
   body.has-mini #view{padding-bottom:13rem}
-  body.has-mini .dock-veil{height:calc(10.5rem + env(safe-area-inset-bottom,0px))}
+  body.has-mini .dock-veil{height:calc(12.5rem + env(safe-area-inset-bottom,0px))}
 }
-/* up from behind the dock, with no fade: a fade would switch its glass off until it ended */
-@keyframes mn-in{from{transform:translateY(calc(100% + .6rem))}}
-@media (prefers-reduced-motion:reduce){.mini{animation:none}}
+/* it swells up over the dock. The fade is on its parts, never on the bar itself: that would switch its glass off until
+   it ended */
+.mini::before,.mini::after,.mini > *{animation:mn-fade .3s ease-out backwards}
+@keyframes mn-in{from{transform:translateY(18px) scale(.94);box-shadow:none}}
+@keyframes mn-fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.mini,.mini::before,.mini::after,.mini > *{animation:none}}
 /* a set being swiped: what letting go will do comes in beside it */
 .sets.sw-in{overflow-x:clip}
 .set.sw{position:relative;will-change:transform}
@@ -3049,8 +3044,32 @@ html:not(.refract) :is(.dock-g,.transport,.mini,#toast)::before{inset:0;clip-pat
 .set.sw.go.l::after{background:var(--bad);color:var(--bg)}
 [data-long]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* a page change turns the dock into a picture for a moment, with nothing behind it to bend: it fogs over until it is live again */
-:is(.dock-g,.mini)::before{transition:background-color .16s}
-html.vt :is(.dock-g,.mini)::before{background:var(--lg-fog)}
+.mini::before{transition:background-color .16s}
+html.vt .mini::before{background:var(--lg-fog)}
+
+/* ---- frosted glass ----
+   small panes that open over the page or ride on it: menus, a chart's read-out, the pull-down hint.
+   The page behind shows through as soft colour, never as words. Each blurs only its own few square centimetres; a menu
+   in its button's colour stays solid (.lq-dye) */
+:root{--fr-bg:color-mix(in srgb,var(--surface) 80%,transparent);--fr-blur:blur(20px) saturate(1.7);
+  --fr-rim:inset 0 0 0 .5px var(--lg-edge),inset 0 1px 0 var(--lg-hi)}
+:root.is-dark{--fr-bg:color-mix(in srgb,var(--surface) 72%,transparent)}
+/* Chromium can leave a strip as wide as the blur unblurred along a pane's right and bottom edge on a sharp screen: there
+   the frost is finer (and cheaper) and the glass a little thicker */
+html.refract{--fr-bg:color-mix(in srgb,var(--surface) 84%,transparent);--fr-blur:blur(8px) saturate(1.6)}
+.sheet.pop .sp:not(.lq-dye),.tr-t,#pull-hint{background:var(--fr-bg);-webkit-backdrop-filter:var(--fr-blur);backdrop-filter:var(--fr-blur)}
+.sheet.pop .sp:not(.lq-dye){box-shadow:0 22px 48px -18px rgba(0,0,0,.42),0 2px 8px rgba(0,0,0,.06),var(--fr-rim)}
+.tr-t,#pull-hint{border-color:transparent;box-shadow:var(--lg-drop),var(--fr-rim);color:var(--ink)}
+/* less dark behind it, or the glass would take on the grey */
+.sheet.pop:has(.sp:not(.lq-dye)) .scrim{background:rgba(0,0,0,.24)}
+:root.is-dark .sheet.pop:has(.sp:not(.lq-dye)) .scrim{background:rgba(0,0,0,.5)}
+/* a tab's menu (main.js: tabMenu): a name and its when on one line, close to the thumb. The line under a finger still
+   held down lights up (dockdrag.js) */
+.menu.mt button{position:relative;flex-direction:row;align-items:baseline;justify-content:space-between;gap:14px;min-height:3rem;margin-inline:-10px;padding:.8rem 14px;border-radius:14px;border-bottom:0;transition:background .12s}
+.menu.mt button + button::before{content:"";position:absolute;inset:0 14px auto;height:1px;background:var(--line)}
+.menu.mt button > .muted{flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu.mt button.hot::before,.menu.mt button.hot + button::before{opacity:0}
+.menu.mt button.hot{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 
 /* ---- thick glass ---- */
 /* sheets: a pane of frosted glass; on phones and tablets it floats a little above the bottom edge */
@@ -3099,15 +3118,17 @@ html.vt :is(.dock-g,.mini)::before{background:var(--lg-fog)}
 .seg:not(.pill) button.on{box-shadow:var(--key)}
 
 /* ---- solid where glass would cost too much, or isn't wanted ---- */
-html.lite .dock-g::before,html.lite .transport::before,html.lite #toast::before,html.lite header.top::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
+html.lite .transport::before,html.lite .mini::before,html.lite #toast::before,html.lite header.top::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
 html.lite header.top::before{background:var(--bg);-webkit-mask-image:none;mask-image:none;bottom:0}
-html.lite .sheet .sp,html.lite .tsh-panel{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.lite .tr-t,html.lite #pull-hint{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.lite .sheet .sp:not(.lq-dye),html.lite .tsh-panel{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 html.lite .sheet .sp{--sp-edge:var(--bg);--sp-frost:none}
 @media (prefers-reduced-transparency:reduce){
-  .dock-g::before,.transport::before,#toast::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
+  .transport::before,.mini::before,#toast::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
   header.top::before{display:none}
   body.scrolled header.top{background:var(--bg)}
-  .sheet .sp,.tsh-panel{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .tr-t,#pull-hint{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .sheet .sp,.sheet.pop .sp:not(.lq-dye),.tsh-panel{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
   .sheet .sp{--sp-edge:var(--bg);--sp-frost:none}
   .iconbtn,.xbtn,.btn.ghost,.chip:not(.on):not(.chip-edit):not(.addc),.seg{background-color:var(--surface-2)}
 }
@@ -3231,7 +3252,7 @@ html.lq .btn:not([disabled]):active{transform:translateY(1px)}
   --ink:var(--dye-ink);--ink-2:color-mix(in srgb,var(--dye-ink) 82%,var(--dye));--muted:color-mix(in srgb,var(--dye-ink) 68%,var(--dye));
   --accent:var(--dye-ink);--on-accent:var(--dye);--solid:var(--dye-ink);--solid-ink:var(--dye);--ring:var(--dye-ink);--ring-ink:var(--dye);
   --good:var(--dye-ink);--bad:var(--dye-ink);--glass:var(--dye);
-  --lg-tint:color-mix(in srgb,var(--surface) 50%,transparent);--lg-frost:var(--surface);
+  --lg-frost:var(--surface);
   --lg-thick:var(--dye);--lg-ctl:color-mix(in srgb,var(--surface-2) 62%,transparent);
   --lg-edge:color-mix(in srgb,var(--dye-ink) 10%,transparent);
   --lg-hi:rgba(255,255,255,.95);--lg-hi2:rgba(255,255,255,.5);--lg-sheen:rgba(255,255,255,.5);--lg-shade:rgba(0,0,0,.045);

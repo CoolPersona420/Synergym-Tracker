@@ -16,9 +16,12 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
   sits above it as a row of days, and your widgets are below. The sideways carousel and its dots are gone.
 - **Gestures:** swipe a set right to tick it or left to delete it (with **Undo**), hold an exercise's name for its menu,
   pull a session down to put it away, and swipe between a split's days. Everything a gesture does also has a button.
-- **Liquid glass:** the dock, the session bar and messages are glass with a fine rim of light that turns as you scroll
-  and leans toward your finger. Slide along the dock and a lens follows. On Chrome the rim bends what's behind it; on
-  iPhone it's frosted, as Safari can't bend it.
+- **A new dock:** a small glass capsule springs to the tab you tap. Press a tab for its name, slide along them and the
+  page turns under your finger, or hold one for a menu of what you'll likely want: today's workout, your splits, your last
+  lifts and sessions, the theme. Quick taps all count now, even while a page is still changing.
+- **Liquid and frosted glass:** the session bar, the small player and messages are clear glass with a fine rim of light that turns as you
+  scroll and leans toward your finger. Menus, a chart's read-out and the pull-down hint are frosted. On Chrome the
+  clear glass bends what's behind it; on iPhone it's frosted too, as Safari can't bend it.
 - **Sets come first in a session:** the big score is now one quiet line while you train, each set shows what you did
   **last time** beside it, the tick is a full 44 px, and an exercise's extras (tags, setup note, replace) live in one ⋯.
   Linking sets and making a session a deload moved to the session's ⋯.

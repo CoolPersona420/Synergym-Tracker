@@ -1,7 +1,7 @@
 /* Liquid Glass (src/ui/glass.js, style.css "Liquid Glass"): in Chromium the floating glass bends what is behind it,
    each with a map drawn for its size; elsewhere it is frosted; on a lite device it is solid. Its colours come from
-   the theme. Phone only: the floating sheets are the phone's, and so is the band of blur behind the dock, which has
-   no glass of its own (its icons float). */
+   the theme. Small panes that open over the page (menus, a chart's read-out) are frosted. Phone only: the floating
+   sheets are the phone's, and so is the band behind the dock, whose icons float over it with one capsule of glass. */
 import { test, expect } from '@playwright/test';
 import crypto from 'node:crypto';
 import { FakeSupabase, login } from './fake-supabase.js';
@@ -24,15 +24,12 @@ const look = (page, sel, pseudo = null) => page.evaluate(([s, p]) => {
   return { bg: c.backgroundColor, bf: c.backdropFilter || c.webkitBackdropFilter || 'none' };
 }, [sel, pseudo]);
 
-test('in Chromium the dock, the session bar and the toast are glass that bends at the rim, each with its own map; the dock floats over a band where the page fades', async ({ page }, info) => {
+test('in Chromium the session bar and the toast are glass that bends at the rim, each with its own map; the dock floats over a band where the page fades', async ({ page }) => {
   await capable(page);
   const { live, fake } = account(); await login(page, fake, 'A');
   await expect(page.locator('html')).toHaveClass(/\brefract\b/);
-  /* the phone dock is one clear pane under its icons; behind it the page fades into its colour, with no blur */
-  if (info.project.name === 'phone') {
-    await expect(page.locator('#lg-defs filter#lg-dk')).toHaveCount(1);
-    expect((await look(page, '#nav > .dock-g', '::before')).bf).toContain('url(');
-  }
+  /* the dock has no pane, only its capsule, which costs no blur; behind it the page fades into its colour, with none either */
+  expect((await look(page, '#nav > .dock-c s')).bf).toBe('none');
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backdropFilter)).toBe('none');
   /* at rest the dock carries no page-transition name */
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#nav')).viewTransitionName)).toBe('none');
@@ -54,15 +51,19 @@ test('the glass, and the band behind the dock, take their colour from the theme'
   /* Nord's surface, #3B4252, at about half strength */
   expect((await look(page, '#toast', '::before')).bg).toMatch(/^(rgba\(59, 66, 82, 0\.\d+\)|color\(srgb 0\.23\d* 0\.25\d* 0\.32\d* \/ 0\.\d+\))$/);
   /* the band fades into Nord's page colour, #2E3440 */
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backgroundImage)).toMatch(/color\(srgb 0\.18\d* 0\.20\d* 0\.25\d* \/ 0\.34\) 45%, rgb\(46, 52, 64\) 100%/);
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backgroundImage)).toMatch(/color\(srgb 0\.18\d* 0\.20\d* 0\.25\d* \/ 0\.8\) 40%, rgb\(46, 52, 64\) 70%/);
 });
 
-test('sheets are a floating pane of solid paper on a phone: nothing behind shows through', async ({ page }) => {
+test('sheets are a floating pane of solid paper on a phone; a menu is frosted glass, thick enough to read on', async ({ page }) => {
   await capable(page);
   const { live, fake } = account(); await login(page, fake, 'A');
   await page.goto('/session/' + live.id);
   await page.click('[data-act="sess-menu"]');
   const sp = page.locator('#sheet .sp'); await expect(sp).toBeVisible();
+  const alpha = v => +(v.match(/[\d.]+(?=\)$)/) || [1])[0], menu = await look(page, '#sheet .sp');
+  expect(menu.bf).toContain('blur('); expect(alpha(menu.bg)).toBeGreaterThan(.7); expect(alpha(menu.bg)).toBeLessThan(1);
+  await page.click('#sheet .xbtn'); await expect(page.locator('#sheet')).toBeHidden();
+  await page.locator('[data-act="add-ex"]').first().click(); await expect(sp).toBeVisible(); await page.waitForTimeout(700);
   const pane = await look(page, '#sheet .sp');
   expect(pane.bf).toBe('none'); expect(pane.bg).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
   const b = await sp.boundingBox(), vw = page.viewportSize().width;

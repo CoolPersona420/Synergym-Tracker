@@ -1,6 +1,6 @@
 /* The quiet look (0.8.0): one display face for titles and big numbers, everything else in the body face in sentence
    case (no spaced-out mono capitals on labels, buttons or pills); no ornaments (no dot after a number, no triangle
-   before a row); panels are solid paper, so nothing behind them shows through; nothing drifts behind the page; and
+   before a row); panels are solid paper and menus frosted, so nothing behind them can be read; nothing drifts behind the page; and
    the toast sits above the dock, clear of the buttons at the top. Phone and desktop. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
@@ -36,7 +36,7 @@ test('no ornaments: no dot after the intensity or the 1RM, no triangle before a 
   await expect(page.locator('.tri')).toHaveCount(0);
 });
 
-test('nothing drifts behind the page, and a menu is solid paper', async ({ page }, info) => {
+test('nothing drifts behind the page, and a menu is frosted, never clear', async ({ page }, info) => {
   const data = benchHistory();
   await login(page, new FakeSupabase(data), 'A');
   const amb = await page.evaluate(() => { const c = getComputedStyle(document.body, '::before'); return { content: c.content, anim: c.animationName }; });
@@ -47,7 +47,7 @@ test('nothing drifts behind the page, and a menu is solid paper', async ({ page 
   const sp = page.locator('#sheet .sp'); await expect(sp).toBeVisible();
   await expect.poll(() => sp.evaluate(e => e.getAnimations().filter(a => a.playState === 'running').length)).toBe(0);
   const s = await sp.evaluate(e => { const c = getComputedStyle(e); return { bg: c.backgroundColor, bf: c.backdropFilter || c.webkitBackdropFilter || 'none' }; });
-  expect(s.bf).toBe('none'); expect(s.bg).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+  expect(s.bf).toContain('blur('); expect(+(s.bg.match(/[\d.]+(?=\)$)/) || [1])[0]).toBeGreaterThan(.7);
 });
 
 test('the toast sits above the session bar, clear of the buttons at the top', async ({ page }) => {

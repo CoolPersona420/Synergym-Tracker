@@ -118,15 +118,15 @@ test('picking an exercise: the panel drains into the + wherever the page puts it
   expect(await traces(page)).toEqual({ hidden: 0, copies: 0 });
 });
 
-test('a glass button opens paper; a red one keeps its buttons readable; Reduce motion keeps the colour', async ({ page }) => {
+test('a glass button opens a frosted menu; a red one keeps its buttons readable; Reduce motion keeps the colour', async ({ page }) => {
   await capable(page);
   await login(page, new FakeSupabase(benchHistory()), 'A');
   await startEmpty(page);
-  const bg = await paper(page);
-  /* the session's ⋯ is see-through: its menu is plain paper, and nothing behind it shows through */
+  /* the session's ⋯ is see-through: its menu is frosted, thick enough that nothing behind it reads through */
   await page.click('[data-act="sess-menu"]');
   await settled(page);
-  expect(await look(page)).toEqual({ dyed: false, bg, blur: 'none' });
+  const menu = await look(page);
+  expect(menu.dyed).toBe(false); expect(menu.blur).toContain('blur(');
   await page.keyboard.press('Escape'); await expect(page.locator('#sheet')).toBeHidden();
   await page.waitForTimeout(800);
   /* Finish with nothing logged: a red panel from the red button, its Delete the panel's text colour with red letters */
@@ -181,7 +181,7 @@ const caught = (page, find) => page.evaluate(find => new Promise(r => {
   step();
 }), find.toString());
 
-test('an iPhone gets the motion: a panel moves with its shape and lands as solid paper; switches slide by left', async ({ page }) => {
+test('an iPhone gets the motion: a panel moves with its shape and lands as frosted glass; switches slide by left', async ({ page }) => {
   await iphone(page);
   await login(page, new FakeSupabase(benchHistory()), 'A');
   await expect(page.locator('html')).toHaveClass(/\blq\b/);
@@ -194,7 +194,7 @@ test('an iPhone gets the motion: a panel moves with its shape and lands as solid
   expect(as.some(a => a.mv)).toBe(true);
   expect(props).toEqual(expect.arrayContaining(['--lq-x', '--lq-y', '--lq-s', 'clipPath']));
   await settled(page);
-  expect((await look(page)).blur).toBe('none');
+  expect((await look(page)).blur).toContain('blur(');
   await expect(sp(page)).not.toHaveClass(/\blq-mv\b/);
   await page.keyboard.press('Escape'); await expect(page.locator('#sheet')).toBeHidden();
   /* a segmented control's pill and a switch's knob */

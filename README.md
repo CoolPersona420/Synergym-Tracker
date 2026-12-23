@@ -86,20 +86,22 @@ fills up to the score, in ink. While you train, the score is one quiet line, so 
 
 ## Liquid Glass
 
-<img src="docs/readme/glass.webp" alt="Glass only where things float, in four themes: the session bar with a message above it, a session's menu as solid paper, and the dock with its lens under a finger, the icons swelling and the tab's name above them" width="100%">
+<img src="docs/readme/glass.webp" alt="Glass only where things float, in four themes: the session bar with a message above it, a session's menu on frosted glass, and the Logbook tab held down, its latest sessions in a frosted menu above the dock" width="100%">
 
-Glass is only for what floats: the dock, the bar and the small session player over it, and messages. On Android and
+Glass is only for what floats. The session bar, the small session player and messages are clear glass: on Android and
 computers (Chromium) it bends what lies behind it at the rim, like the edge of a thick lens. Each piece has a fine rim
 of light that turns with the page as you scroll and leans toward your finger, with a trace of colour at its edge, as cut
-glass has. Slide along the dock and a lens follows your finger, the icons swelling under it like a Mac's dock.
-Everything else is solid, so nothing behind it shows through. A sheet or menu is the colour of the button that opened
+glass has. The dock has one small capsule of it, under the tab you're on. What opens over the page for a moment is
+frosted, the page a soft blur behind it: a menu, the read-out as you slide along a chart, the hint as you pull Home down.
+Only these small pieces blur, never the whole screen, so it stays smooth.
+Everything else is solid, so nothing behind it shows through. A sheet, or a menu from a coloured button, is the colour of the button that opened
 it: the red + opens a red Start, the black + a black Add exercise, with its text in the button's text colour and
 everything on it remade from those two so it stays readable. A see-through button, or a card the colour of the page,
-opens plain paper. A sheet whose list scrolls under a header or a Save row (the
+opens plain paper, or a frosted menu. A sheet whose list scrolls under a header or a Save row (the
 exercise picker, Muscle groups, Tags) reads as one piece: the header is clear until the list runs under it, then the
 list fades away beneath it in the panel's colour. Round buttons and chips are lightly tinted with one hairline edge,
-and cards are flat paper. Every tint comes from the theme. On iPhone the glass is frosted, with the same rim of light and lens but
-without the bending, which Safari can't do. Low-end devices, and anyone who turns on Reduce Transparency, get solid surfaces.
+and cards are flat paper. Every tint comes from the theme. On iPhone the clear glass is frosted
+too, with the same rim of light but without the bending, which Safari can't do. Low-end devices, and anyone who turns on Reduce Transparency, get solid surfaces.
 
 ## 19 themes
 
@@ -280,9 +282,11 @@ small preview of the app in its own colours, and a pick colours the whole app at
   target, streaks, charts and the today panel.
 - **Phone app:** install it to the Home Screen (the login page's **Install the app** shows how on each device, or opens the browser's own install prompt). It opens without a connection and never zooms. A floating dock
   holds the five tabs (Home, Splits, Exercises, Logbook, Settings), with the + session button beside it. It has no bar:
-  the icons hover over a band where the page fades into its colour, and the tab you're on shows by its darker, bolder icon.
-  Tap a tab, or press and slide along the icons: they swell like a Mac's dock as your finger passes, part to make
-  room, and the tab's name rises out of its icon above it, and the one you let go on opens with a little hop. It stays put while you
+  the icons float over a band where the page fades into its colour, and a small glass capsule lies under the tab you're on.
+  Tap a tab and the capsule springs to it, stretching as it goes. Press one and its name rises out of the icon. Slide along them and
+  the capsule goes with your finger; rest on a tab and the page turns to it while your finger is still down, and Back takes
+  you to where the slide began. Hold one for a menu of what you most likely want: today's workout, your splits, the last lifts and sessions, or the theme;
+  slide straight up onto a line to pick it. Taps count however quickly they come, even while a page is still changing. The dock stays put while you
   scroll, and so does the session bar; tapping the tab you're on glides back to the top. Every switch in the app (Units, Week starts on, the Logbook's
   Calendar | List, the Coach tabs and more) slides the same way. On Settings the + steps aside and the tabs spread
   into its place, all of it moving by transform so it stays smooth while the phone is busy. Changing tab is a morph
@@ -438,7 +442,7 @@ Every release is tested on **Dev** before it goes live.
 | `src/main.js` | app state, screens, actions, saving and sync |
 | `src/lib/` | logic with no UI: the coach, progress suggestions, plates, bodyweight and weekly summary, data cleaning, export and import, profile mapping, offline storage and sync, error reports and stats |
 | `public/sw.js` | the service worker: the offline app shell |
-| `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: sliding along the dock as its icons swell (`dockdrag.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`) and sets, and pulling a session down (`setswipe.js`), sliding along a trend (`scrub.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps and its rim of light (`glass.js`) |
+| `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: the dock's press, slide and hold (`dockdrag.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`) and sets, and pulling a session down (`setswipe.js`), sliding along a trend (`scrub.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps and its rim of light (`glass.js`) |
 | `src/data/` | starter split templates |
 | `android/twa/` | the Android app that wraps the live site (Trusted Web Activity); `public/.well-known/assetlinks.json` vouches for its signing key |
 | `android/bundled/` | the Android apps with the web app inside (Capacitor, `capacitor.config.json`), in two flavors: `local` (Synergym Local) and `offline` (Synergym Offline: its own package, name and manifest with no INTERNET permission, in `app/src/offline/`); `src/lib/native.js` adapts the page to them |

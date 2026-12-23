@@ -25,7 +25,8 @@ async function drag(page, x, y, dx, dy, { hold = 0, up = true } = {}) {
   if (up) { await t('touchEnd'); return null; }
   return () => t('touchEnd');
 }
-const mid = async loc => { await loc.scrollIntoViewIfNeeded(); const b = await loc.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+/* (a page that has just loaded may redraw under it: it looks again) */
+const mid = async loc => { let b; await expect(async () => { await loc.scrollIntoViewIfNeeded({ timeout: 1000 }); b = await loc.boundingBox(); expect(b).toBeTruthy(); }).toPass({ timeout: 8000 }); return [b.x + b.width / 2, b.y + b.height / 2]; };
 const phoneOnly = info => test.skip(info.project.name !== 'phone', 'a finger');
 
 test('swipe a set right to tick it, again to untick it; a short swipe or a scroll changes nothing', async ({ page }, info) => {
@@ -105,7 +106,7 @@ test('pull a session down by its heading to put it away; the bar above the dock 
   await expect(mini.locator('.mn-r')).toHaveText(/^0?[01]:\d\d$/);
   /* it is clear of the dock, and nothing holds an animation on it: that would cut its glass off from the page it blurs */
   await page.waitForTimeout(700);
-  const m = await mini.boundingBox(), nav = await page.locator('#nav > .dock-g').boundingBox();
+  const m = await mini.boundingBox(), nav = await page.locator('#nav').boundingBox();
   expect(m.y + m.height).toBeLessThan(nav.y);
   expect(await mini.evaluate(e => e.getAnimations().length)).toBe(0);
   /* sliding along the dock puts a tab's name there, so it steps out of the way */

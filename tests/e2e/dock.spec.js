@@ -1,5 +1,5 @@
-/* The floating dock (phone): no bar, its icons over a band where the page blurs; sliding along them swells them like a
-   Mac's dock (src/ui/dockdrag.js, its sums in tests/unit/dock.test.js); things that move fast carry a touch of motion blur that leaves nothing behind. */
+/* The floating dock (phone): no bar, its icons over a band where the page fades, one capsule under the tab you're on.
+   Press, slide and hold are src/ui/dockdrag.js, its sums in tests/unit/dock.test.js; things that move fast carry a touch of motion blur that leaves nothing behind. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
 
@@ -34,7 +34,7 @@ test('phone: behind the dock the page fades into its colour, solid at the foot o
   expect(v.bottom).toBeLessThanOrEqual(0.5); expect(v.top).toBeLessThan(v.navTop - 20); expect(v.z).toBeLessThan(v.nz); expect(v.pe).toBe('none');
   /* painted, not blurred: a fade from clear to the page colour, with nothing inside it */
   expect(v.bf).toBe('none'); expect(v.layers).toBe(0);
-  expect(v.image).toMatch(/^linear-gradient\(rgba\(0, 0, 0, 0\), .* 100%\)$/);
+  expect(v.image).toMatch(/^linear-gradient\(rgba\(0, 0, 0, 0\), .* 70%\)$/);
   /* scrolling down, it stays at the foot of the screen with the dock, the whole way */
   expect(await scrollSteps(page, 40)).toBeGreaterThan(200);
   expect(await veil.evaluate(el => Math.round(innerHeight - el.getBoundingClientRect().bottom))).toBe(0);
@@ -69,7 +69,7 @@ test('phone: changing tab, the band behind the dock stays put the whole way', as
   /* once it has changed, nothing is lifted out any more, and the band is the same fade */
   await expect(page.locator('html')).not.toHaveClass(/\bvt\b/, { timeout: 8000 });
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).viewTransitionName)).toBe('none');
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backgroundImage)).toMatch(/^linear-gradient\(.* 100%\)$/);
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backgroundImage)).toMatch(/^linear-gradient\(.* 70%\)$/);
 });
 
 test('phone: changing tab, the icon hops; the page fades up with no blur, a sheet pours from its button, and nothing is left blurred', async ({ page }, info) => {
@@ -124,7 +124,7 @@ test('phone: on a lite device the band is the same fade, and nothing in the app 
     const kf = [...document.styleSheets].flatMap(sh => { try { return walk(sh.cssRules); } catch { return []; } }).filter(r => r instanceof CSSKeyframesRule);
     return { image: c.backgroundImage, layers: el.children.length, n: kf.length, blurs: kf.filter(r => r.name !== 'g-brush' && /blur\(/.test(r.cssText)).map(r => r.name) }; });
   /* Nord's page colour, solid at the foot */
-  expect(v.image).toContain('rgb(46, 52, 64) 100%');
+  expect(v.image).toContain('rgb(46, 52, 64) 70%');
   expect(v.layers).toBe(0);
   expect(v.n).toBeGreaterThan(10);
   expect(v.blurs).toEqual([]);
@@ -166,4 +166,118 @@ test('phone: in every theme the dock reads without its dot, and so do the dial\'
     expect(m.tip, at).toBeGreaterThanOrEqual(4.5); expect(m.ruler, at).toBeGreaterThanOrEqual(4.5); expect(m.rulerNumbers, at).toBeGreaterThanOrEqual(4.5);
     expect(m.rest, at).toBeGreaterThanOrEqual(3);
   }
+});
+
+/* where the capsule is, against the middle of a tab */
+const off = (page, v) => page.evaluate(v => { const m = e => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; }; return Math.abs(m(document.querySelector('.dock-c s')) - m(document.querySelector(`#nav [data-v="${v}"]`))); }, v);
+const at = async (page, v) => { const b = await page.locator(`#nav [data-v="${v}"]`).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+
+test('phone: the capsule stands under the tab you\'re on, on every tab, and goes with the finger', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the phone dock');
+  await capable(page);
+  await login(page, new FakeSupabase(benchHistory()), 'A');
+  for (const v of ['history', 'prefs', 'splits', 'today']) { await page.click(`#nav [data-v="${v}"]`); await expect.poll(() => off(page, v), { message: v }).toBeLessThan(1.5); }
+  /* on a page that belongs to a tab it stays under it */
+  await page.click('#nav [data-v="exercises"]'); await page.locator('[data-act="open-ex"]').first().click(); await expect(page).toHaveURL(/\/exercises\//);
+  await expect.poll(() => off(page, 'exercises')).toBeLessThan(1.5);
+  const [x, y] = await at(page, 'exercises'), [x2] = await at(page, 'today');
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x2, y, { steps: 10 });
+  await expect.poll(() => off(page, 'today')).toBeLessThan(4);
+  await page.mouse.up(); await expect(page).toHaveURL(/\/$/); await expect.poll(() => off(page, 'today')).toBeLessThan(1.5);
+});
+
+test('phone: sliding from Settings, the tabs hold their places under the finger and the + waits; then they close up', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the phone dock');
+  await capable(page);
+  await login(page, new FakeSupabase(benchHistory()), 'A');
+  await page.click('#nav [data-v="prefs"]'); await expect(page.locator('body')).toHaveClass(/on-prefs/); await page.waitForTimeout(1300);
+  const [x, y] = await at(page, 'prefs'), [x2] = await at(page, 'history');
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x2, y, { steps: 8 });
+  await expect(page).toHaveURL(/\/(history|logbook)$/); await page.waitForTimeout(900);
+  const swollen = await at(page, 'prefs');
+  expect(Math.abs(swollen[0] - x)).toBeLessThan(15);
+  expect(await page.locator('.nav-train').evaluate(e => +getComputedStyle(e).opacity)).toBe(0);
+  await page.mouse.up();
+  await expect.poll(async () => x - (await at(page, 'prefs'))[0]).toBeGreaterThan(50);
+  await expect.poll(() => page.locator('.nav-train').evaluate(e => +getComputedStyle(e).opacity)).toBe(1);
+});
+
+test('phone: press a tab for its name; hold it for a menu of its latest above the dock, and slide onto a line to pick it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the phone dock');
+  await capable(page);
+  await login(page, many(), 'A');
+  const [x, y] = await at(page, 'history');
+  await page.mouse.move(x, y); await page.mouse.down();
+  await expect(page.locator('#nav')).toHaveClass(/named/); await expect(page.locator('#nav .nav-tip')).toHaveText('Logbook');
+  /* held on, the menu: the latest sessions by name and day, then the calendar. It stands over the dock, not on it */
+  const rows = page.locator('#sheet .menu.mt button'); await expect(rows).toHaveCount(5);
+  await expect(page.locator('#nav')).not.toHaveClass(/named/);
+  await expect(rows.first()).toHaveText(/^Push(yesterday|today)$/); await expect(rows.last()).toHaveText('Calendar');
+  await page.waitForTimeout(500);
+  const sp = await page.locator('#sheet .sp').boundingBox(), nav = await page.locator('#nav').boundingBox();
+  expect(sp.y + sp.height).toBeLessThan(nav.y); expect(sp.x).toBeGreaterThanOrEqual(8);
+  /* the finger is still down: the line under it lights up, and letting go picks it */
+  const b = await rows.last().boundingBox(); await page.mouse.move(b.x + 40, b.y + b.height / 2, { steps: 6 });
+  await expect(rows.last()).toHaveClass(/hot/); await page.mouse.up();
+  await expect(page.locator('#sheet')).toBeHidden(); await expect(page).toHaveURL(/\/logbook$/);
+  /* let go without moving and it stays open, and the tab itself doesn't open; a tap picks */
+  const [hx] = await at(page, 'exercises'); await page.mouse.move(hx, y); await page.mouse.down(); await expect(rows.first()).toContainText('Bench Press'); await page.mouse.up();
+  await page.waitForTimeout(300); await expect(rows.first()).toBeVisible(); await expect(page).toHaveURL(/\/logbook$/);
+  await rows.first().click(); await expect(page).toHaveURL(/\/exercises\//);
+});
+
+test('phone: every tab has a menu, and a right-click or the menu key opens it too', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the phone dock');
+  await capable(page);
+  await login(page, new FakeSupabase(benchHistory()), 'A');
+  const want = { today: /Rest today/, splits: /New split/, exercises: /Bench Press/, history: /Calendar/, prefs: /Theme/ };
+  for (const [v, re] of Object.entries(want)) {
+    await page.locator(`#nav [data-v="${v}"]`).click({ button: 'right' });
+    await expect(page.locator('#sheet .menu.mt'), v).toContainText(re);
+    await page.click('#sheet .xbtn'); await expect(page.locator('#sheet')).toBeHidden();
+  }
+  await page.locator('#nav [data-v="prefs"]').click({ button: 'right' });
+  await page.locator('#sheet .menu.mt button', { hasText: 'Theme' }).click(); await expect(page.locator('.thx')).toBeVisible();
+});
+
+test('phone: on a lite device a slide turns the page only when you let go', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the phone dock');
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 2 }); });
+  await login(page, new FakeSupabase(benchHistory()), 'A');
+  const [x, y] = await at(page, 'today'), [x2] = await at(page, 'splits');
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x2, y, { steps: 5 }); await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/$/); await page.mouse.up(); await expect(page).toHaveURL(/\/splits$/);
+});
+
+test('phone: quick taps along the dock all count: a page still changing takes none of them, and none opens twice', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the phone dock');
+  await capable(page);
+  await login(page, new FakeSupabase(benchHistory()), 'A'); await page.waitForTimeout(700);
+  const cdp = await page.context().newCDPSession(page), T = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
+  const p = {}; for (const v of ['today', 'splits', 'exercises', 'history']) p[v] = await at(page, v);
+  const tap = async v => { await T('touchStart', p[v]); await page.waitForTimeout(30); await T('touchEnd'); };
+  const n = await page.evaluate(() => history.length);
+  for (const v of ['splits', 'exercises', 'history', 'exercises']) { await tap(v); await page.waitForTimeout(120); expect(new URL(page.url()).pathname).toBe('/' + v); }
+  expect(await page.evaluate(() => history.length)).toBe(n + 4);
+  /* a slide begun while the page changes is the dock's too, and so is a hold: its menu stays when the finger lifts */
+  await tap('today'); await page.waitForTimeout(90);
+  await T('touchStart', p.today); for (let i = 1; i <= 10; i++) await T('touchMove', [p.today[0] + (p.history[0] - p.today[0]) * i / 10, p.today[1]]);
+  await expect(page).toHaveURL(/\/history$/); await expect(page.locator('#nav')).toHaveClass(/drag/); await T('touchEnd'); await page.waitForTimeout(800);
+  await tap('splits'); await page.waitForTimeout(90); await T('touchStart', p.exercises); await expect(page.locator('#sheet .menu.mt')).toContainText('Bench Press'); await T('touchEnd');
+  await page.waitForTimeout(500); await expect(page.locator('#sheet .menu.mt')).toBeVisible(); await expect(page).toHaveURL(/\/splits$/);
+});
+
+test('phone: with a finger, a menu held open stays when you let go, on every tab, and its line can be tapped', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the phone dock');
+  await capable(page);
+  await login(page, many(), 'A'); await page.waitForTimeout(700);
+  const cdp = await page.context().newCDPSession(page), T = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
+  const menu = page.locator('#sheet .menu.mt');
+  for (const v of ['today', 'splits', 'exercises', 'prefs', 'history']) {
+    await T('touchStart', await at(page, v)); await expect(menu, v).toBeVisible(); await page.waitForTimeout(400); await T('touchEnd');
+    await page.waitForTimeout(600); await expect(menu, v).toBeVisible();
+    if (v !== 'history') { await page.touchscreen.tap(20, 60); await expect(page.locator('#sheet'), v).toBeHidden(); await page.waitForTimeout(300); }
+  }
+  await page.waitForTimeout(300); const b = await menu.locator('button').last().boundingBox(); await page.touchscreen.tap(b.x + 40, b.y + b.height / 2);
+  await expect(page).toHaveURL(/\/logbook$/);
 });

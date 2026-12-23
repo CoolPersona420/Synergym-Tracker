@@ -30,7 +30,7 @@ import { rubberBand } from './ui/rubber.js';
 import { topPanel } from './ui/toppanel.js';
 import { swipeRows } from './ui/swiperow.js';
 import { swipeSets, pullAway } from './ui/setswipe.js';
-import { dockDrag } from './ui/dockdrag.js';
+import { dockDrag, flow } from './ui/dockdrag.js';
 import { tactile } from './ui/tactile.js';
 import { liquidInit, liquid, pour, drain, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow, knobFlow, tapped, spring as settle } from './ui/liquid.js';
 import { segDrag } from './ui/segdrag.js';
@@ -722,6 +722,7 @@ function route(enter = true) {
     root.classList.toggle('lb-swap', lbSwap);
     /* the dock is named for the change only (style.css: html.vt .nav) */
     root.classList.add('vt');
+    vtNow = true;
     const t = document.startViewTransition(() => {
       render(true);
       /* a change cut short by a newer one leaves the naming to that one */
@@ -734,14 +735,14 @@ function route(enter = true) {
     });
     /* a change skipped for a newer one has nothing to report */
     t.ready.catch(() => {});
-    t.finished.finally(() => { if (gen === vtGen) { morph(null); root.classList.remove('vt', 'lb-swap'); } });
+    t.finished.finally(() => { if (gen === vtGen) { vtNow = false; morph(null); root.classList.remove('vt', 'lb-swap'); } });
   } else { if (dir === 'shrink') growFrom = null; render(enter); }
 }
 const EXPANDED = new Set(['widget', 'coach']);
 let growFrom = null;
 /* view transitions: the latest one (an earlier one still running is cut short by it), and the one element that is a
    card and its page at once (style.css: morph), or none */
-let vtGen = 0, morphEl = null;
+let vtGen = 0, vtNow = false, morphEl = null;
 const morph = el => { if (morphEl) morphEl.style.viewTransitionName = ''; morphEl = el || null; if (morphEl) morphEl.style.viewTransitionName = 'morph'; };
 /* how to find a card or button again once its page is drawn anew */
 function selOf(el) {
@@ -906,7 +907,8 @@ function playEnter(v, fresh = false) {
   const top = el => el.getBoundingClientRect().top, rvTop = io ? rvs.map(top) : [], rowTop = rows.map(top);
   let i = 0;
   rvs.forEach((el, k) => { if (io && rvTop[k] > vh * .9) { el.classList.add('rv-wait'); late.push(el); } else el.style.setProperty('--i', Math.min(i++, LITE ? 5 : 10)); });
-  rows.forEach((el, k) => { if (rowTop[k] > vh && !el.closest('.rv-wait')) { el.classList.add('rv-wait'); late.push(el); } });
+  /* (a list's next screenful waits to rise in; further down it is simply there, so a flick never runs into blank rows) */
+  rows.forEach((el, k) => { if (rowTop[k] > vh && rowTop[k] < vh * 2 && !el.closest('.rv-wait')) { el.classList.add('rv-wait'); late.push(el); } });
   /* a page change that runs as a view transition fades the whole page in already (html.vt): its parts then only rise,
      at full strength (style.css: #view.vt-in), so the two fades don't stack and empty the screen between pages */
   v.classList.remove('enter'); v.classList.toggle('vt-in', document.documentElement.classList.contains('vt'));
@@ -1003,11 +1005,13 @@ function renderNav() {
   if (!nav.previousElementSibling || !nav.previousElementSibling.classList.contains('dock-veil')) {
     const veil = document.createElement('div'); veil.className = 'dock-veil'; veil.setAttribute('aria-hidden', 'true'); nav.before(veil);
   }
-  /* the dock's glass (phone), and in it the lens over the tab you're on, which glides to the next one */
+  /* the dock's capsule (phone), under the tab you're on: it springs to the next one (dockdrag.js moves it while a finger slides) */
   const at = ['today', 'splits', 'exercises', 'history', 'prefs'].indexOf(key);
-  if (!nav.querySelector(':scope > .dock-g')) { const g = document.createElement('div'); g.className = 'dock-g'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<i class="dock-l"></i>'; nav.prepend(g); glassWatch(); }
+  let cap = nav.querySelector(':scope > .dock-c');
+  if (!cap) { nav.insertAdjacentHTML('afterbegin', '<i class="dock-c" aria-hidden="true"><b><s></s></b></i>'); cap = nav.firstElementChild; }
   drawMini(nav, a);
-  nav.classList.toggle('no-on', at < 0); if (at >= 0) nav.style.setProperty('--on', at);
+  nav.classList.toggle('no-on', at < 0);
+  if (at >= 0 && !nav.classList.contains('drag')) { const was = cap.style.getPropertyValue('--on'); cap.style.setProperty('--on', at); if (was !== '' && !calm()) flow(nav, at - was); }
   /* the tabs are kept too, so they can glide when the dock stretches; only which one is on changes */
   const sig = coachOn() ? 'coach' : '-', tabs = [...nav.querySelectorAll(':scope > .nav-i')];
   if (nav.dataset.sig === sig && tabs.length) {
@@ -1051,7 +1055,7 @@ function miniRest() {
   if (r.textContent !== t) r.textContent = t;
 }
 function buildTabs(nav, fab, it) {
-  for (const c of [...nav.children]) if (c !== fab && !c.matches('.dock-g,.mini')) c.remove();
+  for (const c of [...nav.children]) if (c !== fab && !c.matches('.dock-c,.mini')) c.remove();
   fab.insertAdjacentHTML('beforebegin', `<div class="nav-brand">${brand()}</div>${it('today', 'Home', ICON.home)}${it('splits', 'Splits', ICON.split)}`);
   fab.insertAdjacentHTML('afterend', `${it('exercises', 'Exercises', ICON.ex)}${it('history', 'Logbook', ICON.book)}${coachOn() ? it('coach', 'Coach', ICON.coach, ' nav-desk nav-coach') : ''}${it('prefs', 'Settings', ICON.prefs, ' nav-desk')}`);
 }
@@ -3224,11 +3228,12 @@ function placeSheet(sh, sp, at) {
   sh.classList.add('at');
   /* never under the status bar or over the home bar of an iPhone (the page's padding is their size) */
   const rs = getComputedStyle(document.documentElement), top0 = 8 + (parseFloat(rs.paddingTop) || 0), bot0 = 8 + (parseFloat(rs.paddingBottom) || 0);
-  const w = sp.offsetWidth, x = Math.max(8, Math.min(r.left + r.width - w, innerWidth - 8 - w));
+  /* a tab's menu stands above the dock, centred on the tab, so the dock stays in view under it */
+  const w = sp.offsetWidth, tab = at.matches('#nav > .nav-i'), x = Math.max(8, Math.min(r.left + (tab ? (r.width - w) / 2 : r.width - w), innerWidth - 8 - w));
   const need = Math.min(sp.scrollHeight, Math.max(320, innerHeight / 2), innerHeight - top0 - bot0), px = v => Math.round(v) + 'px';
   sh.style.setProperty('--at-x', px(x));
   if (r.top + r.height / 2 < innerHeight / 2) { const t = Math.max(top0, Math.min(r.top, innerHeight - bot0 - need)); sh.classList.add('hang'); sh.style.setProperty('--at-t', px(t)); sh.style.setProperty('--at-h', px(innerHeight - t - bot0)); }
-  else { const b = Math.max(bot0, Math.min(innerHeight - rb, innerHeight - top0 - need)); sh.style.setProperty('--at-b', px(b)); sh.style.setProperty('--at-h', px(innerHeight - b - top0)); }
+  else { const b = Math.max(bot0, Math.min(innerHeight - (tab ? r.top - 14 : rb), innerHeight - top0 - need)); sh.style.setProperty('--at-b', px(b)); sh.style.setProperty('--at-h', px(innerHeight - b - top0)); }
 }
 /* the button a sheet was opened from gets the keyboard back when it closes */
 let sheetFrom = null;
@@ -3336,9 +3341,9 @@ function confirmSheet(title, body, yes, fn, no = 'Cancel') {
   sheetPop = true;
   openSheet(`<div class="sh-h"><h3>${esc(title)}</h3>${xBtn()}</div><p class="muted">${esc(body)}</p><div class="btns"><button class="btn ghost" data-act="close">${esc(no)}</button><button class="btn danger" id="cf-yes">${esc(yes)}</button></div>`, r => { r.querySelector('#cf-yes').onclick = () => { closeSheet(); fn(); }; });
 }
-function menuSheet(title, items, note = '') {
+function menuSheet(title, items, note = '', cls = '') {
   sheetPop = true;
-  openSheet(`<div class="sh-h"><h3>${esc(title)}</h3>${xBtn()}</div>${note ? `<p class="muted sh-note">${esc(note)}</p>` : ''}<div class="menu">${items.map((it, i) => `<button data-mi="${i}" class="${it.warn ? 'warn' : ''}">${esc(it.label)}<span class="muted" style="font-size:13px">${esc(it.hint || '')}</span></button>`).join('')}</div>`,
+  openSheet(`<div class="sh-h"><h3>${esc(title)}</h3>${xBtn()}</div>${note ? `<p class="muted sh-note">${esc(note)}</p>` : ''}<div class="menu${cls}">${items.map((it, i) => `<button data-mi="${i}" class="${it.warn ? 'warn' : ''}">${esc(it.label)}<span class="muted" style="font-size:13px">${esc(it.hint || '')}</span></button>`).join('')}</div>`,
     r => r.querySelectorAll('[data-mi]').forEach(b => b.onclick = () => { const it = items[+b.dataset.mi]; if (!it.stay) closeSheet(); it.fn(); }));
 }
 function exerciseForm(title, ex, onSave, extra = '') {
@@ -4764,13 +4769,48 @@ function changeUsername(intro = false) {
   });
 }
 
+/* what a tab opens: the Logbook on Calendar or List, whichever was used last */
+const tabView = el => el.dataset.v === 'history' ? lbMode() : el.dataset.v;
+/* a day as you'd say it: today, yesterday, this week's by name, then its date */
+const whenDay = t => { const n = Math.round((dayStart(dayKey(Date.now())) - dayStart(dayKey(t))) / 864e5); return n < 1 ? 'today' : n < 2 ? 'yesterday' : n < 7 ? dayName(t) : fmtDate(t); };
+/* a tab held down (phone): what you most likely want from it, a step sooner. It opens above the dock, and the finger
+   can slide straight onto a line (dockdrag.js) */
+function tabMenu(el) {
+  const v = el.dataset.v, a = activeSession(), items = [], add = (label, hint, fn) => items.push({ label, hint, fn });
+  if (v === 'today') {
+    const nx = nextSplitDay(), rest = isRestToday(), y = dayStart(dayKey(dayStart(dayKey(Date.now())) - 36e5));
+    if (a) add('Resume session', a.name, () => go('session', a.id));
+    else if (nx && !rest) add(`Start ${nx.sp.days[nx.i].type || dayLabel(nx.sp.days, nx.i)}`, nx.sp.name, () => startFromSplit(nx.sp.id, nx.i));
+    if (!sessOn(dayKey(y)).length) add('Log yesterday', dayName(y), () => logPastDay(dayKey(y)));
+    if (!a) add(rest ? 'Undo rest day' : 'Rest today', '', () => setRestToday(!rest));
+  } else if (v === 'splits') {
+    const nx = nextSplitDay();
+    for (const sp of [...S.splits.values()].sort((p, q) => (nx && q.id === nx.sp.id) - (nx && p.id === nx.sp.id) || q.updatedAt - p.updatedAt).slice(0, 4))
+      add(sp.name, nx && nx.sp.id === sp.id ? `up next: ${sp.days[nx.i].type || dayLabel(sp.days, nx.i)}` : plural(sp.days.length, 'day'), () => go('split', sp.id));
+    if (S.splits.size < SPLIT_MAX) add('New split', '', () => ACT['new-split'](el));
+  } else if (v === 'exercises') {
+    const seen = new Map();
+    for (const s of sorted()) { for (const it of s.items) if (!seen.has(it.exId) && exOf(it.exId) && it.sets.some(setLogged)) seen.set(it.exId, s.startedAt); if (seen.size > 3) break; }
+    for (const [id, t] of [...seen].slice(0, 4)) add(exOf(id).name, whenDay(t), () => go('exercise', id));
+    add('New exercise', '', () => newExercise());
+  } else if (v === 'history') {
+    for (const s of sorted().filter(s => s.endedAt).slice(0, 4)) add(s.name || 'Session', whenDay(s.startedAt), () => { S.lbCtx = s.id; go('session', s.id); });
+    add(lbMode() === 'logbook' ? 'List' : 'Calendar', '', () => go(lbMode() === 'logbook' ? 'history' : 'logbook'));
+  } else {
+    add('Theme', THEMES.find(t => t.id === themePref())?.name || '', () => openThemes(el));
+    add('Export a backup', 'everything, as JSON', () => exportData('json'));
+    add('User guide', '', () => go('guide'));
+  }
+  atButton(el, () => menuSheet(el.getAttribute('aria-label').split(',')[0], items, '', ' mt'), true);
+}
+
 /* ================= event wiring ================= */
 const ACT = {
   /* the Logbook tab opens on Calendar or List, whichever was used last */
   /* the tab you're already on, tapped again: back to the top of its page, smoothly */
   nav: el => (el.classList.contains('nav-i') && el.classList.contains('on') && scrollY > 0
     ? scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
-    : go(el.dataset.v === 'history' && el.classList.contains('nav-i') ? lbMode() : el.dataset.v)),
+    : go(el.classList.contains('nav-i') ? tabView(el) : el.dataset.v)),
   'lb-mode': el => { const v = el.dataset.v; if (S.view !== v) { buzz(6); go(v, null, { replace: true }); } },
   'goal-new': el => goalSheet(el.dataset.id || null),
   'coach-switch': () => { S.profile.coachOn = !coachOn(); queue('p', 0); render(false); toast(coachOn() ? 'Coach on. Its card is back on Home.' : 'Coach off. Switch it back on in Settings any time.'); },
@@ -5605,7 +5645,10 @@ function boot() {
   swipeSets({ enabled: () => S.view === 'session' && $('#sheet').hidden && !S.link && !locked(cur()), onDone: toggleDone, onDelete: (id, row) => foldOut(row, () => removeSet(id)), buzz, reduced });
   pullAway({ canPull: e => coarse.matches && S.view === 'session' && $('#sheet').hidden && scrollY <= 0 && !!e.target.closest('.s-top,.s-meta,.s-now') && !e.target.closest('button,input') && !cur()?.endedAt,
     text: 'Minimise', buzz, run: () => go('today') });
-  dockDrag($('#nav'), { enabled: () => onPhone() && S.loaded && $('#sheet').hidden, onPick: el => go(el.dataset.v), buzz, calm });
+  dockDrag($('#nav'), { enabled: () => onPhone() && S.loaded && $('#sheet').hidden, rows: '#sheet .menu button',
+    onPick: (el, again) => go(tabView(el), null, { replace: again }),
+    /* sliding turns the page under the finger, one step back however many tabs it passes; not where that would stutter */
+    onSlide: calm() ? null : (el, first) => go(tabView(el), null, { replace: !first }), onHold: tabMenu, buzz, calm, changing: () => vtNow });
   /* buttons press like keys and leave a drop of ink */
   tactile({ reduced });
   liquidInit({ isCalm: calm });
