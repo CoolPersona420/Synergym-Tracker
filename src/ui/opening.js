@@ -68,14 +68,20 @@ function play(t, { full, home, ready }) {
     if (OP.ready) return leave();
     OP.beat = mv(q('.op-drop .op-y'), [{ transform: 'none' }, { transform: 'scale(1.5)', offset: .3 }, { transform: 'none' }], 0, 760, { iterations: Infinity, easing: 'ease-in-out', fill: 'none' });
   };
-  el.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (OP.ready) skip(); else OP.skip = true; };
+  el.onpointerdown = e => {
+    e.preventDefault(); e.stopPropagation(); if (OP.ready) skip(); else OP.skip = true;
+    /* the tap is the opening's: the click it ends in never reaches what's under it */
+    const eat = c => { c.preventDefault(); c.stopPropagation(); }; addEventListener('click', eat, true);
+    addEventListener('pointerup', () => setTimeout(() => removeEventListener('click', eat, true), 60), { capture: true, once: true });
+    addEventListener('pointercancel', () => removeEventListener('click', eat, true), { capture: true, once: true });
+  };
 }
 
 /* the end: every part goes where it belongs */
 function leave() {
   const { el, mv, v, B, cx, cy, chin, lit, last, full } = OP, q = s => el.querySelector(s); if (OP.left) return; OP.left = true;
   OP.beat?.cancel(); el.classList.add('go');
-  const badge = OP.home && document.querySelector('#view .hero-tier .badge-art'), to = mid(badge), ring = document.querySelector('#nav:not([hidden]) .nav-train .ring'), fab = mid(ring);
+  const badge = OP.home ? document.querySelector('#view .hero-tier .badge-art') : null, to = mid(badge), ring = document.querySelector('#nav:not([hidden]) .nav-train .ring'), fab = mid(ring);
   el.querySelectorAll('.op-word i u').forEach((e, i) => mv(e, [{ opacity: 1 }, { opacity: 0 }], Math.abs(i - 3.5) * 14, 150));
   mv(q('.op-tier'), [{ opacity: 1 }, { opacity: 0 }], 0, 140);
   if (to) {
@@ -101,7 +107,7 @@ function leave() {
     mv(q('.op-fly .op-y'), [{ transform: 'none' }, { transform: 'scale(1.35)' }], 0, 420, { easing: 'cubic-bezier(.6,0,.4,1)' });
     mv(el, [{ opacity: 1 }, { opacity: 0 }], 60, 360, { easing: 'ease-in-out' });
   }
-  if (fab && !document.body.classList.contains('no-nav')) {
+  if (fab && !document.body.matches('.no-nav,.has-mini')) {
     /* the drop falls and swells into the + button; the dock follows from there */
     const dx = fab[0] - cx, dy = fab[1] - (chin + 3), deg = -Math.atan2(dx, dy) * 57.3, own = { fill: 'backwards' };
     mv(q('.op-drop'), [{ transform: 'none' }, { transform: `translateX(${dx}px)` }], 0, FALL, { easing: 'cubic-bezier(.35,0,.75,.75)' });

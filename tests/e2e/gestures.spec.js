@@ -96,10 +96,6 @@ test('pull a session down by its heading to put it away; the bar above the dock 
   await expect(page).toHaveURL(/\/session\//);
   await drag(page, x, y, 0, 150);
   await expect(page).toHaveURL(/\/$/);
-  /* Home has it on its card; every other page has the bar */
-  await expect(page.locator('.mini')).toHaveCount(0);
-  await expect(page.locator('.td')).toContainText('In progress');
-  await page.click('#nav [data-v="history"]');
   const mini = page.locator('.mini');
   await expect(mini).toContainText('Bench Press');
   await expect(mini).toContainText(/set 2 · 80 kg × 8/i);

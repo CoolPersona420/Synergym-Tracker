@@ -23,7 +23,7 @@ function noBreak() {
 test('when a week off is due, the Coach says so everywhere: no "Train" beside "Take a week off"', async ({ page }) => {
   await login(page, new FakeSupabase(noBreak()), 'A');
   const card = page.locator('[data-w="coach"]');
-  await expect(card.locator('.co-call-t')).toHaveText('Week off');
+  await expect(card.locator('.wi-v')).toHaveText('Week off');
   await expect(card).toContainText('A week off is due');
   await expect(card).toContainText('Take a week off');
   await expect(card).not.toContainText('nothing says you need a rest');
@@ -39,7 +39,7 @@ test('"this week" is one count: Home’s row of days and the Coach agree', async
     const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime();
   });
   const fake = new FakeSupabase(noBreak()), expected = fake.sessions.filter(s => new Date(s.started_at).getTime() >= n).length;
-  await expect(page.locator('.wk-strip')).toHaveAttribute('aria-label', new RegExp(wkOf(expected)));
+  await expect(page.locator('#dash [data-w="week"] .wi-k span')).toHaveText(new RegExp(expected > 3 ? `${expected} ` : wkOf(expected)));
   await page.goto('/coach');
   await expect(page.locator('.co-hero')).toContainText(expected > 3 ? `${expected} this week · target 3` : `${expected} of 3 this week`);
 });

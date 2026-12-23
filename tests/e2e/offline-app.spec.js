@@ -4,13 +4,11 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
-/* the flag, as the APK's index.html sets it; every request off this host is blocked and counted. The test build's
-   index.html still links Google Fonts (the APK's doesn't: tests/unit/offline.test.js), so those aren't counted. */
+/* the flag, as the APK's index.html sets it; every request off this host is blocked and counted. */
 async function asOffline(page) {
   await page.addInitScript(() => { window.SYNERGYM_OFFLINE = true; });
   const outside = [];
-  await page.context().route(u => u.hostname !== 'localhost' && !/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname), r => { outside.push(r.request().url()); return r.abort(); });
-  await page.context().route(u => /^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname), r => r.abort());
+  await page.context().route(u => u.hostname !== 'localhost', r => { outside.push(r.request().url()); return r.abort(); });
   const local = [];
   page.on('request', r => { const u = new URL(r.url()); if (u.hostname === 'localhost' && /^\/(_vercel|version\.json)/.test(u.pathname)) local.push(u.pathname); });
   return { outside, local };

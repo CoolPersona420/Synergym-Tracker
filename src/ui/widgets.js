@@ -74,4 +74,4 @@ export const hbars = rows => { const max = Math.max(...rows.map(r => r[1]), 1); 
 /* one bar shared out by how much each has */
 export const share = ns => `<span class="wi-st">${ns.map((n, i) => `<i style="flex:${n};opacity:${N(Math.max(.16, 1 - i * .155))}"></i>`).join('')}</span>`;
 /* how far along a goal is, 0–1 */
-export const goal = (label, p) => `<span class="wi-gl"><span class="wi-f"><span>${label}</span><b>${Math.round(p * 100)}%</b></span><u><i style="width:${N(Math.min(1, p) * 100)}%"></i></u></span>`;
+export const goal = (label, p, act = '') => `<span class="wi-gl"${act}><span class="wi-f"><span>${label}</span><b>${Math.round(p * 100)}%</b></span><u><i style="width:${N(Math.min(1, p) * 100)}%"></i></u></span>`;

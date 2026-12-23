@@ -107,7 +107,7 @@ test('the Coach grows out of its card on Home, and shrinks back into it on the w
   /* tapped anywhere in it, it grows from the whole card: the card becomes the page (one shape on the move, not one
      fading over the other) */
   const h1 = morphing(page);
-  await card.locator('.co-wc').click();
+  await card.locator('.wi-v').click();
   await expect(page).toHaveURL(/\/coach$/);
   expect(await h1).toEqual(['view']);
   await settled(page);

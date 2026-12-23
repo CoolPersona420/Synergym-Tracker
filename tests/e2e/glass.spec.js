@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
 
 const look = page => page.evaluate(() => {
-  const card = [...document.querySelectorAll('.card')].find(c => c.offsetWidth > 0), cs = getComputedStyle(card);
+  const card = [...document.querySelectorAll('#dash .wg')].find(c => c.offsetWidth > 0), cs = getComputedStyle(card);
   /* the theme's own surface colour, read through a probe */
   const p = document.createElement('i'); p.style.background = 'var(--surface)'; document.body.append(p);
   const surface = getComputedStyle(p).backgroundColor; p.remove();
@@ -23,8 +23,8 @@ for (const theme of ['volt', 'auto']) {
     const l = await look(page);
     expect(l.bg).toBe(l.surface);
     expect(l.img).toBe('none');
-    expect(l.shadow).toBe('none');
-    expect(l.border).toBe('solid 1px');
+    /* its hairline is drawn inside its edge, so nothing falls outside it */
+    expect(l.shadow).toMatch(/^rgb\([^)]+\) 0px 0px 0px 1px inset$/);
     /* the + keeps its colour, with a gloss on top */
     expect(l.ringBg).toBe(l.solid);
     expect(l.ring).toContain('inset');

@@ -62,8 +62,8 @@ test('the Home card is there by default and opens the full view', async ({ page 
   await expect(card).toBeVisible();
   const early = new Date().getDate() <= 5;
   /* small by default: one figure, and what it's against */
-  await expect(card).toContainText(early ? monthName(1) : 'This month');
-  if (!early) await expect(card).toContainText(/\+3\.1%\s*stronger than/);
+  await expect(card.locator('.wi-k')).toContainText(monthName(early ? 1 : 0));
+  if (!early) await expect(card.locator('.wi-v')).toHaveText('+3.1%');
   await card.click();
   await expect(page).toHaveURL(/\/w\/month$/);
 });
@@ -73,9 +73,9 @@ test('people who chose their own Home cards get it once, after This week; remove
   const fake = new FakeSupabase(d);
   await login(page, fake, 'A');
   await expect(page.locator('[data-w="month"]')).toBeVisible();
-  await expect.poll(() => fake.profiles[0].widgets).toEqual(['coach:m', 'week:m', 'month:m', 'recent:l', '~month']);
+  await expect.poll(() => fake.profiles[0].widgets).toEqual(['coach:m', 'week:m', 'month:s', 'recent:l', '~month']);
   await page.locator('[data-act="edit-home"]').click();
-  await page.locator('.wrow[data-id="month"] [data-wtg]').click();
+  await page.getByRole('button', { name: 'Remove This month' }).click();
   await expect.poll(() => fake.profiles[0].widgets).toEqual(['coach:m', 'week:m', 'recent:l', '~month']);
   await page.reload();
   await expect(page.locator('[data-w="week"]')).toBeVisible();

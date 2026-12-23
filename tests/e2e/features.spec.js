@@ -95,25 +95,12 @@ test('phone: on Home two small widgets share a row and the rest take the full wi
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toBe('none');
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(400);
   const r = await page.evaluate(() => { const box = e => e.getBoundingClientRect(), W = box(document.querySelector('#dash')).width;
-    return { W, cards: [...document.querySelectorAll('#dash > .w')].map(c => ({ w: box(c).width, top: Math.round(box(c).top), h: box(c).height })), edit: box(document.querySelector('#view .home-edit .btn')).bottom, dock: box(document.querySelector('#nav')).top }; });
+    return { W, cards: [...document.querySelectorAll('#dash > .wcell')].map(c => ({ w: box(c).width, top: Math.round(box(c).top), h: box(c).height })), edit: box(document.querySelector('#view .home-edit .btn')).bottom, dock: box(document.querySelector('#nav')).top }; });
   expect(r.cards).toHaveLength(4);
   expect(r.cards[0].top).toBe(r.cards[1].top); expect(Math.abs(r.cards[0].h - r.cards[1].h)).toBeLessThan(1);
   for (const c of r.cards.slice(0, 2)) { expect(c.w).toBeGreaterThan(r.W * .4); expect(c.w).toBeLessThan(r.W * .5); }
   for (const c of r.cards.slice(2)) expect(Math.abs(c.w - r.W)).toBeLessThan(1);
   expect(r.edit).toBeLessThan(r.dock);
-});
-
-test('quick splash on phones only', async ({ page }, info) => {
-  await page.route(/\.supabase\.co\//, r => r.abort());
-  await page.goto('/');
-  if (info.project.name === 'phone') {
-    await expect(page.locator('#qsplash')).toHaveCount(1);
-    await expect(page.locator('#qsplash')).toHaveCount(0, { timeout: 4000 });
-  } else {
-    await page.waitForTimeout(400);
-    await expect(page.locator('#qsplash')).toHaveCount(0);
-  }
-  await expect(page.locator('#f-auth')).toBeVisible();
 });
 
 test('Settings › About shows the version from package.json, marked as alpha', async ({ page }) => {
@@ -128,14 +115,14 @@ test('Settings › About shows the version from package.json, marked as alpha', 
   await expect(row).toContainText('Build ');
 });
 
-test('widget sizes are offered in Edit home and on an opened widget', async ({ page }) => {
+test('widget sizes are offered in editing Home and on an opened widget', async ({ page }) => {
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await page.click('[data-act="edit-home"]');
-  await page.waitForSelector('.wrow');
-  /* one for each widget on Home: Coach, Intensity, This month, Consistency */
-  await expect(page.locator('.wrow .wsz')).toHaveCount(4);
-  await page.keyboard.press('Escape');
+  /* one for each widget on Home: This week, Coach, Intensity, This month, Consistency, Recent sessions */
+  await expect(page.locator('#dash .wrz')).toHaveCount(6);
+  await expect(page.getByRole('button', { name: 'Size of Intensity: small' })).toBeVisible();
+  await page.click('.wbar-done');
   await page.goto('/w/month');
   await expect(page.locator('.wf-size')).toHaveCount(1);
 });
@@ -216,7 +203,7 @@ test('every theme paints its page background on one fixed layer, so the safe are
   }
 });
 
-test('phone: a compact greeting, so today’s card starts in the top 40% of the screen with its Start in reach, and Edit home stays clear of the + button', async ({ browser }, info) => {
+test('phone: a compact greeting, so the widgets start in the top 40% of the screen with the first whole above the dock, and Edit widgets stays clear of the + button', async ({ browser }, info) => {
   phoneOnly(info);
   for (const [width, height] of [[412, 915], [390, 844], [375, 667]]) {
     const page = await (await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })).newPage();
@@ -225,7 +212,7 @@ test('phone: a compact greeting, so today’s card starts in the top 40% of the 
     const m = await page.evaluate(() => {
       const r = el => el.getBoundingClientRect(), q = s => document.querySelector(s);
       const fab = [r(q('.nav-train')), ...(q('.nav-train .nl') ? [r(q('.nav-train .nl'))] : [])];
-      return { font: parseFloat(getComputedStyle(q('.hero .display')).fontSize), top: r(q('.td')).top, go: r(q('.td .btn')).bottom, dock: r(q('#nav')).top, vh: innerHeight, e: r(q('.home-edit .btn')).toJSON(), f: fab.map(x => x.toJSON()) };
+      return { font: parseFloat(getComputedStyle(q('.hero .display')).fontSize), top: r(q('#dash .wcell')).top, go: r(q('#dash .wcell')).bottom, dock: r(q('#nav')).top, vh: innerHeight, e: r(q('.home-edit .btn')).toJSON(), f: fab.map(x => x.toJSON()) };
     });
     const at = `${width}×${height}`;
     expect(m.font, at).toBeGreaterThanOrEqual(24); expect(m.font, at).toBeLessThan(40);

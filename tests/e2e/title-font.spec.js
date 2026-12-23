@@ -1,5 +1,5 @@
 // @ts-check
-/* Synergym Title, the titles' own face (the app's own letters, heavier and wider): served with the app (so it works offline and without Google Fonts), and
+/* Synergym Title, the titles' own face (the app's own letters, heavier and wider): served with the app (so it works offline, with no font service), and
    the way Home's name comes in when Home opens: brush, neon, katana or decode, a shuffled deck (src/lib/titlefx.js),
    on Home only */
 import { test, expect } from '@playwright/test';
@@ -20,9 +20,9 @@ const openHome = async page => {
 const settle = page => page.locator(NAME).evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
 
 test('titles are set in Synergym Title, served by the app itself', async ({ page }) => {
-  /* without Google Fonts the face still loads: it is the app's own file */
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
-  const font = page.waitForResponse(r => r.url().endsWith('/fonts/SynergymTitle.woff2'));
+  /* every face is the app's own file: nothing is asked of a font service */
+  const other = []; page.on('request', r => { if (/fonts\.(googleapis|gstatic)\.com/.test(r.url())) other.push(r.url()); });
+  const font = page.waitForResponse(r => r.url().endsWith('/fonts/title-1.woff2'));
   await login(page, new FakeSupabase(), 'A');
   expect((await font).status()).toBe(200);
   await tab(page, 'history').click();
@@ -30,7 +30,9 @@ test('titles are set in Synergym Title, served by the app itself', async ({ page
   expect(await style(page, '.h1', 'fontFamily')).toMatch(/^"?Synergym Title"?,/);
   /* one weight, never a faked bold */
   expect(await style(page, '.h1', 'fontSynthesisWeight')).toBe('none');
-  expect(await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('40px "Synergym Title"'); })).toBe(true);
+  expect(await page.evaluate(async () => (await Promise.all(['40px "Synergym Title"', '16px "Synergym Text"', '600 40px "Synergym Figures"', '40px "Synergym Mark"'].map(f => document.fonts.load(f, 'SYNERGM 12')))).map(l => l.length))).toEqual([1, 1, 1, 1]);
+  expect(await style(page, 'body', 'fontFamily')).toMatch(/^"?Synergym Text"?,/);
+  expect(other).toEqual([]);
 });
 
 test('Home brings the name in four ways, one per opening, each ending on the plain name', async ({ page }) => {

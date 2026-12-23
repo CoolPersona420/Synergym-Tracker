@@ -20,10 +20,8 @@ function setup() {
 
 test('a new session shows a dash and no chart until its first set is logged; the heading is one line with a live dot', async ({ page }) => {
   await login(page, setup(), 'A');
-  /* the day up next: on a phone it starts from the dock's button, which offers the days */
-  const fab = page.locator('.hero-cta [data-act="start-day"]');
-  if (await fab.isVisible()) await fab.click();
-  else { await page.locator('#nav .nav-train').click(); await page.locator('#sheet-body button', { hasText: 'Pull' }).first().click(); }
+  /* the day up next: the + button offers the days */
+  await page.locator('#nav .nav-train').click(); await page.locator('#sheet-body button', { hasText: 'Pull' }).first().click();
   await page.waitForSelector('.s-top');
   await expect(page.locator('#sint .n')).toHaveText('–');
   await expect(page.locator('#stier')).toHaveText('No sets yet');
@@ -48,11 +46,10 @@ test('a new session shows a dash and no chart until its first set is logged; the
   await expect(page.locator('#wave')).toBeHidden();
 });
 
-test('Home starts the day that is next; a blank session is in the start sheet, and called that', async ({ page }) => {
+test('the + button offers the day that is next first; a blank session is in the same sheet, and called that', async ({ page }) => {
   await login(page, setup(), 'A');
-  await expect(page.locator('.hero-cta .btn')).toHaveCount(1);
-  await expect(page.locator('.hero-cta .btn')).toHaveText(/^Start /);
   await page.locator('#nav .nav-train').click();
+  await expect(page.locator('.st-day.next')).toContainText('Pull');
   await expect(page.locator('[data-st-foot="0"]')).toHaveText('Blank session');
 });
 

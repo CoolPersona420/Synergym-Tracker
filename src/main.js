@@ -1043,9 +1043,9 @@ function renderNav() {
   }
 }
 /* A live session away from its page (phone): a bar of glass over the dock with what's next and the rest left, tapped or
-   swiped up to go back to it. Home has the session on its Today card, so there the round button stays instead. */
+   swiped up to go back to it. It takes the round button's place. */
 function drawMini(nav, a) {
-  let m = nav.querySelector(':scope > .mini'); const on = !!a && !['today', 'session'].includes(S.view);
+  let m = nav.querySelector(':scope > .mini'); const on = !!a && S.view !== 'session';
   document.body.classList.toggle('has-mini', on);
   if (!on) { if (m) m.remove(); return; }
   if (!m) {
@@ -1964,7 +1964,7 @@ const WIDGETS = {
       const aim = t => W.line(esc(t.e ? t.e.name : t.x.name), t.g ? shortTarget(t) : planText(t.x), z === 'l' && t.g ? plural(t.g.sets, 'set') : '', to('plan'));
       const rows = tl.length ? tl.slice(0, z === 'l' ? 4 : 3).map(aim) : [W.line('Recovery', rest, '', to('recovery')), W.line(gl || 'Goal', !g ? 'Set one' : g.status === 'no-data' ? 'Log it' : `${Math.round(g.progress * 100)}%`, '', to('goals'))];
       if (z === 'm') return { ...h, h: W.two(f + W.cap(/^.+?[.!?](?= |$)/.exec(why)?.[0] || why), W.box(rows.join(''))) };
-      return { ...h, h: W.top(f, why) + W.list(tl.length ? rows : rows.slice(0, 1)) + (g && g.status !== 'no-data' ? W.goal(`<b>${gl}</b>`, g.progress) : `<span class="wi-rows">${tl.length ? W.line('Recovery', rest, '', to('recovery')) : rows[1]}</span>`) }; }
+      return { ...h, h: W.top(f, why) + W.list(tl.length ? rows : rows.slice(0, 1)) + (g && g.status !== 'no-data' ? W.goal(`<b>${gl}</b>`, g.progress, to('goals')) : `<span class="wi-rows">${tl.length ? W.line('Recovery', rest, '', to('recovery')) : rows[1]}</span>`) }; }
   },
   intensity: {
     title: 'Intensity', size: 's', desc: 'How hard each training day was', opts: [[30, '30d'], [90, '90d'], [365, '1y']],
@@ -3158,7 +3158,7 @@ const HOW = `<div class="sh-h"><h3>How the numbers work</h3>${xBtn()}</div><div 
     <p><b>Coach: goals.</b> Your current max is the best estimate from your last three sessions of the lift (sets of 1–12 reps), or a one-rep max you saved in the last 6 weeks, eased off after 3+ weeks away. A realistic pace blends your own 12-week trend with typical gains for your level (about 1%, 0.5% or 0.2% a week for beginner, intermediate and advanced), at most twice the typical rate, slowing as the months go on. The likely date uses that pace; the range uses 1.5× and 0.6× of it. The plan runs 4-week blocks of three building weeks and a deload: Build (4×6 at 72.5–77.5% of your max) while the goal is over 10% away, Strength (5×3–4 at 80–85%) within 10%, Peak (heavy doubles and singles, then a test) within 3%.</p>
     <p><b>Linked sets.</b> Link two or more sets and Synergym names the structure: two exercises make a superset, three or more a giant set. On one exercise, falling weight is a drop set, the same weight a rest-pause set, anything else a pyramid. Rest starts after the last set of a group.</p>
     <p><b>Consistency.</b> Sessions per week against your weekly target, averaged over the last 8 full weeks (or since your first session). A week at or above target scores 100. The streak counts consecutive weeks on target. Rest days you mark on Home show on the heat map; on a rest day no session can be started until you undo it.</p>
-    <p><b>Consistency badge.</b> Six tiers from your consistency score, in two groups: rings (I to IV) for building the habit, medals (V and VI) for keeping it. I for any session; II at a score of 40; III at 60 over 3 full weeks; IV at 75 over 6; V at 85 over 8; VI for holding V ${HOLD} weeks in a row. It follows the score both ways and keeps your best tier on record. Tap the badge on Home for how it works.</p>
+    <p><b>Consistency badge.</b> Six tiers from your consistency score. I for any session; II at a score of 40; III at 60 over 3 full weeks; IV at 75 over 6; V at 85 over 8; VI for holding V ${HOLD} weeks in a row. It follows the score both ways and keeps your best tier on record. Tap the badge on Home for your tier’s page.</p>
     <p><b>This week.</b> Sessions since your week started (Monday unless you change it in Settings › Training), volume (weight × reps) against last week, and the lifts whose heaviest set beats your best from the four weeks before.</p>
     <p><b>Bodyweight.</b> One entry per day, from Settings or the Bodyweight widget. The change is your latest entry minus the first one in the range you’re viewing.</p>
     <p><b>Splits.</b> Home suggests the next training day of the split you used last, skipping rest days. Pick a different day from the Up next menu and the split carries on from there. A day marked “Same day as” the day before is a second session: it comes up next only on the day you trained the first, otherwise the split moves on to the next day.</p>
@@ -4954,7 +4954,6 @@ const ACT = {
   'w-opt': el => { const v = el.dataset.v; WOPT[el.dataset.id] = /^\d+$/.test(v) ? +v : v; try { localStorage.setItem('sg-wopt', JSON.stringify(WOPT)); } catch {} render(false); },
   'w-close': () => back(),
   'rest-today': () => setRestToday(true),
-  'rest-undo': () => setRestToday(false),
   'gap-pick': el => { S.gapSel = el.dataset.k; buzz(6); const g = $('#gap'), open = gapDays(); if (g && open.length) { g.outerHTML = gapHTML(open); $(`#gap [data-k="${S.gapSel}"].lb-d`)?.focus(); } },
   'gap-rest': el => gapRest([el.dataset.k]),
   'gap-all': () => { const open = gapDays(); if (open.length) gapRest(open); },

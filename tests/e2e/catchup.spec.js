@@ -1,5 +1,5 @@
-/* The catch-up: opened after days with nothing logged, Home asks about them. The greeting names them, the Up next
-   place shows the last seven days as the Logbook's calendar draws them with the open days outlined, and each can be
+/* The catch-up: opened after days with nothing logged, Home asks about them. The greeting names them, and under
+   it the last seven days are drawn as the Logbook's calendar draws them with the open days outlined, and each can be
    made a rest day or logged; ✕ puts it away until tomorrow, and Settings can turn it off. */
 import crypto from 'node:crypto';
 import { test, expect } from '@playwright/test';
@@ -51,7 +51,7 @@ test('after days with nothing logged, Home names them and outlines each; Rest da
   await expect(open).toHaveCount(3);
 });
 
-test('a tap picks another day; All rest marks every open day and Up next comes back', async ({ page }) => {
+test('a tap picks another day; All rest marks every open day and Home is itself again', async ({ page }) => {
   const fake = setup();
   await login(page, fake, 'A');
   await page.locator('#gap .lb-d.open').last().click();
@@ -60,7 +60,7 @@ test('a tap picks another day; All rest marks every open day and Up next comes b
   await page.locator('#gap [data-act="gap-all"]').click();
   await expect(page.locator('#gap')).toHaveCount(0);
   await expect.poll(() => [...(fake.profiles[0].rest_days || [])].sort()).toEqual([key(3), key(2), key(1)].sort());
-  await expect(page.locator('.hero-cta .what-pick')).toBeVisible();
+  await expect(page.locator('#dash .wcell').first()).toBeVisible();
   await expect(page.locator('#toast')).toContainText('3 days marked as rest');
   await expect(greeting(page)).not.toContainText(/blank/i);
 });
@@ -80,9 +80,9 @@ test('✕ puts it away until tomorrow; the Settings switch turns it off on this 
   await login(page, setup(), 'A');
   await page.locator('#gap [data-act="gap-x"]').click();
   await expect(page.locator('#gap')).toHaveCount(0);
-  await expect(page.locator('.hero-cta .what-pick')).toBeVisible();
+  await expect(page.locator('#dash .wcell').first()).toBeVisible();
   await page.reload();
-  await expect(page.locator('.hero-cta .what-pick')).toBeVisible();
+  await expect(page.locator('#dash .wcell').first()).toBeVisible();
   await expect(page.locator('#gap')).toHaveCount(0);
   /* the next day it asks again */
   await page.evaluate(k => localStorage.setItem('sg-gap-x', k), key(1));
@@ -95,7 +95,7 @@ test('✕ puts it away until tomorrow; the Settings switch turns it off on this 
   await sw.click();
   await expect(sw).toHaveAttribute('aria-pressed', 'false');
   await page.goto('/');
-  await expect(page.locator('.hero-cta .what-pick')).toBeVisible();
+  await expect(page.locator('#dash .wcell').first()).toBeVisible();
   await expect(page.locator('#gap')).toHaveCount(0);
 });
 
@@ -104,20 +104,20 @@ test('no question when every day is logged or rested, or once today is trained o
   /* every day logged or rested since the first session six days ago */
   let page = await browser.newPage();
   await login(page, setup({ sessions: [done(6), done(5), done(3), done(1)], restDays: [key(4), key(2)] }), 'A');
-  await expect(page.locator('.hero-cta .what-pick')).toBeVisible();
+  await expect(page.locator('#dash .wcell').first()).toBeVisible();
   await expect(page.locator('#gap')).toHaveCount(0);
   await page.close();
   /* trained today: Home shows today, the blank days wait for tomorrow */
   page = await browser.newPage();
   await login(page, setup({ sessions: [done(4), today()] }), 'A');
-  await expect(page.locator('.done-today')).toBeVisible();
+  await expect(greeting(page)).toContainText(/Push is done/i);
   await expect(page.locator('#gap')).toHaveCount(0);
   await expect(greeting(page)).not.toContainText(/blank/i);
   await page.close();
   /* rested today: the same */
   page = await browser.newPage();
   await login(page, setup({ restDays: [key(0)] }), 'A');
-  await expect(page.locator('[data-act="rest-undo"]')).toBeVisible();
+  await expect(greeting(page)).toContainText(/Rest day/i);
   await expect(page.locator('#gap')).toHaveCount(0);
   await page.close();
 });
@@ -125,13 +125,13 @@ test('no question when every day is logged or rested, or once today is trained o
 test('a first session yesterday asks about nothing before it; a live session keeps Home on the session', async ({ browser }) => {
   let page = await browser.newPage();
   await login(page, setup({ sessions: [done(1)] }), 'A');
-  await expect(page.locator('.hero-cta .what-pick')).toBeVisible();
+  await expect(page.locator('#dash .wcell').first()).toBeVisible();
   await expect(page.locator('#gap')).toHaveCount(0);
   await page.close();
   page = await browser.newPage();
   const live = { id: crypto.randomUUID(), name: 'Push', started_at: new Date(Date.now() - 6e5).toISOString(), ended_at: null, items: [{ id: 'l1', exId: bench.id, sets: [{ id: 'l1s', w: null, r: null, done: false }] }] };
   await login(page, setup({ sessions: [done(4), live] }), 'A');
-  await expect(page.locator('.hero-cta [data-act="resume"]').first()).toBeVisible();
+  await expect(page.locator('#gap')).toHaveCount(0); expect(await page.locator('#nav .mini, #nav .nav-train.live').count()).toBeGreaterThan(0);
   await expect(page.locator('#gap')).toHaveCount(0);
   await page.close();
 });

@@ -19,8 +19,8 @@ test('Home shows the coach; its page gives today’s call and targets inside the
   await login(page, fake, 'A');
   const card = page.locator('[data-w="coach"]');
   await expect(card).toContainText('Train');
-  /* the card's call (its rows open their own parts) */
-  await card.locator('.card-h').click();
+  /* the widget's call (its rows open their own parts) */
+  await card.locator('.wi-v').click();
   await expect(page).toHaveURL(/\/coach$/);
   await expect(page.locator('.co-hero')).toContainText('Train');
   /* on a phone the plan is the first tab; a computer shows the plan, goals and recovery all at once */
@@ -183,7 +183,7 @@ test('the Coach page fits a phone screen without scrolling, one tab at a time', 
   test.skip(info.project.name !== 'phone', 'phone layout');
   const fake = withSplit();
   await login(page, fake, 'A');
-  await page.locator('[data-w="coach"] .co-wc').click();
+  await page.locator('[data-w="coach"] .wi-v').click();
   await page.waitForSelector('.co-hero');
   const fits = () => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 2 || document.querySelector('.co-foot').getBoundingClientRect().top < innerHeight);
   expect(await fits()).toBe(true);
@@ -222,12 +222,15 @@ test('switching the coach off in Settings hides it everywhere, and on again brin
   await page.locator('.ts-open').click();
   await expect(page.locator('#tsheet .ts-coach')).toHaveCount(0);
   await page.locator('#tsheet .tsh-x').click();
-  /* Edit home doesn't offer it, and reordering keeps it saved for later */
+  /* the widget shelf doesn't offer it, and editing Home keeps it saved for later */
   await page.locator('[data-act="edit-home"]').click();
-  await expect(page.locator('.wrow[data-id="coach"]')).toHaveCount(0);
-  await page.locator('.wrow[data-id="month"] [data-wmv]').first().click();
-  await expect.poll(() => (fake.profiles[0].widgets || []).join(',')).toMatch(/^coach/);
-  await page.locator('#sheet-body [data-act="close"]').first().click();
+  await page.locator('.wbar-add').click();
+  await expect(page.locator('.wshelf [data-add]').first()).toBeVisible();
+  await expect(page.locator('.wshelf [data-add="coach"]')).toHaveCount(0);
+  await page.locator('.wbar-add').click();
+  await page.locator('[data-w="month"] .wrz').click();
+  await expect.poll(() => (fake.profiles[0].widgets || []).join(',')).toMatch(/coach.*month:m/);
+  await page.locator('.wbar-done').click();
   /* a session from the split: the plain rule (last 80×8 → 82.5×8), no coach note */
   await page.goto('/splits/' + fake.splits[0].id);
   await expect(page.locator('.co-band, .co-tip')).toHaveCount(0);
@@ -242,13 +245,13 @@ test('switching the coach off in Settings hides it everywhere, and on again brin
   await expect.poll(() => fake.profiles[0].coach_on).toBe(true);
   await expect(page.locator('.co-hero')).toBeVisible();
   await page.goto('/');
-  await expect(page.locator('#dash > [data-w]').first()).toHaveAttribute('data-w', 'coach');
+  await expect(page.locator('#dash > [data-w]').nth(1)).toHaveAttribute('data-w', 'coach');
 });
 
 test('on a phone the Coach opens full screen, with a close button that goes back', async ({ page }, info) => {
   const fake = withSplit();
   await login(page, fake, 'A');
-  await page.locator('[data-w="coach"] .co-wc').click();
+  await page.locator('[data-w="coach"] .wi-v').click();
   await expect(page).toHaveURL(/\/coach$/);
   const close = page.locator('.co-top [data-act="coach-close"]');
   if (info.project.name === 'phone') {
@@ -265,19 +268,20 @@ test('on a phone the Coach opens full screen, with a close button that goes back
   }
 });
 
-test('the Coach card on Home: the call, then recovery and goal, each opening its part; the next day is on the Today card, once', async ({ page }) => {
+test('the Coach widget on Home: the call, then the first lift and the goal; large, recovery too, each opening its part', async ({ page }) => {
   const fake = withSplit();
   fake.profiles[0].lift_goals = [{ id: 'g', exId: fake.exercises[0].id, kg: 110, at: Date.now() - 864e5, from: 90 }];
   await login(page, fake, 'A');
   const card = page.locator('[data-w="coach"]');
   await expect(card).toContainText('Train');
-  await expect(card.locator('.co-wr')).toHaveCount(2);
   /* the 110 kg goal puts bench in its Strength block: 4 reps at 80% of about 101 kg */
-  await expect(page.locator('.td')).toContainText('Push');
-  await expect(page.locator('.td-l li', { hasText: 'Bench Press' })).toContainText('80 × 4');
-  await expect(card.locator('.co-wr[data-k="recovery"]')).toContainText('weeks');
-  await expect(card.locator('.co-wr[data-k="goal"]')).toContainText('110');
-  await card.locator('.co-wr[data-k="goal"]').click();
+  await expect(card.locator('.wi-rw', { hasText: 'Bench Press' }).first()).toContainText('80 × 4');
+  await page.locator('[data-act="edit-home"]').click();
+  await card.locator('.wrz').click();
+  await expect(card).toHaveClass(/wz-l/);
+  await page.locator('.wbar-done').click(); await page.waitForTimeout(400);
+  await expect(card.locator('.wi-gl[data-t="goals"]')).toContainText('110');
+  await card.locator('.wi-gl[data-t="goals"]').click();
   await expect(page).toHaveURL(/\/coach\/goals$/);
   await expect(page.locator('.co-goal')).toContainText('110');
 });

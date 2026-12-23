@@ -4,7 +4,6 @@ test.use({ serviceWorkers: 'allow' });
 
 test('the app opens with no connection once it has been loaded', async ({ page, context }) => {
   await page.route(/\.supabase\.co\//, r => r.abort());
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   await page.goto('/');
   await page.waitForSelector('#f-auth');
   await page.waitForFunction(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!(r && r.active); }, null, { timeout: 15000 });
@@ -25,7 +24,6 @@ test('the app opens with no connection once it has been loaded', async ({ page, 
    version until the new files are there, then switches */
 test('a new release whose files are not there yet opens the last good version, then switches once they are', async ({ page, context }) => {
   await page.route(/\.supabase\.co\//, r => r.abort());
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   await page.goto('/');
   await page.waitForSelector('#f-auth');
   await page.waitForFunction(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!(r && r.active); }, null, { timeout: 15000 });
@@ -50,7 +48,6 @@ test('a new release whose files are not there yet opens the last good version, t
 
 test('without a service worker yet, a build file that fails to load is retried instead of leaving a blank page', async ({ page }) => {
   await page.route(/\.supabase\.co\//, r => r.abort());
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   let fails = 1;
   await page.route(/\/assets\/index-[^/]+\.js$/, r => fails-- > 0 ? r.fulfill({ status: 404, body: '' }) : r.continue());
   await page.goto('/');

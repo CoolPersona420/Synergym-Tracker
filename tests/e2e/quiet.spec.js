@@ -1,26 +1,26 @@
 /* The quiet look (0.8.0): one display face for titles and big numbers, everything else in the body face in sentence
-   case (no spaced-out mono capitals on labels, buttons or pills); no ornaments (no dot after a number, no triangle
+   case (no spaced-out capitals on labels, buttons or pills); no ornaments (no dot after a number, no triangle
    before a row); panels are solid paper and menus frosted, so nothing behind them can be read; nothing drifts behind the page; and
    the toast sits above the dock, clear of the buttons at the top. Phone and desktop. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
 
-/* every element on the page that is set in the mono face and turned to capitals by CSS */
-const monoCaps = page => page.evaluate(() => [...document.querySelectorAll('#view *, #nav *, #sheet *')]
-  .filter(e => e.offsetParent && e.textContent.trim() && /Geist Mono/.test(getComputedStyle(e).fontFamily) && getComputedStyle(e).textTransform === 'uppercase')
+/* every element on the page turned to capitals by CSS */
+const caps = page => page.evaluate(() => [...document.querySelectorAll('#view *, #nav *, #sheet *')]
+  .filter(e => e.offsetParent && e.textContent.trim() && getComputedStyle(e).textTransform === 'uppercase')
   .map(e => e.className || e.tagName));
 
-test('no mono capitals on Home, the Logbook, an exercise, Settings or a live session; buttons are sentence case', async ({ page }) => {
+test('no capitals on Home, the Logbook, an exercise, Settings or a live session; buttons are sentence case', async ({ page }) => {
   const data = benchHistory();
   await login(page, new FakeSupabase(data), 'A');
   for (const v of ['today', 'history', 'exercises', 'prefs']) {
     await page.locator(`#nav [data-v="${v}"]`).first().click();
     await page.waitForTimeout(700);
-    expect(await monoCaps(page), v).toEqual([]);
+    expect(await caps(page), v).toEqual([]);
   }
   await page.goto('/session/' + data.sessions[0].id);
   await expect(page.locator('.s-top')).toBeVisible();
-  expect(await monoCaps(page)).toEqual([]);
+  expect(await caps(page)).toEqual([]);
   const btn = await page.locator('#view .btn').first().evaluate(e => getComputedStyle(e).textTransform);
   expect(btn).toBe('none');
 });

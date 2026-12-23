@@ -28,7 +28,7 @@ test.describe('installed on an iPhone', () => {
   test('a swipe in from the left edge does nothing: the page stays, nothing moves, and Back still goes back', async ({ page }) => {
     const fake = new FakeSupabase(benchHistory());
     await login(page, fake, 'A');
-    await page.locator('[data-w="coach"] .co-wc').click();
+    await page.locator('[data-w="coach"] .wi-v').click();
     await expect(page).toHaveURL(/\/coach$/);
     await page.waitForTimeout(700);
     await down(page, 4);

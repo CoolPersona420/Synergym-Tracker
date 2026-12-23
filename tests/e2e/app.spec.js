@@ -15,9 +15,13 @@ const startEmptyWithBench = async page => {
 test('login shows Home with the week as a row of days', async ({ page }) => {
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
-  await expect(page.locator('.wk-strip')).toBeVisible();
-  await expect(page.locator('.wk-strip .wk-d')).toHaveCount(7);
-  await expect(page.locator('.wk-strip')).toHaveAttribute('aria-label', /This week: .* sessions/);
+  const week = page.locator('#dash [data-w="week"]');
+  await expect(week).toBeVisible();
+  await expect(week.locator('.wi-dy > span')).toHaveCount(7);
+  await expect(week.locator('.wi-dy .n')).toHaveCount(1);
+  await expect(week.locator('.wi-k')).toHaveText(/This week\d of 3/);
+  /* widgets first: no workout card and no Start on Home, the dock's + does that */
+  await expect(page.locator('#view [data-act="start-menu"], #view [data-act="start-day"], #view .td')).toHaveCount(0);
 });
 
 test('next-set suggestion: last 80×8 → try 82.5×8, and Use fills the targets', async ({ page }) => {

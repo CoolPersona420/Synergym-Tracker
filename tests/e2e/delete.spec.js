@@ -137,7 +137,7 @@ test('on a phone, swiping a row left shows Delete; a short swipe springs back, a
   const data = benchHistory(), fake = new FakeSupabase(data), [last, prev] = data.sessions;
   await login(page, fake, 'A');
   await page.goto('/history');
-  await page.waitForFunction(() => !document.getElementById('splash') && !document.getElementById('qsplash'));
+  await page.waitForFunction(() => !document.getElementById('splash') && !document.getElementById('opening'));
   const wrap = page.locator(`#hlist .rsw[data-sw="${last.id}"]`);
   await swipeRow(page, `#hlist .rsw[data-sw="${last.id}"] .row`, -30);
   await expect(wrap).not.toHaveClass(/sw-open/);
@@ -172,7 +172,7 @@ test('on a phone, the swiped row also has Edit: the session opens being edited, 
   const data = benchHistory(), fake = new FakeSupabase(data), last = data.sessions[0];
   await login(page, fake, 'A');
   await page.goto('/history');
-  await page.waitForFunction(() => !document.getElementById('splash') && !document.getElementById('qsplash'));
+  await page.waitForFunction(() => !document.getElementById('splash') && !document.getElementById('opening'));
   const wrap = page.locator(`#hlist .rsw[data-sw="${last.id}"]`);
   await swipeRow(page, `#hlist .rsw[data-sw="${last.id}"] .row`, -170);
   await expect(wrap).toHaveClass(/sw-open/);

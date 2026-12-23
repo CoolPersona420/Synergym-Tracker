@@ -10,22 +10,30 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
-## 0.9.0-alpha · 22 December 2026
+## 0.9.0-alpha · 23 December 2026
 
-- **Home opens with today's workout:** its lifts, what to aim for, about how long it takes, and one **Start**. Your week
-  sits above it as a row of days, and your widgets are below. The sideways carousel and its dots are gone.
+- **Your widgets, arranged like a phone's home screen:** Home is widgets first. Hold one to edit: drag it where you want
+  it, pull its corner to size it, take it off with the minus or add more from the shelf. Every widget is redrawn for its
+  three sizes, and there's always at least one. The + starts a workout.
+- **Six new tier emblems, and the app opens with yours:** the same wolf in every one, bare lines at Tier I, a gold crest
+  with fangs and gems at Tier VI, which floats. On a phone your tier's emblem comes together as the app opens and lands
+  as your badge: in full once a day, a short one after that. Tap the badge for your tier's page.
+- **Hold a tab and the glass opens:** the capsule under the tab grows into its menu, with what you'll likely want nearest
+  your thumb: rest today, your splits, your last lifts with their line, your last sessions, a backup. Slide along the
+  dock for the next tab's. In Settings' menu, slide over a theme and the app wears it; lift to keep it.
+- **New type:** one family, Mona Sans, in three cuts: reading, wide bold titles, and narrow figures for the big numbers.
+  The app serves it itself (87 KB in all), so nothing is asked of Google and it looks the same offline.
 - **Gestures:** swipe a set right to tick it or left to delete it (with **Undo**), hold an exercise's name for its menu,
   pull a session down to put it away, and swipe between a split's days. Everything a gesture does also has a button.
-- **A new dock:** a small glass capsule springs to the tab you tap. Press a tab for its name, slide along them and the
-  page turns under your finger, or hold one for a menu of what you'll likely want: today's workout, your splits, your last
-  lifts and sessions, the theme. Quick taps all count now, even while a page is still changing.
+- **A new dock:** a small glass capsule springs to the tab you tap. Press a tab for its name, or slide along them and the
+  page turns under your finger. Quick taps all count now, even while a page is still changing.
 - **Liquid and frosted glass:** the session bar, the small player and messages are clear glass with a fine rim of light that turns as you
   scroll and leans toward your finger. Menus, a chart's read-out and the pull-down hint are frosted. On Chrome the
   clear glass bends what's behind it; on iPhone it's frosted too, as Safari can't bend it.
 - **Sets come first in a session:** the big score is now one quiet line while you train, each set shows what you did
   **last time** beside it, the tick is a full 44 px, and an exercise's extras (tags, setup note, replace) live in one ⋯.
   Linking sets and making a session a deload moved to the session's ⋯.
-- **A session follows you:** on a phone, every other tab shows a small player over the dock with the next set and the
+- **A session follows you:** on a phone, every tab shows a small player over the dock with the next set and the
   rest left. Tap it or swipe it up to go back in.
 - **The Logbook reads by week:** This week, Last week, then dates, each with its sessions and volume, the day at the left
   of every row, and the week's name staying at the top as you scroll. One month is now under the **Date** filter.
@@ -33,8 +41,6 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
   and sliding along the line reads any session. The same line shows cardio minutes.
 - **Splits, a day at a time:** on a phone each day has a tab and fills the page. A day's ⋯ moves it, rests it, links its
   sets or joins it to the day before; a split's ⋯ shares, copies or deletes it.
-- **New titles:** in the app's own text face, heavier and wider, in a file less than half the
-  size of the old one. Two web fonts the app no longer uses are gone.
 - **Less of everything twice:** duplicate buttons on split cards, exercise rows and set rows are gone, each one still in
   its menu, along with the styling left over from parts that no longer exist.
 

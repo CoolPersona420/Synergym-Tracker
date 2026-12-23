@@ -28,15 +28,20 @@ const startButton = page => page.locator('#nav .nav-train');
 const dayMenu = async (page, card, label) => { await card.locator('[data-act="day-menu"]').click(); await page.locator('#sheet .menu button', { hasText: label }).click(); await expect(page.locator('#sheet')).toBeHidden(); };
 const noDayMenu = async (page, card, label) => { await card.locator('[data-act="day-menu"]').click(); await expect(page.locator('#sheet .menu button').first()).toBeVisible(); await expect(page.locator('#sheet .menu button', { hasText: label })).toHaveCount(0); await page.keyboard.press('Escape'); await expect(page.locator('#sheet')).toBeHidden(); };
 
-test('after training today, Home shows it as completed with the next day waiting', async ({ page }) => {
+/* the panel behind the date on Home: today's plan, then today's summary */
+const openToday = async page => { await page.locator('.ts-open').click(); await expect(page.locator('#tsheet')).toHaveClass(/is-open/); return page.locator('#tsheet'); };
+const closeToday = async page => { await page.locator('#tsheet .tsh-x').click(); await expect(page.locator('#tsheet')).toBeHidden(); };
+
+test('after training today, the day’s panel sums it up with the next day waiting', async ({ page }) => {
   const fake = setup();
   await login(page, fake, 'A');
-  const done = page.locator('.hero-cta .done-today');
-  await expect(done).toBeVisible();
-  await expect(done).toContainText('Completed today');
-  await expect(done).toContainText('3 sets');
-  await expect(done).toContainText('Pull, Day 2');
-  await expect(page.locator('.hero-cta [data-act="rest-today"]')).toHaveCount(0);
+  const sum = await openToday(page);
+  await expect(sum.locator('#tsh-title')).toHaveText('Today’s summary');
+  await expect(sum.locator('.ts-kv')).toContainText('1session');
+  await expect(sum.locator('.ts-kv')).toContainText('3sets');
+  await expect(sum.locator('.ts-next')).toContainText('Next time');
+  await expect(sum.locator('.ts-next')).toContainText('Pull');
+  await expect(sum.locator('[data-to="rest"], [data-to="start"]')).toHaveCount(0);
 });
 
 test('starting again the same day asks first; Not now logs nothing', async ({ page }) => {
@@ -60,10 +65,11 @@ test('starting again the same day asks first; Not now logs nothing', async ({ pa
   await expect.poll(() => fake.sessions.length).toBe(2);
 });
 
-test('Second session on Home starts straight away, no question asked', async ({ page }) => {
+test('after the question, a second session can be a blank one', async ({ page }) => {
   const fake = setup();
   await login(page, fake, 'A');
-  await page.click('.hero-cta [data-act="second"]');
+  await startButton(page).click();
+  await page.click('#sec-go');
   await expect(page.locator('#sheet-body h3')).toHaveText('Second session today');
   await page.locator('#sheet-body [data-st-foot]', { hasText: 'Blank session' }).click();
   await expect(page).toHaveURL(/\/session\//);
@@ -73,9 +79,11 @@ test('Second session on Home starts straight away, no question asked', async ({ 
 test('a planned second session is up next on the same day and starts without asking', async ({ page }) => {
   const fake = setup({ twice: true });
   await login(page, fake, 'A');
-  const cta = page.locator('.hero-cta');
-  await expect(cta.locator('.what-pick').first()).toContainText('Day 1 · 2nd session');
-  await expect(cta.locator('.dt-done')).toContainText('1st session done');
+  const plan = await openToday(page);
+  await expect(plan.locator('.ts-next')).toContainText('Later today');
+  await expect(plan.locator('.ts-day')).toContainText('Day 1 · 2nd session');
+  await expect(plan.locator('[data-to="start"]')).toBeVisible();
+  await closeToday(page);
   await startButton(page).click();
   await expect(page.locator('#sheet-body h3')).toHaveText('Second session today');
   const planned = page.locator('.st-day.next');
@@ -89,10 +97,11 @@ test('a planned second session is up next on the same day and starts without ask
 test('a second session not done that day is skipped: the split moves on to the next day', async ({ page }) => {
   const fake = setup({ twice: true, daysAgo: 1 });
   await login(page, fake, 'A');
-  const cta = page.locator('.hero-cta');
-  await expect(cta.locator('.what-pick').first()).toContainText('Day 2');
-  await expect(cta.locator('.what-pick').first()).toContainText('Pull');
-  await expect(cta).not.toContainText('2nd session');
+  const plan = await openToday(page);
+  await expect(plan.locator('.ts-day')).toContainText('Pull');
+  await expect(plan.locator('.ts-day')).toContainText('Day 2');
+  await expect(plan).not.toContainText('2nd session');
+  await closeToday(page);
   /* not trained today, so starting doesn't ask */
   await startButton(page).click();
   await expect(page.locator('#sheet-body h3')).toHaveText('Start a session');
@@ -128,20 +137,16 @@ test('moving a second session to the top makes it its own day', async ({ page })
   await expect.poll(() => fake.splits[0].days.some(d => d.same)).toBe(false);
 });
 
-test('two sessions today: View sessions lists both, and a third can\'t start', async ({ page }) => {
+test('two sessions today: the panel lists both, and a third can\'t start', async ({ page }) => {
   const fake = setup({ two: true });
   await login(page, fake, 'A');
-  const cta = page.locator('.hero-cta');
-  await expect(cta.locator('.done-today')).toContainText('2 sessions');
-  await expect(cta.locator('.done-today')).toContainText('6 sets');
-  await expect(cta.locator('.done-today b')).toHaveText(/^(Push \+ Pull|Pull \+ Push)$/);
-  await expect(cta.locator('[data-act="second"]')).toHaveCount(0);
-  await cta.locator('[data-act="today-sessions"]').click();
-  await expect(page.locator('#sheet-body h3')).toHaveText('Today’s sessions');
-  await expect(page.locator('#sheet-body .row')).toHaveCount(2);
-  await page.locator('#sheet-body .row').filter({ has: page.locator('.t', { hasText: /^Pull$/ }) }).click();
+  const sum = await openToday(page);
+  await expect(sum.locator('.ts-kv')).toContainText('2sessions');
+  await expect(sum.locator('.ts-kv')).toContainText('6sets');
+  await expect(sum.locator('.list .row')).toHaveCount(2);
+  await sum.locator('.list .row').filter({ hasText: 'Pull' }).first().click();
   await expect(page).toHaveURL(/\/session\//);
-  await expect(page.locator('#sheet')).toBeHidden();
+  await expect(page.locator('#tsheet')).toBeHidden();
   await page.goto('/');
   await startButton(page).click();
   await expect(page.locator('#sheet-body h3')).toHaveText('Done for today');
@@ -162,15 +167,13 @@ test('a split day can\'t be a third session of the same day', async ({ page }) =
 test('on a rest day no session can be started until the rest day is undone', async ({ page }) => {
   const fake = setup({ daysAgo: 1 });
   await login(page, fake, 'A');
-  await page.locator('.hero-cta [data-act="rest-today"]').click();
+  await (await openToday(page)).locator('[data-to="rest"]').click();
   await expect.poll(() => fake.profiles[0].rest_days?.length || 0).toBe(1);
   /* the start button turns into a moon and stars */
   await expect(startButton(page)).toHaveClass(/\brest\b/);
   await expect(startButton(page)).toHaveAttribute('aria-label', /Rest day/);
   await expect(startButton(page).locator('.nl')).toContainText('Rest day');
-  /* Home offers only Undo */
-  await expect(page.locator('.hero-cta [data-act="rest-undo"]')).toBeVisible();
-  await expect(page.locator('.hero-cta [data-act="start-menu"], .hero-cta [data-act="start-day"], .hero-cta [data-act="start"]')).toHaveCount(0);
+  await expect(page.locator('.hero h1.display')).toContainText('Rest day');
   /* the + button asks; Keep resting changes nothing */
   await startButton(page).click();
   await expect(page.locator('#sheet-body h3')).toHaveText('Today is a rest day');

@@ -1,6 +1,6 @@
 // @ts-check
-/* The consistency badge (src/lib/tier.js, src/ui/badge.js) on Home, the Consistency tile and its page; the sheet
-   that marks a change of tier; and Home's greeting line, made from the user's own numbers (src/lib/greeting.js) */
+/* The consistency badge (src/lib/tier.js, src/ui/badge.js) on Home, the Consistency tile and its page; the tier
+   page and the sheet that marks a change of tier; and Home's greeting line, made from the user's own numbers (src/lib/greeting.js) */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login } from './fake-supabase.js';
 
@@ -17,38 +17,61 @@ function history(weeks, per = 3) {
 }
 const openHome = async page => { await tab(page, 'history').click(); await expect(page.locator('.h1')).toHaveText(/Logbook/i); await tab(page, 'today').click(); await expect(page.locator('.hero')).toBeVisible(); };
 
-test('the badge shows the tier on Home, the Consistency tile and its page', async ({ page }) => {
+test('the badge shows the tier on Home, on its own page and on the Consistency page', async ({ page }) => {
   /* ten weeks on target: score 100 over 8 weeks, Tier V */
   await login(page, new FakeSupabase({ exercises: [ex], sessions: history(10), profile: { display_name: 'Alex' } }), 'A');
   const hb = page.locator('.hero-tier');
   await expect(hb).toHaveAttribute('aria-label', /Tier V\b/);
   await expect(hb.locator('svg.badge-art')).toHaveClass(/\bt5\b/);
-  await expect(hb.locator('.bd-sun')).toHaveCount(1);
-  await expect(page.locator('[data-w="consistency"] .badge-art')).toHaveCount(1);
-  /* the badge opens Consistency, where the tier, what's next and all six tiers are shown */
+  await expect(page.locator('[data-w="consistency"] .wi-k')).toContainText('Tier V');
+  /* the badge opens the tier page: the emblem, where it stands, what the next takes, and all six to look at */
   await hb.click();
+  const tp = page.locator('#sheet .tp');
+  await expect(tp.locator('.tp-n')).toHaveText('Tier V');
+  await expect(tp.locator('.tp-s')).toContainText('Score 100 over 8 weeks');
+  await expect(tp.locator('.tp-s')).toContainText(/Tier VI in \d+ weeks on target/);
+  await expect(tp.locator('.tp-big .medal.t5')).toHaveCount(1);
+  await expect(tp.locator('.tp-lad button')).toHaveCount(6);
+  await expect(tp.locator('.tp-lad button.ahead')).toHaveCount(1);
+  /* tiers are numbers, never named or called a rank */
+  await expect(tp).not.toContainText(/rank/i);
+  /* your weeks: the Consistency page has the tier, what's next, how it works and the six tiers */
+  await tp.locator('[data-act="tier-weeks"]').click();
   await expect(page).toHaveURL(/\/w\/consistency$/);
   const card = page.locator('.tier-card');
   await expect(card.locator('.tier-n')).toHaveText(/Tier V$/i);
   await expect(card.locator('.tier-s').first()).toContainText('Score 100 over 8 weeks');
   await expect(card.locator('.tier-x')).toContainText(/Tier VI in \d+ weeks on target/);
-  /* how it works, and the six tiers in their two groups */
-  await expect(card.locator('.tier-how')).toContainText('How it works');
   await expect(card.locator('.tier-how li')).toHaveCount(3);
   await expect(card.locator('.tier-how')).toContainText('3 sessions a week');
-  await expect(card.locator('.tier-g')).toHaveText([/^Rings/, /^Medals/]);
-  await expect(card.locator('.tier-list')).toHaveCount(2);
   await expect(card.locator('.tier-list li')).toHaveCount(6);
-  await expect(card.locator('.tier-list').last().locator('li')).toHaveCount(2);
   await expect(card.locator('.tier-list li.now')).toContainText('Tier V');
   await expect(card.locator('.tier-list li.ahead')).toHaveCount(1);
-  await expect(card.locator('.tier-art svg')).toHaveAttribute('aria-label', 'Consistency badge: Tier V');
-  /* opening the page, the badge puts itself together: V's medal turns in, its ring slams on, the wolf pops in and its
-     eyes open with a blink before blinking on their own */
-  const parts = () => card.locator('.tier-art svg').evaluate(s => ['.bd-sun', '.bd-frame', '.bd-wolf', '.bd-eyes'].map(q => getComputedStyle(s.querySelector(q)).animationName).join(' | '));
-  expect(await parts()).toBe('bd-medal | bd-slam | bd-pop | bd-wake, bd-blink');
-  /* Tier V's row on the page is still: only the badge at the top moves */
-  expect(await card.locator('.tier-list li.now .bd-frame').evaluate(el => getComputedStyle(el).animationName)).toBe('none');
+  /* only the badge at the top is live: the list's are still */
+  await expect(card.locator('.tier-art svg.live')).toHaveCount(1);
+  await expect(card.locator('.tier-list svg.live')).toHaveCount(0);
+});
+
+test('the tier page: a tier not earned says how and has no opening to play; a passed one can be played, and changes nothing', async ({ page }) => {
+  const fake = new FakeSupabase({ exercises: [ex], sessions: history(10), profile: { display_name: 'Alex' } });
+  await login(page, fake, 'A');
+  await page.locator('.hero-tier').click();
+  const tp = page.locator('#sheet .tp'), play = tp.locator('.tp-play');
+  await expect(play).toHaveText('Play its opening');
+  await tp.locator('.tp-lad [data-t="5"]').click();
+  await expect(tp.locator('.tp-n')).toHaveText('Tier VI');
+  await expect(tp.locator('.tp-s')).toContainText('to earn it');
+  await expect(play).toBeHidden();
+  await tp.locator('.tp-lad [data-t="2"]').click();
+  await expect(tp.locator('.tp-n')).toHaveText('Tier III');
+  await expect(tp.locator('.tp-s')).toContainText('past this one');
+  const kept = await page.evaluate(() => localStorage.getItem('sg-open'));
+  expect(kept).toMatch(/^4\|/);
+  await play.click();
+  await expect(page.locator('#opening .medal.t3')).toHaveCount(1);
+  await expect(page.locator('#opening')).toHaveCount(0, { timeout: 8000 });
+  expect(await page.evaluate(() => localStorage.getItem('sg-open'))).toBe(kept);
+  await expect(page.locator('.hero-tier svg.badge-art')).toHaveClass(/\bt5\b/);
 });
 
 test('missed weeks bring the badge down, and the best tier stays on record', async ({ page }) => {
@@ -85,27 +108,23 @@ test('a new tier is marked once, the old badge turning into the new; a drop is m
   await expect(sheet).toBeVisible({ timeout: 8000 });
   await expect(sheet.locator('.tu-t')).toHaveText(/Tier V/i);
   await expect(sheet.locator('.tu-t .sr')).toHaveText(/Up to/);
-  await expect(sheet.locator('.tu-art.up.to5')).toHaveCount(1);
-  await expect(sheet.locator('svg.badge-art.tu-old.t3')).toHaveCount(1);
-  await expect(sheet.locator('svg.badge-art.draw.live.t5')).toHaveCount(1);
-  await expect(sheet.locator('.tu-dir.up')).toBeVisible();
-  await expect(sheet.locator('.tu-s')).toHaveText('A medal, ringed in red.');
-  /* the eyes blink open, then blink on their own */
-  expect(await sheet.locator('.draw .bd-eyes').evaluate(el => getComputedStyle(el).animationName)).toBe('bd-wake, bd-blink');
+  /* the old emblem gives way (as it was) and the new one comes together */
+  await expect(sheet.locator('.md-was')).toHaveCount(1);
+  await expect(sheet.locator('.medal.t5')).toHaveCount(1);
+  await expect(sheet.locator('.md-was')).toHaveCount(0, { timeout: 5000 });
+  await expect.poll(() => sheet.locator('.md-wolf').first().evaluate(el => +getComputedStyle(el).opacity)).toBe(1);
   await sheet.locator('[data-act="close"]').last().click();
   await expect(sheet).toBeHidden();
   expect(await seen()).toBe('4');
   /* once only */
   await openHome(page); await page.waitForTimeout(1200);
   await expect(page.locator('#sheet .tier-up')).toHaveCount(0);
-  /* down: from VI to V, with a red arrow and no fuss */
+  /* down: from VI to V, with no fuss */
   await page.evaluate(uid => localStorage.setItem('sg-tier:' + uid, '5'), fake.uid);
   await openHome(page);
   await expect(sheet).toBeVisible({ timeout: 8000 });
   await expect(sheet).toHaveClass(/\bdown\b/);
   await expect(sheet.locator('.tu-t .sr')).toHaveText(/Down to/);
-  await expect(sheet.locator('.tu-art.down.to5 .tu-p')).toHaveCount(0);
-  await expect(sheet.locator('.tu-dir.down')).toBeVisible();
   await expect(sheet.locator('.tu-s')).toHaveText('Down from Tier VI. It comes back the way it came.');
   await expect(sheet.locator('button.solid')).toHaveText('Back to it');
   await sheet.locator('[data-act="close"]').last().click();
@@ -126,17 +145,18 @@ test('on a first look the tier is only remembered; with Reduce Motion the new ba
   await openHome(page);
   const sheet = page.locator('#sheet .tier-up');
   await expect(sheet).toBeVisible({ timeout: 8000 });
-  /* no old badge, no light; the new one whole, eyes open, nothing moving */
-  await expect(sheet.locator('.tu-old')).toBeHidden();
-  await expect(sheet.locator('.tu-fx')).toBeHidden();
-  const draw = sheet.locator('svg.badge-art.draw');
-  for (const sel of ['.bd-frame', '.bd-sun', '.bd-wolf', '.bd-eyes', '.bd-turn']) expect(await draw.locator(sel).first().evaluate(el => getComputedStyle(el).animationName), sel).toBe('none');
-  expect(await draw.locator('.bd-eyes').evaluate(el => getComputedStyle(el).transform)).toBe('none');
-  /* nor does it put itself together when its page opens */
-  await page.locator('#sheet .tier-up .btn').first().click();
+  /* no old badge; the new one whole, eyes open, nothing moving */
+  await expect(sheet.locator('.md-was')).toHaveCount(0);
+  await expect(sheet.locator('.medal.t5')).toHaveCount(1);
+  const still = l => l.evaluate(el => [el, ...el.querySelectorAll('*')].filter(e => e.getAnimations().length).length);
+  expect(await still(sheet.locator('.tp-big'))).toBe(0);
+  for (const sel of ['.md-wolf', '.md-eyes']) expect(await sheet.locator(sel).first().evaluate(el => getComputedStyle(el).opacity), sel).toBe('1');
+  /* nor does the tier page's, which has no opening to play */
+  await sheet.locator('[data-act="close"]').last().click(); await expect(page.locator('#sheet')).toBeHidden();
   await page.locator('.hero-tier').click();
-  const art = page.locator('.tier-card .tier-art svg');
-  for (const sel of ['.bd-frame', '.bd-sun', '.bd-wolf', '.bd-eyes']) expect(await art.locator(sel).evaluate(el => getComputedStyle(el).animationName), sel).toBe('none');
+  await expect(page.locator('#sheet .tp .medal.t5')).toHaveCount(1);
+  expect(await still(page.locator('#sheet .tp-big'))).toBe(0);
+  await expect(page.locator('#sheet .tp-play')).toHaveCount(0);
 });
 
 test('Home’s second line is made for you, fits one line, and changes as Home opens', async ({ page }) => {

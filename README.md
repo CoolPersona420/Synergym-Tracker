@@ -44,10 +44,10 @@
       judged as you type.
     </td>
     <td width="33%" valign="top">
-      <img src="docs/readme/f-today.webp" alt="Home: the week as a row of days, then today's workout with its lifts, targets and Start" width="100%">
-      <h3>Today, first</h3>
-      Home opens with today's workout: what to lift, what to aim for, and Start. Your week sits above it and your widgets
-      below.
+      <img src="docs/readme/f-today.webp" alt="Home: the greeting, the tier badge, and widgets for the week, the coach, intensity and the month" width="100%">
+      <h3>Your Home</h3>
+      Widgets, arranged as on a phone's home screen: hold one, drag it, pull its corner to size it. Your week, the coach's
+      call, records and more.
     </td>
     <td width="33%" valign="top">
       <img src="docs/readme/f-coach.webp" alt="The Coach: today's call and the next session's targets" width="100%">
@@ -86,12 +86,13 @@ fills up to the score, in ink. While you train, the score is one quiet line, so 
 
 ## Liquid Glass
 
-<img src="docs/readme/glass.webp" alt="Glass only where things float, in four themes: the session bar with a message above it, a session's menu on frosted glass, and the Logbook tab held down, its latest sessions in a frosted menu above the dock" width="100%">
+<img src="docs/readme/glass.webp" alt="Glass only where things float, in four themes: the session bar with a message above it, a session's menu on frosted glass, and the Logbook tab held down, the glass under it opened into its latest sessions" width="100%">
 
 Glass is only for what floats. The session bar, the small session player and messages are clear glass: on Android and
 computers (Chromium) it bends what lies behind it at the rim, like the edge of a thick lens. Each piece has a fine rim
 of light that turns with the page as you scroll and leans toward your finger, with a trace of colour at its edge, as cut
-glass has. The dock has one small capsule of it, under the tab you're on. What opens over the page for a moment is
+glass has. The dock has one small capsule of it, under the tab you're on; hold the tab and the capsule opens into its
+menu. What opens over the page for a moment is
 frosted, the page a soft blur behind it: a menu, the read-out as you slide along a chart, the hint as you pull Home down.
 Only these small pieces blur, never the whole screen, so it stays smooth.
 Everything else is solid, so nothing behind it shows through. A sheet, or a menu from a coloured button, is the colour of the button that opened
@@ -159,7 +160,7 @@ small preview of the app in its own colours, and a pick colours the whole app at
   type them, and each exercise page shows its heaviest set, most reps and best reps by weight.
 - **Logbook filters:** in the List, filter by date (presets or any range), split (deleted ones too), exercise, muscle
   group, tag and PR kind, combined with search (which matches tags too).
-- **A session in the background:** on a phone, every other tab shows a small player over the dock with the next set and
+- **A session in the background:** on a phone, every tab shows a small player over the dock with the next set and
   the rest left. Tap it or swipe it up to go back in; pulling the session down from the top puts it away.
 - **Today's plan / summary:** swipe Home down on a phone (or tap the date) and a panel comes down from the
   top, following the finger; swipe it up to close. It's today's plan until the day's training is done, then
@@ -183,38 +184,40 @@ small preview of the app in its own colours, and a pick colours the whole app at
   exercise** swaps it for another in the same place, keeping its sets, reps and link); start from a template,
   reorder days, and share by @username (an invitation, with an optional message, that the other person accepts,
   saving a copy to their splits, or declines; the sender sees each answer) or by link. On a phone its days sit a swipe apart, with a tab
-  for each. Home suggests the next day, or pick another from its card.
+  for each. The + offers the next day first, or pick another.
   **Calendar** adds a split's training days to the phone's own calendar as weekly events (an .ics file made on the
   device): pick the weekdays, a time and a reminder; each event's link (/go/…) opens that day's workout, started.
   A day can be marked "same day as" the one before for training twice a day (Day 1 · 2nd session).
   Up to six splits; deleting one keeps its sessions and their split name in the Logbook.
-- **Done for today:** after a finished session Home shows today as completed with the next day waiting;
+- **Done for today:** after a finished session Home's greeting says what you did and today's panel sums it up, the next day waiting;
   starting again that day asks first, unless the split plans a second session. Two sessions a day at most.
-- **Rest days:** mark today as a rest day on Home; the start button turns into a moon and stars, and no
+- **Rest days:** mark today as a rest day in today's plan, on the Coach page or by holding Home on the dock; the start button turns into a moon and stars, and no
   session can be started until the rest day is undone.
 - **Catch-up:** open the app after a day with nothing logged and Home asks about it: the greeting names the gap
-  ("Friday's blank", "3 days blank") and the place of today's workout shows the last seven days as the Logbook calendar draws
+  ("Friday's blank", "3 days blank") and under it are the last seven days as the Logbook calendar draws
   them, each blank day outlined with a red dot. **Rest day** marks the picked day as rest (with Undo), **Log Friday**
   opens Log a session for that day, a tap picks another day, and **All rest** marks them all. It looks back six days,
   never before the first session or during a live one; ✕ hides it until tomorrow, and **Settings › Training › Ask
   about days I didn't log** turns it off. It stores nothing new: rest days are the profile's existing `rest_days`,
   and the switch and ✕ are kept on the device.
-- **Home:** a greeting with your name, which comes in a different way each time Home opens (a brush stroke, neon, a katana cut or a decode, in a shuffled order), and a second line that pushes you on, made from your own numbers: last time's set to beat on today's first lift, your place in the week, your streak, a tier close at hand, your goal and experience (after training it names a new PR, a finished week or what's next); your consistency badge, top right; your week as a row of days; today's workout with its lifts, targets, about how long it takes and Start (once you've trained, today's session with its sets and volume), and widgets you choose and size: the coach, this week's summary, this month against last
+- **Home:** a greeting with your name, which comes in a different way each time Home opens (a brush stroke, neon, a katana cut or a decode, in a shuffled order), and a second line that pushes you on, made from your own numbers: last time's set to beat on today's first lift, your place in the week, your streak, a tier close at hand, your goal and experience (after training it names a new PR, a finished week or what's next); your consistency badge, top right; and your widgets, each in three sizes: this week as a row of days, the coach's call with your next lifts and targets, this month against last
   (how much stronger by each lift's best estimated 1RM, with sessions and volume against the same days; in a month's
   first five days it looks back at the month just gone),
   bodyweight trend, intensity, consistency (a year of it on a phone in two rows of half a year), volume, muscle focus, records, top lifts and your week's plan.
   Each grows out of its card to fill the screen, with more detail, and shrinks back into the card when you go back.
-- **Consistency badge:** a wolf in a medal, six tiers from I to VI, from your consistency score (your weekly target met
-  over your last 8 full weeks). The wolf wakes as you climb: asleep in a dotted ring at I, eyes open at II, red eyes at
-  III, red compass points at IV, a black medal ringed in red points at V, gold points on a red sun at VI. II comes at a
-  score of 40, III at 60 over 3 weeks, IV at 75 over 6, V at 85 over 8, and VI for holding V 26 weeks. Each tier moves
-  on a 6-second loop (the wolf breathes and blinks, light goes round, IV's compass points swing a quarter turn, the points turn
-  and light crosses the medal). When the tier changes, the old badge turns into the new one on Home, bigger the
-  higher it goes, with a green arrow up; a drop is quiet, with a red arrow, and the best tier stays on record. Tap
-  the badge for its page, where it puts itself together as its tier arrived (IV's compass spins in, V's medal turns
-  in, VI's sun rises): how it works, and the six tiers in two groups, rings (I to IV, building the habit) and
-  medals (V and VI, keeping it), each with what it takes. With Reduce Motion it stays still. Worked out from your sessions and target, so the account stores nothing new; each
-  device remembers the last tier it showed (`src/lib/tier.js`, `src/ui/badge.js`).
+  Hold one (or tap **Edit widgets**) to arrange them as on a phone's home screen: drag to move, pull the corner to size, the minus to
+  take one off, the shelf to add. There's always at least one (`src/ui/homeedit.js`, drawn by `src/ui/widgets.js`).
+- **Consistency badge:** six tiers from I to VI, from your consistency score (your weekly target met over your last 8 full
+  weeks). Every emblem is the logo's wolf, unchanged; the lower the tier, the simpler. Bare lines at I, the wolf in ink at
+  II with its eyes open, a black crest with red eyes at III, a ring, a ruby and red fangs at IV, more of each at V, and a gold
+  crest with diamonds, a crown and light behind it at VI, which floats. II comes at a score of 40, III at 60 over 3 weeks, IV at 75
+  over 6, V at 85 over 8, and VI for holding V 26 weeks. Tap the badge for your tier's page: the emblem comes together, with where you stand
+  and what the next takes, and all six to look at. **The app opens with it** on a phone: the emblem comes together, leaps up
+  and lands as the badge while its light falls into the + button. The higher the tier, the more there is to it; VI's starts in
+  the dark, torn open by three claws. It always follows the tier you have. When the tier changes, Home shows the old emblem giving way
+  to the new one; a drop is quiet, and the best tier stays on record. With Reduce Motion everything stays still. Worked
+  out from your sessions and target, so the account stores nothing new; each device remembers the last tier it showed
+  (`src/lib/tier.js`, `src/ui/badge.js`, `src/ui/opening.js`).
 - **Logbook:** one tab for every session, in History's old place on the dock and in the sidebar (and on the **L**
   key on a computer). A **Calendar | List** switch flips between a month calendar and the list of every session, and it
   opens on the one used last. Open a past session from either and Edit it (save as today's or update it); in
@@ -249,8 +252,7 @@ small preview of the app in its own colours, and a pick colours the whole app at
   grow out of their buttons. Pages change with the same fade and a small rise. Every panel opens at its button: it drops down
   from one near the top of the screen and rises from one near the bottom, and a question it asks opens in the same
   place. Menus and questions are compact, beside the button. Put away, it goes back into the button the same way,
-  and follows it if the page has moved. Home's day card becomes the day picker: its day, name and arrow fly into
-  their places in the picker and back, the day you picked landing in the card. A card on Home becomes its page: the
+  and follows it if the page has moved. A card on Home becomes its page: the
   card itself grows to fill the screen (a shared-element view transition), and shrinks back into it. Sections ease
   open and shut, switches and segmented controls stretch toward where they're going, and toasts rise in
   above the dock (`src/ui/liquid.js`). With Reduce motion or on a slow device there's no motion: panels just appear. Every iPhone counts as fast: Safari never says how fast a phone is, so the app no longer guesses from what
@@ -285,15 +287,15 @@ small preview of the app in its own colours, and a pick colours the whole app at
   the icons float over a band where the page fades into its colour, and a small glass capsule lies under the tab you're on,
   whose icon is drawn solid. Tap a tab and the capsule springs to it, stretching as it goes. Press one and its name rises out of the icon. Slide along them and
   the capsule goes with your finger; rest on a tab and the page turns to it while your finger is still down, and Back takes
-  you to where the slide began. Hold one for a menu of what you most likely want: today's workout, your splits, the last lifts and sessions, or the theme;
-  slide straight up onto a line to pick it. Taps count however quickly they come, even while a page is still changing. The dock stays put while you
+  you to where the slide began. Hold one and the glass under it opens into a menu of what you most likely want: rest today, your splits, the last lifts and
+  sessions, or a backup; slide up onto a line to pick it, or along the dock for the next tab's. Settings' menu tries a theme on while your finger is over it (`src/ui/holdmenu.js`). Taps count however quickly they come, even while a page is still changing. The dock stays put while you
   scroll, and so does the session bar; tapping the tab you're on glides back to the top. Every switch in the app (Units, Week starts on, the Logbook's
   Calendar | List, the Coach tabs and more) slides the same way. On Settings the + steps aside and the tabs spread
   into its place, all of it moving by transform so it stays smooth while the phone is busy. Changing tab is a morph
   fade: the page you leave fades out in a blink and the new one fades up into place (down, going back), so the two are
   never seen at once. There is no blur, so it stays light on a low-end phone (on a computer the sidebar holds still and only
   the page beside it moves). Everything opened on top (a widget,
-  the Coach, an exercise) rises in instead, its sections one after another. It has a quick opening splash, and the page stretches and springs back at the top and bottom like
+  the Coach, an exercise) rises in instead, its sections one after another. It opens with your tier's emblem (`src/ui/opening.js`): in full once a day, a short one after that, never with Reduce Motion, and a tap skips it. The page stretches and springs back at the top and bottom like
   iOS (native on iPhone, recreated on Android). Pages reached from another one have a back arrow at the top.
   - **Offline mode:** use it without an account, or take an account offline; going online merges and
     uploads (see below).
@@ -333,14 +335,14 @@ progression, more set types, warm-ups, muscle balance and more.
 - **Look:** spacing, type sizes and two-column splits follow the golden ratio (φ = 1.618); the scale and
   theme tokens are at the top of `src/style.css`, and the glass at the end: the card finish (light only) and Liquid Glass (its `--lg-*` tokens; the
   rim-bending maps are drawn in `src/ui/glass.js`).
-  The wolf mascot is the logo, the splash and the app icon
-  (`public/icon.svg` and the PNG icons). The wordmark is Teko Bold, slanted 12°. Titles, and your name on Home, are
-  in the app's own text face, heavier and wider: **Synergym Title** (`public/fonts/SynergymTitle.woff2`, self-hosted so it
-  works offline), made from Zen Kaku Gothic New Black and, like it, under the SIL Open Font License
-  (`SynergymTitle-OFL.txt`). On Home the name comes in as the page opens, a different way each time from a shuffled deck
+  The wolf mascot is the logo, the face of every tier's emblem and the app icon
+  (`public/icon.svg` and the PNG icons). The wordmark is Teko Bold, slanted 12°. Everything
+  else is one family, **Mona Sans**, in three cuts made for the app: **Synergym Text** to read, **Synergym Title** (heavier
+  and wider) for titles and your name on Home, and **Synergym Figures** (narrow) for big numbers and set lists. They are files
+  of the app (`public/fonts/`, 87 KB in all, under the SIL Open Font License in `OFL.txt`), so it asks nothing of a font
+  service and looks the same offline. On Home the name comes in as the page opens, a different way each time from a shuffled deck
   (`src/lib/titlefx.js`): a dry-brush stroke, a neon flicker, a katana cut or a decode, never on a refresh and not with
-  Reduce Motion. The rest is Zen Kaku Gothic New, big numbers Teko, and set lists
-  Geist Mono.
+  Reduce Motion.
 
 ## Run your own copy
 
@@ -442,11 +444,11 @@ Every release is tested on **Dev** before it goes live.
 | `src/main.js` | app state, screens, actions, saving and sync |
 | `src/lib/` | logic with no UI: the coach, progress suggestions, plates, bodyweight and weekly summary, data cleaning, export and import, profile mapping, offline storage and sync, error reports and stats |
 | `public/sw.js` | the service worker: the offline app shell |
-| `src/ui/` | brand and icons, themes, the login and open splashes, the user guide, and the gestures: the dock's press, slide and hold (`dockdrag.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`) and sets, and pulling a session down (`setswipe.js`), sliding along a trend (`scrub.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps and its rim of light (`glass.js`) |
+| `src/ui/` | brand and icons, themes, the tier emblems (`badge.js`) and the opening (`opening.js`), Home's widgets (`widgets.js`) and their editing (`homeedit.js`), the user guide, and the gestures: the dock's press, slide and hold (`dockdrag.js`) and the menu it opens (`holdmenu.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`) and sets, and pulling a session down (`setswipe.js`), sliding along a trend (`scrub.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps and its rim of light (`glass.js`) |
 | `src/data/` | starter split templates |
 | `android/twa/` | the Android app that wraps the live site (Trusted Web Activity); `public/.well-known/assetlinks.json` vouches for its signing key |
 | `android/bundled/` | the Android apps with the web app inside (Capacitor, `capacitor.config.json`), in two flavors: `local` (Synergym Local) and `offline` (Synergym Offline: its own package, name and manifest with no INTERNET permission, in `app/src/offline/`); `src/lib/native.js` adapts the page to them |
-| `android/offline.mjs` | Synergym Offline's front page at build time: `index.html` with `window.SYNERGYM_OFFLINE` set and the Latin subsets of the app's Google Fonts (OFL) copied inside, so it loads nothing from another host |
+| `android/offline.mjs` | Synergym Offline's front page at build time: `index.html` with `window.SYNERGYM_OFFLINE` set and a check that it loads nothing from another host |
 | `android/icons.sh`, `android/smoke.sh` | the apps' icons from `public/`, and the emulator check (it also checks that Synergym Offline has no INTERNET permission) |
 | `.github/workflows/android.yml` | builds the three APKs on every push to `dev` and `main`, opens them on an Android emulator, and on `main` publishes a release for a new version |
 
