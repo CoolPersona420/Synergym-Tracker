@@ -87,6 +87,11 @@ test('phone: the dock’s glass is a lens on its way to another tab, over icons 
   /* down: the plain capsule, in the middle of the tab, with nothing drawn over it */
   await expect(page.locator('#nav')).not.toHaveClass(/\bdk-lens\b/); await expect(page.locator('#nav .dz-r').last()).toHaveCSS('opacity', '0');
   expect(Math.abs(centre(await page.locator('#nav .dock-c s').boundingBox()) - centre(await box('exercises')))).toBeLessThan(1);
+  /* and it stays clean: the dark icons kept in the lens don't show as colours on it (the page under it here is plain) */
+  await page.waitForTimeout(900);
+  const tint = await page.evaluate(() => { const g = document.querySelector('#nav .dock-c s > .gl.on'), s = g && getComputedStyle(g);
+    return s ? [0, 1, 2, 3, 4, 5, 6, 7].map(i => s.getPropertyValue('--e' + i)).filter(c => { const [r, g, b, a = 1] = c.match(/[\d.]+/g).map(Number); return a > 0 && Math.max(r, g, b) < 60; }) : []; });
+  expect(tint).toEqual([]);
   /* under a finger too: the icons in it swell and part with the real ones */
   const a = await box('exercises'), b = await box('today'), y = a.y + a.height / 2;
   await page.mouse.move(centre(a), y); await page.mouse.down(); const slid = watchDock(page, 700);

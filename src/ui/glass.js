@@ -142,8 +142,9 @@ function note(hosts, done) {
   const id = ++noting, view = document.getElementById('view'); if (!view) return;
   const found = [], on = new Map(), jobs = [[view, found, true], ...hosts.map(h => { const l = []; on.set(h, l); return [h, l, false]; })];
   let job = null, walk = null;
-  /* on the page: not the glass itself, nor what is on it, nor anything else that stays put as the page moves */
-  const enter = e => (job[2] && e !== view && (e.matches(GLASSY) || getComputedStyle(e).position === 'fixed') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
+  /* on the page: not the glass itself, nor what is on it, nor anything else that stays put as the page moves. On the
+     dock's capsule, not the icons drawn in its lens (docklens.js) */
+  const enter = e => (e.matches('.dz') || (job[2] && e !== view && (e.matches(GLASSY) || getComputedStyle(e).position === 'fixed')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
   const some = () => {
     if (id !== noting) return;
     for (const t = performance.now(); performance.now() - t < 4;) {
