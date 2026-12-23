@@ -3,15 +3,15 @@
    - Press one: its name rises out of the icon.
    - Slide along them: the capsule goes with your finger, the icons under it swell a little and part, and the page
      changes with it once you rest on a tab; letting go opens the one you're on at once. A light tick marks each tab.
-   - Hold one: a menu of what you most likely want from it opens above the dock. Keep the finger down, slide onto a
-     line and let go to pick it, or let go and tap.
+   - Hold one: the glass under it opens into a menu of what you most likely want from it (holdmenu.js). Keep the finger
+     down, slide onto a line and let go to pick it, or let go and tap.
    The + beside the tabs is not part of this. The tabs and the capsule only ever move by transform (style.css, "the
    dock"), so nothing is laid out again while a finger moves. */
 const MAG = .3;      /* the tab under the finger grows to 1.3× */
 const REACH = 1.75;  /* how far the swell spreads each side, in tabs */
 const ROOM = 30;     /* px: the icon size the tabs part to make room for */
 const EDGE = 14;     /* px: the furthest the end tabs part outward (the + sits just past the last one) */
-const NAME = 170, HOLD = 450, REST = 130; /* ms: a press shows the name, a hold opens the menu, a rest while sliding turns the page */
+const NAME = 170, HOLD = 440, REST = 130; /* ms: a press shows the name, a hold opens the menu, a rest while sliding turns the page */
 
 /* how much a tab d tabs from the finger swells, 1 under it to 0 at REACH, on a smooth bell */
 export const swell = d => (d < REACH ? (1 + Math.cos(Math.PI * d / REACH)) / 2 : 0);
@@ -50,9 +50,9 @@ export function flow(nav, d) {
 /* the system's own easing for things settling into place (liquid.js): quick, then easing in, never past */
 const E_OUT = 'cubic-bezier(.2,.8,.2,1)', E_IN = 'cubic-bezier(.4,0,.6,1)';
 
-/* onPick(tab): open it. onSlide(tab, first): open it while the finger is still down (null: don't). onHold(tab): its
-   menu; rows: what in it can be slid onto. changing: whether a page change is running */
-export function dockDrag(nav, { enabled = () => true, onPick, onSlide = null, onHold = null, rows = '', buzz = () => {}, calm = () => false, changing = () => false }) {
+/* onPick(tab): open it. onSlide(tab, first): open it while the finger is still down (null: don't). menu: what
+   holding a tab opens (holdmenu.js). changing: whether a page change is running */
+export function dockDrag(nav, { enabled = () => true, onPick, onSlide = null, menu = null, buzz = () => {}, calm = () => false, changing = () => false }) {
   let g = null, dropUntil = 0, amt = 0, raf = 0, f = 0, cs = [], box = null, tip = null;
   const cells = () => [...nav.querySelectorAll('.nav-i')].filter(c => c.offsetWidth > 0);
   const openAt = () => cs.findIndex(t => t.classList.contains('on'));
@@ -137,29 +137,26 @@ export function dockDrag(nav, { enabled = () => true, onPick, onSlide = null, on
     clearTimeout(g.rest); g.rx = x; if (!onSlide) return;
     g.rest = setTimeout(() => { if (!g || !g.on || k === (g.sent ?? openAt())) return; const first = g.sent == null; g.sent = k; onSlide(cs[k], first); }, REST);
   };
-  const hold = k => { sink(); g.menu = true; keep(); buzz(12); onHold(cs[k]); };
+  const hold = k => { sink(); g.menu = true; keep(); menu.show(cs[k]); };
 
   nav.addEventListener('pointerdown', e => {
     if (g || e.button !== 0 || !enabled() || e.target.closest('.nav-train,.mini')) return;
     const c = cells(); if (c.length < 2) return;
+    /* a menu is open: a press on another tab brings its menu instead */
+    if (menu?.open) { const tab = e.target.closest('.nav-i'); if (!tab) return; cs = c; g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, menu: true }; keep(); menu.show(tab); return; }
     /* a new press while the last swell is still settling starts clean */
     if (amt) clear();
-    cs = c; g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, last: -1, t: 0, rest: 0, sent: null, menu: false, far: false, hit: null };
+    cs = c; g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, last: -1, t: 0, rest: 0, sent: null, menu: false, far: false };
     const k = cs.indexOf(e.target.closest('.nav-i')); if (k < 0) return;
-    g.t = setTimeout(() => { rise(k); if (onHold) g.t = setTimeout(hold, HOLD - NAME, k); }, NAME);
+    g.t = setTimeout(() => { rise(k); if (menu) { menu.charge(cs[k]); g.t = setTimeout(hold, HOLD - NAME, k); } }, NAME);
   });
   nav.addEventListener('pointermove', e => {
     if (!g || e.pointerId !== g.id) return;
     /* its menu is open and the finger still down: the line under it lights up */
-    if (g.menu) {
-      if (!g.far && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 12) return;
-      g.far = true; const h = document.elementFromPoint(e.clientX, e.clientY)?.closest(rows) || null;
-      if (h !== g.hit) { g.hit?.classList.remove('hot'); g.hit = h; if (h) { h.classList.add('hot'); buzz(5); } }
-      return;
-    }
+    if (g.menu) { if (g.far || Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > 8) { g.far = true; menu.track(e.clientX, e.clientY); } return; }
     if (!g.on) {
-      if (Math.abs(e.clientX - g.x0) < 8) { if (Math.abs(e.clientY - g.y0) > 14) { clearTimeout(g.t); sink(); } return; }
-      clearTimeout(g.t); g.on = true; keep();
+      if (Math.abs(e.clientX - g.x0) < 8) { if (Math.abs(e.clientY - g.y0) > 14) { clearTimeout(g.t); sink(); menu?.uncharge(); } return; }
+      clearTimeout(g.t); menu?.uncharge(); g.on = true; keep();
       /* the tabs hold their places while a finger is on them, whichever page it turns to (style.css: --sp) */
       const sp = getComputedStyle(nav).getPropertyValue('--sp').trim(); nav.style.setProperty('--sp', sp); nav.classList.toggle('wide', sp !== '0px');
       box = measure(); f = at(e.clientX); g.last = Math.round(f); light(g.last);
@@ -176,11 +173,11 @@ export function dockDrag(nav, { enabled = () => true, onPick, onSlide = null, on
   });
   const end = cancel => e => {
     if (!g || e.pointerId !== g.id) return;
-    const s = g; g = null; clearTimeout(s.t); clearTimeout(s.rest); sink();
+    const s = g; g = null; clearTimeout(s.t); clearTimeout(s.rest); sink(); if (!s.menu) menu?.uncharge();
     /* the click a slide or a hold ends with isn't a tap, wherever it lands: a finger's lands on what is under it by
        then, which after a hold is the shade behind the menu, and that would close it again */
     if (s.on || s.menu) dropUntil = performance.now() + 450;
-    if (s.menu) { if (s.hit) { s.hit.classList.remove('hot'); if (!cancel) s.hit.click(); } return; }
+    if (s.menu) { if (cancel) menu.hide(); else if (s.far) menu.lift(e.clientX, e.clientY); return; }
     if (!s.on) return;
     const k = Math.round(f), cell = cs[k], here = s.sent ?? openAt(), go = !cancel && cell && k !== here;
     cs.forEach(c => c.classList.remove('hot'));
@@ -220,7 +217,7 @@ export function dockDrag(nav, { enabled = () => true, onPick, onSlide = null, on
   nav.addEventListener('click', e => { const c = e.target.closest('.nav-i'); if (c && !c.classList.contains('on') && enabled()) bounce(c); });
   /* a right-click, or the keyboard's menu key, does what holding does; the menu a phone would open never shows */
   nav.addEventListener('contextmenu', e => {
-    const c = e.target.closest('.nav-i'); if (!c || !onHold || !(g || enabled())) return; e.preventDefault();
-    if (g) { if (!g.on && !g.menu) { clearTimeout(g.t); hold(cs.indexOf(c)); } } else if (enabled()) onHold(c);
+    const c = e.target.closest('.nav-i'); if (!c || !menu || !(g || enabled())) return; e.preventDefault();
+    if (g) { if (!g.on && !g.menu) { clearTimeout(g.t); hold(cs.indexOf(c)); } } else menu.show(c, { focus: true });
   });
 }

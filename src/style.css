@@ -1593,7 +1593,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   body:is(.on-prefs,.has-mini) .nav{--sp:calc(var(--xr) / 5);--st:.6s cubic-bezier(.4,0,.2,1) .42s}
   html.lite .nav{background:none}
   .nav-i{position:relative;z-index:1;flex:1 1 0;min-width:0;height:100%;padding:0;gap:0;display:grid;place-items:center;border-radius:999px;color:var(--muted);
-    translate:calc((var(--i) + .5) * var(--sp)) 0;transition:translate var(--st),color .3s,transform .2s var(--ease)}
+    translate:calc((var(--i) + .5) * var(--sp)) 0;transition:translate var(--st),color .3s,transform .2s var(--ease),opacity .3s}
   .nav-i[data-v="today"]{--i:0}.nav-i[data-v="splits"]{--i:1}.nav-i[data-v="exercises"]{--i:2}.nav-i[data-v="history"]{--i:3}.nav-i[data-v="prefs"]{--i:4}
   .nav-i:active{transform:scale(.88)}
   .nav-i .roll{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -1606,8 +1606,8 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   .nav-i:is(.on,.hot) .cut{stroke:var(--surface)}
   .nav-i:is(.on,.hot) circle.cut{fill:var(--surface);stroke:none}
   .nav-i:is(.on,.hot) .bar{stroke-width:3.1}
-  .nav.drag .nav-i.on:not(.hot) :is(.so,.cut,.bar){fill-opacity:0;stroke:currentColor;stroke-width:inherit}
-  .nav.drag .nav-i.on:not(.hot) circle.cut{fill:none}
+  .nav:is(.drag,.held) .nav-i.on:not(.hot) :is(.so,.cut,.bar){fill-opacity:0;stroke:currentColor;stroke-width:inherit}
+  .nav:is(.drag,.held) .nav-i.on:not(.hot) circle.cut{fill:none}
   /* the capsule: .dock-c spans the tabs' slots, <b> is one slot and stands on the tab you're on (--on, main.js and
      dockdrag.js), <s> is the capsule in its middle. On Settings it glides apart with the tabs, on their timing. All
      of it moves by transform, so a page being drawn behind it can't hold it up */
@@ -1625,12 +1625,12 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   /* sliding along the dock: the tabs swell and part (dockdrag.js) in the capsule under the finger, following it frame
      by frame, so the swell has no transition of its own */
   .nav.mag .nav-i{transition:translate var(--st),color .2s}
-  .nav.drag .nav-i.on:not(.hot){color:var(--dock-idle)}
+  .nav:is(.drag,.held) .nav-i.on:not(.hot){color:var(--dock-idle)}
   /* sliding, the tab's name has the space above the dock: the Start session hint and the mini player step out of its way */
   .nav.named :is(.nav-train .nl,.mini){opacity:0;transition-duration:.12s}
   /* sliding off Settings, the + waits until the tabs have closed up */
   .nav.wide .nav-train{opacity:0;visibility:hidden;transition:none}
-  .nav.drag .nav-i.hot{color:var(--ink)}
+  .nav:is(.drag,.held) .nav-i.hot{color:var(--ink)}
   /* the name of the tab under the finger floats above it. It comes out of the icon and goes back into it the way a
      panel comes out of its button (dockdrag.js): rising and growing from the icon, its words softening into focus,
      settling once without going past. Sliding on, it glides to the next tab on the same calm curve, its width follows
@@ -1675,6 +1675,36 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 @media (max-width:47.99rem) and (hover:hover){.nav-train:hover .nl{transform:none}}
 @media (prefers-reduced-motion:reduce){.nav-i,.nav-tip,.dock-veil,.dock-c,.dock-c > b,.nav-train,body:is(.on-prefs,.has-mini) .nav-train,body.in-full .nav-train,.nav-train .ring .ico{transition:none}}
 @media (prefers-reduced-motion:reduce){.nav{transition-duration:.01s}}
+
+/* ---------- holding a tab of the dock (src/ui/holdmenu.js): the page falls back into its own colour, most of all near the
+   dock, and the glass under the tab grows a neck and opens into a panel. It sits just under the dock's icons ---------- */
+#hold{position:fixed;inset:0;z-index:19;touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
+#hold.on{pointer-events:auto}
+.hm-dim{position:absolute;inset:0;opacity:0;transition:opacity .35s;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 38%,transparent),color-mix(in srgb,var(--bg) 78%,transparent) 62%)}
+.hm-glass,.hm-rim{position:absolute;left:0;right:0;bottom:0;width:100%;pointer-events:none}
+.hm-rim{height:auto;overflow:visible;fill:none;stroke-width:1.2}
+.hm-glass{background:color-mix(in srgb,var(--surface) 74%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);clip-path:path("M0 0Z")}
+html.lite .hm-glass{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+.hm-drop{position:absolute;border-radius:26px;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:0 22px 48px -10px rgba(0,0,0,.3),0 4px 14px -4px rgba(0,0,0,.16)}
+.is-dark .hm-drop{box-shadow:0 22px 48px -8px rgba(0,0,0,.75)}
+.on > .hm-dim{opacity:1}.on > .hm-drop{opacity:1;transition:opacity .4s .12s}
+.hm-list{position:absolute;visibility:hidden}.on > .hm-list{visibility:visible}
+.hm-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:50px;padding:0 14px;border:0;border-radius:18px;background:none;color:var(--ink);font:inherit;font-size:1rem;font-weight:550;text-align:left;white-space:nowrap;cursor:pointer;opacity:0;transform:translateY(12px)}
+.on > .hm-list .hm-row{opacity:1;transform:none;transition:opacity .26s calc(var(--n)*30ms + 60ms),transform .5s cubic-bezier(.22,1,.36,1) calc(var(--n)*30ms + 60ms)}
+.hm-row:focus-visible{outline-offset:-3px}
+.hm-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hm-row small{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;font-size:.84rem;font-weight:450;color:var(--muted)}
+.hm-g{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:var(--ink-2)}.hm-g .ico{position:static;width:20px;height:20px;color:inherit}
+.hm-row.main{font-weight:700}.main .hm-g{background:var(--ring);color:var(--ring-ink)}.main .hm-g .ico{width:17px;height:17px}
+.hm-day{flex:none;width:28px;text-align:center;font-size:.75rem;line-height:1.15;font-weight:450;color:var(--muted)}.hm-day b{display:block;font-size:1rem;font-weight:650;color:var(--ink)}
+.hm-pips{flex:none;display:flex;gap:5px}.hm-pips i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--ink) 20%,transparent)}.hm-pips .up{width:18px;border-radius:9px;background:var(--ring)}
+.hm-row.sw{height:60px;gap:0;justify-content:space-between;padding:0 6px}
+.sw button{display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;background:none;cursor:pointer;transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
+.sw button::before{content:"";grid-area:1/1;width:38px;height:38px;border-radius:50%;background:var(--a);box-shadow:inset 0 0 0 1px var(--lg-edge),0 1px 3px rgba(0,0,0,.14)}.sw button::after{content:"";grid-area:1/1;width:14px;height:14px;border-radius:50%;background:var(--b)}
+.sw button.on{transform:scale(1.18)}
+.hm-hl{position:absolute;left:0;right:0;top:0;height:50px;border-radius:18px;background:color-mix(in srgb,var(--ink) 9%,transparent);opacity:0;transition:transform .32s cubic-bezier(.3,1.35,.5,1),height .25s,opacity .15s}.hm-hl.on{opacity:1}
+.nav.held .dock-c{opacity:0}.nav.held .nav-i:not(.hot){opacity:.62}.nav.held .mini{opacity:0;pointer-events:none}.nav.held .nav-train .ring{transform:scale(.9);opacity:.62}
+@media (prefers-reduced-motion:reduce){#hold *{transition:none!important}}
 
 /* ---------- opening the app (src/ui/opening.js) ---------- */
 html:not(.qs) #opening.pre{display:none}
@@ -2426,7 +2456,7 @@ html.lite .rest-card.go .rc-t{animation:none}
 .fab{box-shadow:var(--key),var(--shadow);transition:transform .6s var(--spring),box-shadow .3s var(--ease)}
 .fab:active{transform:scale(.92);box-shadow:var(--key-down);transition-duration:.08s}
 .nav-i:active{transform:scale(.86);transition:transform .08s ease-out}
-.nav-train .ring{transition:transform .6s var(--spring)}
+.nav-train .ring{transition:transform .6s var(--spring),opacity .3s}
 .nav-train:active .ring{transform:scale(.88);transition-duration:.08s}
 /* the drop of ink (src/ui/tactile.js): it spreads from your finger and fades, like sumi on washi */
 @property --drop{syntax:'<length>';inherits:false;initial-value:0px}
@@ -2863,11 +2893,6 @@ html.refract{--fr-bg:color-mix(in srgb,var(--surface) 84%,transparent);--fr-blur
 :root.is-dark .sheet.pop:has(.sp:not(.lq-dye)) .scrim{background:rgba(0,0,0,.5)}
 /* a tab's menu (main.js: tabMenu): a name and its when on one line, close to the thumb. The line under a finger still
    held down lights up (dockdrag.js) */
-.menu.mt button{position:relative;flex-direction:row;align-items:baseline;justify-content:space-between;gap:14px;min-height:3rem;margin-inline:-10px;padding:.8rem 14px;border-radius:14px;border-bottom:0;transition:background .12s}
-.menu.mt button + button::before{content:"";position:absolute;inset:0 14px auto;height:1px;background:var(--line)}
-.menu.mt button > .muted{flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.menu.mt button.hot::before,.menu.mt button.hot + button::before{opacity:0}
-.menu.mt button.hot{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 
 /* ---- thick glass ---- */
 /* sheets: a pane of frosted glass; on phones and tablets it floats a little above the bottom edge */
