@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <img alt="Synergym on four phones: Home with the consistency badge, a live session with its intensity meter, the Logbook calendar and the Coach" src="docs/readme/hero.webp" width="100%">
+  <img alt="Synergym on four phones: Home with its widgets and the tier badge, the page of Tier VI with its emblem, a live session and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
 > **Version 0.9.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
@@ -38,7 +38,7 @@
 <table>
   <tr>
     <td width="33%" valign="top">
-      <img src="docs/readme/f-log.webp" alt="An exercise in a live session: last time and the target, sets, and a weight PR" width="100%">
+      <img src="docs/readme/f-log.webp" alt="An exercise in a live session: the target, the sets with what each was last time, and how many more reps you could do" width="100%">
       <h3>Log fast</h3>
       Last time's set beside each one and a target to beat. Swipe a set right to tick it, left to delete it. Records are
       judged as you type.
@@ -78,7 +78,7 @@
 ## Session intensity, as a meter
 
 <p align="center">
-  <img src="docs/readme/meter.gif" alt="Opening a session from the Logbook: its intensity counts up and the meter fills to 100" width="380">
+  <img src="docs/readme/meter.gif" alt="Opening a session from the Logbook: its intensity counts up and the meter fills to 96" width="380">
 </p>
 
 Every session gets a score for how hard it was against your best. Open one from the Logbook and the meter beside it
@@ -86,7 +86,7 @@ fills up to the score, in ink. While you train, the score is one quiet line, so 
 
 ## Liquid Glass
 
-<img src="docs/readme/glass.webp" alt="Glass only where things float, in four themes: the session bar with a message above it, a session's menu on frosted glass, and the Logbook tab held down, the glass under it opened into its latest sessions" width="100%">
+<img src="docs/readme/glass.webp" alt="Glass only where things float, in four themes: the session bar with the rest left, a session's menu on frosted glass, and the Exercises and Logbook tabs held down, the glass under each opened into its menu" width="100%">
 
 Glass is only for what floats. The session bar, the small session player and messages are clear glass: on Android and
 computers (Chromium) it bends what lies behind it at the rim, like the edge of a thick lens. Each piece has a fine rim

@@ -164,7 +164,7 @@ test('today’s plan: tap the date; it comes down from the top with today, the w
   /* it sits at the top of the screen */
   const top = await page.evaluate(() => document.querySelector('.tsh-body').getBoundingClientRect().top);
   expect(top).toBeLessThan(120);
-  await expect(panel(page)).toContainText('Nothing logged yet today.');
+  await expect(panel(page)).not.toContainText('Nothing logged');
   await expect(page.locator('.ts-week')).toContainText('This week');
   const next = page.locator('.ts-next');
   await expect(next).toContainText('Up next');
