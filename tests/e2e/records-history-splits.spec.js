@@ -95,7 +95,7 @@ test('six splits is the limit: new split asks to delete one; past sessions keep 
   fake.sessions[0].split_id = ids[5]; fake.sessions[0].split_day = 0;
   await login(page, fake, 'A');
   await page.goto('/splits');
-  await expect(page.locator('.mgroup').first()).toContainText('6 of 6');
+  await expect(page.locator('.gh').first()).toContainText('6 of 6');
   await page.locator('[data-act="new-split"]').first().click();
   await expect(page.locator('#sheet-body h3')).toHaveText('6 splits is the limit');
   await expect(page.locator('#sheet-body .sp-full .row')).toHaveCount(6);
@@ -103,7 +103,7 @@ test('six splits is the limit: new split asks to delete one; past sessions keep 
   await page.locator('#sheet-body .btn', { hasText: 'Delete' }).last().click();
   await expect.poll(() => fake.splits.length).toBe(5);
   await expect.poll(() => fake.profiles[0].split_archive && fake.profiles[0].split_archive[ids[5]]?.name).toBe('Plan 6');
-  await expect(page.locator('.mgroup').first()).toContainText('5 of 6');
+  await expect(page.locator('.gh').first()).toContainText('5 of 6');
   /* now there's room */
   await page.locator('[data-act="new-split"]').first().click();
   await expect(page.locator('#sheet-body h3')).toHaveText('New split');

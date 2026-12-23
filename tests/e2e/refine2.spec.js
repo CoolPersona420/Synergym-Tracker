@@ -72,7 +72,9 @@ test('Logbook rows: the score in the body face at the title size, its tag a smal
 });
 
 test('a split\'s rest days are small dots, its training days stay labelled chips', async ({ page }) => {
-  await login(page, setup(), 'A');
+  /* the split you're on is cards; the others show their week as a row */
+  const fake = setup(); fake.splits.push({ ...fake.splits[0], id: crypto.randomUUID(), name: 'Another' });
+  await login(page, fake, 'A');
   await page.goto('/splits');
   const bar = page.locator('.split-card .daybar').first();
   const rest = bar.locator('span.rest');
