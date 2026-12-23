@@ -42,21 +42,3 @@ export function bodyAt(fig, x, y) {
   }
   return null;
 }
-
-/* ---------- a day as one small figure (Splits) ----------
-   Drawn from the side that shows most of the day's sets. The outlines are on the page once (#fig-front, #fig-back) and
-   every figure points to them, with its shades as variables: a page of thirty costs little more than one. */
-const FRONT = new Set(['Chest', 'Quads', 'Core', 'Biceps']), BACK = new Set(['Back', 'Hamstrings', 'Glutes', 'Triceps', 'Calves']);
-export const DAY_FULL = 7;
-function outlines() {
-  if (typeof document === 'undefined' || document.getElementById('fig-front')) return;
-  const d = document.createElement('div'); d.setAttribute('aria-hidden', 'true');
-  d.innerHTML = `<svg width="0" height="0" style="position:absolute">${['front', 'back'].map(s => `<symbol id="fig-${s}" viewBox="${s === 'front' ? 90 : 814} 130 544 1230">${FIGURE[s].map(([p, o]) => `<path d="${o}" style="fill:var(--m-${p},var(--off))"/>`).join('')}</symbol>`).join('')}</svg>`;
-  document.body.append(d);
-}
-export function dayFigure(sets) {
-  outlines(); let f = 0, b = 0; const v = [];
-  for (const [p, a] of shade([...sets.keys()], sets)) if (a.n) v.push(`--m-${p}:color-mix(in srgb,var(--fc,var(--ink)) ${Math.round(28 + 72 * Math.min(1, a.n / DAY_FULL))}%,var(--fb,var(--surface)))`);
-  for (const [g, n] of sets) { if (FRONT.has(g)) f += n; else if (BACK.has(g)) b += n; }
-  return `<svg class="fig" viewBox="0 0 544 1230" aria-hidden="true" style="${v.join(';')}"><use href="#fig-${b > f ? 'back' : 'front'}"/></svg>`;
-}
