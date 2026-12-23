@@ -324,6 +324,9 @@ test('phone: the tab you are on is drawn solid, the others in outline, and slidi
   await page.waitForTimeout(900);
   const [x, y] = await at(page, 'history'), [x2] = await at(page, 'splits');
   await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move((x + x2) / 2, y, { steps: 6 }); await page.mouse.move(x2, y, { steps: 6 });
-  await expect.poll(solid).toEqual(['splits']);
-  await page.mouse.up();
+  /* under the glass it's the glass that shows it solid (docklens.js): the icons outside it are all in outline */
+  const inGlass = () => page.evaluate(() => { const g = document.querySelector('#nav .dock-c s').getBoundingClientRect(), mid = e => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; }, disc = [...document.querySelectorAll('#nav .dz-r')].pop();
+    return getComputedStyle(disc).opacity === '1' ? [...disc.querySelectorAll('.dz-i')].filter(i => mid(i) > g.left && mid(i) < g.right).map(i => i.style.getPropertyValue('--i')) : []; });
+  await expect.poll(inGlass).toEqual(['1']); await expect.poll(solid).toEqual([]);
+  await page.mouse.up(); await expect.poll(solid).toEqual(['splits']);
 });

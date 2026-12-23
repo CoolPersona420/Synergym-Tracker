@@ -52,6 +52,7 @@ import { medalHTML, badgeSVG, showMedal, mountTierDefs, initBadgeRest } from './
 import * as W from './ui/widgets.js';
 import { homeEdit } from './ui/homeedit.js';
 import { linePool, pickLine } from './lib/greeting.js';
+import { capAt, capOn, dockLens } from './ui/docklens.js';
 import { initGlass, glassWatch, glassLook, glint, initFringe } from './ui/glass.js';
 import { initLens, lensAt, lensRun, restOf } from './ui/lens.js';
 
@@ -1039,11 +1040,10 @@ function renderNav() {
   }
   /* the dock's capsule (phone), under the tab you're on: it springs to the next one (dockdrag.js moves it while a finger slides) */
   const at = ['today', 'splits', 'exercises', 'history', 'prefs'].indexOf(key);
-  let cap = nav.querySelector(':scope > .dock-c');
-  if (!cap) { nav.insertAdjacentHTML('afterbegin', '<i class="dock-c" aria-hidden="true"><b><s></s></b></i>'); cap = nav.firstElementChild; }
+  if (!nav.querySelector(':scope > .dock-c')) nav.insertAdjacentHTML('afterbegin', '<i class="dock-c" aria-hidden="true"><b><s><i class="rim"></i></s></b></i>');
   drawMini(nav, a);
   nav.classList.toggle('no-on', at < 0);
-  if (at >= 0 && !nav.classList.contains('drag')) { const was = cap.style.getPropertyValue('--on'); cap.style.setProperty('--on', at); if (was !== '' && !calm()) flow(nav, at - was); }
+  if (at >= 0 && !nav.classList.contains('drag')) { const was = capOn(nav); capAt(nav, at); if (was !== '' && !calm()) flow(nav, at - was); }
   /* the tabs are kept too, so they can glide when the dock stretches; only which one is on changes */
   const sig = coachOn() ? 'coach' : '-', tabs = [...nav.querySelectorAll(':scope > .nav-i')];
   if (nav.dataset.sig === sig && tabs.length) {
@@ -1052,6 +1052,7 @@ function renderNav() {
       if (o) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }
   } else { buildTabs(nav, fab, it); nav.dataset.sig = sig; }
+  dockLens(nav);
   /* split invitations waiting for an answer: a count on the Splits tab */
   const st = nav.querySelector(':scope > .nav-i[data-v="splits"]'), n = invites().length;
   if (st) { let b = st.querySelector('.nav-badge'); if (n && !b) { b = document.createElement('span'); b.className = 'nav-badge'; b.setAttribute('aria-hidden', 'true'); st.append(b); }

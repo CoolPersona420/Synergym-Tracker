@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.9.0 alpha" src="https://img.shields.io/badge/version-0.9.0_alpha-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.10.0 alpha" src="https://img.shields.io/badge/version-0.10.0_alpha-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with its widgets and the tier badge, Consistency with the emblem of Tier VI, a live session and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.9.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.9.0-alpha`)
+> **Version 0.10.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.10.0-alpha`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -93,9 +93,10 @@ computers (Chromium) it bends what lies behind it at the rim, like the edge of a
 of light that turns with the page as you scroll and leans toward your finger, with a trace of colour at its edge, as cut
 glass has. And it answers to what is really there: the rim takes its colours from the page as it's drawn beside it, on it
 and under it, so the red +, a ticked set or a chart's bar sliding past lights the edge it passes (`src/ui/glass.js`).
-The dock has one small capsule of it, under the tab you're on; hold the tab and the capsule opens into its menu.
-Every switch is glass too, on iPhone as well: tap or slide one and its thumb lifts into a lens over the words it crosses,
-which grow in the middle and bend in at the rim, then sets down on your choice (`src/ui/lens.js`). What opens over the page for a moment is
+The dock has one small capsule of it, under the tab you're on. On its way to another tab, or under your finger, it lifts
+into a lens: the icons it passes fill in, grow in the middle and bend in at the rim, then it sets down (`src/ui/docklens.js`).
+Hold the tab and the capsule opens into its menu. Every switch is the same glass over its words (`src/ui/lens.js`). Both
+are drawn by the app itself, so they bend on iPhone as well. What opens over the page for a moment is
 frosted, the page a soft blur behind it: a menu, the read-out as you slide along a chart, the hint as you pull a session away.
 Only these small pieces blur, never the whole screen, so it stays smooth.
 Everything else is solid, so nothing behind it shows through. A sheet, or a menu from a coloured button, is the colour of the button that opened
@@ -189,9 +190,9 @@ small preview of the app in its own colours, and a pick colours the whole app at
   device): pick the weekdays, a time and a reminder; each event's link (/go/…) opens that day's workout, started.
   A day can be marked "same day as" the one before for training twice a day (Day 1 · 2nd session).
   Up to six splits; deleting one keeps its sessions and their split name in the Logbook.
-- **Done for today:** after a finished session Home's greeting says what you did and today's panel sums it up, the next day waiting;
+- **Done for today:** after a finished session Home's greeting says what you did, and the Coach's plan has the next day waiting;
   starting again that day asks first, unless the split plans a second session. Two sessions a day at most.
-- **Rest days:** mark today as a rest day in today's plan, on the Coach page or by holding Home on the dock; the start button turns into a moon and stars, and no
+- **Rest days:** mark today as a rest day under the +, on the Coach page or by holding Home on the dock; the start button turns into a moon and stars, and no
   session can be started until the rest day is undone.
 - **Catch-up:** open the app after a day with nothing logged and Home asks about it: the greeting names the gap
   ("Friday's blank", "3 days blank") and under it are the last seven days as the Logbook calendar draws
@@ -285,7 +286,7 @@ small preview of the app in its own colours, and a pick colours the whole app at
 - **Phone app:** install it to the Home Screen (the login page's **Install the app** shows how on each device, or opens the browser's own install prompt). It opens without a connection and never zooms. A floating dock
   holds the five tabs (Home, Splits, Exercises, Logbook, Settings), with the + session button beside it. It has no bar:
   the icons float over a band where the page fades into its colour, and a small glass capsule lies under the tab you're on,
-  whose icon is drawn solid. Tap a tab and the capsule springs to it, stretching as it goes. Press one and its name rises out of the icon. Slide along them and
+  whose icon is drawn solid. Tap a tab and the capsule springs to it, a lens over the icons on its way. Press one and its name rises out of the icon. Slide along them and
   the capsule goes with your finger; rest on a tab and the page turns to it while your finger is still down, and Back takes
   you to where the slide began. Hold one and the glass under it opens into a menu of what you most likely want: rest today, your splits, the last lifts and
   sessions, or a backup; slide up onto a line to pick it, or along the dock for the next tab's. Settings' menu tries a theme on while your finger is over it (`src/ui/holdmenu.js`). Taps count however quickly they come, even while a page is still changing. The dock stays put while you
@@ -444,7 +445,7 @@ Every release is tested on **Dev** before it goes live.
 | `src/main.js` | app state, screens, actions, saving and sync |
 | `src/lib/` | logic with no UI: the coach, progress suggestions, plates, bodyweight and weekly summary, data cleaning, export and import, profile mapping, offline storage and sync, error reports and stats |
 | `public/sw.js` | the service worker: the offline app shell |
-| `src/ui/` | brand and icons, themes, the login splash (`splash.js`), the tier emblems (`badge.js`) and the opening they play (`opening.js`), Home's widgets (`widgets.js`) and their editing (`homeedit.js`), the user guide, and the gestures: the dock's press, slide and hold (`dockdrag.js`) and the menu it opens (`holdmenu.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`) and sets, and pulling a session down (`setswipe.js`), sliding along a trend (`scrub.js`), the pull-down today panel (`toppanel.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps and its rim of light (`glass.js`) |
+| `src/ui/` | brand and icons, themes, the login splash (`splash.js`), the tier emblems (`badge.js`) and the opening they play (`opening.js`), Home's widgets (`widgets.js`) and their editing (`homeedit.js`), the user guide, and the gestures: the dock's press, slide and hold (`dockdrag.js`) and the menu it opens (`holdmenu.js`), the ink-drop button press (`tactile.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`) and sets, and pulling a session down (`setswipe.js`), sliding along a trend (`scrub.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps and its rim of light (`glass.js`), and its lenses, on switches (`lens.js`) and on the dock (`docklens.js`) |
 | `src/data/` | starter split templates |
 | `android/twa/` | the Android app that wraps the live site (Trusted Web Activity); `public/.well-known/assetlinks.json` vouches for its signing key |
 | `android/bundled/` | the Android apps with the web app inside (Capacitor, `capacitor.config.json`), in two flavors: `local` (Synergym Local) and `offline` (Synergym Offline: its own package, name and manifest with no INTERNET permission, in `app/src/offline/`); `src/lib/native.js` adapts the page to them |

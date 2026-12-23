@@ -1612,17 +1612,47 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   .nav-i:is(.on,.hot) .cut{stroke:var(--surface)}
   .nav-i:is(.on,.hot) circle.cut{fill:var(--surface);stroke:none}
   .nav-i:is(.on,.hot) .bar{stroke-width:3.1}
-  .nav:is(.drag,.held) .nav-i.on:not(.hot) :is(.so,.cut,.bar){fill-opacity:0;stroke:currentColor;stroke-width:inherit}
-  .nav:is(.drag,.held) .nav-i.on:not(.hot) circle.cut{fill:none}
+  .nav:is(.drag,.held,.dk-lift) .nav-i.on:not(.hot) :is(.so,.cut,.bar){fill-opacity:0;stroke:currentColor;stroke-width:inherit}
+  .nav:is(.drag,.held,.dk-lift) .nav-i.on:not(.hot) circle.cut{fill:none}
   /* the capsule: .dock-c spans the tabs' slots, <b> is one slot and stands on the tab you're on (--on, main.js and
      dockdrag.js), <s> is the capsule in its middle. On Settings it glides apart with the tabs, on their timing. All
      of it moves by transform, so a page being drawn behind it can't hold it up */
-  .dock-c{display:block;position:absolute;z-index:0;inset:0 calc(6px + var(--xr)) 0 6px;pointer-events:none;translate:calc((var(--on,0) + .5) * var(--sp)) 0;transition:translate var(--st)}
-  .dock-c > b{position:absolute;inset:0 auto 0 0;width:20%;display:grid;place-items:center;transform:translateX(calc(var(--on,0) * 100%)) scale(var(--cs,1));transition:transform .5s var(--mf-open)}
-  .dock-c s{position:relative;flex:none;width:3.4rem;height:2.625rem;border-radius:999px;background:var(--lg-lens);box-shadow:var(--lg-lens-rim)}
+  .dock-c{display:block;position:absolute;z-index:0;inset:0 calc(6px + var(--xr)) 0 6px;pointer-events:none;translate:calc((var(--on) + .5) * var(--sp)) 0;transition:translate var(--st)}
+  .dock-c > b{position:absolute;inset:0 auto 0 0;width:20%;display:grid;place-content:center;transform:translateX(calc(var(--on) * 100%));transition:transform .5s var(--mf-open)}
+  .dock-c s{position:relative;flex:none;width:3.4rem;height:2.625rem;border-radius:999px;background:var(--lg-lens);box-shadow:var(--lg-lens-rim);transition:scale .34s var(--mf-open)}
   .no-on .dock-c{display:none}
   .nav.drag .dock-c{transition:none}
-  .nav.drag .dock-c > b{--cs:1.16;transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+  .nav.drag .dock-c > b{transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+  .nav:is(.drag,.dk-lift) .dock-c s{scale:1.16;transition-duration:.16s}
+  /* the capsule as a lens, on its way over the icons and under a finger (src/ui/docklens.js): .dk-lift while it's lifted,
+     .dk-lens until it's down (names of their own: a class other parts use too would have them all looked at again). One disc on another, from the rim (.dz-r) to the middle; in each, the frost (.dz-p, which clears
+     as it lifts) and the icons again, solid (.dz-s): moved back by what the capsule is moved on, so they stand still
+     while the glass goes over them, and sized by --m. (scale is never in a rule with transform: the build would fold
+     them into one) */
+  .dz{display:none}
+  html.lens-on .dz{display:block;position:absolute;inset:0;border-radius:inherit}
+  .dz > i{position:absolute;inset:0;border-radius:999px}
+  .nav.dk-lens .dock-c{z-index:2}
+  .nav.dk-lens .dz > .dz-r{opacity:1;transition:none}
+  /* what the finger is on is solid only as far as the glass covers it */
+  .nav.drag.dk-lens .nav-i.hot{color:var(--dock-idle)}
+  .nav.drag.dk-lens .nav-i.hot :is(.so,.cut,.bar){fill-opacity:0;stroke:currentColor;stroke-width:inherit}
+  .nav.drag.dk-lens .nav-i.hot circle.cut{fill:none}
+  .dz .dz-r{overflow:hidden;background:var(--bg);color:var(--ink);opacity:0;transition:opacity .16s}
+  .dz .dz-r:nth-child(2){color:color-mix(in srgb,var(--ink) 80%,#ff8c5e)}.dz .dz-r:nth-child(3){color:color-mix(in srgb,var(--ink) 86%,#5aa2ff)}
+  .dz-p{position:absolute;inset:0;background:var(--lg-lens);transition:opacity .3s}
+  .dz-s{position:absolute;left:50%;top:50%;width:20cqi;height:2.625rem;margin:-1.3125rem 0 0 -10cqi;transform:translateX(calc(var(--on) * -100%));transition:transform .5s var(--mf-open),scale .34s var(--mf-open),translate var(--st)}
+  .dz .dz-s{translate:calc(var(--on) * -1 * var(--sp)) 0}
+  .dz-i{position:absolute;inset:0;left:calc(var(--i) * 100%);width:100%;display:grid;place-items:center;translate:calc(var(--i) * var(--sp)) 0;transition:translate var(--st)}
+  .dz-i > b{width:25px;height:25px;background:currentColor;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+  .nav.dk-lift .dz-p{opacity:.12;transition-duration:.14s}
+  .nav.dk-lift .dz-s{scale:calc(var(--m) / 1.16);transition:transform .5s var(--mf-open),scale .16s,translate var(--st)}
+  .nav.drag .dz-s{scale:calc(var(--md) / 1.16);transition:transform .16s cubic-bezier(.2,.8,.2,1),scale .16s}
+  .nav.drag .dz-i{transition:none}
+  /* the light in it: across its top and gathered at its foot, faint at rest and bright once lifted, over a deeper shadow */
+  .dz .dz-h{opacity:.5;transition:opacity .3s;box-shadow:inset 0 1px 1px rgba(255,255,255,.5),inset 0 -7px 9px -7px rgba(255,255,255,.55),inset 0 6px 8px -7px rgba(255,255,255,.4)}
+  .dz .dz-d{opacity:0;transition:opacity .3s;box-shadow:0 9px 20px -6px rgba(0,0,0,.34),0 2px 5px -1px rgba(0,0,0,.14)}
+  .nav.dk-lift .dz :is(.dz-h,.dz-d){opacity:1;transition-duration:.14s}
   /* with no dot, the tab you're on is told by its icon alone. The others take the theme's muted colour eased a fifth
      toward the page: in every theme that keeps them 3:1 or more on the band, and the tab you're on 2.3:1 or more
      apart from them (tests/e2e/dock.spec.js checks each theme) */
@@ -1631,7 +1661,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   /* sliding along the dock: the tabs swell and part (dockdrag.js) in the capsule under the finger, following it frame
      by frame, so the swell has no transition of its own */
   .nav.mag .nav-i{transition:translate var(--st),color .2s}
-  .nav:is(.drag,.held) .nav-i.on:not(.hot){color:var(--dock-idle)}
+  .nav:is(.drag,.held,.dk-lift) .nav-i.on:not(.hot){color:var(--dock-idle)}
   /* sliding, the tab's name has the space above the dock: the Start session hint and the mini player step out of its way */
   .nav.named :is(.nav-train .nl,.mini){opacity:0;transition-duration:.12s}
   /* sliding off Settings, the + waits until the tabs have closed up */
@@ -2803,7 +2833,9 @@ html.refract :is(.transport,.mini,#toast)::before{background:color-mix(in srgb,v
 .gl.on{opacity:1}
 :is(.dock-c s,.nav-train .ring) > .gl{z-index:0}
 .nav-train .ring > .gl{background:none}
-.transport::after,.mini::after,#toast::after,.dock-c s::after,.nav-train .ring::after{--fa:inherit;--fe:inherit}
+.transport::after,.mini::after,#toast::after,.nav-train .ring::after{--fa:inherit;--fe:inherit}
+/* the dock's capsule has its rim as a piece of its own, so the light moving on it leaves the lens in the capsule alone */
+.dock-c .rim{z-index:1}
 html.refract .mini::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-mn)}
 html.refract .transport::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-tr)}
 html.refract #toast::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-to)}
@@ -2811,7 +2843,7 @@ html.refract #toast::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#l
 /* Without the bending (Safari, Firefox) there is nothing to reach outward for, and Safari frosts a backdrop-filter's
    whole box whatever clip-path cuts it to. So there the session bar's and the toast's glass is their own box. */
 html:not(.refract) :is(.transport,.mini,#toast)::before{inset:0;clip-path:none;border-radius:inherit}
-.dock-c s::after,.transport::after,.mini::after,#toast::after,.nav-train .ring::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.25px;pointer-events:none;
+.dock-c .rim,.transport::after,.mini::after,#toast::after,.nav-train .ring::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.25px;pointer-events:none;
   background:conic-gradient(from calc(var(--fa,315deg) - 60deg),transparent 0deg,var(--lg-w) 26deg,var(--lg-arc) 52deg,var(--lg-arc) 68deg,var(--lg-c) 94deg,transparent 120deg,
     transparent 188deg,var(--lg-c) 212deg,var(--lg-arc2) 232deg,var(--lg-arc2) 248deg,var(--lg-w) 268deg,transparent 292deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
@@ -3321,6 +3353,8 @@ html.lite :is(.wbar button,.wshelf){-webkit-backdrop-filter:none;backdrop-filter
 .up-by{position:absolute;z-index:3;transform:translate(-50%,-50%);padding:3px 9px;border-radius:999px;background:var(--good);color:var(--bg);font-size:.8rem;font-weight:700;white-space:nowrap;pointer-events:none;animation:up-by 1.15s cubic-bezier(.2,.8,.2,1) both}
 @keyframes up-by{0%{opacity:0;transform:translate(-50%,10%) scale(.7)}16%{opacity:1;transform:translate(-50%,-95%) scale(1.06)}26%,72%{opacity:1;transform:translate(-50%,-100%) scale(1)}100%{opacity:0;transform:translate(-50%,-165%) scale(.96)}}
 /* an exercise's last set done: light in the accent goes once round its card, the colours of the glass at its two ends */
+/* where the dock's capsule is, in tabs: told only to what moves by it (docklens.js, capAt), so the rest needn't be worked out again on every frame */
+@property --on{syntax:'<number>';inherits:false;initial-value:0}
 @property --go{syntax:"<angle>";inherits:false;initial-value:0deg}
 .ex.lit{position:relative}
 .ex.lit::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2px;pointer-events:none;opacity:0;

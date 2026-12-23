@@ -7,9 +7,11 @@
      down, slide onto a line and let go to pick it, or let go and tap.
    The + beside the tabs is not part of this. The tabs and the capsule only ever move by transform (style.css, "the
    dock"), so nothing is laid out again while a finger moves. */
+import { capAt, lensCopies, lensLift, lensFollow } from './docklens.js';
 const MAG = .3;      /* the tab under the finger grows to 1.3× */
 const REACH = 1.75;  /* how far the swell spreads each side, in tabs */
 const ROOM = 30;     /* px: the icon size the tabs part to make room for */
+const SEEN = 1.3;    /* and how far off a tab can be, in tabs, and still show in the glass */
 const EDGE = 14;     /* px: the furthest the end tabs part outward (the + sits just past the last one) */
 const NAME = 170, HOLD = 440, REST = 130; /* ms: a press shows the name, a hold opens the menu, a rest while sliding turns the page */
 
@@ -40,11 +42,12 @@ export function magnify(n, f, amt) {
 export const cling = f => { const k = Math.round(f), e = f - k; return k + Math.sign(e) * 2 * e * e; };
 
 /* the capsule goes d tabs over (style.css moves it): it stretches the way it runs, more the further it goes, and
-   settles as it lands */
+   settles as it lands. As glass it lifts too, and is a lens on the way (docklens.js) */
 export function flow(nav, d) {
   const k = Math.min(3, Math.abs(d)), s = nav.querySelector('.dock-c s'); if (!k || !s || !s.animate) return;
-  s.animate([{ scale: '1 1', easing: 'cubic-bezier(.3,0,.5,1)' }, { scale: `${(1.1 + .09 * k).toFixed(2)} ${(.96 - .03 * k).toFixed(2)}`, offset: .26, easing: 'cubic-bezier(.4,0,.3,1)' },
-    { scale: '.97 1.03', offset: .66, easing: 'ease-in-out' }, { scale: '1 1' }], { duration: 520 });
+  const up = lensLift(nav), of = (x, y) => `scale(${x.toFixed(2)},${y.toFixed(2)})`;
+  s.animate([{ transform: of(1, 1), easing: 'cubic-bezier(.3,0,.5,1)' }, { transform: up ? of(1.05 + .06 * k, 1 - .025 * k) : of(1.1 + .09 * k, .96 - .03 * k), offset: .26, easing: 'cubic-bezier(.4,0,.3,1)' },
+    { transform: of(.97, 1.03), offset: .66, easing: 'ease-in-out' }, { transform: of(1, 1) }], { duration: 520 });
 }
 
 /* the system's own easing for things settling into place (liquid.js): quick, then easing in, never past */
@@ -98,17 +101,16 @@ export function dockDrag(nav, { enabled = () => true, onPick, onSlide = null, me
     if (!calm() && tip && tip.animate) tip.animate([...AWAY].reverse(), { duration: 200, easing: E_IN });
   };
 
-  const cap = () => nav.querySelector(':scope > .dock-c');
   const paint = () => {
     if (!cs.length || !box) return;
     const { s, x } = magnify(cs.length, f, amt), k = Math.round(f);
-    cs.forEach((c, i) => { c.style.transform = `translateX(${x[i].toFixed(1)}px) scale(${s[i].toFixed(3)})`; });
-    if (g && g.on) cap()?.style.setProperty('--on', (cling(f) + x[k] / box.w).toFixed(3));
+    cs.forEach((c, i) => { const t = `translateX(${x[i].toFixed(1)}px) scale(${s[i].toFixed(3)})`; if (c.style.transform !== t) c.style.transform = t; if (Math.abs(i - f) < SEEN) lensFollow(nav, i, t); });
+    if (g && g.on) capAt(nav, (cling(f) + x[k] / box.w).toFixed(3));
     if (tip) tip.style.setProperty('--tx', (box.mid[k] - box.nl + x[k]).toFixed(1) + 'px');
   };
   const clear = () => {
     cancelAnimationFrame(raf); raf = 0; amt = 0;
-    for (const c of cs) c.style.transform = '';
+    cs.forEach((c, i) => { c.style.transform = ''; lensFollow(nav, i, ''); });
     nav.classList.remove('mag');
   };
   /* the swell eases toward 1 while sliding and back to 0 after. Time comes only from the frames' own stamps (the
@@ -125,10 +127,11 @@ export function dockDrag(nav, { enabled = () => true, onPick, onSlide = null, me
       if (!goal && !amt) { t0 = null; clear(); } else if (amt !== goal) run(); else t0 = null;
     });
   };
-  /* a tab you open is lifted a little as the capsule comes in under it, and floats back down */
+  /* a tab you open is lifted a little as the capsule comes in under it, and floats back down: in the glass too */
+  const HOP = [{ translate: '0 0', easing: 'cubic-bezier(.3,0,.3,1)' }, { translate: '0 -5px', offset: .36, easing: 'cubic-bezier(.4,0,.3,1)' }, { translate: '0 1px', offset: .74, easing: 'ease-in-out' }, { translate: '0 0' }];
   const bounce = c => {
     const svg = c.querySelector('svg'); if (!svg || calm() || !svg.animate) return;
-    svg.animate([{ translate: '0 0', easing: 'cubic-bezier(.3,0,.3,1)' }, { translate: '0 -5px', offset: .36, easing: 'cubic-bezier(.4,0,.3,1)' }, { translate: '0 1px', offset: .74, easing: 'ease-in-out' }, { translate: '0 0' }], { duration: 520 });
+    for (const e of [svg, ...lensCopies(nav, cells().indexOf(c))]) e.animate(HOP, { duration: 520 });
   };
   const keep = () => { try { nav.setPointerCapture(g.id); } catch { /* the pointer is gone */ } };
   /* resting on a tab while sliding turns the page to it: really resting, since drawing a page takes a moment, and one
@@ -161,7 +164,7 @@ export function dockDrag(nav, { enabled = () => true, onPick, onSlide = null, me
       const sp = getComputedStyle(nav).getPropertyValue('--sp').trim(); nav.style.setProperty('--sp', sp); nav.classList.toggle('wide', sp !== '0px');
       box = measure(); f = at(e.clientX); g.last = Math.round(f); light(g.last);
       if (nav.classList.contains('named')) say(name(cs[g.last])); else rise(g.last);
-      nav.classList.add('drag', 'mag'); buzz(6); rest(g.last, e.clientX);
+      nav.classList.add('drag', 'mag'); lensLift(nav, true); buzz(6); rest(g.last, e.clientX);
     }
     /* the dock can redraw under the finger (a refresh): find the tabs again */
     if (!cs[0].isConnected) { cs = cells(); box = measure(); }
@@ -181,9 +184,9 @@ export function dockDrag(nav, { enabled = () => true, onPick, onSlide = null, me
     if (!s.on) return;
     const k = Math.round(f), cell = cs[k], here = s.sent ?? openAt(), go = !cancel && cell && k !== here;
     cs.forEach(c => c.classList.remove('hot'));
-    nav.classList.remove('drag', 'wide'); nav.style.removeProperty('--sp');
+    nav.classList.remove('drag', 'wide'); nav.style.removeProperty('--sp'); lensLift(nav);
     /* the capsule settles on the tab let go on, or back on the one that is open; the swell settles back */
-    cap()?.style.setProperty('--on', go ? k : Math.max(0, here));
+    capAt(nav, go ? k : Math.max(0, here));
     run();
     if (go) { bounce(cell); onPick(cell, s.sent != null); }
   };

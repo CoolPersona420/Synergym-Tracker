@@ -1,5 +1,6 @@
 /* Glass that answers to what is really there, and a session that shows how it's going:
    - every switch's glass lifts into a lens over its own words as it crosses, and sets down leaving nothing behind;
+   - so does the dock's capsule, over the icons it passes;
    - floating glass takes the colours on its rim from the page as it is drawn beside, on and under it (glass.js);
    - a set that beats the same set last time says by how much; the bar's rim fills as sets get done; an exercise done,
      light goes round its card;
@@ -61,6 +62,39 @@ test('every switch in the app has the lens: Logbook’s, Coach’s tabs, an on/o
   await tapped('.lb-mode', 'button:not(.on)'); await expect(page).toHaveURL(/history/);
   await page.goto('/settings'); await tapped('.toggle');
   if (await page.evaluate(() => innerWidth < 900)) { await page.goto('/coach'); await tapped('.co-tabs', 'button:not(.on)'); }
+});
+
+/* the dock's capsule, frame by frame: whether it is up, and how far each icon that shows in the glass is from where the
+   real one would be seen through it (enlarged about the glass's middle, so standing still on the page) */
+const watchDock = (page, ms = 900) => page.evaluate(ms => new Promise((res, rej) => {
+  const nav = document.querySelector('#nav'), t0 = performance.now(), out = [], mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.width]; };
+  const f = () => { try {
+    const [c] = mid(nav.querySelector('.dock-c s')), disc = [...nav.querySelectorAll('.dz-r')].pop(), off = [];
+    if (nav.classList.contains('dk-lens')) [...nav.querySelectorAll('.nav-i')].filter(b => b.offsetWidth).forEach((b, i) => { const [x, w] = mid(b.querySelector('svg')), [cx, cw] = mid(disc.querySelectorAll('.dz-i > b')[i]); if (Math.abs(x - c) < 45) off.push(Math.abs(cx - (c + (x - c) * cw / w))); });
+    out.push({ up: nav.classList.contains('dk-lift'), c, off: off.length ? Math.max(...off) : null, seen: getComputedStyle(disc).opacity === '1' });
+    if (performance.now() - t0 > ms) return res(out); requestAnimationFrame(f); } catch (e) { rej(e); } };
+  f();
+}), ms);
+
+test('phone: the dock’s glass is a lens on its way to another tab, over icons that stand still, and sets down clean', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the dock is on phones');
+  await capable(page); await login(page, new FakeSupabase({ exercises: [bench] }), 'A'); await page.waitForTimeout(800);
+  const box = v => page.locator(`#nav [data-v="${v}"] svg`).boundingBox(), centre = b => b.x + b.width / 2;
+  const seen = watchDock(page); await page.locator('#nav [data-v="exercises"]').tap();
+  const f = await seen, on = f.filter(k => k.off != null);
+  expect(f.some(k => k.up)).toBe(true); expect(on.length).toBeGreaterThan(3); expect(on.every(k => k.seen)).toBe(true);
+  expect(Math.max(...on.map(k => k.off))).toBeLessThan(2.5);
+  /* down: the plain capsule, in the middle of the tab, with nothing drawn over it */
+  await expect(page.locator('#nav')).not.toHaveClass(/\bdk-lens\b/); await expect(page.locator('#nav .dz-r').last()).toHaveCSS('opacity', '0');
+  expect(Math.abs(centre(await page.locator('#nav .dock-c s').boundingBox()) - centre(await box('exercises')))).toBeLessThan(1);
+  /* under a finger too: the icons in it swell and part with the real ones */
+  const a = await box('exercises'), b = await box('today'), y = a.y + a.height / 2;
+  await page.mouse.move(centre(a), y); await page.mouse.down(); const slid = watchDock(page, 700);
+  for (let i = 1; i <= 12; i++) await page.mouse.move(centre(a) + (centre(b) - centre(a)) * i / 12, y);
+  const g = await slid; await page.mouse.up(); await expect(page).toHaveURL(/\/$/);
+  expect(g[g.length - 1].up).toBe(true); expect(g[g.length - 1].off).toBeLessThan(1.5);
+  await expect(page.locator('#nav')).not.toHaveClass(/\bdk-(lens|lift)\b/);
+  expect(await page.evaluate(() => [...document.querySelectorAll('#nav .dz-i')].every(e => !e.style.transform))).toBe(true);
 });
 
 test('a control in a panel that draws itself again keeps its glass', async ({ page }) => {

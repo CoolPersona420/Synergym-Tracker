@@ -201,7 +201,7 @@ export function initFringe({ calm = () => false } = {}) {
   const inSight = el => el.offsetWidth > 0 && (el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true }) ?? true);
   const measure = () => {
     const had = hosts.map(([el]) => el);
-    stale = false; hosts = [...document.querySelectorAll(LIT)].filter(inSight).map(el => { const r = el.getBoundingClientRect(); return [el, r.left + r.width / 2, r.top + r.height / 2, r]; });
+    stale = false; hosts = [...document.querySelectorAll(LIT)].filter(inSight).map(el => { const r = el.getBoundingClientRect(); return [el, r.left + r.width / 2, r.top + r.height / 2, r, el.querySelector(':scope > .rim') || el]; });
     return hosts.some(([el]) => !had.includes(el));   /* is there a piece that wasn't there before? */
   };
   const look = () => {
@@ -222,15 +222,15 @@ export function initFringe({ calm = () => false } = {}) {
     /* only the page moving changes what's beside it; a light that is just fading has nothing new to see */
     if (moved && performance.now() - looked > LOOK) look();
     let busy = energy > .04;
-    for (const [el, cx, cy] of hosts) {
+    for (const [el, cx, cy, , rim] of hosts) {
       const goal = (light ? Math.atan2(light[0] - cx, cy - light[1]) * 180 / Math.PI + 360 : REST + 90) + twist, was = at.get(el) ?? REST + 90, d = near(was, goal), now = was + d * .3;
       if (Math.abs(d) > .5) busy = true;
       at.set(el, now);
-      el.style.setProperty('--fa', now.toFixed(1) + 'deg'); el.style.setProperty('--fe', energy.toFixed(3));
+      rim.style.setProperty('--fa', now.toFixed(1) + 'deg'); rim.style.setProperty('--fe', energy.toFixed(3));
     }
     energy *= .8; twist *= .85;
     if (busy) raf = requestAnimationFrame(step);
-    else { if (moved) look(); for (const [el] of hosts) el.style.setProperty('--fe', '0'); at = new Map(hosts.map(([el]) => [el, at.get(el)])); }
+    else { if (moved) look(); for (const [, , , , rim] of hosts) rim.style.setProperty('--fe', '0'); at = new Map(hosts.map(([el]) => [el, at.get(el)])); }
   };
   const wake = e => { if (calm() || document.hidden) return; energy = Math.min(1, energy + e); if (!raf) { stale = true; raf = requestAnimationFrame(step); } };
   nudge = () => { if (calm() || looked > performance.now()) return; clearTimeout(later); later = setTimeout(survey, 260); };

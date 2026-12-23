@@ -10,6 +10,28 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.10.0-alpha · 23 December 2026
+
+- **The dock and every switch are glass lenses:** go to another tab, or slide along them, and the dock's capsule lifts into
+  a drop of clear glass. The icons it passes fill in, grow in the middle and bend in at the rim, then it sets down on
+  your tab. Every switch does the same over its words: the Logbook's and Coach's tabs, on/off, kg or lb. On iPhone too.
+- **Glass that reacts to the app:** the rim of the session bar, the dock's capsule, the small player and messages takes
+  its colours from what is really beside it. The red + tints the bar's edge, and a ticked set or a chart lights it as it
+  slides past. Tick a set and the glass near it catches the light.
+- **It shows when you beat yourself:** go past last time and the set says by how much (+1 rep, +2.5 kg) and keeps a small
+  ↑. The bar's rim fills as the session's sets get done, and light runs round an exercise's card when it's finished.
+- **Today's plan is gone:** Home opens straight on your widgets. To put another day next, open the Coach and tap
+  **Change day**; the + still starts any day, or takes today off.
+- **Quicker, calmer motion:** pages and panels arrive sooner on one spring, and each tab comes in from its own side of the
+  dock. Slow phones and Reduce motion still get none of it.
+- **Less empty space:** a session opens with the first set in the top third of the screen, its score on the line under its
+  name. Exercises, splits, the Coach and menus are closer set. The finish summary's gauge fills the row, nothing on it is
+  said twice, and **Done** stays in reach on a small phone.
+- **As smooth as before:** tested with the processor slowed to a quarter, ticking sets and scrolling a session hold back no
+  more frames than 0.9.0, all of this included. Slowed to a half, nor does the dock's new glass; the slowest phones keep
+  the plain capsule.
+- **Fixed:** the dock's capsule sat a pixel to the right of its icon. It's centred now.
+
 ## 0.9.0-alpha · 23 December 2026
 
 - **Your widgets, arranged like a phone's home screen:** Home is widgets first. Hold one to edit: drag it where you want
