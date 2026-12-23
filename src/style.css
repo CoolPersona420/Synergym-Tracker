@@ -437,14 +437,6 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:var
 .s-name::placeholder{color:var(--ink)}
 .s-meta{padding:0 4px 4px calc(2.6rem + var(--s-1) + 6px)}
 .s-hero{padding-block:var(--s1) var(--s-1)}
-/* a live session's numbers: one short row, so the first set is high on the screen */
-.s-now{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:12px;padding:2px 4px var(--s0)}
-.s-now .bignum .n{font-size:3.1rem;line-height:.82}
-.s-now-t .lbl{display:block;margin-bottom:2px}
-.s-now .tier{font-size:.95rem;font-weight:600;color:var(--ink);white-space:nowrap}
-.s-now .wave{margin:0;justify-self:end;width:100%;max-width:15rem}
-.s-now .wave .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.s-now .wave svg{height:2.6rem}
 .s-hero .tier{margin-top:var(--s-1);font-size:.9rem;color:var(--ink-2)}
 .wave{margin-block:var(--s-1) var(--s-2)}
 .wave .lbl{margin-bottom:6px}
@@ -3314,6 +3306,35 @@ html.lite :is(.wbar button,.wshelf){-webkit-backdrop-filter:none;backdrop-filter
 .hero > .gap{margin-top:var(--s0);padding:18px 18px 14px;border-radius:26px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);max-width:34rem}
 .hero:has(+ .dash){margin-bottom:18px}
 
+/* a session's own line: where it is in the split on the left, how hard it's going on the right */
+.s-now{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:0;padding:0}
+.s-now .bignum .n{font-size:1.65rem;line-height:.9}
+.s-now .tier{font-size:.85rem;font-weight:600;color:var(--ink);white-space:nowrap}
+.s-now .wave{margin:0;width:3.4rem;flex:0 1 3.4rem;min-width:0;opacity:.75}
+.s-now .wave .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.s-now .wave svg{height:1.5rem}
+#view:not(.s-locked) .s-meta{flex-wrap:nowrap;gap:10px;min-height:1.9rem;padding-bottom:6px}
+#view:not(.s-locked) .s-meta > span:first-child{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* an exercise: its name beside the back button, what it is and its setup note on one line under it */
+.x-top .h1{flex:1;min-width:0;margin:0;padding-left:6px;font-size:clamp(1.35rem,6.3vw,2.4rem);line-height:1.08;overflow-wrap:anywhere}
+.x-sub{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;margin:0 0 12px;padding-left:calc(2.75rem + var(--s-1) + 6px)}
+.x-sub .muted{font-size:.88rem}
+.x-sub .ex-pnote{margin:0}
+.x-sub .ex-pnote:has(.ex-note){flex:1 0 100%;margin-left:calc(-1 * (2.75rem + var(--s-1) + 6px));margin-top:6px}
+/* its 1RM: the number, where it comes from beside it, and Set 1RM, in one row over the chart */
+.orm-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:14px}
+.orm-card > *{grid-column:1/-1}
+.orm-card > .card-h{display:contents}
+.orm-card > .card-h .lbl{grid-area:1/2;align-self:end;margin-bottom:3px}
+.orm-card > .card-h .btn{grid-area:1/3/3/4;align-self:center}
+.orm-card > .bignum{grid-area:1/1/3/2;align-self:center}
+.orm-card > .orm-f{grid-area:2/2;align-self:start;margin:0;line-height:1.35}
+/* a template: the arrow in its corner says it opens */
+.split-card .sc-go{position:absolute;top:14px;right:16px;font-size:1rem;color:var(--muted)}
+.split-card.tpl h3{padding-right:2rem}
+/* a menu: a short hint sits at the end of its row, a long one under it */
+.menu button{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:1px 14px;padding-block:13px}
+.menu button > .muted{font-size:.82rem}
 /* ---------- close-set: no wasted space ----------
    Where you work (a session, the day picker, menus, an exercise, the lists), rows sit as close as a thumb allows: 44px
    targets, one line where there were two, and the gaps between cards the size of the gaps in them. */
@@ -3328,17 +3349,28 @@ html.lite :is(.wbar button,.wshelf){-webkit-backdrop-filter:none;backdrop-filter
 @media (max-width:47.99rem){
   /* a session: its name, then one line with where it is in the split and how hard it's going, then the sets */
   #view:not(.s-locked) .s-top{padding-block:2px 0}
-  #view:not(.s-locked) .s-meta{padding-bottom:2px}
-  #view:not(.s-locked) .s-now{gap:10px;padding:0 4px 8px}
-  #view:not(.s-locked) .s-now .bignum .n{font-size:2rem;line-height:.9}
-  #view:not(.s-locked) .s-now-t{display:flex;align-items:baseline;gap:7px}
-  #view:not(.s-locked) .s-now-t .lbl{margin:0}
-  #view:not(.s-locked) .s-now .tier{font-size:.88rem}
-  #view:not(.s-locked) .s-now .wave svg{height:1.75rem}
   .items{gap:10px}
   #view:not(.s-locked) .ex{padding:10px 12px 6px}
   #view:not(.s-locked) .ex-h{margin-bottom:2px;align-items:center}
   #view:not(.s-locked) .ex .set-head{margin-bottom:2px}
   .co-band:not(.co-ask){padding:7px 12px;margin-bottom:8px;gap:8px;border-radius:14px}
   .co-band:not(.co-ask) > span:not(.co-pill){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sh-h{margin-bottom:8px}
+  .sheet .grab{margin-bottom:8px}
+  /* the pages you look things up on: cards and gaps a step closer. Home, Settings and the Logbook keep theirs */
+  #view:is([data-page="exercise"],[data-page="coach"],[data-page="split"],[data-page="splits"]) :is(.card,.split-card){padding:14px 16px}
+  #view:is([data-page="exercise"],[data-page="coach"]) .dash{gap:10px}
+  #view:is([data-page="exercise"],[data-page="coach"]) .card-h{margin-bottom:8px}
+  #view[data-page="exercise"] .hist-s{padding-block:7px;gap:14px}
+  #view[data-page="exercises"] .exrow{min-height:3.25rem;padding-block:7px}
+  #view[data-page="exercises"] .mgroup{padding-top:16px}
+  #view[data-page="splits"] .split-grid{gap:8px}
+  #view[data-page="splits"] :is(.split-card,.sc-main){gap:10px}
+  #view[data-page="splits"] .split-card h3{font-size:1.25rem}
+  #view[data-page="splits"] .split-card.tpl .daybar span:not(.rest){height:1.75rem;line-height:1.75rem}
+  #view[data-page="splits"] .split-card .sc-more{top:10px;right:10px}
+  #view[data-page="splits"] .mgroup{padding-top:16px}
+  #view[data-page="split"] .sp-desc{min-height:0;padding:2px 0}
+  #view[data-page="split"] .toolbar{margin-block:8px}
+  #view[data-page="split"] .daybar.tabs{margin-top:8px}
 }

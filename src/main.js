@@ -969,7 +969,7 @@ function nudgeX(sel, dir) {
 }
 /* the session's own looks: locked once finished, editing, and the finish summary's preview */
 function viewFlags(v) {
-  const sv = S.view === 'session' ? cur() : null; v.classList.toggle('s-locked', locked(sv)); v.classList.toggle('s-editing', editing(sv));
+  const sv = S.view === 'session' ? cur() : null; v.dataset.page = S.view; v.classList.toggle('s-locked', locked(sv)); v.classList.toggle('s-editing', editing(sv));
   v.classList.toggle('fin-pre', !!sv && S.fin === sv.id && locked(sv) && !$('#sheet').hidden);
 }
 function afterRender(entered) {
@@ -2100,15 +2100,12 @@ function vSession() {
     ${ro && S.lbCtx === s.id ? `<button class="btn line sm s-edit" data-act="sess-edit">${ICON.pen}Edit</button>` : ''}
     <button class="iconbtn" data-act="sess-menu" aria-label="Session options">${ICON.dots}</button></header>
   <div class="s-meta lbl rv"><span>${live ? `<i class="live-d" aria-hidden="true"></i>${sp ? `${dayLabel(sp.days, s.splitDay ?? 0)} · ${esc(sp.name)}` : fmtDate(s.startedAt)}<span class="sr"> · live</span>`
-      : `${fmtDate(s.startedAt)} · ${fmtTime(s.startedAt)}${sp ? ` · ${esc(sp.name)} · ${dayLabel(sp.days, s.splitDay ?? 0)}` : ''} · ${ed ? '<b class="ed-tag">editing</b>' : 'completed'}`}</span>${dlTag(s)}</div>${sessCoachBand(s)}
+      : `${fmtDate(s.startedAt)} · ${fmtTime(s.startedAt)}${sp ? ` · ${esc(sp.name)} · ${dayLabel(sp.days, s.splitDay ?? 0)}` : ''} · ${ed ? '<b class="ed-tag">editing</b>' : 'completed'}`}</span>${dlTag(s)}${ro ? '' : sNow(s, a, live)}</div>${sessCoachBand(s)}
   ${ro ? `<section class="s-hero rv"><div class="lbl">Session intensity</div>
     <div class="s-int"><div class="bignum" id="sint">${big(intNum(a))}</div>${meterHTML(a.int)}</div>
     <div class="tier" id="stier">${tierText(a)}</div></section>
   <div class="wave rv" id="wave"${waveOn(s) ? '' : ' hidden'}>${wave(s)}</div>
-  <div class="strip rv" id="strip">${stripHTML(a)}</div>${finCard(s)}`
-    : `<section class="s-now rv" aria-label="Session intensity"><div class="bignum" id="sint">${big(intNum(a))}</div>
-    <div class="s-now-t"><span class="lbl">Intensity</span><div class="tier" id="stier">${tierText(a, live)}</div></div>
-    <div class="wave" id="wave"${waveOn(s) ? '' : ' hidden'}>${wave(s)}</div></section>`}
+  <div class="strip rv" id="strip">${stripHTML(a)}</div>${finCard(s)}` : ''}
   <div class="items" data-ro-list="items">${s.items.map(it => isCardio(exOf(it.exId)) ? cardioCard(it) : exCard(it, gmap)).join('') || `<div class="empty rv"><b>No exercises yet.</b>${ro ? '' : 'Tap + below to add one from your library.'}</div>`}</div>
   <div class="groups" id="gsum">${groupsHTML(groups)}</div>
   <textarea class="notes rv" data-f="notes" placeholder="${ro ? 'No notes' : 'Notes: how it felt, sleep, anything worth remembering'}" maxlength="4000"${ro ? ' readonly' : ''}>${esc(s.notes || '')}</textarea>
@@ -2116,11 +2113,13 @@ function vSession() {
   ${live || ed ? '' : `<div class="done-bar rv"><button class="btn" data-act="repeat" data-id="${s.id}">${roll('Repeat this session')}</button><button class="btn ghost" data-act="sess-edit">${ICON.pen}${roll('Edit')}</button></div>`}
   ${transport(s)}`;
 }
-/* A live session leads with its sets: its intensity, tier and set-by-set chart share one short row, and the bar at the
-   foot has the totals. A finished one opens on the big number. Before the first working set there's a dash, not a zero
+/* A live session leads with its sets: its intensity, tier and set-by-set chart share the line under its name, and the
+   bar at the foot has the totals. A finished one opens on the big number. Before the first working set there's a dash, not a zero
    and an empty chart. */
 const intNum = a => a.int ? Math.round(a.int) : '–';
-const waveOn = s => s.items.some(it => it.sets.some(st => (S.A.set.get(st.id) || 0) > 0 || (+st.t > 0 && st.e)));
+const sNow = (s, a, live) => `<section class="s-now" aria-label="Session intensity"><div class="wave" id="wave"${waveOn(s) ? '' : ' hidden'}>${wave(s)}</div><div class="bignum" id="sint">${big(intNum(a))}</div><div class="s-now-t"><span class="sr">Intensity</span><div class="tier" id="stier">${tierText(a, live)}</div></div></section>`;
+/* the chart of a session being lifted has a shape to show from its third set */
+const waveOn = s => s.items.reduce((n, it) => n + it.sets.filter(st => (S.A.set.get(st.id) || 0) > 0 || (+st.t > 0 && st.e)).length, 0) >= (locked(s) ? 1 : 3);
 const tierText = (a, live = false) => `${!a.int && a.ct ? 'Cardio' : !a.int && live ? 'No sets yet' : tier(a.int)}${a.prs.length ? ` · <em class="pr">${a.prs.length} PR</em>` : ''}${a.calib ? ' · calibrating' : ''}`;
 const stripHTML = a => `${a.sets || !a.ct ? `<span><b>${fmtVol(a.vol)}</b></span><span><b>${a.sets}</b> set${a.sets === 1 ? '' : 's'}</span>` : ''}${a.ct ? `<span><b>${fmtMin(a.ct)}</b> cardio</span>` : ''}<span><b>${a.ex}</b> exercise${a.ex === 1 ? '' : 's'}</span>${a.prs.length ? `<span class="pr">${a.prs.length} record${a.prs.length === 1 ? '' : 's'}</span>` : ''}`;
 /* set by set: one bar per set, its height the set's intensity, grouped by exercise with a gap between. A live session
@@ -2165,7 +2164,7 @@ function setRun(sets) {
 function noteLine(ex, page = false) {
   if (!ex || !ex.id) return '';
   if (ex.note) return `<button class="ex-note" data-act="ex-note" data-id="${ex.id}" aria-label="Edit the setup note for ${esc(ex.name)}">${ICON.pen}<span><b>Your setup</b> · ${esc(ex.note)}</span></button>`;
-  return page ? `<button class="ex-note-add" data-act="ex-note" data-id="${ex.id}">${ICON.pen}Add a setup note: seat, grip</button>` : '';
+  return page ? `<button class="ex-note-add" data-act="ex-note" data-id="${ex.id}">${ICON.pen}Add a setup note</button>` : '';
 }
 function noteSheet(id) {
   const ex = exOf(id); if (!ex) return;
@@ -2783,13 +2782,12 @@ function vExercise() {
   const susCard = sus.length ? `<section class="card span rv sus-card"><div class="card-h"><span class="lbl">${sus.length === 1 ? '1 set looks' : `${sus.length} sets look`} like a typo</span></div>
     ${sus.slice(0, 5).map(o => { const st = o.s.items.flatMap(i => i.sets).find(z => z.id === o.id); const w = +(st.w ?? st.pw) || 0; return `<div class="sus-row"><span><b>${w ? `${fmtW(w)} ${unit()} × ${st.r}` : `${st.r} reps`}</b> <span class="muted">· ${fmtDate(o.s.startedAt)}${susUsual(o.v) ? ` · ${susUsual(o.v)}${o.v.kind === 'r' ? ' reps' : ''}` : ''}</span></span><button class="btn sm" data-act="sus-open" data-id="${o.s.id}">${roll('Fix it')}</button></div>`; }).join('')}
     <p class="muted sus-why">Left out of your records, estimated max and the coach until you fix it, or keep it as it is.</p></section>` : '';
-  return `<header class="s-top rv"><button class="iconbtn" data-act="back" aria-label="Back">${ICON.back}</button><span class="lbl" style="flex:1">Exercise</span><button class="btn ghost sm" data-act="edit-ex" data-id="${ex.id}">${roll('Edit')}</button></header>
-  <h1 class="h1 rv" style="margin:14px 0 4px">${esc(ex.name)}${ex.isDefault ? '' : ' <span class="badge acc">Custom</span>'}</h1><p class="muted rv">${esc(ex.muscle)} · ${ex.kind === 'bw' ? 'Bodyweight (load = bodyweight + added)' : 'Weighted'}${ex.archived ? ' · removed from list' : ''}</p>
-  <div class="rv ex-pnote">${noteLine(ex, true)}</div>
-  <div class="dash" style="margin-top:18px">${susCard}
+  return `<header class="s-top x-top rv"><button class="iconbtn" data-act="back" aria-label="Back">${ICON.back}</button><h1 class="h1">${esc(ex.name)}${ex.isDefault ? '' : ' <span class="badge acc">Custom</span>'}</h1><button class="btn ghost sm" data-act="edit-ex" data-id="${ex.id}">${roll('Edit')}</button></header>
+  <div class="x-sub rv"><p class="muted">${esc(ex.muscle)} · ${ex.kind === 'bw' ? 'Bodyweight (load = bodyweight + added)' : 'Weighted'}${ex.archived ? ' · removed from list' : ''}</p><div class="ex-pnote">${noteLine(ex, true)}</div></div>
+  <div class="dash">${susCard}
     <div class="card span rv orm-card"><div class="card-h"><span class="lbl">1RM${on} · ${unit()}</span><button class="btn ghost sm" data-act="edit-orm" data-id="${esc(k)}">${roll(so ? 'Edit' : 'Set 1RM')}</button></div>
       <div class="bignum md">${big(orm ? fmtW(roundW(orm)) : '–')}</div>
-      <p class="muted orm-f">${byHand ? `Set by you ${fmtDate(so.at || Date.now())}${est ? ` · best estimate ${fmtW(roundW(est))} ${unit()}` : ''}` : bs ? `From ${fmtW(loadOf(bs, ex))} ${unit()} × ${bs.r} · ${fmtDate(x.bestT)}` : 'No sets yet'}</p>${trend(x)}${exNext(ex)}</div>
+      <p class="muted orm-f">${byHand ? `Set by you ${fmtDate(so.at || Date.now())}${est ? `<br>best estimate ${fmtW(roundW(est))} ${unit()}` : ''}` : bs ? `From ${fmtW(loadOf(bs, ex))} ${unit()} × ${bs.r}<br>${fmtDate(x.bestT)}` : 'No sets yet'}</p>${trend(x)}${exNext(ex)}</div>
     ${recordsCard(ex, k)}
     ${exGoalCard(ex)}
     <section class="card span rv"><div class="card-h"><span class="lbl">Recent sets${lf ? ` · ${esc(lf)}` : ''}</span>${labelUse().ex(ex.id).length ? `<button class="btn ghost sm" data-act="tags" data-id="${ex.id}">${roll('Edit tags')}</button>` : ''}</div>${labelFilter(ex, lf)}
@@ -2805,9 +2803,9 @@ function vCardio(ex) {
   const rec = (label, x, val) => `<div><span class="lbl">${label}</span><b>${x ? val : '—'}</b><span class="muted">${x ? fmtDate(x.t) : 'not yet'}</span></div>`;
   const boutText = st => [fmtDur(st.t), st.d ? `${fmtDist(st.d, du)} ${du}` : '', st.d ? fmtPace(pace(st.t, st.d, how, u)) : '', st.hr ? `${st.hr} bpm` : '', st.kc ? `${st.kc} kcal` : '', st.e ? `effort ${st.e}` : ''].filter(Boolean).join(' · ');
   const pts = r ? { pts: r.pts.map(p => ({ t: p.t, v: p.v / 60, pr: S.A.cr.events.some(e => e.sid === p.sid && e.exId === ex.id) })) } : null;
-  return `<header class="s-top rv"><button class="iconbtn" data-act="back" aria-label="Back">${ICON.back}</button><span class="lbl" style="flex:1">Cardio</span><button class="btn ghost sm" data-act="edit-ex" data-id="${ex.id}">${roll('Edit')}</button></header>
-  <h1 class="h1 rv" style="margin:14px 0 4px">${esc(ex.name)}${ex.isDefault ? '' : ' <span class="badge acc">Custom</span>'}</h1><p class="muted rv">Cardio · time, with distance read as ${howText}${ex.archived ? ' · removed from list' : ''}</p>
-  <div class="dash" style="margin-top:18px">
+  return `<header class="s-top x-top rv"><button class="iconbtn" data-act="back" aria-label="Back">${ICON.back}</button><h1 class="h1">${esc(ex.name)}${ex.isDefault ? '' : ' <span class="badge acc">Custom</span>'}</h1><button class="btn ghost sm" data-act="edit-ex" data-id="${ex.id}">${roll('Edit')}</button></header>
+  <div class="x-sub rv"><p class="muted">Cardio · time, with distance read as ${howText}${ex.archived ? ' · removed from list' : ''}</p></div>
+  <div class="dash">
     <section class="card span rv recs"><div class="card-h"><span class="lbl">Records</span>${r && S.A.cr.events.some(e => e.exId === ex.id) ? `<span class="lbl">Last record ${fmtDate(S.A.cr.events.filter(e => e.exId === ex.id).pop().t)}</span>` : ''}</div>
       ${r ? `<div class="rec-top rec-3">${rec('Longest', r.long, r.long && fmtDur(r.long.v))}${rec('Farthest', r.far, r.far && `${fmtDist(r.far.v, du)} ${du}`)}${rec(how === 'ride' ? 'Fastest' : 'Best pace', r.fast, r.fast && fmtPace(pace(r.fast.t0, r.fast.d0, how, u)))}</div>` : '<div class="empty">Log a bout to start your records.</div>'}</section>
     <div class="card span rv"><div class="card-h"><span class="lbl">Minutes by session</span><span class="lbl">${r ? r.n : 0} logged</span></div>${trend(pts, v => Math.round(v), 'Minutes per session', 'min')}</div>
@@ -2873,7 +2871,7 @@ function vSplits() {
     return `<div class="split-card rv"><button class="sc-main" data-act="open-split" data-id="${sp.id}"><div><h3>${esc(sp.name)}</h3><div class="muted" style="font-size:13px;margin-top:2px">${plural(sp.days.length, 'day')} · ${tr.length} training · ${plural(exn, 'exercise')}${sp.copiedFrom ? ` · from ${esc(sp.copiedFrom)}` : ''}${sp.shareToken || shared ? ` · shared` : ''}</div></div>
     ${dayBar(sp.days, nx && nx.sp.id === sp.id ? nx.i : -1)}</button>
     <button class="iconbtn sc-more" data-act="split-menu" data-id="${sp.id}" aria-label="Options for ${esc(sp.name)}">${ICON.dots}</button></div>`; };
-  const tcard = t => `<button class="split-card tpl rv" data-act="tpl-view" data-id="${t.id}"><div><h3>${esc(t.name)}</h3><div class="muted" style="font-size:13px;margin-top:2px">${esc(t.desc)}</div></div>${dayBar(t.plan.map(([ty, ex]) => ({ type: ty, rest: !ex, exercises: [] })))}<div class="lbl">Preview & use ↗</div></button>`;
+  const tcard = t => `<button class="split-card tpl rv" data-act="tpl-view" data-id="${t.id}"><div><h3>${esc(t.name)}</h3><div class="muted" style="font-size:13px;margin-top:2px">${esc(t.desc)}</div></div>${dayBar(t.plan.map(([ty, ex]) => ({ type: ty, rest: !ex, exercises: [] })))}<span class="sc-go" aria-hidden="true">↗</span></button>`;
   const shcard = sp => `<div class="split-card inv rv"><button class="sc-main" data-act="open-shared" data-id="${sp.id}"><div><h3>${esc(sp.name)}</h3><div class="from" style="margin-top:4px">from @${esc(sp.from || 'someone')} · ${agoText(sp.sharedAt)} · ${plural(sp.days.filter(d => !isRestDay(d)).length, 'training day')}</div></div>${dayBar(sp.days)}</button>
     ${sp.message ? `<p class="inv-msg">“${esc(sp.message)}”</p>` : ''}<div class="inv-acts"><button class="btn line" data-act="inv-decline" data-id="${sp.id}">${roll('Decline')}</button><button class="btn" data-act="inv-accept" data-id="${sp.id}">${roll('Accept')}</button></div></div>`;
   return pageTop('Splits') + `
@@ -2881,10 +2879,10 @@ function vSplits() {
   ${inv.length ? `<div class="mgroup rv"><span class="lbl">Waiting for you</span><span class="lbl">${inv.length} new</span></div>
   <div class="split-grid" style="margin:12px 0 18px">${inv.map(shcard).join('')}</div>` : ''}
   <div class="mgroup rv"><span class="lbl">Your splits</span><span class="lbl">${mine.length} of ${SPLIT_MAX}</span></div>
-  <div class="split-grid" style="margin-top:12px">${mine.map(card).join('') || `<div class="empty rv"><b>No splits yet.</b>A split plans your week: how many days, what each trains, and the exercises with sets and reps. Push / Pull / Legs is a good place to start.</div>`}</div>
-  <div class="mgroup rv" style="margin-top:18px"><span class="lbl">Templates</span><span class="lbl">${TEMPLATES.length}</span></div>
-  <p class="muted rv" style="font-size:13px;margin-top:8px">Start from a proven plan. Using one makes your own copy to edit.</p>
-  <div class="split-grid" style="margin-top:12px">${TEMPLATES.map(tcard).join('')}</div>`;
+  <div class="split-grid" style="margin-top:8px">${mine.map(card).join('') || `<div class="empty rv"><b>No splits yet.</b>A split plans your week: how many days, what each trains, and the exercises with sets and reps. Push / Pull / Legs is a good place to start.</div>`}</div>
+  <div class="mgroup rv"><span class="lbl">Templates</span><span class="lbl">${TEMPLATES.length}</span></div>
+  <p class="muted rv" style="font-size:13px;margin-top:8px">Tap one to see it. Using it makes your own copy.</p>
+  <div class="split-grid" style="margin-top:8px">${TEMPLATES.map(tcard).join('')}</div>`;
 }
 function vSplit() {
   const sp = S.splits.get(S.arg), rec = S.recipients.get(sp.id), tr = sp.days.filter(d => !isRestDay(d)).length;
@@ -3528,8 +3526,8 @@ function calSheet(spid) {
   let st = null; try { st = JSON.parse(localStorage.getItem(calKey(spid)) || 'null'); } catch {}
   const C = { wd: st?.wd?.length ? st.wd : DEFAULT_DAYS[Math.min(7, tr.length)], time: /^\d\d:\d\d$/.test(st?.time || '') ? st.time : usualTime(), alarm: [15, 30, 60].includes(st?.alarm) ? st.alarm : 30 };
   const draw = () => {
-    const P = weekPlan(tr, C.wd), n = P.rows.length;
-    $('#sheet-body').innerHTML = `<div class="sh-h"><h3>Add to your calendar</h3>${xBtn()}</div>
+    const P = weekPlan(tr, C.wd), n = P.rows.length, body = $('#sheet-body'), was = body.querySelector('.cal-a') ? fluidCapture(body) : null;
+    body.innerHTML = `<div class="sh-h"><h3>Add to your calendar</h3>${xBtn()}</div>
     <p class="muted sh-note">Your phone’s calendar reminds you before each training day, ${OFFLINE ? 'and says which workout is next.' : 'and the reminder’s link opens that workout in Synergym.'}</p>
     <div class="cal-sec"><span class="lbl" id="cal-dl">Training days</span>
       <div class="cal-days" role="group" aria-labelledby="cal-dl">${WD_SHORT.map((d, i) => `<button class="${C.wd.includes(i) ? 'on' : ''}" data-cal-wd="${i}" aria-pressed="${C.wd.includes(i)}" aria-label="${d}">${d[0]}</button>`).join('')}</div></div>
@@ -3540,6 +3538,7 @@ function calSheet(spid) {
       ${n && !P.named ? `<p class="muted cal-note">${esc(sp.name)} has ${plural(tr.length, 'training day')}, so it rotates through the week: each reminder opens whatever is next in it.</p>` : ''}</div>
     <p class="muted cal-note">Repeats every week. If you change the split or your days, delete these events in your calendar and add them again.</p>
     <button class="btn cal-go" id="cal-add"${n ? '' : ' disabled'}>${CAL_ICON}<span>${n ? `Add ${plural(n, 'weekly event')}` : 'Add to calendar'}</span></button>`;
+    if (was) fluidApply(body, was);
   };
   openSheet('', r => {
     draw();

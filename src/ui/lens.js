@@ -27,6 +27,17 @@ export function initLens({ calm }) {
   let clear = false; try { clear = matchMedia('(prefers-reduced-transparency: reduce)').matches; } catch { /* older browsers */ }
   off = () => clear || calm();
   if (lensOn()) document.documentElement.classList.add('lens-on');
+  /* a control that changes where it stands, with no redraw to hand its glass on (login's tabs, a switch in a panel) */
+  document.addEventListener('click', e => {
+    if (!lensOn() || !(e.target instanceof Element)) return;
+    const c = e.target.closest('.toggle,.seg,.auth-tabs') || e.target.closest('button,label')?.querySelector('.toggle'); if (!c) return;
+    const from = lensAt(c) || restOf(c);
+    requestAnimationFrame(() => {
+      const L = live.get(c), to = c.isConnected && restOf(c); if (!from || !to || (L && (L.held || (L.tx === to[0] && L.tw === to[1])))) return;
+      if (!isTog(c)) { c.style.setProperty('--x', to[0] + 'px'); c.style.setProperty('--w', to[1] + 'px'); }
+      lensRun(c, L ? lensAt(c) : from, to);
+    });
+  }, true);
 }
 
 const isTog = c => c.classList.contains('toggle');
