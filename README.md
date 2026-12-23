@@ -82,7 +82,7 @@
 </p>
 
 Every session gets a score for how hard it was against your best. Open one from the Logbook and the meter beside it
-fills up to the score, in ink. While you train, the score is one quiet line, so your sets come first.
+fills up to the score, in ink. While you train, the score sits on the line under the session's name, so your sets come first.
 
 ## Liquid Glass
 
@@ -91,8 +91,11 @@ fills up to the score, in ink. While you train, the score is one quiet line, so 
 Glass is only for what floats. The session bar, the small session player and messages are clear glass: on Android and
 computers (Chromium) it bends what lies behind it at the rim, like the edge of a thick lens. Each piece has a fine rim
 of light that turns with the page as you scroll and leans toward your finger, with a trace of colour at its edge, as cut
-glass has. The dock has one small capsule of it, under the tab you're on; hold the tab and the capsule opens into its
-menu. What opens over the page for a moment is
+glass has. And it answers to what is really there: the rim takes its colours from the page as it's drawn beside it, on it
+and under it, so the red +, a ticked set or a chart's bar sliding past lights the edge it passes (`src/ui/glass.js`).
+The dock has one small capsule of it, under the tab you're on; hold the tab and the capsule opens into its menu.
+Every switch is glass too, on iPhone as well: tap or slide one and its thumb lifts into a lens over the words it crosses,
+which grow in the middle and bend in at the rim, then sets down on your choice (`src/ui/lens.js`). What opens over the page for a moment is
 frosted, the page a soft blur behind it: a menu, the read-out as you slide along a chart, the hint as you pull a session away.
 Only these small pieces blur, never the whole screen, so it stays smooth.
 Everything else is solid, so nothing behind it shows through. A sheet, or a menu from a coloured button, is the colour of the button that opened
@@ -128,7 +131,8 @@ small preview of the app in its own colours, and a pick colours the whole app at
   sideways to dial it (a ruler rises over the row, a click for every 2.5 kg, 5 lb or rep; no top, so weight stops
   only at 0). A tick finishes a set and shows the instant it's tapped; on a phone, swiping a set
   right does the same and left deletes it, with Undo (`src/ui/setswipe.js`). Beside each set is what it was last time,
-  and its intensity once it's done. Holding an exercise's name opens its menu. A rest timer counts down in the session bar:
+  and its intensity once it's done; beat last time and it says by how much (+1 rep, +2.5 kg) and keeps a small ↑. The
+  bar's glass rim fills as the session's sets get done. Holding an exercise's name opens its menu. A rest timer counts down in the session bar:
   −15 and +15 (hold to keep going), tap the time to skip it, a three-clack countdown and bowls at the end; it
   survives closing the app. The round rest button in the bar, just before Finish, starts a rest any time and pours
   out the rest card; hold it (or right-click) to pick this rest's length. Also drop sets, and linked sets that are
@@ -243,14 +247,14 @@ small preview of the app in its own colours, and a pick colours the whole app at
   finger and ease back once. A panel comes out of the button you tap on a smooth spring that never goes past where it
   lands (it starts exactly on the button, leads slightly along its long side, and what's in it softens into focus as
   it comes; every frame is worked out by the app, so it moves the same in every browser), and it keeps the button's
-  colour while it is open (**morph fade**: 420 ms, a spring that settles without wobbling; a see-through button's tint
+  colour while it is open (**morph fade**: a 320 ms spring that settles without wobbling; a see-through button's tint
   fades into a paper panel): Start a session grows out of the red + as a red panel, Add exercise opens where its + is, the rest timer's card and the theme picker
-  grow out of their buttons. Pages change with the same fade and a small rise. Every panel opens at its button: it drops down
+  grow out of their buttons. Pages change with the same fade and a small rise, and a tab comes in from its own side of the dock. Every panel opens at its button: it drops down
   from one near the top of the screen and rises from one near the bottom, and a question it asks opens in the same
   place. Menus and questions are compact, beside the button. Put away, it goes back into the button the same way,
   and follows it if the page has moved. A card on Home becomes its page: the
   card itself grows to fill the screen (a shared-element view transition), and shrinks back into it. Sections ease
-  open and shut, switches and segmented controls stretch toward where they're going, and toasts rise in
+  open and shut, a switch's glass runs across on one spring, and toasts rise in
   above the dock (`src/ui/liquid.js`). With Reduce motion or on a slow device there's no motion: panels just appear. Every iPhone counts as fast: Safari never says how fast a phone is, so the app no longer guesses from what
   it does say. The motion and the glass are checked in Chrome, in Safari's engine (WebKit) and in Firefox.
 - **Round buttons:** one of each kind. The floating buttons (Start a session's +, Add exercise's +)

@@ -540,7 +540,7 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:var
 @media (prefers-reduced-motion:reduce){.s-edit.nudge,#view.s-editing .set input,#view.s-editing .notes,.transport.ed-bar{animation:none}}
 /* ---------- the session button ---------- */
 .nav-train{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.nav-train.nudge .ring{animation:nudge .28s var(--ease)}
+.nav-train.nudge .ring{animation:nudge .45s var(--ease)}
 /* a read-only session's ⋯, pointed at when a locked field is tapped (it holds Change this session) */
 [data-act="sess-menu"].nudge{animation:nudge .28s var(--ease)}
 
@@ -1559,7 +1559,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   .nav{left:calc(env(safe-area-inset-left,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);border:0;border-radius:1.7rem;padding:6px 6px;
     background:color-mix(in srgb,var(--surface) 80%,transparent);
     box-shadow:0 .7rem 2rem rgba(0,0,0,.16),0 .1rem .35rem rgba(0,0,0,.08),inset 0 1px 0 var(--rim-hi),inset 0 0 0 1px color-mix(in srgb,var(--ink) 7%,transparent);
-    visibility:visible;transition:transform .31s var(--ease),opacity .22s var(--ease),visibility 0s}
+    visibility:visible;transition:transform .5s var(--ease),opacity .35s var(--ease),visibility 0s}
   /* lite devices have no blur: paint the dock solid, its surface over the page colour */
   html.lite .nav{background:linear-gradient(var(--surface),var(--surface)),var(--bg)}
   body.in-session .nav{display:flex;transform:translateY(calc(100% + 24px + env(safe-area-inset-bottom,0px)));opacity:0;pointer-events:none;visibility:hidden;transition:transform .45s var(--ease),opacity .3s,visibility 0s .45s}
@@ -1599,7 +1599,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   body:is(.on-prefs,.has-mini) .nav{--sp:calc(var(--xr) / 5);--st:.6s cubic-bezier(.4,0,.2,1) .42s}
   html.lite .nav{background:none}
   .nav-i{position:relative;z-index:1;flex:1 1 0;min-width:0;height:100%;padding:0;gap:0;display:grid;place-items:center;border-radius:999px;color:var(--muted);
-    translate:calc((var(--i) + .5) * var(--sp)) 0;transition:translate var(--st),color .2s,transform .2s var(--ease),opacity .2s}
+    translate:calc((var(--i) + .5) * var(--sp)) 0;transition:translate var(--st),color .3s,transform .2s var(--ease),opacity .3s}
   .nav-i[data-v="today"]{--i:0}.nav-i[data-v="splits"]{--i:1}.nav-i[data-v="exercises"]{--i:2}.nav-i[data-v="history"]{--i:3}.nav-i[data-v="prefs"]{--i:4}
   .nav-i:active{transform:scale(.88)}
   .nav-i .roll{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -1650,14 +1650,14 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
   .nav.named .nav-tip{opacity:1}
   /* the session button: at the right end of the dock's box, centred on the icons */
   .nav-train{left:auto;right:0;top:50%;bottom:auto;transform:translateY(-50%) scale(1);
-    transition:transform .37s var(--spring) .26s,opacity .14s linear .26s,visibility 0s .26s}
+    transition:transform .6s var(--spring) .42s,opacity .14s linear .42s,visibility 0s .42s}
   .nav-train .ring{width:var(--fw);height:var(--fw);box-shadow:0 .7rem 1.5rem -.2rem rgba(0,0,0,.32),var(--gloss)}
   /* gone on Settings (and under a full-screen widget), it minimizes: it shrinks and drifts a little to the right,
      as if stepping off the end of the dock, the + turning a quarter, solid until nearly gone; then the tabs spread
      into its place. Back on another tab they close up first and the + grows in from the right with a little
      overshoot. */
   body:is(.on-prefs,.has-mini) .nav-train,body.in-full .nav-train{transform:translate(28px,-50%) scale(.08);opacity:0;
-    transition:transform .3s cubic-bezier(.45,0,.35,1),opacity .14s linear .21s,visibility 0s .3s}
+    transition:transform .48s cubic-bezier(.45,0,.35,1),opacity .14s linear .34s,visibility 0s .48s}
   /* one transform per rule: the CSS build folds separate scale / rotate into transform, which would skip the transition */
   .nav-train .ring .ico{transition:transform .55s var(--ease) .42s}
   body:is(.on-prefs,.has-mini) .nav-train:not(.live):not(.rest) .ring .ico{transform:rotate(90deg);transition:transform .48s cubic-bezier(.45,0,.35,1)}
@@ -1670,7 +1670,7 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
      part of the page, not the dock, and it holds still while the page changes (below). */
   .dock-veil{display:block;position:fixed;z-index:19;left:0;right:0;bottom:0;height:calc(8.25rem + env(safe-area-inset-bottom,0px));pointer-events:none;
     background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 80%,transparent) 40%,var(--bg) 70%);
-    transition:translate .28s var(--ease),visibility 0s}
+    transition:translate .45s var(--ease),visibility 0s}
   body.in-session .dock-veil,body.in-full .dock-veil{translate:0 100%;visibility:hidden;transition:translate .45s var(--ease),visibility 0s .45s}
   body.no-nav .dock-veil{display:none}
   /* while the page changes it is lifted out of the moving picture and stays where it is */
@@ -2797,11 +2797,11 @@ html.refract :is(.transport,.mini,#toast)::before{background:color-mix(in srgb,v
   radial-gradient(28% 95% at 2% 0,color-mix(in srgb,var(--e0) var(--in),transparent),transparent),radial-gradient(28% 95% at 25% 0,color-mix(in srgb,var(--e1) var(--in),transparent),transparent),
   radial-gradient(28% 95% at 50% 0,color-mix(in srgb,var(--e2) var(--in),transparent),transparent),radial-gradient(28% 95% at 75% 0,color-mix(in srgb,var(--e3) var(--in),transparent),transparent),
   radial-gradient(28% 95% at 98% 0,color-mix(in srgb,var(--e4) var(--in),transparent),transparent)}
-/* the picked-up colours glide; each keeps the motion of its own beside them */
+/* the picked-up colours glide; each keeps the motion of its own beside them. Not in the dock: only transforms move
+   there, so its colours just change */
 :root{--te:--e0 .22s,--e1 .22s,--e2 .22s,--e3 .22s,--e4 .22s,--e5 .22s,--e6 .22s,--e7 .22s}
-.transport,.dock-c s{transition:var(--te)}
+.transport{transition:var(--te)}
 .mini{transition:opacity 0s,var(--te)}
-.nav-train .ring{transition:transform .6s var(--spring),opacity .3s,var(--te)}
 html.refract .mini::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-mn)}
 html.refract .transport::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-tr)}
 html.refract #toast::before{backdrop-filter:var(--lg-tone) var(--lg-blur) url(#lg-to)}
@@ -2945,7 +2945,7 @@ html.refract{--fr-bg:color-mix(in srgb,var(--surface) 84%,transparent);--fr-blur
 .chk.a-pop .ico path{stroke-dasharray:26;animation:tick-draw .26s cubic-bezier(.4,0,.2,1) var(--at,0s) backwards}
 @keyframes tick-draw{from{stroke-dashoffset:26}}
 .set.swept{position:relative}
-.set.swept:not(.sw)::after{content:"";position:absolute;inset:0;border-radius:var(--r-sm);pointer-events:none;background:linear-gradient(100deg,transparent 30%,var(--lg-w) 41%,color-mix(in srgb,var(--lg-arc) 34%,transparent) 50%,var(--lg-c) 59%,transparent 70%) no-repeat;background-size:60% 100%;
+.set.swept:not(.sw)::after{content:"";position:absolute;inset:0 0 auto;height:2.75rem;border-radius:var(--r-sm);pointer-events:none;background:linear-gradient(100deg,transparent 30%,var(--lg-w) 41%,color-mix(in srgb,var(--lg-arc) 34%,transparent) 50%,var(--lg-c) 59%,transparent 70%) no-repeat;background-size:60% 100%;
   animation:sweep .5s cubic-bezier(.3,.1,.2,1) var(--at,0s) both}
 @keyframes sweep{from{background-position:-160% 0;opacity:1}75%{opacity:1}to{background-position:260% 0;opacity:0}}
 .dg{display:inline-block;animation:dg .34s var(--mf-pop) calc(var(--k)*26ms) backwards}
@@ -3319,11 +3319,11 @@ html.lite :is(.wbar button,.wshelf){-webkit-backdrop-filter:none;backdrop-filter
 .set:has(> .up-by){position:relative}
 .up-by{position:absolute;z-index:3;transform:translate(-50%,-50%);padding:3px 9px;border-radius:999px;background:var(--good);color:var(--bg);font-size:.8rem;font-weight:700;white-space:nowrap;pointer-events:none;animation:up-by 1.15s cubic-bezier(.2,.8,.2,1) both}
 @keyframes up-by{0%{opacity:0;transform:translate(-50%,10%) scale(.7)}16%{opacity:1;transform:translate(-50%,-95%) scale(1.06)}26%,72%{opacity:1;transform:translate(-50%,-100%) scale(1)}100%{opacity:0;transform:translate(-50%,-165%) scale(.96)}}
-/* an exercise's last set done: light goes once round its card */
+/* an exercise's last set done: light in the accent goes once round its card, the colours of the glass at its two ends */
 @property --go{syntax:"<angle>";inherits:false;initial-value:0deg}
 .ex.lit{position:relative}
-.ex.lit::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;opacity:0;
-  background:conic-gradient(from var(--go) at 50% 50%,transparent 0 58%,var(--lg-w) 74%,var(--lg-arc) 86%,var(--lg-c) 94%,transparent);
+.ex.lit::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2px;pointer-events:none;opacity:0;
+  background:conic-gradient(from var(--go) at 50% 50%,transparent 0 46%,var(--lg-w) 62%,color-mix(in srgb,var(--accent) 70%,transparent) 78%,var(--accent) 92%,var(--ink) 95%,var(--lg-c) 98%,transparent);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:lit 1.1s .12s cubic-bezier(.45,.1,.3,1)}
 @keyframes lit{0%{--go:-60deg;opacity:0}14%{opacity:1}74%{opacity:1}100%{--go:320deg;opacity:0}}
 html.lite .ex.lit::after{content:none}
@@ -3335,6 +3335,8 @@ html.lite .ex.lit::after{content:none}
 .s-now .wave{margin:0;width:3.4rem;flex:0 1 3.4rem;min-width:0;opacity:.75}
 .s-now .wave .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .s-now .wave svg{height:1.5rem}
+@media (min-width:900px){.s-now .wave{width:10rem;flex-basis:10rem}}
+@media (max-width:640px){#view:not(.s-locked) .s-now .wave{display:none}}   /* no room beside the split's name: the bar's rim shows how far along it is */
 #view:not(.s-locked) .s-meta{flex-wrap:nowrap;gap:10px;min-height:1.9rem;padding-bottom:6px}
 #view:not(.s-locked) .s-meta > span:first-child{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 /* an exercise: its name beside the back button, what it is and its setup note on one line under it */

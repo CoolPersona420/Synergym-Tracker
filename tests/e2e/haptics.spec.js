@@ -103,13 +103,15 @@ test('Android: the end of a rest is heard, not felt, as on an iPhone', async ({ 
 });
 
 /* Safari on iOS 26.5+, as far as the vibration library can tell: no navigator.vibrate, the switch control, and a
-   label clicked from a script that doesn't pass a trusted click on (true of Chromium already). A tick is the hidden
-   switch being flipped by the tap's own click, which shows as an input event from the library's relay. */
+   label clicked from a script that doesn't pass a trusted click on (newer Chromium does the same, 141 doesn't yet, so
+   it is played here). A tick is the hidden switch being flipped by the tap's own click, which shows as an input event
+   from the library's relay. */
 const IPHONE = () => {
   delete Navigator.prototype.vibrate;
   const sup = CSS.supports.bind(CSS);
   CSS.supports = (a, b) => (b === undefined ? /-webkit-touch-callout/.test(a) : a === '-webkit-touch-callout') || (b === undefined ? sup(a) : sup(a, b));
   Object.defineProperty(HTMLInputElement.prototype, 'switch', { configurable: true, get() { return this.hasAttribute('switch'); } });
+  HTMLLabelElement.prototype.click = function () { this.control?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); };
   window.__hx = { ticks: 0, clicks: 0 };
   addEventListener('input', e => { if (e.target && e.target.localName === 'vibration-relay') window.__hx.ticks++; }, true);
 };

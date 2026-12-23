@@ -18,7 +18,7 @@ function setup() {
   });
 }
 
-test('a new session shows a dash and no chart until its first set is logged; the heading is one line with a live dot', async ({ page }) => {
+test('a new session shows a dash until its first set is logged, and on a computer a chart from the third; the heading is one line with a live dot', async ({ page }, info) => {
   await login(page, setup(), 'A');
   /* the day up next: the + button offers the days */
   await page.locator('#nav .nav-train').click(); await page.locator('#sheet-body button', { hasText: 'Pull' }).first().click();
@@ -33,13 +33,21 @@ test('a new session shows a dash and no chart until its first set is logged; the
   await expect(meta.locator('.sr')).toHaveText(' · live');
   const lines = await meta.evaluate(e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight || '16')));
   expect(lines).toBeLessThanOrEqual(1);
-  /* the first tick brings the number and the chart */
+  /* the first tick brings the number; the chart waits for three sets, when it has something to show (a phone leaves
+     its room to the split's name) */
   await page.locator('.ex .set input[data-f="w"]').first().fill('60');
   await page.locator('.ex .set input[data-f="r"]').first().fill('8');
   await page.locator('.items [data-act="done"]').first().click();
   await expect(page.locator('#sint .n')).toHaveText(/^\d+$/);
-  await expect(page.locator('#wave')).toBeVisible();
+  await expect(page.locator('#wave')).toBeHidden();
   await expect(page.locator('#stier')).not.toContainText('Fills in');
+  for (const k of [1, 2]) {
+    await page.locator('.ex .set input[data-f="w"]').nth(k).fill('60');
+    await page.locator('.ex .set input[data-f="r"]').nth(k).fill('8');
+    await page.locator('.items [data-act="done"]').nth(k).click();
+  }
+  if (info.project.name === 'desktop') await expect(page.locator('#wave')).toBeVisible(); else await expect(page.locator('#wave')).toBeHidden();
+  for (const k of [1, 2]) await page.locator('.ex .set input[data-f="r"]').nth(k).fill('');
   /* with the reps cleared there is nothing to score again: a dash, not a zero */
   await page.locator('.ex .set input[data-f="r"]').first().fill('');
   await expect(page.locator('#sint .n')).toHaveText('–');

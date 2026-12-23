@@ -85,7 +85,8 @@ test('the session bar stays fixed while the page stretches', async ({ page }, in
   await page.waitForTimeout(800);
   const bar = () => page.evaluate(() => document.querySelector('.transport').getBoundingClientRect().bottom);
   const before = await bar();
-  const lift = await drag(page, 250, 430);
+  /* from the empty page above the notes (a text box scrolls itself) */
+  const lift = await drag(page, 160, 340);
   expect(await page.evaluate(() => [...document.querySelectorAll('#view *')].some(el => el.style.translate))).toBe(true);
   expect(await bar()).toBeCloseTo(before, 0);
   await lift();
