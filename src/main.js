@@ -724,17 +724,16 @@ function route(enter = true) {
   }
   else if (EXPANDED.has(from) && dir === 'back' && growFrom && growFrom.view === v && growFrom.sel) dir = 'shrink';
   else if (!EXPANDED.has(v)) growFrom = null;
-  if (enter && changed && !SPL.el && document.startViewTransition && S.loaded && !document.hidden) {
+  if (enter && changed && !SPL.el && S.loaded && !document.hidden) {
     const root = document.documentElement, gen = ++vtGen, back = dir === 'shrink' ? growFrom : null;
     if (back) growFrom = null;
+    if (!(grew || back) || !document.startViewTransition) return turn(dir === 'grow' ? 'fwd' : dir === 'shrink' ? 'back' : dir, gen, lbSwap);
+    clearTimeout(turnT); $('#view').classList.remove('pg-in', 'pg-out');
     root.dataset.nav = dir;
     /* a card and the page it opens are one shape for the change (style.css: morph): the card before and the page
        after on the way in, the page before and the card after on the way back */
     if (grew) growAt(grew);
-    morph(grew || (back ? $('#view') : null));
-    /* every other page rises in the same way (style.css: vt-rise), and goes back down the same way */
-    root.classList.toggle('lb-swap', lbSwap);
-    /* the dock is named for the change only (style.css: html.vt .nav) */
+    morph(grew || $('#view'));
     root.classList.add('vt');
     vtNow = true;
     const t = document.startViewTransition(() => {
@@ -743,19 +742,39 @@ function route(enter = true) {
       if (gen !== vtGen) return;
       if (grew) return morph($('#view'));
       /* back to the card it grew from, where it is now that its page is drawn (and scrolled back to where it was) */
-      const el = back && $(`#view ${back.sel}`), into = el && onScreen(el) ? el : null;
-      if (into) growAt(into); else if (back) root.dataset.nav = 'back';
+      const el = $(`#view ${back.sel}`), into = el && onScreen(el) ? el : null;
+      if (into) growAt(into); else root.dataset.nav = 'back';
       morph(into);
     });
     /* a change skipped for a newer one has nothing to report */
     t.ready.catch(() => {});
-    t.finished.finally(() => { if (gen === vtGen) { vtNow = false; morph(null); root.classList.remove('vt', 'lb-swap'); } });
+    t.finished.finally(() => { if (gen === vtGen) { vtNow = false; morph(null); root.classList.remove('vt'); } });
   } else { if (dir === 'shrink') growFrom = null; render(enter); }
+}
+/* every other page change is played on the page itself (style.css: pg-out, pg-in): the old page goes in a blink, then the
+   new one is drawn and comes in. The dock and the session bar aren't touched by it, so they stay live glass all the way
+   and answer at once. Between the Logbook's Calendar and List only what's under the header changes, straight away */
+const PG_OUT = 70;
+let turnT = 0, turnAt = 0;
+function turn(dir, gen, swap) {
+  const v = $('#view'), root = document.documentElement, going = v.classList.contains('pg-out');
+  clearTimeout(turnT); vtNow = false; morph(null); root.classList.remove('vt');
+  const next = () => {
+    if (gen !== vtGen) return;
+    root.dataset.nav = dir; v.classList.remove('pg-out'); v.classList.toggle('lb-swap', swap); if (!reduced) v.classList.add('pg-in');
+    render(true);
+    turnT = setTimeout(() => v.classList.remove('pg-in', 'lb-swap'), 450);
+  };
+  v.classList.remove('pg-in');
+  if (swap || reduced) return next();
+  /* (one already on its way out goes on, whichever page comes after it) */
+  if (!going) { root.dataset.nav = dir; turnAt = performance.now(); v.classList.add('pg-out'); }
+  turnT = setTimeout(next, Math.max(0, turnAt + PG_OUT - performance.now()));
 }
 const EXPANDED = new Set(['widget', 'coach']);
 let growFrom = null;
-/* view transitions: the latest one (an earlier one still running is cut short by it), and the one element that is a
-   card and its page at once (style.css: morph), or none */
+/* page changes: the latest one (an earlier one still running is cut short by it), whether a card is growing into its page
+   or back (a view transition), and the one element that is both (style.css: morph), or none */
 let vtGen = 0, vtNow = false, morphEl = null;
 const morph = el => { if (morphEl) morphEl.style.viewTransitionName = ''; morphEl = el || null; if (morphEl) morphEl.style.viewTransitionName = 'morph'; };
 /* how to find a card or button again once its page is drawn anew */
@@ -971,9 +990,9 @@ function playEnter(v, fresh = false) {
   rvs.forEach((el, k) => { if (io && rvTop[k] > vh * .9) { el.classList.add('rv-wait'); late.push(el); } else el.style.setProperty('--i', Math.min(i++, LITE ? 5 : 10)); });
   /* (a list's next screenful waits to rise in; further down it is simply there, so a flick never runs into blank rows) */
   rows.forEach((el, k) => { if (rowTop[k] > vh && rowTop[k] < vh * 2 && !el.closest('.rv-wait')) { el.classList.add('rv-wait'); late.push(el); } });
-  /* a page change that runs as a view transition fades the whole page in already (html.vt): its parts then only rise,
-     at full strength (style.css: #view.vt-in), so the two fades don't stack and empty the screen between pages */
-  v.classList.remove('enter'); v.classList.toggle('vt-in', document.documentElement.classList.contains('vt'));
+  /* a page change brings the whole page in as one already: its parts are then simply there (style.css: #view.pg-one), so
+     two fades don't stack and empty the screen between pages */
+  v.classList.remove('enter'); v.classList.toggle('pg-one', v.classList.contains('pg-in') || document.documentElement.classList.contains('vt'));
   /* a page just drawn starts its animations as it is first styled; one already on screen needs them restarted */
   if (!fresh) void v.offsetWidth;
   v.classList.add('enter'); countUp(v);
@@ -1035,13 +1054,13 @@ function setsDone() {
 }
 let flowed = null;
 function afterRender(entered) {
-  glassWatch(); glassLook();
+  glassWatch(); glassLook(S.view + ':' + S.arg);
   if (S.loaded && S.user && S.profile.onboarded) goPending();
   markNew(entered);
   /* a ticked set's check pops; it began in the frame before this drawing (tickNow), so it carries on from there */
   if (S.justDone) {
     const c = $(`#view .chk[data-set="${S.justDone}"]`), t = S.popAt ? performance.now() - S.popAt : 0; S.justDone = null;
-    if (c && !calm() && t < 480) { if (t > 0) for (const e of [c, c.closest('.set')]) e?.style.setProperty('--at', `-${Math.round(t)}ms`); c.classList.add('a-pop'); c.closest('.set')?.classList.add('swept'); wellDone(c); }
+    if (c && !calm() && t < 480) { if (t > 0) c.style.setProperty('--at', `-${Math.round(t)}ms`); c.classList.add('a-pop'); wellDone(c); }
   }
   setsDone();
   { const n = S.view === 'session' && $('#sint .n'); if (n) { if (Number.isFinite(+n.textContent)) rollTo(n, +n.textContent, 'sint:' + S.arg); else rolled.set('sint:' + S.arg, 0); } }
@@ -2841,15 +2860,14 @@ function drawHList() {
   const b = $('#hlist'); if (b) b.innerHTML = historyList();
   wireHMore();
 }
-/* a week's heading that has stopped at the top paints the page behind it (.month.stuck); --at is where the heading
-   starts across the screen, so that paint lies exactly over the page's own light */
+/* a week's heading that has stopped at the top paints the page behind it (.month.stuck) */
 let stObs = null;
 function stickWatch() {
   if (stObs) { stObs.disconnect(); stObs = null; }
   const all = S.view === 'history' && 'IntersectionObserver' in window ? $$('#hlist .month') : []; if (!all.length) return;
-  const top = parseFloat(getComputedStyle(all[0]).top) || 0, at = all[0].getBoundingClientRect().left;
+  const top = parseFloat(getComputedStyle(all[0]).top) || 0;
   stObs = new IntersectionObserver(es => { for (const e of es) e.target.classList.toggle('stuck', e.intersectionRatio < 1 && e.boundingClientRect.top <= top + 1); }, { rootMargin: `${-top - 1}px 0px 0px 0px`, threshold: [.98, 1] });
-  for (const m of all) { m.style.setProperty('--at', at.toFixed(1) + 'px'); stObs.observe(m); }
+  for (const m of all) stObs.observe(m);
 }
 function wireHMore() {
   stickWatch();
@@ -4001,7 +4019,7 @@ function addDrop(setId) {
    once the tick is on screen. Drawing a whole session takes most of a frame on a phone, and the tick used to wait. */
 function tickNow(setId, on, then) {
   const c = $(`#view .chk[data-set="${setId}"]`), row = c && c.closest('.set');
-  if (row) { row.classList.toggle('done', on); c.setAttribute('aria-pressed', String(on)); c.classList.add('now'); if (on && !calm()) { c.classList.add('a-pop'); row.classList.add('swept'); glint(c); } }
+  if (row) { row.classList.toggle('done', on); c.setAttribute('aria-pressed', String(on)); c.classList.add('now'); if (on && !calm()) { c.classList.add('a-pop'); glint(c); } }
   S.popAt = performance.now();
   requestAnimationFrame(() => setTimeout(() => { render(false); if (then) then(); }, 0));
 }

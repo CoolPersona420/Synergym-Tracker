@@ -199,8 +199,8 @@ test('every theme paints its page background on one fixed layer, so the safe are
     expect(r.pos, t).toBe('fixed');
     expect(r.z, t).toBe('-1');
     expect(r.color, t).toBe(r.canvas);
-    /* the light on the page is drawn on that layer too */
-    expect(r.image, t).toMatch(/^radial-gradient.*linear-gradient/);
+    /* one plain colour, with no gradient on it */
+    expect(r.image, t).toBe('none');
   }
 });
 

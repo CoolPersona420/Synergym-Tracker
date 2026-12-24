@@ -12,17 +12,21 @@ const lensOn = () => document.documentElement.classList.contains('lens-on');
 
 /* from the rim inwards: how wide each band is, and how large what's under it looks; then the middle: once on its way,
    and under a finger, where the icons swell by themselves (dockdrag.js) */
-const BANDS = [[2.5, .78], [3.5, .96]], MID = 1.17, SLID = 1.03;
+const BANDS = [[2.9, .78], [4.1, .96]], MID = 1.17, SLID = 1.03;
+/* The lens is laid out as large as it ever gets, and made smaller to lie at rest: a layer made larger as it moves is a
+   picture blown up, and soft. BIG is how much larger its icons are laid out than the dock's own (style.css, --big) */
+const BIG = 1.17;
 const TABS = ['today', 'splits', 'exercises', 'history', 'prefs'];
 const UP = 230, OVER = 640;   /* ms: when it starts to set down, and when it is down for good */
 
 /* an icon as the glass shows it, solid: one shape to cut a square of the glass's ink with (a mask), instead of the whole
-   drawing again in every band. What is cut into it (the book's lines, the nut's hole) is left clear */
+   drawing again in every band; what is cut into it (the book's lines, the nut's hole) is a second shape that takes itself
+   out of the first (style.css, mask-composite). Never a <mask> inside the picture: Safari draws that at one pixel to the
+   point and blows it up, so on an iPhone the icon came out blurred */
 function solid(svg) {
-  const cut = svg.querySelectorAll('.cut'), draw = l => [...l].map(e => e.outerHTML).join('');
-  const all = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><style>*{stroke-linecap:round;stroke-linejoin:round}.so{fill:#fff}.bar{stroke-width:3.1}circle.cut{fill:#000;stroke:none}</style>`
-    + `<mask id="m" fill="none" stroke="#fff" stroke-width="1.6">${draw([...svg.children].filter(e => !e.matches('.cut')))}<g stroke="#000">${draw(cut)}</g></mask><path d="M0 0h24v24H0z" mask="url(#m)"/></svg>`;
-  return `url(&quot;data:image/svg+xml,${encodeURIComponent(all)}&quot;)`;
+  const pic = l => `url(&quot;data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><style>*{fill:none;stroke:#000;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.so{fill:#000}.bar{stroke-width:3.1}circle.cut{fill:#000;stroke:none}</style>${l.map(e => e.outerHTML).join('')}</svg>`)}&quot;)`;
+  const all = [...svg.children], cut = all.filter(e => e.matches('.cut')), body = all.filter(e => !e.matches('.cut'));
+  return (cut.length ? pic(cut) + ',' : '') + pic(body);
 }
 /* drawn ahead of time, with the dock, so that it's there to move the moment a tab is tapped */
 export function dockLens(nav) {
@@ -45,4 +49,4 @@ export function lensLift(nav, hold = false) {
 /* the copies of tab k's icon, one in each disc; and what they do with the icon itself while a finger slides along: swell and part */
 const copies = (nav, k, of = '') => nav.querySelectorAll(`:scope > .dock-c .dz-i:nth-child(${k + 1})${of}`);
 export const lensCopies = (nav, k) => (lensOn() ? copies(nav, k, ' > b') : []);
-export function lensFollow(nav, k, transform) { for (const e of copies(nav, k)) if (e.style.transform !== transform) e.style.transform = transform; }
+export function lensFollow(nav, k, x, s) { const t = s ? `translateX(${(x * BIG).toFixed(1)}px) scale(${s.toFixed(3)})` : ''; for (const e of copies(nav, k)) if (e.style.transform !== t) e.style.transform = t; }

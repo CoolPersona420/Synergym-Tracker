@@ -46,30 +46,40 @@ test('phone: behind the dock the page fades into its colour, solid at the foot o
   await expect(veil).toBeHidden();
 });
 
-test('phone: changing tab, the band behind the dock stays put the whole way', async ({ page }, info) => {
+test('phone: changing tab, the dock, its band and the session bar are no part of what moves, so their glass stays on', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'the phone dock');
   await capable(page);
   await login(page, many(), 'A');
-  await page.goto('/history');
-  await expect(page.locator('.nav-i.on')).toBeVisible();
-  await page.waitForTimeout(600);
-  /* a slow change, to look at it halfway */
-  await page.addStyleTag({ content: 'html[data-nav]::view-transition-old(root),html[data-nav]::view-transition-new(root){animation-duration:4s!important}' });
+  await page.locator('[data-act="start-menu"]:visible').first().click(); await page.click('[data-st-foot="0"]'); await page.waitForSelector('.s-top');
+  await page.goBack(); await expect(page.locator('#nav > .mini')).toBeVisible(); await page.waitForTimeout(700);
+  /* a slow change, to look at it on its way */
+  await page.addStyleTag({ content: '#view:is(.pg-in,.pg-out){animation-duration:3s!important}' });
   await page.click('#nav [data-v="exercises"]');
-  await expect(page.locator('html')).toHaveClass(/\bvt\b/);
-  await page.waitForTimeout(400);
-  /* while the page is a picture, the band is lifted out of it and held where it is: it neither moves nor fades */
+  await expect(page.locator('#view')).toHaveClass(/\bpg-in\b/);
   const mid = await page.evaluate(() => {
-    const veil = document.querySelector('.dock-veil'), r = veil.getBoundingClientRect(), H = document.documentElement, g = getComputedStyle(H, '::view-transition-group(veil)');
-    return { name: getComputedStyle(veil).viewTransitionName, still: g.animationName === 'none' && getComputedStyle(H, '::view-transition-new(veil)').animationName === 'none',
-      old: getComputedStyle(H, '::view-transition-old(veil)').display, size: [Math.round(parseFloat(g.width)), Math.round(parseFloat(g.height))], box: [Math.round(r.width), Math.round(r.height)] };
+    const moving = document.getAnimations().map(a => /** @type {KeyframeEffect} */ (a.effect)), bar = document.querySelector('#nav > .mini'), off = [];
+    /* what would cut the frost off from the page behind it, on the bar or anything it is in */
+    for (let e = bar; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.opacity !== '1' || c.filter !== 'none' || c.mixBlendMode !== 'normal' || c.clipPath !== 'none' || !/^(none|root)$/.test(c.viewTransitionName) || (e !== bar && c.backdropFilter !== 'none') || /opacity|filter/.test(c.willChange)) off.push(e.id || e.className); }
+    return { page: moving.some(f => f?.target?.id === 'view'), pictures: moving.some(f => /view-transition/.test(f?.pseudoElement || '')), veil: document.querySelector('.dock-veil').getAnimations().length, nav: document.querySelector('#nav').getAnimations().length, off,
+      frost: getComputedStyle(bar, '::before').backdropFilter };
   });
-  expect(mid.name).toBe('veil'); expect(mid.still).toBe(true); expect(mid.old).toBe('none');
-  expect(mid.size).toEqual(mid.box);
-  /* once it has changed, nothing is lifted out any more, and the band is the same fade */
-  await expect(page.locator('html')).not.toHaveClass(/\bvt\b/, { timeout: 8000 });
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).viewTransitionName)).toBe('none');
+  expect(mid).toMatchObject({ page: true, pictures: false, veil: 0, nav: 0, off: [] }); expect(mid.frost).toMatch(/blur/);
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-veil')).backgroundImage)).toMatch(/^linear-gradient\(.* 70%\)$/);
+});
+
+test('phone: back on a tab, the glass has the colours beside it from the first moment', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the phone dock');
+  await capable(page);
+  await login(page, many(), 'A');
+  await page.locator('[data-act="start-menu"]:visible').first().click(); await page.click('[data-st-foot="0"]'); await page.waitForSelector('.s-top');
+  await page.goBack(); await expect(page.locator('#nav > .mini')).toBeVisible(); await page.waitForTimeout(1200);
+  const rim = () => page.evaluate(() => { const g = /** @type {HTMLElement} */ (document.querySelector('#nav > .mini > .gl.on')); return g ? [0, 1, 2, 3, 4, 5, 6, 7].map(i => g.style.getPropertyValue('--e' + i)).join(' ') : ''; });
+  const was = await rim(); expect(was).toMatch(/0\.\d+\)/);
+  await page.click('#nav [data-v="splits"]'); await page.waitForTimeout(900);
+  const first = page.evaluate(() => new Promise(r => { const v = document.getElementById('view'), look = () => { if (v.dataset.page !== 'today') return requestAnimationFrame(look);
+    const g = /** @type {HTMLElement} */ (document.querySelector('#nav > .mini > .gl.on')); r([0, 1, 2, 3, 4, 5, 6, 7].map(i => g.style.getPropertyValue('--e' + i)).join(' ')); }; look(); }));
+  await page.click('#nav [data-v="today"]'); expect(await first).toBe(was);
+  await page.waitForTimeout(900); expect(await rim()).toBe(was);
 });
 
 test('phone: changing tab, the icon hops; the page fades up with no blur, a sheet pours from its button, and nothing is left blurred', async ({ page }, info) => {
@@ -85,7 +95,8 @@ test('phone: changing tab, the icon hops; the page fades up with no blur, a shee
         const t = a.effect && a.effect.target, pe = a.effect && a.effect.pseudoElement;
         const kf = a.effect && a.effect.getKeyframes ? a.effect.getKeyframes() : [];
         const blur = kf.some(k => /blur/.test(k.filter || ''));
-        if (pe && /view-transition-new\(root\)/.test(pe)) out.add(blur ? 'page-blur' : 'page-fade');
+        if (pe && /view-transition/.test(pe)) out.add('picture');
+        if (t && t.id === 'view' && kf.some(k => 'opacity' in k)) out.add(blur ? 'page-blur' : 'page-fade');
         if (t && t.tagName === 'svg' && t.closest('.nav-i[data-v="history"]') && kf.some(k => k.translate && k.translate !== '0 0' && k.translate !== '0px 0px')) out.add('hop');
       }
       if (performance.now() - t0 < 900) requestAnimationFrame(step); else r([...out]);

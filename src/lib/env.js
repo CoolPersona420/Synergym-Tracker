@@ -16,4 +16,3 @@ export const LITE = (() => { try {
   return (n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4 && (!n.deviceMemory || n.deviceMemory <= 4));
 } catch { return false; } })();
 if (LITE) document.documentElement.classList.add('lite');
-if (!document.startViewTransition) document.documentElement.classList.add('no-vt');

@@ -1,6 +1,6 @@
 # Synergym roadmap: Alpha to Beta
 
-**Roadmap version 2.0** · 24 December 2026 · app at 0.10.2-beta · statuses updated 28 November 2026 (app 0.2.5-alpha)
+**Roadmap version 2.0** · 24 December 2026 · app at 0.10.3-beta · statuses updated 28 November 2026 (app 0.2.5-alpha)
 
 The Beta started with 0.10.0, on 24 December 2026. This roadmap was written for the road there, and what it still
 plans carries on into the Beta. It's split into phases. Phase 1 is set out below; later phases are added as they're

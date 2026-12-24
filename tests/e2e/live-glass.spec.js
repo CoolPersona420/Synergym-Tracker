@@ -83,6 +83,12 @@ test('phone: the dock’s glass is a lens on its way to another tab, over icons 
   const f = await seen, on = f.filter(k => k.off != null);
   expect(f.some(k => k.up)).toBe(true); expect(on.length).toBeGreaterThan(3); expect(on.every(k => k.seen)).toBe(true);
   expect(Math.max(...on.map(k => k.off))).toBeLessThan(2.5);
+  /* sharp: it is laid out as large as it gets, so nothing in it is a picture blown up, and no icon has a <mask> in it
+     (Safari draws that at one pixel to the point) */
+  const sharp = await page.evaluate(() => { const nav = document.querySelector('#nav'), big = parseFloat(getComputedStyle(nav.querySelector('.dock-c s')).getPropertyValue('--big'));
+    const up = q => Math.max(...[...document.styleSheets].flatMap(s => { const walk = l => [...l].flatMap(r => r.cssRules && r.cssRules.length ? [r, ...walk(r.cssRules)] : [r]); return walk(s.cssRules); }).filter(r => r.selectorText && r.selectorText.endsWith(q) && r.style.scale).map(r => { const v = r.style.scale; return /var/.test(v) ? 1.17 / big : parseFloat(v); }));
+    return { glass: up('.dock-c s'), icons: up('.dz-s'), masks: [...nav.querySelectorAll('.dz-i > b')].filter(b => /<mask/.test(decodeURIComponent(getComputedStyle(b).maskImage))).length, drawn: nav.querySelectorAll('.dz-i > b').length }; });
+  expect(sharp.glass).toBeLessThanOrEqual(1); expect(sharp.icons).toBeLessThanOrEqual(1); expect(sharp.masks).toBe(0); expect(sharp.drawn).toBe(15);
   /* down: the plain capsule, in the middle of the tab, with nothing drawn over it */
   await expect(page.locator('#nav')).not.toHaveClass(/\bdk-lens\b/); await expect(page.locator('#nav .dz-r').last()).toHaveCSS('opacity', '0');
   expect(Math.abs(centre(await page.locator('#nav .dock-c s').boundingBox()) - centre(await box('exercises')))).toBeLessThan(1);

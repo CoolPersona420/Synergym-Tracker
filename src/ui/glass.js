@@ -111,9 +111,8 @@ export function initGlass() {
 /* ---------- what the glass picks up ----------
    Glass has no colour of its own: it shows what is beside it. Eight places round each piece (five along its top, three
    along its bottom) are looked up on the page as it is drawn: what is really beside it, on it or under it there, and
-   its colour. The rim carries those colours at those places and they bleed a little way in (style.css: --e0 to --e7), so
-   a red button, a record or a chart's bar sliding past lights the edge it passes and moves along it. Plain surfaces
-   give nothing. */
+   its colour. The rim carries those colours at those places (style.css: --e0 to --e7), so a red button, a record or a
+   chart's bar sliding past lights the edge it passes and moves along it. Plain surfaces give nothing. */
 const SPOTS = [[0, -1], [.25, -1], [.5, -1], [.75, -1], [1, -1], [0, 1], [.5, 1], [1, 1]], OUT = 9;
 const seen = new Map(), GLASSY = '#nav > .dock-c, #nav > .mini, #view .transport, #toast, .dock-veil, .lens, .sheet .scrim';
 let paper = 0;
@@ -137,6 +136,9 @@ const faded = (c, k) => c.replace(/[\d.]+\)$/, a => (parseFloat(a) * k).toFixed(
    what is at a point instead took most of a slow phone's time as it scrolled. Noted a few milliseconds at a time,
    between frames. */
 let things = [], own = new Map(), noting = 0;
+/* what was noted on each page, so that coming back to one the glass has its colours at once, and which page it is */
+const kept = new Map();
+let page = '';
 const idle = f => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 300 }) : setTimeout(f, 16));
 function note(hosts, done) {
   const id = ++noting, view = document.getElementById('view'); if (!view) return;
@@ -148,7 +150,7 @@ function note(hosts, done) {
   const some = () => {
     if (id !== noting) return;
     for (const t = performance.now(); performance.now() - t < 4;) {
-      if (!walk) { job = jobs.shift(); if (!job) { things = found; own = on; done(); return; } walk = document.createTreeWalker(job[0], NodeFilter.SHOW_ELEMENT, enter); }
+      if (!walk) { job = jobs.shift(); if (!job) { things = found; own = on; kept.set(page, found); done(); return; } walk = document.createTreeWalker(job[0], NodeFilter.SHOW_ELEMENT, enter); }
       const e = walk.nextNode(); if (!e) { walk = null; continue; }
       const q = colourOf(e); if (q === null) continue;
       const b = e.getBoundingClientRect(), y = job[2] ? scrollY : 0;
@@ -195,8 +197,9 @@ const LIT = '#nav > .dock-c s, #nav > .nav-train > .ring, #nav > .mini, #view .t
 const REST = 225;               /* degrees: where the light rests */
 const LOOK = 90;                /* ms between looks at what's around while the page moves */
 let nudge = () => {}, flare = () => {};
-/* the page was drawn again: look again, once it has settled */
-export const glassLook = () => nudge();
+/* the page was drawn again: look again, once it has settled. on: which page it is. Another one than before: what was
+   noted there the last time is what the glass shows until then */
+export const glassLook = on => nudge(on);
 /* something just happened at an element (a set ticked): the glass near it flares, facing it */
 export const glint = el => flare(el);
 export function initFringe({ calm = () => false } = {}) {
@@ -239,7 +242,11 @@ export function initFringe({ calm = () => false } = {}) {
     else { if (moved) look(); for (const [, , , , rim] of hosts) rim.style.setProperty('--fe', '0'); at = new Map(hosts.map(([el]) => [el, at.get(el)])); }
   };
   const wake = e => { if (calm() || document.hidden) return; energy = Math.min(1, energy + e); if (!raf) { stale = true; raf = requestAnimationFrame(step); } };
-  nudge = () => { if (calm() || looked > performance.now()) return; clearTimeout(later); later = setTimeout(survey, 260); };
+  nudge = on => {
+    if (calm()) return;
+    if (on && on !== page) { page = on; noting++; looked = 0; things = kept.get(on) || []; y0 = scrollY; measure(); look(); }
+    if (looked > performance.now()) return; clearTimeout(later); later = setTimeout(survey, 260);
+  };
   /* its own colour lands on the glass where it faces it, and is gone in half a second */
   flare = el => {
     if (calm() || !el) return; const r = el.getBoundingClientRect(), x = r.left + r.width / 2; light = [x, r.top + r.height / 2]; seen.clear(); measure();
@@ -249,10 +256,10 @@ export function initFringe({ calm = () => false } = {}) {
   };
   /* what lies over the page or colours it changed: the opening or a panel is gone, a page has finished coming in, or
      there's another theme */
-  const changed = new MutationObserver(() => nudge()), sheet = document.getElementById('sheet');
+  const changed = new MutationObserver(l => { if (l.some(m => m.attributeName === 'data-theme')) kept.clear(); nudge(); }), sheet = document.getElementById('sheet');
   changed.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] }); changed.observe(document.body, { childList: true });
   if (sheet) changed.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
-  /* a page change scrolls to the top and a tap on the dock moves its capsule: the light sits those out */
+  /* a card growing into its page scrolls to the top: the light sits that out */
   addEventListener('scroll', () => { const d = scrollY - y0; y0 = scrollY; moved = true; if (document.documentElement.classList.contains('vt')) return; twist = Math.max(-70, Math.min(70, twist + d * .35)); wake(Math.min(.25, Math.abs(d) / 120)); }, { passive: true });
   addEventListener('pointermove', e => { light = [e.clientX, e.clientY]; wake(.05); }, { passive: true });
   addEventListener('pointerdown', e => { light = [e.clientX, e.clientY]; if (!e.target.closest?.('#nav')) wake(.35); }, { passive: true });

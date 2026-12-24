@@ -10,6 +10,18 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.10.3-beta · 24 December 2026
+
+- **A sharp dock:** the icon under the dock's glass is crisp on iPhone while it slides from tab to tab. Safari was drawing it at
+  a third of the screen's sharpness.
+- **Glass that stays on:** changing tab no longer touches the dock or the session bar, so their frost never switches off. A tab
+  you come back to has its reflections from the first moment.
+- **A plain background:** every page and every theme is one even colour, with no gradient. The band of light that crossed a
+  set when you ticked it is gone too.
+- **Steadier in Low Power Mode:** pages and panels now open on curves an iPhone's graphics chip can run by itself.
+
+---
+
 ## 0.10.2-beta · 24 December 2026
 
 - **A cleaner opening:** the dot that fell from the emblem and became the + button is gone. The emblem goes up to its place,

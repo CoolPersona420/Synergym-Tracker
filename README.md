@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.10.2 beta" src="https://img.shields.io/badge/version-0.10.2_beta-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.10.3 beta" src="https://img.shields.io/badge/version-0.10.3_beta-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with its widgets and the tier badge, Consistency with the emblem of Tier VI, a live session and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.10.2, beta.** Everything here works and is tested, but features may still change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.10.2-beta`)
+> **Version 0.10.3, beta.** Everything here works and is tested, but features may still change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.10.3-beta`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -88,7 +88,7 @@ fills up to the score, in ink. While you train, the score sits on the line under
 
 <img src="docs/readme/glass.webp" alt="The glass in four themes: the rest timer's dial, a session's menu on frosted glass, and the Exercises and Logbook tabs held down, the glass under each opened into its menu" width="100%">
 
-The page is softly lit from the top, and what lies on it is glass with nothing painted on it: no shine, no gloss. A card is
+The page is one plain colour, and what lies on it is glass with nothing painted on it: no shine, no gloss. A card is
 a clear pane with a thin edge and a soft shadow, and so is a button. The rest timer is a black dial, with a needle, 49 marks
 that light as it passes them, and light rising from its foot as the rest runs out.
 
@@ -261,7 +261,8 @@ small preview of the app in its own colours, and a pick colours the whole app at
   it comes; every frame is worked out by the app, so it moves the same in every browser), and it keeps the button's
   colour while it is open (**morph fade**: a 320 ms spring that settles without wobbling; a see-through button's tint
   fades into a paper panel): Start a session grows out of the red + as a red panel, Add exercise opens where its + is, the rest timer's card and the theme picker
-  grow out of their buttons. Pages change with the same fade and a small rise, and a tab comes in from its own side of the dock. Every panel opens at its button: it drops down
+  grow out of their buttons. Pages change with the same fade and a small rise, and a tab comes in from its own side of the dock. The dock and the session bar
+  are no part of that change, so their glass stays on the whole way. Every panel opens at its button: it drops down
   from one near the top of the screen and rises from one near the bottom, and a question it asks opens in the same
   place. Menus and questions are compact, beside the button. Put away, it goes back into the button the same way,
   and follows it if the page has moved. A card on Home becomes its page: the

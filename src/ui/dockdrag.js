@@ -104,13 +104,13 @@ export function dockDrag(nav, { enabled = () => true, onPick, onSlide = null, me
   const paint = () => {
     if (!cs.length || !box) return;
     const { s, x } = magnify(cs.length, f, amt), k = Math.round(f);
-    cs.forEach((c, i) => { const t = `translateX(${x[i].toFixed(1)}px) scale(${s[i].toFixed(3)})`; if (c.style.transform !== t) c.style.transform = t; if (Math.abs(i - f) < SEEN) lensFollow(nav, i, t); });
+    cs.forEach((c, i) => { const t = `translateX(${x[i].toFixed(1)}px) scale(${s[i].toFixed(3)})`; if (c.style.transform !== t) c.style.transform = t; if (Math.abs(i - f) < SEEN) lensFollow(nav, i, x[i], s[i]); });
     if (g && g.on) capAt(nav, (cling(f) + x[k] / box.w).toFixed(3));
     if (tip) tip.style.setProperty('--tx', (box.mid[k] - box.nl + x[k]).toFixed(1) + 'px');
   };
   const clear = () => {
     cancelAnimationFrame(raf); raf = 0; amt = 0;
-    cs.forEach((c, i) => { c.style.transform = ''; lensFollow(nav, i, ''); });
+    cs.forEach((c, i) => { c.style.transform = ''; lensFollow(nav, i); });
     nav.classList.remove('mag');
   };
   /* the swell eases toward 1 while sliding and back to 0 after. Time comes only from the frames' own stamps (the
