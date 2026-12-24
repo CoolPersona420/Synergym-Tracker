@@ -18,7 +18,7 @@
   --ease:cubic-bezier(.2,.8,.2,1);
 
   /* Mono light */
-  --bg:#EDEDED; --page:#EDEDED; --surface:#FFFFFF; --surface-2:#E3E3E3; --field:#F3F3F3; --line:#D8D8D8;
+  --bg:#EDEDED; --surface:#FFFFFF; --surface-2:#E3E3E3; --field:#F3F3F3; --line:#D8D8D8;
   --ink:#0E0E0E; --ink-2:#474747; --muted:#6A6A6A;
   --accent:#0E0E0E; --on-accent:#FFFFFF; --solid:#0E0E0E; --solid-ink:#FFFFFF;
   --good:#2F7D4F; --bad:#B3261E; --glass:rgba(237,237,237,.7); --shadow:0 .618rem 1.618rem rgba(0,0,0,.07);
@@ -28,7 +28,7 @@
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme]){
-  --bg:#050505; --page:#050505; --surface:#151515; --surface-2:#212121; --field:#1A1A1A; --line:#2A2A2A;
+  --bg:#050505; --surface:#151515; --surface-2:#212121; --field:#1A1A1A; --line:#2A2A2A;
   --ink:#F4F4F4; --ink-2:#B4B4B4; --muted:#808080;
   --accent:#F4F4F4; --on-accent:#000000; --solid:#F4F4F4; --solid-ink:#000000;
   --good:#7BD88F; --bad:#FF8A80; --glass:rgba(8,8,8,.68); --shadow:0 .618rem 1.618rem rgba(0,0,0,.4);
@@ -36,7 +36,7 @@
   --hero-bg:linear-gradient(160deg,#1F1F1F 0%,#0C0C0C 100%); --hero-deep:#000000; --hero-ink:#FFFFFF; --hero-ink-2:#9B9B9B; --hero-accent:#7E7E7E; --hero-line:rgba(255,255,255,.1);
   --orb-solid:#000000; --orb-glass:rgba(255,255,255,.13); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#050505; --page:#050505; --surface:#151515; --surface-2:#212121; --field:#1A1A1A; --line:#2A2A2A;
+  --bg:#050505; --surface:#151515; --surface-2:#212121; --field:#1A1A1A; --line:#2A2A2A;
   --ink:#F4F4F4; --ink-2:#B4B4B4; --muted:#808080;
   --accent:#F4F4F4; --on-accent:#000000; --solid:#F4F4F4; --solid-ink:#000000;
   --good:#7BD88F; --bad:#FF8A80; --glass:rgba(8,8,8,.68); --shadow:0 .618rem 1.618rem rgba(0,0,0,.4);
@@ -44,7 +44,7 @@
   --hero-bg:linear-gradient(160deg,#1F1F1F 0%,#0C0C0C 100%); --hero-deep:#000000; --hero-ink:#FFFFFF; --hero-ink-2:#9B9B9B; --hero-accent:#7E7E7E; --hero-line:rgba(255,255,255,.1);
   --orb-solid:#000000; --orb-glass:rgba(255,255,255,.13); color-scheme:dark}
 :root[data-theme="solarized-light"]{
-  --bg:#FDF6E3; --page:#FDF6E3; --surface:#FFFCF2; --surface-2:#EEE8D5; --field:#F6F0DC; --line:#E2DBC5;
+  --bg:#FDF6E3; --surface:#FFFCF2; --surface-2:#EEE8D5; --field:#F6F0DC; --line:#E2DBC5;
   --ink:#073642; --ink-2:#586E75; --muted:#5A7479;
   --accent:#268BD2; --on-accent:#FDF6E3; --solid:#073642; --solid-ink:#FDF6E3;
   --good:#859900; --bad:#DC322F; --glass:rgba(253,246,227,.74); --shadow:0 .618rem 1.618rem rgba(7,54,66,.08);
@@ -52,7 +52,7 @@
   --hero-bg:#073642; --hero-deep:#002B36; --hero-ink:#FDF6E3; --hero-ink-2:#93A1A1; --hero-accent:#B58900; --hero-line:rgba(253,246,227,.14);
   --orb-solid:#CB4B16; --orb-glass:rgba(253,246,227,.16); color-scheme:light}
 :root[data-theme="solarized-dark"]{
-  --bg:#002B36; --page:#002B36; --surface:#073642; --surface-2:#0B4251; --field:#04323E; --line:#114B5A;
+  --bg:#002B36; --surface:#073642; --surface-2:#0B4251; --field:#04323E; --line:#114B5A;
   --ink:#EEE8D5; --ink-2:#93A1A1; --muted:#8A9E9E;
   --accent:#268BD2; --on-accent:#FDF6E3; --solid:#EEE8D5; --solid-ink:#002B36;
   --good:#859900; --bad:#DC322F; --glass:rgba(0,43,54,.72); --shadow:0 .618rem 1.618rem rgba(0,0,0,.3);
@@ -60,7 +60,7 @@
   --hero-bg:#073642; --hero-deep:#002B36; --hero-ink:#FDF6E3; --hero-ink-2:#93A1A1; --hero-accent:#B58900; --hero-line:rgba(253,246,227,.12);
   --orb-solid:#002B36; --orb-glass:rgba(253,246,227,.12); color-scheme:dark}
 :root[data-theme="gruvbox-light"]{
-  --bg:#FBF1C7; --page:#FBF1C7; --surface:#F9F5D7; --surface-2:#EBDBB2; --field:#F2E5BC; --line:#D5C4A1;
+  --bg:#FBF1C7; --surface:#F9F5D7; --surface-2:#EBDBB2; --field:#F2E5BC; --line:#D5C4A1;
   --ink:#3C3836; --ink-2:#504945; --muted:#766A60;
   --accent:#AF3A03; --on-accent:#FBF1C7; --solid:#3C3836; --solid-ink:#FBF1C7;
   --good:#79740E; --bad:#9D0006; --glass:rgba(251,241,199,.74); --shadow:0 .618rem 1.618rem rgba(60,56,54,.1);
@@ -68,7 +68,7 @@
   --hero-bg:#3C3836; --hero-deep:#282828; --hero-ink:#FBF1C7; --hero-ink-2:#D5C4A1; --hero-accent:#FABD2F; --hero-line:rgba(251,241,199,.14);
   --orb-solid:#D65D0E; --orb-glass:rgba(251,241,199,.15); color-scheme:light}
 :root[data-theme="gruvbox-dark"]{
-  --bg:#282828; --page:#282828; --surface:#32302F; --surface-2:#3C3836; --field:#2E2C2B; --line:#504945;
+  --bg:#282828; --surface:#32302F; --surface-2:#3C3836; --field:#2E2C2B; --line:#504945;
   --ink:#EBDBB2; --ink-2:#D5C4A1; --muted:#A89984;
   --accent:#FABD2F; --on-accent:#282828; --solid:#EBDBB2; --solid-ink:#282828;
   --good:#B8BB26; --bad:#FB4934; --glass:rgba(40,40,40,.72); --shadow:0 .618rem 1.618rem rgba(0,0,0,.35);
@@ -76,7 +76,7 @@
   --hero-bg:#1D2021; --hero-deep:#1D2021; --hero-ink:#FBF1C7; --hero-ink-2:#BDAE93; --hero-accent:#FE8019; --hero-line:rgba(251,241,199,.12);
   --orb-solid:#D65D0E; --orb-glass:rgba(251,241,199,.12); color-scheme:dark}
 :root[data-theme="nord"]{
-  --bg:#2E3440; --page:#2E3440; --surface:#3B4252; --surface-2:#434C5E; --field:#353C4A; --line:#4C566A;
+  --bg:#2E3440; --surface:#3B4252; --surface-2:#434C5E; --field:#353C4A; --line:#4C566A;
   --ink:#ECEFF4; --ink-2:#D8DEE9; --muted:#A6B0C3;
   --accent:#88C0D0; --on-accent:#2E3440; --solid:#ECEFF4; --solid-ink:#2E3440;
   --good:#A3BE8C; --bad:#BF616A; --glass:rgba(46,52,64,.72); --shadow:0 .618rem 1.618rem rgba(0,0,0,.25);
@@ -84,7 +84,7 @@
   --hero-bg:linear-gradient(150deg,#3B4252 0%,#2E3440 100%); --hero-deep:#2E3440; --hero-ink:#ECEFF4; --hero-ink-2:#D8DEE9; --hero-accent:#88C0D0; --hero-line:rgba(236,239,244,.12);
   --orb-solid:#5E81AC; --orb-glass:rgba(236,239,244,.12); color-scheme:dark}
 :root[data-theme="dracula"]{
-  --bg:#282A36; --page:#282A36; --surface:#303341; --surface-2:#3A3D4F; --field:#2C2E3B; --line:#44475A;
+  --bg:#282A36; --surface:#303341; --surface-2:#3A3D4F; --field:#2C2E3B; --line:#44475A;
   --ink:#F8F8F2; --ink-2:#D3D5E3; --muted:#959BC2;
   --accent:#BD93F9; --on-accent:#282A36; --solid:#F8F8F2; --solid-ink:#282A36;
   --good:#50FA7B; --bad:#FF5555; --glass:rgba(40,42,54,.72); --shadow:0 .618rem 1.618rem rgba(0,0,0,.3);
@@ -92,7 +92,7 @@
   --hero-bg:#21222C; --hero-deep:#191A21; --hero-ink:#F8F8F2; --hero-ink-2:#B7BCD6; --hero-accent:#FF79C6; --hero-line:rgba(248,248,242,.12);
   --orb-solid:#BD93F9; --orb-glass:rgba(248,248,242,.12); color-scheme:dark}
 :root[data-theme="sage"]{
-  --bg:#C3C6B1; --page:#C3C6B1; --surface:#CED1BD; --surface-2:#B6BAA3; --field:#D4D7C4; --line:#A7AB94;
+  --bg:#C3C6B1; --surface:#CED1BD; --surface-2:#B6BAA3; --field:#D4D7C4; --line:#A7AB94;
   --ink:#1F241D; --ink-2:#3E4539; --muted:#4C5247;
   --accent:#C9583A; --on-accent:#FFFFFF; --solid:#1F241D; --solid-ink:#E8EADF;
   --good:#3D6B3A; --bad:#A3321C; --glass:rgba(195,198,177,.76); --shadow:0 .618rem 1.618rem rgba(31,36,29,.1);
@@ -100,7 +100,7 @@
   --hero-bg:#DE6F4E; --hero-deep:#7A2F1B; --hero-ink:#FFF4EF; --hero-ink-2:#F8D2C3; --hero-accent:rgba(255,244,239,.55); --hero-line:rgba(255,244,239,.22);
   --orb-solid:#1F241D; --orb-glass:rgba(255,244,239,.18); color-scheme:light}
 :root[data-theme="volt"]{
-  --bg:#0A0A0A; --page:#0A0A0A; --surface:#161616; --surface-2:#202020; --field:#141414; --line:#2A2A2A;
+  --bg:#0A0A0A; --surface:#161616; --surface-2:#202020; --field:#141414; --line:#2A2A2A;
   --ink:#F2F2F2; --ink-2:#BDBDBD; --muted:#818181;
   --accent:#D4F25A; --on-accent:#111111; --solid:#F2F2F2; --solid-ink:#0A0A0A;
   --good:#D4F25A; --bad:#FF6B5B; --glass:rgba(10,10,10,.7); --shadow:0 .618rem 1.618rem rgba(0,0,0,.45);
@@ -111,7 +111,7 @@
    Each pair is one combination, light and dark; the brightest colour is kept for one standout per screen (the hero
    and the Start button), everything else stays calm. */
 :root[data-theme="wada-indigo"]{
-  --bg:#060F26; --page:#060F26; --surface:#0E1A38; --surface-2:#172548; --field:#0B1632; --line:#22325A;
+  --bg:#060F26; --surface:#0E1A38; --surface-2:#172548; --field:#0B1632; --line:#22325A;
   --ink:#F5ECDB; --ink-2:#C9BFAE; --muted:#949AB2;
   --accent:#F48067; --on-accent:#051230; --solid:#F5ECDB; --solid-ink:#051230;
   --good:#AFD472; --bad:#FF8A7A; --glass:rgba(6,15,38,.72); --shadow:0 .618rem 1.618rem rgba(0,0,0,.4);
@@ -119,7 +119,7 @@
   --hero-bg:linear-gradient(160deg,#13244C 0%,#060F26 100%); --hero-deep:#030918; --hero-ink:#F5ECDB; --hero-ink-2:#A9AFC4; --hero-accent:#F48067; --hero-line:rgba(245,236,219,.12);
   --orb-solid:#F48067; --orb-glass:rgba(245,236,219,.12); --orb-ink:#051230; color-scheme:dark}
 :root[data-theme="wada-ivory"]{
-  --bg:#F1E6CF; --page:#F1E6CF; --surface:#FBF5E9; --surface-2:#E6D8BC; --field:#F7EEDD; --line:#DCCBA9;
+  --bg:#F1E6CF; --surface:#FBF5E9; --surface-2:#E6D8BC; --field:#F7EEDD; --line:#DCCBA9;
   --ink:#111314; --ink-2:#3F3A33; --muted:#675D50;
   --accent:#B94B17; --on-accent:#FFF8EE; --solid:#111314; --solid-ink:#F5ECDB;
   --good:#3F6B2A; --bad:#AE2817; --glass:rgba(241,230,207,.76); --shadow:0 .618rem 1.618rem rgba(60,40,10,.1);
@@ -127,7 +127,7 @@
   --hero-bg:#111314; --hero-deep:#000000; --hero-ink:#F5ECDB; --hero-ink-2:#BDB3A0; --hero-accent:#E57A3E; --hero-line:rgba(245,236,219,.14);
   --orb-solid:#D96629; --orb-glass:rgba(17,19,20,.3); --orb-ink:#111314; color-scheme:light}
 :root[data-theme="wada-tyrian"]{
-  --bg:#0C2638; --page:#0C2638; --surface:#123349; --surface-2:#1A4059; --field:#0F2D41; --line:#24506C;
+  --bg:#0C2638; --surface:#123349; --surface-2:#1A4059; --field:#0F2D41; --line:#24506C;
   --ink:#F2F5F3; --ink-2:#BFD0D8; --muted:#8FAAB9;
   --accent:#F99D1B; --on-accent:#0C2638; --solid:#F2F5F3; --solid-ink:#0C2638;
   --good:#AFD472; --bad:#FF8A6B; --glass:rgba(12,38,56,.74); --shadow:0 .618rem 1.618rem rgba(0,0,0,.35);
@@ -135,7 +135,7 @@
   --hero-bg:#12354E; --hero-deep:#081B29; --hero-ink:#FFFFFF; --hero-ink-2:#A9C0CE; --hero-accent:#F99D1B; --hero-line:rgba(255,255,255,.12);
   --orb-solid:#F99D1B; --orb-glass:rgba(255,255,255,.12); --orb-ink:#0C2638; color-scheme:dark}
 :root[data-theme="wada-glaucous"]{
-  --bg:#D3E2DB; --page:#D3E2DB; --surface:#EEF5F1; --surface-2:#C2D6CD; --field:#E3EDE8; --line:#B0C7BD;
+  --bg:#D3E2DB; --surface:#EEF5F1; --surface-2:#C2D6CD; --field:#E3EDE8; --line:#B0C7BD;
   --ink:#12354E; --ink-2:#2E5068; --muted:#486373;
   --accent:#B84A08; --on-accent:#FFFFFF; --solid:#12354E; --solid-ink:#EEF5F1;
   --good:#2E6B3C; --bad:#AE3414; --glass:rgba(211,226,219,.76); --shadow:0 .618rem 1.618rem rgba(18,53,78,.1);
@@ -143,7 +143,7 @@
   --hero-bg:#12354E; --hero-deep:#081B29; --hero-ink:#FFFFFF; --hero-ink-2:#B4CDC2; --hero-accent:#F37420; --hero-line:rgba(255,255,255,.14);
   --orb-solid:#F37420; --orb-glass:rgba(18,53,78,.2); --orb-ink:#12354E; color-scheme:light}
 :root[data-theme="wada-naples"]{
-  --bg:#F6EBC4; --page:#F6EBC4; --surface:#FDF7E2; --surface-2:#ECDFB0; --field:#FAF1D3; --line:#DDD0A0;
+  --bg:#F6EBC4; --surface:#FDF7E2; --surface-2:#ECDFB0; --field:#FAF1D3; --line:#DDD0A0;
   --ink:#253122; --ink-2:#465042; --muted:#5D6455;
   --accent:#C53D17; --on-accent:#FFF8EC; --solid:#253122; --solid-ink:#FBF3D6;
   --good:#3B6B2C; --bad:#AE2D13; --glass:rgba(246,235,196,.76); --shadow:0 .618rem 1.618rem rgba(37,49,34,.1);
@@ -151,7 +151,7 @@
   --hero-bg:#253122; --hero-deep:#141B12; --hero-ink:#FBF3D6; --hero-ink-2:#B9BFAE; --hero-accent:#F15A30; --hero-line:rgba(251,243,214,.14);
   --orb-solid:#F15A30; --orb-glass:rgba(37,49,34,.2); --orb-ink:#253122; color-scheme:light}
 :root[data-theme="wada-olive"]{
-  --bg:#161D15; --page:#161D15; --surface:#202A1F; --surface-2:#2A3629; --field:#1B2419; --line:#344232;
+  --bg:#161D15; --surface:#202A1F; --surface-2:#2A3629; --field:#1B2419; --line:#344232;
   --ink:#F6ECCB; --ink-2:#CFC8AE; --muted:#979F8D;
   --accent:#F36A42; --on-accent:#161D15; --solid:#F6ECCB; --solid-ink:#161D15;
   --good:#AFD472; --bad:#FF8A6B; --glass:rgba(22,29,21,.74); --shadow:0 .618rem 1.618rem rgba(0,0,0,.4);
@@ -412,7 +412,10 @@ header.top{display:flex;justify-content:space-between;align-items:center;gap:var
 .ichip{font-size:.72rem;font-weight:500;text-transform:lowercase;padding:2px 7px;border-radius:999px;background:var(--surface-2);color:var(--ink-2)}
 .ichip.hot{background:var(--accent);color:var(--on-accent)}
 /* the Logbook, week by week: the week's name and totals stay at the top while you're in it */
-.month{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-1);padding:14px 2px 10px;background:linear-gradient(var(--bg) 78%,transparent)}
+.month{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-1);padding:14px 2px 10px}
+/* stuck (main.js, stickWatch), it covers what goes under it with the page's own light, lying exactly over the page's, and lets go at its foot */
+.month::before{content:"";position:absolute;z-index:-1;inset:0 -4px;background:var(--bg);background-image:var(--page);background-size:100vw 120vh;background-position:calc(4px - var(--at,0px)) calc(-10vh - env(safe-area-inset-top,0px));background-repeat:no-repeat;-webkit-mask-image:linear-gradient(#000 74%,transparent);mask-image:linear-gradient(#000 74%,transparent);opacity:0;transition:opacity .16s}
+.month.stuck::before{opacity:1}
 .month h2{font-size:1.1rem;font-weight:700}
 .lw + .lw{margin-top:var(--s-1)}
 /* the weeks before stand back a little: a softer block, their bars half as dark */
@@ -747,12 +750,7 @@ span.dex-min{justify-content:center}
 .stepper span{min-width:3.4rem;text-align:center;font-weight:800;font-size:1.15rem;font-variant-numeric:tabular-nums}
 .how{display:grid;gap:var(--s0);font-size:.92rem;color:var(--ink-2);max-width:65ch;line-height:1.618}
 .how b{color:var(--ink);font-weight:700}
-.toggle{--kw:2.05rem;width:3.5rem;height:1.85rem;border-radius:999px;background:var(--surface-2);position:relative;flex:none;transition:background .25s;box-shadow:inset 0 0 0 1px var(--line)}
-.toggle::after{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:var(--kw);border-radius:999px;background:var(--kb,var(--surface));box-shadow:var(--key-bead)}
-:root.is-dark .toggle:not(.on){--kb:var(--ink-2)}
-.toggle.on{background:var(--accent)}
-.toggle.on{--kb:var(--on-accent)}
-.toggle.on::after{left:calc(100% - 3px - var(--kw))}
+.toggle{--kw:2.05rem;width:3.5rem;height:1.85rem;border-radius:999px;background:none;position:relative;flex:none}
 .theme-btn{width:2.6rem;height:2.6rem;border-radius:50%;display:grid;place-items:center;background:var(--surface-2)}
 
 /* ---------- auth & onboarding ---------- */
@@ -763,7 +761,7 @@ span.dex-min{justify-content:center}
 .auth-logo .lockup .wordmark{font-size:var(--t2)}
 .auth-box{width:min(26rem,100%);display:flex;flex-direction:column;gap:var(--s1)}
 .auth-box h2{font-size:var(--t2)}
-.auth-tabs{display:flex;gap:4px;background:var(--surface-2);border-radius:999px;padding:4px}
+.auth-tabs{display:flex;gap:4px;border-radius:999px;padding:4px}
 .auth-tabs button{flex:1;height:2.5rem;border-radius:999px;color:var(--ink-2);font-size:.9rem;font-weight:600}
 .auth-tabs button.on{background:var(--solid);color:var(--solid-ink)}
 .auth-box form,.ob form{display:grid;gap:var(--s0)}
@@ -779,7 +777,7 @@ span.dex-min{justify-content:center}
 .ob-in{width:min(32rem,100%);display:flex;flex-direction:column;gap:var(--s1)}
 .ob-top{display:flex;justify-content:space-between;align-items:center}
 .ob-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-.ob-bar i{height:4px;border-radius:4px;background:var(--surface-2)}
+.ob-bar i{height:4px;border-radius:4px;background:color-mix(in srgb,var(--ink) 13%,transparent)}
 .ob-bar i.on{background:var(--accent)}
 .ob h1{font-size:clamp(2rem,8vw,var(--t3));font-weight:800;letter-spacing:-.035em;line-height:1.05}
 .ob .lead{color:var(--ink-2);font-size:1.02rem;max-width:42ch}
@@ -1230,9 +1228,6 @@ html[data-nav="shrink"]::view-transition-new(root){animation:mf-undim var(--morp
 .seg.pill.drag button.hot{color:var(--ink)}
 .seg:not(.pill).drag button.on:not(.hot){background:none;color:var(--ink-2)}
 .seg:not(.pill).drag button.hot{background:var(--solid);color:var(--solid-ink)}
-.toggle{transition:background .25s var(--ease),box-shadow .25s}
-.toggle::after{transition:left .37s var(--spring),width .2s var(--ease),background .22s}
-.toggle.nt,.toggle.nt::after{transition:none!important}
 .pop-on{animation:pop-on .34s var(--spring)}
 @keyframes pop-on{from{transform:scale(.86)}}
 .chip,.daysel button,.opt{transition:background .22s var(--ease),color .22s,border-color .22s,transform .28s var(--spring)}
@@ -1242,7 +1237,7 @@ html[data-nav="shrink"]::view-transition-new(root){animation:mf-undim var(--morp
 html[data-nav] #view.enter.vt-in .rv{animation-name:none}
 .no-vt #view.enter{animation:fade .22s var(--ease) both}
 @media (prefers-reduced-motion:reduce){
-  .seg.pill::before,.toggle::after{transition-duration:.01s}
+  .seg.pill::before{transition-duration:.01s}
 }
 .wf-kv .term{background:none!important;border:0!important;padding:0!important;border-radius:0!important}
 
@@ -1523,9 +1518,9 @@ textarea.sp-name{display:block;resize:none;overflow:hidden;color:inherit;overflo
 .auth-off{width:100%;height:auto;min-height:3.4rem;padding:.75rem var(--s0);white-space:normal;line-height:1.25;text-align:center}
 .auth-box{min-width:0;max-width:100%}
 .auth-off-n{font-size:.78rem;text-align:center;margin:-4px 0 0}
-.auth-inst{align-self:center;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);font-size:.88rem;font-weight:600;color:var(--ink-2);transition:color .2s var(--ease),border-color .2s var(--ease)}
+.auth-inst{align-self:center;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:0;font-size:.88rem;font-weight:600;color:var(--ink-2);transition:color .2s var(--ease),border-color .2s var(--ease)}
 .auth-inst .ico{width:17px;height:17px}
-.auth-inst:hover{color:var(--ink);border-color:var(--ink)}
+.auth-inst:hover{color:var(--ink)}
 .ins-steps{list-style:none;counter-reset:n;margin:var(--s-1) 0 var(--s1);padding:0;display:flex;flex-direction:column;gap:12px}
 .ins-steps li{counter-increment:n;display:flex;gap:12px;align-items:flex-start;line-height:1.45}
 .ins-steps li::before{content:counter(n);flex:none;display:grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--ink);color:var(--surface);font-weight:700;font-size:.85rem}
@@ -2367,18 +2362,18 @@ html.lite .a-in,html.lite .chk.a-pop,html.lite .tsum.a-bump,html.lite .nav-badge
 @keyframes rp-in{from{opacity:0;transform:translateY(8px) scale(.96)}}
 @media (prefers-reduced-motion:reduce){.rest-pick{animation:none}.rest-fab{transition:background .2s,color .2s}}
 html.lite .rest-pick{animation:none}
-/* the rest card: the rest button poured out over the bar (src/main.js openRestCard), and the same colour as the lit
-   button: black on the light theme, the accent on the others. While it's out the button is hidden under it. The
-   liquid is drawn in .rc-liq while it moves, under the card's face: a ring around the time left that empties as the
-   rest runs, the next set and the end time beside it with Minimise, and −15, +15 and Skip, all in the button's icon
-   colour. On a narrow phone the buttons go under, across. */
+/* the rest card: the rest button poured out over the bar. A dial in black glass, in every theme: 49 marks cut into a
+   sunken face, a needle that goes round once in the rest, and the time left standing in front of it. Light rises from
+   its foot as the rest runs out (--p: 0 at the start, 1 at Go), in the theme's own colour (--h1, --h2). Under it −15,
+   Skip and +15; over it the set that comes next, and Minimise. The liquid is drawn in .rc-liq while it moves, under
+   the card's face; it starts as the button's colour and turns to the card's (--liq). */
 .rest-fab.rc-open{opacity:0;pointer-events:none;transition:none}
 .rest-card{position:fixed;z-index:44;border-radius:28px;outline:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;container:rcard/inline-size;
-  --rc-fg:var(--on-accent)}
-/* the liquid: drawn only while it moves (.flow); the lit button itself, stretched. Its colour is --liq, so it can
-   turn the plain button's colour when it goes back with no rest running */
+  --rc-fg:#fff;--rc-bg:#070606;--p:0;--h1:var(--accent);--h2:color-mix(in srgb,var(--accent) 55%,#fff);--h3:color-mix(in srgb,var(--accent) 30%,#fff);--h4:color-mix(in srgb,var(--accent) 8%,#fff)}
+:root:is([data-theme^="wada-"],[data-theme="kanagawa"],[data-theme="lotus"]) .rest-card{--h1:var(--ring);--h2:color-mix(in srgb,var(--ring) 55%,#fff);--h3:color-mix(in srgb,var(--ring) 30%,#fff);--h4:color-mix(in srgb,var(--ring) 8%,#fff)}
+:root:is(:not([data-theme]),[data-theme="light"],[data-theme="dark"]) .rest-card{--h1:var(--ring);--h2:color-mix(in srgb,var(--ring) 35%,#ff9d2e);--h3:#ffc46b;--h4:#fff6e4}
 @property --liq{syntax:'<color>';inherits:true;initial-value:#000}
-.rest-card{--liq:var(--accent)}
+.rest-card{--liq:var(--rc-bg)}
 .rc-liq{position:absolute;inset:0;pointer-events:none;display:none}
 .rest-card.flow .rc-liq{display:block}
 .rc-blob{position:absolute;right:0;bottom:0;display:block;width:2.75rem;height:2.75rem;border-radius:999px;background:var(--liq);
@@ -2388,62 +2383,56 @@ html.lite .rest-pick{animation:none}
 .rc-ico{position:absolute;right:0;bottom:0;width:2.75rem;height:2.75rem;display:grid;place-items:center;color:var(--on-accent)}
 .rc-ico .ico{width:22px;height:22px}
 .rest-card.rc-dry .rc-ico{color:var(--ink)}
-.rc-face{position:relative;z-index:1;border-radius:inherit;color:var(--rc-fg);padding:14px 14px 14px 16px;
-  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ring info" "ring btns";column-gap:16px;row-gap:10px;align-items:center;
-  background:var(--accent);
-  box-shadow:0 1rem 2.4rem -.5rem rgba(0,0,0,.34),0 .1rem .3rem rgba(0,0,0,.08),inset 0 1px 0 var(--rim-hi,rgba(255,255,255,.6)),inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
-.rc-l{font:500 .78rem/1.2 var(--font-ui);color:color-mix(in srgb,var(--rc-fg) 60%,transparent)}
-.rc-l b{font-weight:600;color:color-mix(in srgb,var(--rc-fg) 88%,transparent);letter-spacing:.04em;margin-left:6px}
-/* the ring: what's left, round from the top; it glides with the clock */
-.rc-ring{grid-area:ring;position:relative;width:8.5rem;height:8.5rem}
-.rc-ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
-.rc-tr,.rc-ar{fill:none;stroke-width:9}
-.rc-tr{stroke:color-mix(in srgb,var(--rc-fg) 16%,transparent)}
-.rc-ar{stroke:var(--rc-fg);stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset 1s linear}
-.rest-card.still .rc-ar{transition:none}
-.rc-rt{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:4px}
-.rc-t{font-size:2.05rem;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.rc-info{grid-area:info;min-width:0;display:grid;gap:6px;align-self:end}
-.rc-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:-4px}
-/* Minimise: just the ✕, on a tap area as big as a button */
-.rc-min{width:2.25rem;height:2.25rem;margin:-6px -6px -6px 0;border-radius:50%;display:grid;place-items:center;color:var(--rc-fg);background:none;transition:transform .28s var(--spring),opacity .2s}
-.rc-min .ico{width:20px;height:20px}
-.rc-min:hover{opacity:.7}
+.rc-face{position:relative;z-index:1;isolation:isolate;overflow:hidden;border-radius:inherit;padding:14px;color:var(--rc-fg);background:var(--rc-bg);box-shadow:0 1.2rem 2.6rem -.6rem rgba(0,0,0,.55)}
+/* the light on its rim */
+.rc-face::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 1px .75px rgba(255,255,255,.72),inset 0 24px 26px -20px rgba(255,255,255,.34),inset 0 0 0 .75px rgba(255,255,255,.2)}
+/* the light at its foot */
+.rc-glow{position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;opacity:.12;transition:opacity 1s linear;
+  background:radial-gradient(75% 62% at 50% 112%,color-mix(in srgb,var(--h2) 92%,transparent),color-mix(in srgb,var(--h1) 78%,transparent) 46%,transparent 100%);
+  box-shadow:inset 0 -2px 1.5px var(--h4),inset 0 -14px 14px -12px var(--h3),inset 0 -40px 30px -30px var(--h2),inset 0 -80px 60px -46px var(--h1)}
+.rc-info{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:6px}
+.rc-nx{min-width:0;font-size:.92rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-nx b{font-weight:700;margin-right:7px}.rc-nx span{color:rgba(255,255,255,.74)}
+/* its face runs on, unseen, under the buttons: taps go through it */
+.rc-ring{position:relative;width:100%;max-width:23rem;margin:-10px auto 0;pointer-events:none}
+.rc-ring svg{display:block;width:100%;height:auto;overflow:visible}
+/* depth: the face is sunk into the card, the marks are cut into it, the needle stands over it and casts a shadow, and
+   the light of the room lies on the dome */
+.d-lip{fill:none;stroke:url(#dl-r);stroke-width:1.4}.d-well{fill:url(#dl-w)}.d-in{fill:none;stroke:#000;stroke-width:9;filter:blur(5px);opacity:.9}
+.d-dome{fill:url(#dl-s);filter:blur(5px)}
+.d-tk{filter:drop-shadow(0 .9px 0 rgba(255,255,255,.17)) drop-shadow(0 -.7px 0 rgba(0,0,0,.95))}
+.tk{stroke:rgba(255,255,255,.26);stroke-width:1.7;stroke-linecap:round;transition:stroke .6s}.tk.on{stroke:#fff}
+.nd{fill:url(#dl-n);transform-origin:160px 158px;transition:transform 1s linear}
+.nd-s{fill:#000;translate:5px 8px;opacity:.75;filter:blur(2.6px)}
+/* the time: tall figures, each a little over the last, warming from their foot as the light rises */
+.rc-t{position:absolute;left:0;right:0;bottom:-6px;display:flex;justify-content:center;font:800 min(6.1rem,29cqw)/.92 var(--font-ui);font-stretch:112%;font-variant-numeric:tabular-nums;filter:drop-shadow(0 9px 8px rgba(0,0,0,.7))}
+.rc-t.w5{font-size:min(4.8rem,23cqw)}
+.rc-t i{font-style:normal;margin-left:-.055em;color:transparent;background:linear-gradient(180deg,#d9d5d2 2%,#fff 30%,#fff 52%,color-mix(in srgb,var(--h1) calc(var(--p)*46%),#fff) 82%,color-mix(in srgb,var(--h1) calc(12% + var(--p)*74%),#fff));-webkit-background-clip:text;background-clip:text;
+  filter:drop-shadow(0 1px 0 #c9c3bb) drop-shadow(0 1.4px 0 #7d766e) drop-shadow(-4px 2px 4px rgba(0,0,0,.5))}
+.rc-t .c{margin-inline:.015em .045em}
+.rest-card.still :is(.nd,.rc-glow,.tk){transition:none}
+.rc-min{width:2.25rem;height:2.25rem;border-radius:50%;display:grid;place-items:center;color:var(--rc-fg);transition:transform .28s var(--spring),opacity .2s}
 .rc-min:active{transform:scale(.86);transition-duration:.08s}
-.rc-nx{display:grid;min-width:0;font-size:.95rem;line-height:1.3}
-.rc-nx b,.rc-nx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rc-nx b{font-weight:700}
-.rc-nx span{color:color-mix(in srgb,var(--rc-fg) 74%,transparent);font-size:.9rem}
-.rc-btns{grid-area:btns;display:flex;gap:6px;align-self:start}
-.rc-b{flex:none;height:2.6rem;min-width:2.9rem;padding:0 .8rem;border-radius:999px;display:grid;place-items:center;font-weight:700;font-size:.86rem;font-variant-numeric:tabular-nums;
-  background:color-mix(in srgb,var(--rc-fg) 13%,transparent);color:var(--rc-fg);transition:transform .28s var(--spring)}
-.rc-skip{background:var(--rc-fg);color:var(--accent);padding:0 1.05rem}
+.rc-btns{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px;margin-top:20px}
+.rc-b{height:2.9rem;min-width:0;border-radius:999px;display:grid;place-items:center;font-weight:700;font-size:.95rem;font-variant-numeric:tabular-nums;color:var(--rc-fg);transition:transform .28s var(--spring);
+  --face:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.05) 50%,rgba(255,255,255,.24));background-image:var(--face);
+  box-shadow:inset 0 1px .5px rgba(255,255,255,.6),inset 0 -1.25px .5px rgba(255,255,255,.9),0 0 0 .75px rgba(0,0,0,.35),0 8px 14px -8px rgba(0,0,0,.6)}
+.rc-skip{--face:linear-gradient(180deg,#fff,var(--h4));color:#120604}
 .rc-b:active,.rc-b.held{transform:scale(.88);transition-duration:.08s}
-/* Go: the ring fills back round and the word pulses */
-.rest-card.go .rc-ar{stroke-dashoffset:0 !important;transition:stroke-dashoffset .6s var(--spring)}
+/* Go: the word swells up */
 .rest-card.go .rc-t{animation:rc-go .9s var(--spring) both}
 @keyframes rc-go{from{transform:scale(.7);opacity:.3}}
-/* a narrow card (the smallest phones): a smaller ring, and the buttons under it all, across */
-@container rcard (max-width:21rem){
-  .rc-face{grid-template-areas:"ring info" "btns btns";column-gap:12px}
-  .rc-ring{width:7rem;height:7rem}
-  .rc-t{font-size:1.7rem}
-  .rc-info{align-self:center}
-  .rc-btns{display:grid;grid-template-columns:1fr 1fr 1.3fr}
-}
 html.lite .rest-card.go .rc-t{animation:none}
-@media (prefers-reduced-motion:reduce){.rest-card.go .rc-t{animation:none}.rc-ar{transition:none}}
+html.lite :is(.d-in,.d-dome,.nd-s){display:none}
+@media (prefers-reduced-motion:reduce){.rest-card.go .rc-t{animation:none}.nd,.rc-glow{transition:none}}
 
 /* ---------- tactile buttons: a raised key that sinks when pressed and springs back ---------- */
 :root{
-  --key:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -2px 0 rgba(0,0,0,.2),0 1px 2px rgba(0,0,0,.1),0 .5rem 1rem -.55rem rgba(0,0,0,.42);
-  --key-soft:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
   --key-down:inset 0 2px 6px rgba(0,0,0,.3),0 0 0 rgba(0,0,0,0);
 }
 .btn{transition:transform .37s var(--spring),box-shadow .22s var(--ease),background-color .25s,color .25s,filter .2s}
 .btn:not(.line):not(.ghost){box-shadow:var(--key)}
 .btn.ghost{box-shadow:var(--key-soft)}
-.btn.line{box-shadow:inset 0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.05)}
 .btn:active{transform:translateY(1px) scale(.965);transition:transform .08s ease-out,box-shadow .08s ease-out}
 .btn:not(.line):active{box-shadow:var(--key-down)}
 @media (hover:hover){.btn:not([disabled]):hover{transform:translateY(-1px);filter:brightness(1.06)}.btn:not([disabled]):active{transform:translateY(1px) scale(.965)}}
@@ -2456,12 +2445,6 @@ html.lite .rest-card.go .rc-t{animation:none}
 .nav-i:active{transform:scale(.86);transition:transform .08s ease-out}
 .nav-train .ring{transition:transform .6s var(--spring),opacity .3s}
 .nav-train:active .ring{transform:scale(.88);transition-duration:.08s}
-/* the drop of ink (src/ui/tactile.js): it spreads from your finger and fades, like sumi on washi */
-@property --drop{syntax:'<length>';inherits:false;initial-value:0px}
-@property --drop-a{syntax:'<percentage>';inherits:false;initial-value:0%}
-.btn.ink,.chip.ink,.opt.ink,.fab.ink{background-image:radial-gradient(circle at var(--ix,50%) var(--iy,50%),color-mix(in srgb,currentColor var(--drop-a),transparent) calc(var(--drop) - 18px),transparent var(--drop));
-  animation:ink .46s cubic-bezier(.2,.7,.3,1) both}
-@keyframes ink{0%{--drop:0px;--drop-a:24%}55%{--drop-a:18%}100%{--drop:calc(var(--ir,140px) + 20px);--drop-a:0%}}
 
 /* ---------- type: an even rhythm ---------- */
 body{line-height:1.6}
@@ -2478,7 +2461,7 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 
 /* ---------- Hokusai: the Great Wave, through the Kanagawa palette ---------- */
 :root[data-theme="kanagawa"]{
-  --bg:#1F1F28; --page:#1F1F28; --surface:#2A2A37; --surface-2:#363646; --field:#252531; --line:#3D3D52;
+  --bg:#1F1F28; --surface:#2A2A37; --surface-2:#363646; --field:#252531; --line:#3D3D52;
   --ink:#DCD7BA; --ink-2:#C8C093; --muted:#9C9A8C;
   --accent:#E9737F; --on-accent:#1F1F28; --solid:#DCD7BA; --solid-ink:#1F1F28;
   --good:#98BB6C; --bad:#FF5D62; --glass:rgba(31,31,40,.74); --shadow:0 .618rem 1.618rem rgba(0,0,0,.4);
@@ -2486,7 +2469,7 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
   --hero-bg:linear-gradient(160deg,#223249 0%,#1F1F28 100%); --hero-deep:#16161D; --hero-ink:#DCD7BA; --hero-ink-2:#A6A69C; --hero-accent:#7E9CD8; --hero-line:rgba(220,215,186,.12);
   --orb-solid:#E46876; --orb-glass:rgba(220,215,186,.12); --orb-ink:#1F1F28; color-scheme:dark}
 :root[data-theme="lotus"]{
-  --bg:#F2ECBC; --page:#F2ECBC; --surface:#F8F4D8; --surface-2:#E7DBA0; --field:#F5F0CC; --line:#DCD3A4;
+  --bg:#F2ECBC; --surface:#F8F4D8; --surface-2:#E7DBA0; --field:#F5F0CC; --line:#DCD3A4;
   --ink:#43436C; --ink-2:#545464; --muted:#67645A;
   --accent:#B83A4D; --on-accent:#FFF8E8; --solid:#43436C; --solid-ink:#F2ECBC;
   --good:#52703A; --bad:#A8303F; --glass:rgba(242,236,188,.76); --shadow:0 .618rem 1.618rem rgba(67,67,108,.1);
@@ -2506,19 +2489,19 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 /* ---------- Auto, Mono Light and Mono Dark: the default, refined. Black and white warmed a touch towards paper and
    sumi ink, and the wolf's red eyes as the one standout (the Start button) ---------- */
 :root:not([data-theme]),:root[data-theme="light"]{
-  --bg:#EEEDE9; --page:#EEEDE9; --surface:#FBFAF7; --surface-2:#E4E2DC; --field:#F4F3EF; --line:#D9D6CF;
+  --bg:#EEEDE9; --surface:#FBFAF7; --surface-2:#E4E2DC; --field:#F4F3EF; --line:#D9D6CF;
   --ink:#0E0E0F; --ink-2:#44423E; --muted:#66635D;
   --accent:#0E0E0F; --on-accent:#FFFFFF; --solid:#0E0E0F; --solid-ink:#FFFFFF;
   --glass:rgba(238,237,233,.72); --heat0:#E2E0DA; --heat-ink:#0E0E0F;
   --orb-solid:#D9241A; --orb-ink:#FFFFFF; --ring:var(--orb-solid); --ring-ink:var(--orb-ink); --stop:var(--ring)}
 @media (prefers-color-scheme: dark){:root:not([data-theme]){
-  --bg:#080808; --page:#080808; --surface:#161616; --surface-2:#222222; --field:#1B1B1B; --line:#2C2C2C;
+  --bg:#080808; --surface:#161616; --surface-2:#222222; --field:#1B1B1B; --line:#2C2C2C;
   --ink:#F3F1EC; --ink-2:#B8B5AE; --muted:#88857F;
   --accent:#F3F1EC; --on-accent:#000000; --solid:#F3F1EC; --solid-ink:#000000;
   --glass:rgba(8,8,8,.7); --heat0:#1F1F1F; --heat-ink:#F3F1EC;
   --orb-solid:#E8261A; --orb-ink:#FFFFFF; --ring:var(--orb-solid); --ring-ink:var(--orb-ink); --stop:var(--ring)}}
 :root[data-theme="dark"]{
-  --bg:#080808; --page:#080808; --surface:#161616; --surface-2:#222222; --field:#1B1B1B; --line:#2C2C2C;
+  --bg:#080808; --surface:#161616; --surface-2:#222222; --field:#1B1B1B; --line:#2C2C2C;
   --ink:#F3F1EC; --ink-2:#B8B5AE; --muted:#88857F;
   --accent:#F3F1EC; --on-accent:#000000; --solid:#F3F1EC; --solid-ink:#000000;
   --glass:rgba(8,8,8,.7); --heat0:#1F1F1F; --heat-ink:#F3F1EC;
@@ -2806,18 +2789,9 @@ html.is-dark{--int-hot:#3DD68C}
   --lg-arc:rgba(255,255,255,.72);--lg-arc2:rgba(255,255,255,.34);--lg-w:rgba(255,132,92,.34);--lg-c:rgba(96,164,255,.34)}
 :root{
   --e0:rgba(0,0,0,0);--e1:rgba(0,0,0,0);--e2:rgba(0,0,0,0);--e3:rgba(0,0,0,0);--e4:rgba(0,0,0,0);--e5:rgba(0,0,0,0);--e6:rgba(0,0,0,0);--e7:rgba(0,0,0,0);
-  --lg-pill:color-mix(in srgb,var(--surface) 92%,transparent);--lg-pill-rim:inset 0 0 0 .5px var(--lg-edge),inset 0 1px 0 var(--lg-hi),0 1px 2px rgba(0,0,0,.08),0 3px 8px -3px rgba(0,0,0,.2);
-  --key-bead:inset 0 1px .5px rgba(255,255,255,.55),inset 0 -5px 6px -5px rgba(255,255,255,.35),inset 0 -1px .5px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.22);
   --lg-fringe:inset 0 2px 1px -.5px var(--lg-warm),inset 2px 0 1px -.5px var(--lg-warm),inset 0 -2px 1px -.5px var(--lg-cool),inset -2px 0 1px -.5px var(--lg-cool);
   --lg-rim:inset 0 1px 0 var(--lg-hi),inset 1px 0 0 var(--lg-hi2),inset -1px 0 0 var(--lg-hi2),inset 0 -1px 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge);
-  --lg-body:inset 0 14px 14px -12px var(--lg-sheen),inset 0 -12px 12px -12px var(--lg-shade);
-  --lg-rim-s:inset 0 1px 0 var(--lg-hi),inset 0 -.5px 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge),inset 0 8px 8px -7px var(--lg-sheen),inset 0 1.5px 1px -.5px var(--lg-warm),inset 0 -1.5px 1px -.5px var(--lg-cool);
-  /* the tactile keys, glazed: their light and depth, a sheen across the top and the fringe */
-  --key:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 0 rgba(0,0,0,.2),inset 0 10px 12px -10px rgba(255,255,255,.22),inset 0 2px 1px -.5px rgba(255,140,96,.2),inset 0 -2.5px 1px -.5px rgba(96,164,255,.2),0 1px 2px rgba(0,0,0,.1),0 .5rem 1rem -.55rem rgba(0,0,0,.42);
-  --key-soft:var(--lg-rim-s),0 1px 2px rgba(0,0,0,.05)}
-
-/* the pill in a dark theme: lighter than its track, and clear */
-:root.is-dark{--lg-pill:color-mix(in srgb,var(--ink) 17%,transparent);--lg-pill-rim:inset 0 0 0 .5px var(--lg-edge),inset 0 1px 0 rgba(255,255,255,.16),0 2px 6px -2px rgba(0,0,0,.5)}
+  --lg-body:inset 0 14px 14px -12px var(--lg-sheen),inset 0 -12px 12px -12px var(--lg-shade)}
 /* what the glass picks up from around it (glass.js, lookAround): five colours along its top, three along its bottom. Named
    as colours and kept to the layer they are set on, so a change doesn't restyle every button on the bar */
 @property --fa{syntax:'<angle>';inherits:false;initial-value:315deg}@property --fe{syntax:'<number>';inherits:false;initial-value:0}
@@ -2961,7 +2935,6 @@ html.refract{--fr-bg:color-mix(in srgb,var(--surface) 84%,transparent);--fr-blur
    "+ New tag" keeps the dashes, with no glass */
 .chip.sug{border-color:transparent;color:var(--ink-2)}
 .chip.addc{box-shadow:none;border-color:color-mix(in srgb,var(--ink) 28%,transparent)}
-.btn.line{box-shadow:inset 0 0 0 1px var(--line)}
 .seg:not(.pill) button.on{box-shadow:var(--key)}
 
 /* ---- the lens in a switch (lens.js) ----
@@ -2984,13 +2957,8 @@ html.refract{--fr-bg:color-mix(in srgb,var(--surface) 84%,transparent);--fr-blur
   --fa:inherit;background:conic-gradient(from calc(var(--fa,315deg) - 60deg),transparent 0deg,var(--lg-w) 26deg,var(--lg-arc) 52deg,var(--lg-arc) 68deg,var(--lg-c) 94deg,transparent 120deg,
     transparent 188deg,var(--lg-c) 212deg,var(--lg-arc2) 232deg,var(--lg-arc2) 248deg,var(--lg-w) 268deg,transparent 292deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-/* the control's own bead or pill steps aside for it */
-.lz:is(.seg,.auth-tabs)::before,.toggle.lz::after{opacity:0;transition:none!important}
-.toggle .lz-t{transition:background .22s}
-.toggle.on .lz-t{background:var(--accent)}
-.toggle .lz-p{background:var(--kb,var(--surface));transition:background .22s;opacity:calc(1 - .93*var(--l))}
-/* switched on, its colour is thrown through the glass onto the card */
-.toggle.on .lens{box-shadow:0 calc(9px*var(--l)) calc(20px*var(--l)) -5px color-mix(in srgb,var(--accent) calc(70%*var(--l)),transparent),0 1px 3px rgba(0,0,0,.16)}
+/* the control's own pill steps aside for it */
+.lz:is(.seg,.auth-tabs)::before{opacity:0;transition:none!important}
 
 /* ---- a set ticked: its tick is drawn, light crosses the row, the figures in the bar turn over ---- */
 .chk.a-pop .ico path{stroke-dasharray:26;animation:tick-draw .26s cubic-bezier(.4,0,.2,1) var(--at,0s) backwards}
@@ -3100,11 +3068,6 @@ html.th-now,html.th-now *,html.th-now *::before,html.th-now *::after{transition:
 @media (prefers-reduced-motion:reduce){.dial-tape,#view .set input.dialing{transition:none}}
 /* a tick drawn the moment it's tapped fills at once (main.js, tickNow): its pop is the movement */
 .set .chk.now{transition:none}
-/* on/off switches dragged across (ui/switchdrag.js): the thumb is a rounded bar, held wide, following the finger */
-.toggle{touch-action:pan-y}
-.toggle.tg-drag::after,.toggle.tg-from::after{left:calc(3px + var(--tx))!important}
-.toggle.tg-drag::after{transition:width .2s var(--ease),background .25s!important}
-.toggle.tg-drag{transition:background .2s var(--ease)}
 /* steppers held down (ui/hold.js): the button under the finger stays pressed while the page is drawn again */
 .stepper button.held{transform:scale(.88);background:var(--line)}
 .transport .tb.held{transform:scale(.86)}
@@ -3138,7 +3101,6 @@ html.lq .btn:not([disabled]):active{transform:translateY(1px)}
   --lg-thick:var(--dye);--lg-ctl:color-mix(in srgb,var(--surface-2) 62%,transparent);
   --lg-edge:color-mix(in srgb,var(--dye-ink) 10%,transparent);
   --lg-hi:rgba(255,255,255,.95);--lg-hi2:rgba(255,255,255,.5);--lg-sheen:rgba(255,255,255,.5);--lg-shade:rgba(0,0,0,.045);
-  --lg-rim-s:inset 0 1px 0 var(--lg-hi),inset 0 -.5px 0 var(--lg-hi2),inset 0 0 0 .5px var(--lg-edge),inset 0 8px 8px -7px var(--lg-sheen),inset 0 1.5px 1px -.5px var(--lg-warm),inset 0 -1.5px 1px -.5px var(--lg-cool);
   background:var(--dye)!important;background-image:none!important;color:var(--dye-ink);color-scheme:light;-webkit-backdrop-filter:none;backdrop-filter:none}
 .lq-dye.lq-dark{color-scheme:dark;--lg-hi:rgba(255,255,255,.4);--lg-hi2:rgba(255,255,255,.14);--lg-sheen:rgba(255,255,255,.1);--lg-shade:rgba(0,0,0,.25)}
 /* red and green go to the panel's text colour there (they could be the panel's own colour), so a button painted with
@@ -3171,8 +3133,6 @@ html.lq .rsw.gone{transform:none;animation:rsw-drain .26s cubic-bezier(.5,0,.3,1
 /* a section closing turns its arrow back as it starts, not when it's shut */
 .guide-sec.lq-shut .chev{transform:rotate(45deg)}
 .co-more.lq-shut summary::after{transform:translateY(-2px) rotate(45deg)}
-/* a switch's knob stretching across (liquid.js) keeps only its colour change */
-.toggle.lq-k::after{transition:background .22s}
 
 /* ---------- round buttons: one of each kind ----------
    Floating: the round buttons a panel pours out of and drains back into (Start session's +, Add exercise's +): one
@@ -3194,9 +3154,8 @@ html.lq .rest-fab:active,html.lq .rest-fab.held,html.lq .fab:active{transform:no
 .iconbtn,.xbtn,.rc-min{position:relative;width:var(--ib);height:var(--ib);border-radius:50%;display:grid;place-items:center;flex:none}
 .iconbtn .ico,.xbtn .ico,.rc-min .ico{width:var(--ib-ico);height:var(--ib-ico);stroke-width:var(--ico-sw)}
 .iconbtn:not(.sm)::after,.xbtn::after,.rc-min::after{content:'';position:absolute;inset:-2px;border-radius:50%}
-/* the rest card is in its own colours: its glass is mixed from them */
-.rc-min{margin:-4px -4px -4px 0;background-color:color-mix(in srgb,var(--rc-fg) 14%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--rc-fg) 35%,transparent),inset 0 0 0 .5px color-mix(in srgb,var(--rc-fg) 12%,transparent)}
-@media (hover:hover){.rc-min:hover{background-color:color-mix(in srgb,var(--rc-fg) 22%,transparent);opacity:1}}
+/* the rest card is black glass, and so is this on it */
+.rc-min{--face:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.14));background-image:var(--face);box-shadow:inset 0 1px .5px rgba(255,255,255,.4),inset 0 -1px .5px rgba(255,255,255,.55)}
 .iconbtn.sm{width:2rem;height:2rem}
 .iconbtn.sm .ico{width:16px;height:16px;stroke-width:var(--ico-sw)}
 /* a panel that opens at its button (Start a session, Add exercise) is no bottom sheet: no handle to pull */
@@ -3330,7 +3289,7 @@ html.lite #view.enter .rv :is(i,u,path){animation:none!important}
 /* Home keeps at least one widget: the last one has no minus */
 #dash .wcell:only-child .wrm{display:none}
 .wrm{left:-15px;top:-15px;display:grid;place-items:center;cursor:pointer}
-.wrm::before{content:"";width:26px;height:26px;border-radius:50%;background:var(--surface-2);box-shadow:0 1px 5px rgba(0,0,0,.24),0 0 0 .5px color-mix(in srgb,var(--ink) 14%,transparent)}.wrm::after{content:"";position:absolute;width:12px;height:2.4px;border-radius:2px;background:var(--ink)}
+.wrm::before{content:"";width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--ink) 16%,var(--surface));box-shadow:0 2px 7px rgba(0,0,0,.3),var(--lg-rim-s)}.wrm::after{content:"";position:absolute;width:12px;height:2.4px;border-radius:2px;background:var(--ink)}
 .wrz{right:-9px;bottom:-9px;touch-action:none;cursor:nwse-resize}
 .wrz::after{content:"";position:absolute;right:7px;bottom:7px;width:23px;height:23px;border:solid var(--ink);border-width:0 5px 5px 0;border-radius:0 0 26px 0;box-shadow:2px 2px 0 -.5px var(--bg)}
 .wr .wrz{right:auto;left:-9px;cursor:nesw-resize}.wr .wrz::after{right:auto;left:7px;border-width:0 0 5px 5px;border-radius:0 0 0 26px;box-shadow:-2px 2px 0 -.5px var(--bg)}
@@ -3481,7 +3440,8 @@ html.lite .ex.lit::after{content:none}
 /* groups are set apart by space, a heading and their own ground, not by lines */
 .gh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:26px 2px 10px}.gh h2{margin:0;font-size:1.05rem;font-weight:700;line-height:1.2;letter-spacing:-.01em}
 .sn{position:relative;margin-top:12px}#view .sn .sc-main{display:grid;gap:3px;width:100%;padding:0 3.4rem 0 2px;text-align:left}.sn h3{font-size:1.3rem;line-height:1.2}.sn-s{font-size:.82rem;color:var(--muted)}.sn .sc-more{position:absolute;top:0;right:0}
-.sw{display:flex;gap:10px;margin:14px calc(-1*var(--gr)) 0 calc(-1*var(--gl));padding:0 var(--gr) 0 var(--gl);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gl);scrollbar-width:none;outline:0}.sw::-webkit-scrollbar{display:none}
+/* (room above and below for the cards' rim and shadow, which a sideways scroller would cut) */
+.sw{display:flex;gap:10px;margin:11px calc(-1*var(--gr)) -28px calc(-1*var(--gl));padding:3px var(--gr) 28px var(--gl);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gl);scrollbar-width:none;outline:0}.sw::-webkit-scrollbar{display:none}
 .sw-d{flex:0 0 calc(100% - 34px);display:flex;flex-direction:column;min-width:0;padding:18px;border-radius:var(--r-lg);background:var(--surface);scroll-snap-align:start;scroll-snap-stop:always}.sw-d:only-child{flex-basis:100%}
 .sw{--i0:var(--ink);--i2:var(--ink-2);--m0:var(--muted)}.sw-d{--bt:8%;position:relative}
 .sw-d.nx{--bt:15%;--ink:var(--solid-ink);--ink-2:color-mix(in srgb,var(--solid-ink) 84%,transparent);--muted:color-mix(in srgb,var(--solid-ink) 64%,transparent);background:var(--solid);color:var(--solid-ink)}
@@ -3501,12 +3461,12 @@ html.lite .ex.lit::after{content:none}
 /* your other splits, and the templates: each its own soft block */
 #view[data-page="splits"] .split-card:not(.inv){border-color:transparent}.sc-use{width:100%}
 /* a template's days in its popup */
-#sheet .sw{margin:12px calc(var(--sp-pr)*-1) 0 calc(var(--sp-pl)*-1);padding:0 var(--sp-pr) 0 var(--sp-pl);scroll-padding-inline:var(--sp-pl)}#sheet .sw-d{flex:0 0 calc(100% - 20px);padding:16px}#sheet .sw-h b{font-size:1.6rem}#sheet .sw-w{padding-bottom:10px}#sheet .sn-x{padding-block:4px}
+#sheet .sw{margin:9px calc(var(--sp-pr)*-1) -28px calc(var(--sp-pl)*-1);padding:3px var(--sp-pr) 28px var(--sp-pl);scroll-padding-inline:var(--sp-pl)}#sheet .sw-d{flex:0 0 calc(100% - 20px);padding:16px}#sheet .sw-h b{font-size:1.6rem}#sheet .sw-w{padding-bottom:10px}#sheet .sn-x{padding-block:4px}
 .tpl-foot{margin-top:0;padding-top:4px}.tpl-foot .btn{width:100%}.sheet-foot.tpl-foot::before{top:0}
 @media (max-width:26rem){.daybar.many{gap:3px}.daybar.many span:not(.rest){padding:0 1px;font-size:.72rem;letter-spacing:-.01em}.daybar.many span.rest{margin-inline:1px}}
-.tp{display:block;width:100%;min-width:0;padding:14px 16px 16px;border-radius:var(--r-lg);background:var(--surface);text-align:left}.tp b{display:block;font-size:1.05rem;font-weight:680;line-height:1.25}.tp small{display:block;padding:2px 0 12px;font-size:.82rem;color:var(--muted)}.tp .daybar span:not(.rest){height:1.8rem;line-height:1.8rem}
+.tpc{display:block;width:100%;min-width:0;padding:14px 16px 16px;border-radius:var(--r-lg);background:var(--surface);text-align:left}.tpc b{display:block;font-size:1.05rem;font-weight:680;line-height:1.25}.tpc small{display:block;padding:2px 0 12px;font-size:.82rem;color:var(--muted)}.tpc .daybar span:not(.rest){height:1.8rem;line-height:1.8rem}
 @media (min-width:48rem){
-  .sw{margin-inline:0;padding:0;scroll-padding:0}.sw-d{flex:1 0 15.5rem}.sn .sn-r{margin-top:0}
+  .sw{--sx:min(20px,var(--gl),var(--gr));margin-inline:calc(-1*var(--sx));padding-inline:var(--sx);scroll-padding-inline:var(--sx)}.sw-d{flex:1 0 15.5rem}.sn .sn-r{margin-top:0}
   .sw:not(.long)+.sw-dots{height:12px;visibility:hidden}.sn .btn.lg{width:auto;min-width:16rem}.sn-hint{text-align:left}
   .sn-all .bm-t{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px 28px}
 }
@@ -3514,3 +3474,153 @@ html.lite .ex.lit::after{content:none}
 /* a panel turning into the next one: its old words, fading where they were, with nothing of the panel around them */
 .lq-bare .sp{background:none!important;box-shadow:none!important;border-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .lq-bare .sp::before,.lq-bare .sp::after{content:none!important}
+
+/* ======================================================================
+   Lit glass. One light, from the top left. The page is lit by it, and what lies on the page is glass in it:
+   - panes (cards, tiles, lists): the page's light comes through them, their rim catches it, and on the ones that open a
+     page a reflection slides across as they scroll by;
+   - clear glass (second buttons, round buttons, chips, the tray of a segmented control, an open tick);
+   - smoked glass (the one main button, a chip that's on, a ticked set), in the theme's solid colour;
+   - the switch: a bead taller than its track, bending the track's end where it goes in under it;
+   - whatever is pressed lights up under the finger (ui/tactile.js).
+   Every colour is mixed from the theme's own, and again inside a panel in a button's colour (.lq-dye). What moves is
+   moved by the compositor (transform, opacity), never repainted as the page scrolls. A low-end device (.lite) and
+   anyone who asks for less transparency get the same shapes, solid and still.
+   ====================================================================== */
+:root,.lq-dye{
+  --lit:color-mix(in srgb,var(--surface) 50%,#fff);
+  --g-top:#fff;--g-foot:#fff;--g-pool:rgba(255,255,255,.85);--g-out:color-mix(in srgb,var(--ink) 13%,transparent);
+  --g-drop:0 10px 18px -11px color-mix(in srgb,var(--ink) 40%,transparent),0 2px 3px -1px color-mix(in srgb,var(--ink) 8%,transparent);
+  --g-body:linear-gradient(180deg,color-mix(in srgb,var(--ink) 7.5%,transparent),color-mix(in srgb,var(--ink) 1.5%,transparent) 58%,rgba(255,255,255,.5));
+  --s-body:linear-gradient(180deg,color-mix(in srgb,var(--solid) 83%,#fff),color-mix(in srgb,var(--solid) 98%,#fff) 52%,color-mix(in srgb,var(--solid) 91%,#fff));
+  --s-rim:inset 0 1px .5px rgba(255,255,255,.62),inset 0 -1.25px .5px rgba(255,255,255,.8),inset 0 -16px 16px -13px rgba(255,255,255,.34),0 0 0 .75px rgba(0,0,0,.6),0 14px 24px -12px rgba(0,0,0,.5),0 2px 4px -1px rgba(0,0,0,.18);
+  --lg-pill:linear-gradient(180deg,color-mix(in srgb,var(--ink) 20%,transparent),color-mix(in srgb,var(--ink) 10%,transparent));--lg-pill-rim:inset 0 1px 2px color-mix(in srgb,var(--ink) 16%,transparent);
+  --pane-c:color-mix(in srgb,var(--surface) 64%,transparent);
+  --pane:linear-gradient(170deg,color-mix(in srgb,var(--lit) 60%,transparent),color-mix(in srgb,var(--lit) 8%,transparent));
+  --pane-rim:inset 0 1px .5px #fff,inset 0 -1.25px .5px rgba(255,255,255,.95),inset 0 -18px 18px -17px #fff,0 0 0 .75px color-mix(in srgb,var(--ink) 9%,transparent),0 14px 26px -18px color-mix(in srgb,var(--ink) 34%,transparent);
+  --streak:linear-gradient(90deg,transparent,rgba(255,255,255,.7) 36%,rgba(255,255,255,.24) 62%,rgba(255,255,255,.46) 64%,transparent);
+  --tg-off:linear-gradient(180deg,color-mix(in srgb,var(--ink) 19%,transparent),color-mix(in srgb,var(--ink) 8%,transparent));--tg-on:linear-gradient(180deg,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent));
+  --tg-rim:inset 0 1px 1.5px color-mix(in srgb,var(--ink) 14%,transparent),inset 0 -1px .5px #fff,0 0 0 .5px var(--g-out);--tg-lit:0 6px 12px -4px color-mix(in srgb,var(--accent) 45%,transparent);
+  --bead:0 0 0 .75px color-mix(in srgb,var(--ink) 20%,transparent),0 9px 15px -6px color-mix(in srgb,var(--ink) 42%,transparent),0 2px 4px -1px color-mix(in srgb,var(--ink) 14%,transparent);
+  --bead-in:inset 0 1px .75px rgba(255,255,255,.95),inset 0 -1.25px .75px rgba(255,255,255,.95),inset 0 -9px 9px -7px rgba(255,255,255,.75),inset 0 7px 8px -7px rgba(255,255,255,.45);
+  --lt-a:1;--lt-b:.4;--lt-d:.05}
+:root.is-dark,.lq-dye.lq-dark{
+  --g-top:rgba(255,255,255,.5);--g-foot:rgba(255,255,255,.62);--g-pool:rgba(255,255,255,.26);--g-out:rgba(0,0,0,.6);--g-drop:0 12px 20px -10px rgba(0,0,0,.7);
+  --g-body:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.06) 55%,rgba(255,255,255,.15));
+  --s-body:linear-gradient(180deg,color-mix(in srgb,var(--solid) 45%,#fff),color-mix(in srgb,var(--solid) 97%,#000) 55%,color-mix(in srgb,var(--solid) 45%,#fff));
+  --s-rim:inset 0 1px .5px #fff,inset 0 -1.25px .5px #fff,inset 0 -14px 14px -12px #fff,inset 0 0 0 .75px rgba(0,0,0,.08),0 0 0 .75px rgba(255,255,255,.25),0 6px 26px -6px color-mix(in srgb,var(--solid) 34%,transparent);
+  --lg-pill:linear-gradient(180deg,rgba(0,0,0,.6),rgba(0,0,0,.34));--lg-pill-rim:inset 0 1px 2px rgba(0,0,0,.6);
+  --pane-c:color-mix(in srgb,var(--surface) 62%,transparent);
+  --pane:linear-gradient(170deg,rgba(255,255,255,.075),rgba(255,255,255,.018) 60%,rgba(255,255,255,.055));
+  --pane-rim:inset 0 1px .5px rgba(255,255,255,.34),inset 0 -1.25px .5px rgba(255,255,255,.3),0 0 0 .75px rgba(0,0,0,.5),0 16px 26px -16px rgba(0,0,0,.8);
+  --streak:linear-gradient(90deg,transparent,rgba(255,255,255,.07) 36%,rgba(255,255,255,.024) 62%,rgba(255,255,255,.046) 64%,transparent);
+  --tg-off:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.2));--tg-on:linear-gradient(180deg,color-mix(in srgb,var(--accent) 88%,#000),color-mix(in srgb,var(--accent) 60%,#fff));
+  --tg-rim:inset 0 1px .5px rgba(255,255,255,.22),inset 0 -1px .5px rgba(255,255,255,.3);--tg-lit:0 0 0 .5px rgba(255,255,255,.5),0 3px 16px 0 color-mix(in srgb,var(--accent) 42%,transparent);
+  --bead:0 0 0 .75px rgba(255,255,255,.2),0 9px 16px -5px rgba(0,0,0,.9);
+  --bead-in:inset 0 1px .75px rgba(255,255,255,.6),inset 0 -1.25px .75px rgba(255,255,255,.75),inset 0 -9px 9px -7px rgba(255,255,255,.4);
+  --lt-a:.2;--lt-b:.08;--lt-d:0}
+/* what is made of those: clear glass, and the names the rest of this file knows them by */
+:root,.lq-dye{--g-clear:inset 0 1px .5px var(--g-top),inset 0 -1.25px .5px var(--g-foot),inset 0 -12px 12px -11px var(--g-pool),0 0 0 .75px var(--g-out),var(--g-drop);
+  --lg-rim-s:var(--g-clear);--key-soft:var(--g-clear);--key:var(--s-rim)}
+
+/* ---- the page ---- the light falls on it from the top left, a shade gathers at the right, and it ends in its own plain
+   colour at the foot, where the dock's band takes over from it */
+:root{--page:radial-gradient(95vw 58vh at 8% 6vh,var(--lit),transparent 72%),radial-gradient(90vw 50vh at 108% 46vh,color-mix(in srgb,var(--ink-2) 13%,transparent),transparent 74%),
+  linear-gradient(180deg,color-mix(in srgb,var(--ink) 3%,var(--bg)),color-mix(in srgb,var(--ink) 4.5%,var(--bg)) 52%,var(--bg) 82%)}
+:root.is-dark{--page:radial-gradient(105vw 56vh at 4% 4vh,color-mix(in srgb,var(--ink) 13%,var(--bg)),transparent 72%),radial-gradient(90vw 50vh at 110% 48vh,color-mix(in srgb,var(--ring) 11%,transparent),transparent 72%),
+  linear-gradient(180deg,color-mix(in srgb,var(--ink) 4%,var(--bg)),color-mix(in srgb,var(--ink) 2%,var(--bg)) 55%,var(--bg) 82%)}
+@media (min-width:48rem){:root{--page:radial-gradient(58vw 62vh at 4% 0,var(--lit),transparent 74%),radial-gradient(46vw 60vh at 104% 52vh,color-mix(in srgb,var(--ink-2) 11%,transparent),transparent 74%),
+  linear-gradient(180deg,color-mix(in srgb,var(--ink) 3%,var(--bg)),var(--bg) 82%)}
+:root.is-dark{--page:radial-gradient(58vw 62vh at 2% 0,color-mix(in srgb,var(--ink) 11%,var(--bg)),transparent 74%),radial-gradient(46vw 60vh at 106% 52vh,color-mix(in srgb,var(--ring) 9%,transparent),transparent 74%),
+  linear-gradient(180deg,color-mix(in srgb,var(--ink) 3%,var(--bg)),var(--bg) 82%)}}
+
+/* ---- panes ---- --face is a thing's own light, kept apart so the light under a finger can lie over it */
+@property --face{syntax:'*';inherits:false}
+:is(.card,.sg-b,.co-ti,.co-day,.wg,.ex,.sn-r,.tpc,.split-card,.lw.now,.guide-sec,.sw-d:not(.nx),.day,.fin-card,.sync-note),#exlist .list{--face:var(--pane);background-color:var(--pane-c);background-image:var(--face);border-color:transparent;box-shadow:var(--pane-rim)}
+/* the Logbook's earlier weeks stand back: a thinner pane, with half the light on its rim */
+.lw-b{background:color-mix(in srgb,var(--pane-c) 58%,transparent);box-shadow:inset 0 1px .5px color-mix(in srgb,var(--g-top) 55%,transparent),0 0 0 .75px color-mix(in srgb,var(--g-out) 60%,transparent)}
+/* the reflection: a slanted band of light under what's on the pane, crossing it from left to right on its way up the screen */
+:where(.card,.sg-b,.co-ti,.co-day,.wg){position:relative}
+:is(.card,.sg-b,.co-ti,.co-day,.wg){isolation:isolate;overflow:hidden;overflow:clip}
+:is(.card,.sg-b,.co-ti,.co-day,.wg)::before{content:"";position:absolute;z-index:-1;inset:-1px auto -1px 0;width:46%;pointer-events:none;background:var(--streak);transform:translateX(88%) skewX(-22deg)}
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){
+  :is(.card,.sg-b,.co-ti,.co-day,.wg)::before{animation:pane-slide linear both;animation-timeline:view()}
+}}
+@keyframes pane-slide{from{transform:translateX(-130%) skewX(-22deg)}to{transform:translateX(240%) skewX(-22deg)}}
+
+/* ---- buttons ---- */
+.btn{--face:var(--s-body);background-image:var(--face)}
+.btn:is(.line,.ghost){--face:var(--g-body);background-color:transparent;background-image:var(--face);box-shadow:var(--g-clear)}
+.btn:is(.danger,.acc){--face:linear-gradient(180deg,rgba(255,255,255,.18),transparent 52%,rgba(255,255,255,.12));background-image:var(--face)}
+.tfin,.set.done .chk,.bout.done .chk,.chip.on,.sw-d.nx{--face:var(--s-body);background-image:var(--face);box-shadow:var(--s-rim)}
+.iconbtn,.xbtn,.seg,.auth-tabs,.auth-inst,.stepper,.set:not(.done) .chk,.bout:not(.done) .chk{--face:var(--g-body);background-color:transparent;background-image:var(--face);box-shadow:var(--g-clear)}
+.chip:not(.on):not(.chip-edit):not(.addc){--face:var(--g-body);background-color:transparent;background-image:var(--face);box-shadow:inset 0 1px .5px var(--g-top),inset 0 -1px .5px var(--g-foot),0 0 0 .75px var(--g-out)}
+.seg button:not(.on){color:var(--ink-2)}
+/* the +: the same glass in its own colour, light gathered at its foot and a bloom under it */
+:root{--ring-lit:color-mix(in srgb,var(--ring) 45%,#fff);--ring-hot:color-mix(in srgb,var(--ring) 16%,#fff)}
+:root:not([data-theme]),:root[data-theme="light"],:root[data-theme="dark"]{--ring-lit:#ffaa5a;--ring-hot:#ffecd6}
+.nav-train .ring,.fab:not(.rest-fab){background-image:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 46%,color-mix(in srgb,var(--ring-lit) 42%,transparent));
+  box-shadow:inset 0 1px .5px rgba(255,255,255,.75),inset 0 -1.5px .75px var(--ring-hot),inset 0 -13px 13px -9px color-mix(in srgb,var(--ring-lit) 75%,transparent),0 0 0 .75px color-mix(in srgb,var(--ring) 40%,rgba(0,0,0,.4)),0 12px 26px -7px color-mix(in srgb,var(--ring) 66%,transparent)}
+/* a glint crosses the main button once, as its page comes in */
+#view.enter .btn.lg:not(.line):not(.ghost){position:relative;overflow:hidden}
+#view.enter .btn.lg:not(.line):not(.ghost)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 42%,rgba(255,255,255,.5) 49%,rgba(255,255,255,.12) 53%,transparent 58%);transform:translateX(-110%);animation:glint 1.15s .75s cubic-bezier(.3,.1,.2,1) both}
+.is-dark #view.enter .btn.lg:not(.line):not(.ghost)::after{background:linear-gradient(112deg,transparent 42%,rgba(255,255,255,.95) 49%,transparent 58%)}
+@keyframes glint{to{transform:translateX(110%)}}
+/* the light under a finger (ui/tactile.js): --mx, --my is where it is, --lt how bright */
+@property --lt{syntax:'<number>';inherits:false;initial-value:0}
+.lit{--lt:1;transition:--lt .1s;background-image:radial-gradient(8rem circle at var(--mx) var(--my),rgb(255 255 255/calc(var(--lt)*var(--lt-a))),rgb(255 255 255/calc(var(--lt)*var(--lt-b))) 45%,transparent),
+  linear-gradient(rgb(0 0 0/calc(var(--lt)*var(--lt-d))) 0 0),var(--face,linear-gradient(transparent 0 0))}
+.lit.off{--lt:0;transition:--lt .45s}
+.btn.lit:not(.line):not(.ghost),.tfin.lit,.chip.on.lit{--lt-a:.42;--lt-b:.16;--lt-d:0}
+.is-dark :is(.btn.lit:not(.line):not(.ghost),.tfin.lit,.chip.on.lit){--lt-a:1;--lt-b:.5;--lt-d:.12}
+
+/* ---- the switch ---- .tg-t is its track, .tg-l the bead at rest with the track's end bent in it (the outline was
+   worked out as lens.js does while it moves). While it moves, lens.js draws the bead and this one steps aside */
+.toggle{touch-action:pan-y;--go:calc(3.5rem - 6px - var(--kw))}
+.tg-t{position:absolute;inset:5px 1px;border-radius:999px;background:var(--tg-off);box-shadow:var(--tg-rim)}
+.tg-t::after,.lz-v::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--tg-on);box-shadow:var(--tg-lit);opacity:0;transition:opacity .22s}
+.lz-v::after{box-shadow:none}
+.toggle.on :is(.tg-t,.lz-v)::after{opacity:1}
+.tg-l{position:absolute;left:-1.64px;top:-1.64px;bottom:-1.64px;width:calc(var(--kw) + 9.29px);border-radius:999px;--l:.86;--fa:337deg;transition:transform .37s var(--spring)}
+.toggle.on .tg-l{--fa:383deg;transform:translateX(var(--go))}
+.lz-v{position:absolute;inset:0;background:var(--tg-off)}
+.tg-l .lz-v{clip-path:polygon(25.9% 14.9%,30.4% 16.3%,34.3% 17%,38% 17.4%,41.5% 17.6%,44.9% 17.6%,48.3% 17.6%,51.7% 17.6%,55.1% 17.6%,58.5% 17.6%,62% 17.4%,65.7% 17%,69.6% 16.3%,74.1% 14.9%,80.2% 11.8%,98.1% -3.7%,103.8% -3.7%,109.4% -3.7%,115.1% -3.7%,115.1% 103.7%,109.4% 103.7%,103.8% 103.7%,98.1% 103.7%,80.2% 88.2%,74.1% 85.1%,69.6% 83.7%,65.7% 83%,62% 82.6%,58.5% 82.4%,55.1% 82.4%,51.7% 82.4%,48.3% 82.4%,44.9% 82.4%,41.5% 82.4%,38% 82.6%,34.3% 83%,30.4% 83.7%,25.9% 85.1%,-2.8% 99.6%,-16.4% 87.9%,-16.4% 12.1%,-2.8% 0.4%);transition:clip-path .37s var(--spring)}
+.toggle.on .tg-l .lz-v{clip-path:polygon(-15.1% -3.7%,-9.4% -3.7%,-3.8% -3.7%,1.9% -3.7%,19.8% 11.8%,25.9% 14.9%,30.4% 16.3%,34.3% 17%,38% 17.4%,41.5% 17.6%,44.9% 17.6%,48.3% 17.6%,51.7% 17.6%,55.1% 17.6%,58.5% 17.6%,62% 17.4%,65.7% 17%,69.6% 16.3%,74.1% 14.9%,102.8% 0.4%,116.4% 12.1%,116.4% 87.9%,102.8% 99.6%,74.1% 85.1%,69.6% 83.7%,65.7% 83%,62% 82.6%,58.5% 82.4%,55.1% 82.4%,51.7% 82.4%,48.3% 82.4%,44.9% 82.4%,41.5% 82.4%,38% 82.6%,34.3% 83%,30.4% 83.7%,25.9% 85.1%,19.8% 88.2%,1.9% 103.7%,-3.8% 103.7%,-9.4% 103.7%,-15.1% 103.7%)}
+.toggle :is(.lens,.tg-l){box-shadow:var(--bead)}
+.toggle :is(.lens,.tg-l)::before{content:"";position:absolute;z-index:1;inset:0;border-radius:inherit;box-shadow:var(--bead-in)}
+.toggle .lz-b{background:var(--surface)}
+.toggle.lz .tg-l{visibility:hidden}
+html.lens-on .tg-l,html.lens-on .tg-l .lz-v{transition:none}
+.toggle.nt *,.toggle.nt *::after{transition:none!important}
+/* dragged with no lens (Reduce motion, a low-end phone): the bead follows the finger, clear */
+.toggle:is(.tg-drag,.tg-from) .tg-l{transform:translateX(var(--tx));transition:none}
+.toggle.tg-drag .tg-l .lz-v{opacity:0}
+
+/* ---- what floats is frosted ---- a fine grain, and light along its rim */
+:root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .3 -.09'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --hm-1:#fff;--hm-2:rgba(255,255,255,.35);--hm-3:rgba(255,255,255,.95)}
+:root.is-dark{--hm-1:rgba(255,255,255,.55);--hm-2:rgba(255,255,255,.12);--hm-3:rgba(255,255,255,.5)}
+.hm-glass{background:var(--grain) 0 0/72px,linear-gradient(180deg,color-mix(in srgb,var(--surface) 72%,transparent),color-mix(in srgb,var(--surface) 46%,transparent));-webkit-backdrop-filter:blur(26px) saturate(1.9);backdrop-filter:blur(26px) saturate(1.9)}
+.hm-dim{background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 18%,transparent),color-mix(in srgb,var(--bg) 46%,transparent) 62%)}
+.hm-rim{stroke-width:1.5}
+.hm-row:first-child::before{content:"";position:absolute;inset:3px 0;z-index:-1;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 13%,transparent),color-mix(in srgb,var(--ink) 5%,transparent))}
+/* sheets: their rim catches the light too */
+.sheet .sp{box-shadow:0 -6px 40px -10px rgba(0,0,0,.3),var(--pop-rim)}
+.sheet.pop .sp:not(.lq-dye){box-shadow:0 22px 48px -18px rgba(0,0,0,.42),0 2px 8px rgba(0,0,0,.06),var(--pop-rim)}
+:root,.lq-dye{--pop-rim:inset 0 1px .5px var(--g-top),inset 0 -1px .5px var(--g-foot),0 0 0 .75px var(--g-out)}
+
+/* ---- Home: lists in a widget are set apart by space ---- */
+:is(.wi-rw,.wi-rows > *){box-shadow:none}
+
+/* ---- solid and still, where glass would cost too much or isn't wanted ---- */
+html.lite :is(.card,.sg-b,.co-ti,.co-day,.wg)::before{content:none}
+html.lite :is(.card,.sg-b,.co-ti,.co-day,.wg,.ex,.sn-r,.tpc,.split-card,.lw.now,.guide-sec,.sw-d:not(.nx),.day,.fin-card,.lw-b),html.lite #exlist .list{background-color:var(--surface);background-image:none}
+html.lite .hm-glass{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.lite #view.enter .btn.lg::after{content:none}
+@media (prefers-reduced-motion:reduce){#view.enter .btn.lg::after{content:none!important}.tg-l,.tg-l .lz-v{transition-duration:.01s}}
+@media (prefers-reduced-transparency:reduce){
+  :root{--page:none!important}
+  :is(.card,.sg-b,.co-ti,.co-day,.wg)::before{content:none}
+  :is(.card,.sg-b,.co-ti,.co-day,.wg,.ex,.sn-r,.tpc,.split-card,.lw.now,.guide-sec,.sw-d:not(.nx),.day,.fin-card,.lw-b),#exlist .list{background-color:var(--surface);background-image:none}
+  .hm-glass{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+}

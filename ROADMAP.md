@@ -1,10 +1,10 @@
 # Synergym roadmap: Alpha to Beta
 
-**Roadmap version 1.1** · 27 October 2026 · app at 0.0.8-alpha · statuses updated 28 November 2026 (app 0.2.5-alpha)
+**Roadmap version 2.0** · 24 December 2026 · app at 0.10.0-beta · statuses updated 28 November 2026 (app 0.2.5-alpha)
 
-This roadmap covers the rest of the Alpha, up to the start of the Beta. It's split into phases. Phase 1 is
-set out below; later phases are added as they're planned. The Beta starts once every phase on this roadmap
-has shipped.
+The Beta started with 0.10.0, on 24 December 2026. This roadmap was written for the road there, and what it still
+plans carries on into the Beta. It's split into phases. Phase 1 is set out below; later phases are added as they're
+planned.
 
 It's also the record of what was planned and when it shipped: items stay here after they ship, marked with
 the app version they shipped in.
@@ -18,13 +18,13 @@ extra tap for anyone who doesn't use it. The core loop (open, log a set, done) s
 |---|---|---|---|
 | [Phase 1](#phase-1-coaching-and-better-logging) | Coaching progression, logging any workout, balance and recovery, guidance, the coach | 17 | In progress |
 | Phase 2 | To be planned | – | Not started |
-| Beta | Starts when every phase above has shipped | – | – |
+| Beta | Started with 0.10.0; what's still planned above carries on in it | – | In progress |
 
 ## How this roadmap is versioned
 
 - **The roadmap's own version** (above) goes up when its plan changes:
   - minor (1.0 → 1.1): a phase is added, or items are added, removed or reordered;
-  - major (1.x → 2.0): the plan is restructured, or the road to Beta changes.
+  - major (1.x → 2.0): the plan is restructured, or what the Beta waits for changes.
   Every change gets a line in the [revision history](#revision-history).
 - **Status changes** (an item moving from Planned to In progress to Shipped) don't change the roadmap's
   version.
@@ -111,3 +111,4 @@ To be planned. Add it here as a new section, list it in the overview, and raise 
 |---|---|---|---|
 | 1.0 | 26 October 2026 | 0.0.5-alpha | First roadmap: Phase 1 (10 items) planned; Beta starts after the last phase. |
 | 1.1 | 27 October 2026 | 0.0.8-alpha | Added 1.5 The coach (1.5.1 shipped, 1.5.2–1.5.9 planned); 1.1.2 and 1.1.3 shipped as part of it. |
+| 2.0 | 24 December 2026 | 0.10.0-beta | The Beta starts with 0.10.0, after the new look and pages, not once every phase has shipped. |

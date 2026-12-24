@@ -89,13 +89,13 @@ test('deleting the split you switched to falls back to the one you last trained'
 test('a new account gets one split picked for it, to use as it is', async ({ page }) => {
   await login(page, new FakeSupabase({}), 'A'); await page.goto('/splits'); await page.waitForSelector('.sw-d');
   await expect(page.locator('.sn')).toContainText('A good first split for you'); const n = await name(page).textContent();
-  await expect(page.locator('.sn .sw-a')).toHaveCount(0); expect(await page.locator('.tp').count()).toBeGreaterThan(3); await expect(page.locator('.tp', { has: page.locator('b', { hasText: n }) }).filter({ hasText: new RegExp('^' + n.replace(/[/+×]/g, '.') + '$') })).toHaveCount(0);
+  await expect(page.locator('.sn .sw-a')).toHaveCount(0); expect(await page.locator('.tpc').count()).toBeGreaterThan(3); await expect(page.locator('.tpc', { has: page.locator('b', { hasText: n }) }).filter({ hasText: new RegExp('^' + n.replace(/[/+×]/g, '.') + '$') })).toHaveCount(0);
   await page.locator('[data-act="tpl-use"]').click(); await expect(page).toHaveURL(/\/splits\/[0-9a-f-]{36}/); await expect(page.locator('.sp-name')).toHaveValue(n);
 });
 
 test('a template opens as the same cards, with its button in reach however short the screen', async ({ page }) => {
   const { fake } = data(); await page.setViewportSize({ width: 360, height: 600 }); await open(page, fake);
-  await page.locator('.tp', { hasText: 'Full Body ×3' }).click(); const c = page.locator('#sheet .sw-d'); await expect(c).toHaveCount(3);
+  await page.locator('.tpc', { hasText: 'Full Body ×3' }).click(); const c = page.locator('#sheet .sw-d'); await expect(c).toHaveCount(3);
   await expect(c.first()).toContainText('Then a rest day'); await expect(page.locator('#tpl-use')).toBeInViewport({ ratio: 1 });
   await page.locator('#sheet .sw-dots button').nth(1).click(); await expect(page.locator('#sheet .sw-dots button').nth(1)).toHaveAttribute('aria-current', 'true');
   await expect.poll(async () => Math.round((await c.nth(1).boundingBox()).x)).toBeLessThan(40);
@@ -118,9 +118,9 @@ test('six days with long names fit at any width, and nothing is divided by a lin
   for (const w of [320, 390, 820, 1440]) {
     await page.setViewportSize({ width: w, height: 800 }); await page.waitForTimeout(150);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'width ' + w).toBe(true);
-    expect(await page.locator('.split-card .daybar span:not(.rest), .tp .daybar span:not(.rest), .sw-a .btn').evaluateAll(es => es.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)), 'cut at ' + w).toEqual([]);
+    expect(await page.locator('.split-card .daybar span:not(.rest), .tpc .daybar span:not(.rest), .sw-a .btn').evaluateAll(es => es.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)), 'cut at ' + w).toEqual([]);
   }
-  expect(await page.locator('.gh,.tp,.sn-r,.sw-o,.sw-l,.sn-x').evaluateAll(es => es.filter(e => { const s = getComputedStyle(e); return parseFloat(s.borderTopWidth) || parseFloat(s.borderBottomWidth); }).length)).toBe(0);
+  expect(await page.locator('.gh,.tpc,.sn-r,.sw-o,.sw-l,.sn-x').evaluateAll(es => es.filter(e => { const s = getComputedStyle(e); return parseFloat(s.borderTopWidth) || parseFloat(s.borderBottomWidth); }).length)).toBe(0);
   /* nor in the calendar popup's week */
   await page.locator('.sn .sc-more').click(); await page.locator('#sheet .menu button', { hasText: 'Add to calendar' }).click(); await expect(page.locator('.cal-wk > div').first()).toBeVisible();
   expect(await page.locator('.cal-wk, .cal-wk > div').evaluateAll(es => es.filter(e => { const s = getComputedStyle(e); return parseFloat(s.borderTopWidth) || parseFloat(s.borderBottomWidth); }).length)).toBe(0);

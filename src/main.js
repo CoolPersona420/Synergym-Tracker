@@ -35,7 +35,7 @@ import { swipeSets, pullAway } from './ui/setswipe.js';
 import { dockDrag, flow } from './ui/dockdrag.js';
 import { holdMenu } from './ui/holdmenu.js';
 import { tactile } from './ui/tactile.js';
-import { liquidInit, liquid, pour, drain, morph as panelMorph, running, glide, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow, knobFlow, spring as settle } from './ui/liquid.js';
+import { liquidInit, liquid, pour, drain, morph as panelMorph, running, glide, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow, spring as settle } from './ui/liquid.js';
 import { segDrag } from './ui/segdrag.js';
 import { chartScrub } from './ui/scrub.js';
 import { reorderDrag } from './ui/reorder.js';
@@ -72,7 +72,7 @@ const sb = !OFFLINE && SB_URL && SB_KEY
 
 /* errors reach the database only for a signed-in user (S is defined below; this runs later, on an error) */
 const REPO = 'https://github.com/CoolPersona420/Synergym-Tracker';
-/* version from package.json (semver, e.g. 1.0.0-alpha); the build file name tells deploys of it apart */
+/* version from package.json (semver, e.g. 1.0.0-beta); the build file name tells deploys of it apart */
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0-dev';
 const [VER_NUM, VER_PRE] = VERSION.split('-');
 const BUILD_ID = (document.querySelector('script[type="module"][src*="/assets/index-"]')?.getAttribute('src') || 'dev').replace(/^.*\/index-|\.js$/g, '');
@@ -840,7 +840,7 @@ function fluidApply(root, prev) {
       t.classList.remove('nt', 'tg-from'); t.style.removeProperty('--tx'); return;
     }
     const was = p; if (was == null || was === now) return;
-    t.classList.add('nt'); t.classList.toggle('on', was); void t.offsetWidth; t.classList.remove('nt'); knobFlow(t, now); t.classList.toggle('on', now);
+    t.classList.add('nt'); t.classList.toggle('on', was); void t.offsetWidth; t.classList.remove('nt'); t.classList.toggle('on', now);
   });
   $$(POPSEL, root).forEach((e, i) => { if (prev.pop[i] === false && e.classList.contains('on')) e.classList.add('pop-on'); });
 }
@@ -927,7 +927,7 @@ function render(enter) {
    nothing in between, and only what's on the screen or near it. What each page keeps track of, and by what name: */
 const idIn = e => e.dataset.id || e.querySelector('[data-id]')?.dataset.id || '';
 const FLOW = {
-  splits: [['.sn,.split-card', e => 's' + idIn(e)], ['.tp', e => 't' + idIn(e)], ['.gh', e => 'h' + e.querySelector('h2')?.textContent]],
+  splits: [['.sn,.split-card', e => 's' + idIn(e)], ['.tpc', e => 't' + idIn(e)], ['.gh', e => 'h' + e.querySelector('h2')?.textContent]],
   session: [['.ex[data-item]', e => 'x' + e.dataset.item]],
   exercises: [['#exlist .exrow', e => 'x' + idIn(e)], ['#exlist .gh', e => 'h' + e.querySelector('h2')?.textContent]]
 };
@@ -1056,7 +1056,7 @@ function afterRender(entered) {
     if (n < 3)
     setTimeout(() => { document.body.classList.add('fab-hint'); setTimeout(() => document.body.classList.remove('fab-hint'), 2400); }, SPL.el ? 2300 : 800);
   }
-  if (S.view === 'history') wireHMore(); else if (hObs) { hObs.disconnect(); hObs = null; }
+  if (S.view === 'history') wireHMore(); else { if (hObs) { hObs.disconnect(); hObs = null; } stickWatch(); }
   if (S.view === 'split' && S.splits.has(S.arg) && !S.recipients.has(S.arg)) loadRecipients(S.arg);
   if (S.view === 'public' && (!S.pub || S.pub.token !== S.arg)) loadPublic(S.arg);
   if (S.view === 'splits' && S.loaded && entered && Date.now() - (S.sharedAt || 0) > 3000) loadShared();
@@ -2580,40 +2580,53 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && RP) { e.st
 addEventListener('scroll', () => closeRestPick(), { passive: true });
 addEventListener('popstate', () => closeRestPick());
 /* ---------- the rest card ----------
-   A tap pours the rest button out into a card over the bar, the way a liquid moves, and the card stays the button's
-   colour: it runs out along the bar, rises up to the card's height a moment behind and settles, once, with no
-   bounce; then what's in it rises into view. Inside, a ring around the time left empties as the rest runs; beside it,
-   the set that comes next, when the rest ends, and −15, +15 and Skip. Minimise (the ✕), a tap anywhere else, Escape,
-   a scroll or leaving the page runs it backwards: what's in it fades, the card sinks to the bar and draws back along
-   it into the button. So does the rest ending, once Go has shown. Reduce motion and lite mode: a plain fade. */
+   A tap pours the rest button out into a card over the bar, the way a liquid moves, turning to black glass on the way:
+   it runs out along the bar, rises up to the card's height a moment behind and settles, once, with no bounce; then
+   what's in it rises into view. Inside, a dial: a needle that goes round once in the rest, the marks behind it lit, and
+   the time left. Light comes up from the card's foot as the rest runs out. Over it the set that comes next; under it
+   −15, Skip and +15. Minimise (the ✕), a tap anywhere else, Escape, a scroll or leaving the page runs it backwards:
+   what's in it fades, the card sinks to the bar and draws back along it into the button. So does the rest ending, once
+   Go has shown. Reduce motion and lite mode: a plain fade. */
 let RC = null;
 const RC_LIQ = `<div class="rc-liq" aria-hidden="true"><i class="rc-blob"></i><i class="rc-ico">${ICON.watch}</i></div>`;
-const RC_FACE = `<div class="rc-ring"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle class="rc-tr" cx="60" cy="60" r="52"/><circle class="rc-ar" cx="60" cy="60" r="52" pathLength="100"/></svg>
-    <div class="rc-rt"><b class="rc-t" data-rc="t" role="timer"></b><span class="rc-l">of <span data-rc="len"></span></span></div></div>
-  <div class="rc-info"><div class="rc-hd"><span class="rc-l">Next</span><button class="rc-min" data-act="rest-min" aria-label="Minimise the rest timer" title="Minimise">${ICON.x}</button></div>
-    <div class="rc-nx" data-rc="nx"></div><span class="rc-l rc-end">Ends<b data-rc="end"></b></span></div>
-  <div class="rc-btns"><button class="rc-b" data-act="rest-add" data-d="-15" data-v="rc" data-hold aria-label="15 seconds less">−15</button><button class="rc-b" data-act="rest-add" data-d="15" data-v="rc" data-hold aria-label="15 seconds more">+15</button><button class="rc-b rc-skip" data-act="rest-skip">Skip</button></div>`;
+/* the dial: 49 marks from 100° left of the top round to 100° right of it, a little wider than tall */
+const DIAL_N = 49, dialAt = (r, a) => { const q = a * Math.PI / 180; return `${(160 + r * Math.sin(q) * 1.08).toFixed(1)} ${(158 - r * Math.cos(q)).toFixed(1)}`; };
+const RC_FACE = `<i class="rc-glow"></i>
+  <div class="rc-info"><div class="rc-nx" data-rc="nx"></div><button class="rc-min" data-act="rest-min" aria-label="Minimise the rest timer" title="Minimise">${ICON.x}</button></div>
+  <div class="rc-ring"><svg viewBox="0 0 320 168" aria-hidden="true" focusable="false"><defs>
+    <radialGradient id="dl-w" gradientUnits="userSpaceOnUse" cx="160" cy="176" r="160"><stop offset=".3" stop-color="#201f22"/><stop offset=".72" stop-color="#101011"/><stop offset=".9" stop-color="#050505"/><stop offset="1" stop-color="#000"/></radialGradient>
+    <linearGradient id="dl-f" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#fff"/><stop offset=".98" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <mask id="dl-m" maskUnits="userSpaceOnUse" x="-30" y="-10" width="380" height="178"><rect x="-30" y="-10" width="380" height="178" fill="url(#dl-f)"/></mask>
+    <linearGradient id="dl-r" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="300" y2="60"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".3" stop-color="#fff" stop-opacity=".62"/><stop offset=".62" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
+    <linearGradient id="dl-s" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="84"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="dl-n" gradientUnits="userSpaceOnUse" x1="157" y1="0" x2="163" y2="0"><stop offset=".48" stop-color="#fff"/><stop offset=".52" stop-color="#a8a39c"/></linearGradient></defs>
+    <g mask="url(#dl-m)"><ellipse class="d-lip" cx="160" cy="158" rx="157" ry="147"/><ellipse class="d-well" cx="160" cy="158" rx="156.4" ry="146.4"/><ellipse class="d-in" cx="160" cy="160" rx="155" ry="145"/></g>
+    <g class="d-tk">${Array.from({ length: DIAL_N }, (_, i) => { const a = -100 + 200 * i / (DIAL_N - 1); return `<path class="tk" d="M${dialAt(128, a)}L${dialAt(139, a)}"/>`; }).join('')}</g>
+    <path class="nd nd-s" d="M158.4 76L160 20L161.6 76Z"/><path class="nd" d="M157.7 76L159.5 18.6Q160 17.4 160.5 18.6L162.3 76Q160 78 157.7 76Z"/>
+    <path class="d-dome" d="M34 92C52 34 104 13.5 160 13.5S268 34 286 92C252 58 208 47 160 47S68 58 34 92Z"/></svg><b class="rc-t" role="timer"></b></div>
+  <div class="rc-btns"><button class="rc-b" data-act="rest-add" data-d="-15" data-v="rc" data-hold aria-label="15 seconds less">−15</button><button class="rc-b rc-skip" data-act="rest-skip">Skip</button><button class="rc-b" data-act="rest-add" data-d="15" data-v="rc" data-hold aria-label="15 seconds more">+15</button></div>`;
 /* the set after the rest: the next one not yet ticked of the exercise just ticked, else the first one in the session */
 function nextSet(s) {
   const all = []; s.items.forEach(it => it.sets.forEach((st, k) => all.push({ it, st, k })));
   const j = all.findIndex(x => x.st.id === S.lastTick);
   const x = (j >= 0 && all.slice(j + 1).find(y => y.it === all[j].it && !y.st.done)) || all.find(y => !y.st.done);
-  if (!x) return '<b>All sets ticked</b><span>Finish when you’re done</span>';
+  if (!x) return all.length ? '<b>All sets ticked</b><span>Finish when you’re done</span>' : '<b>No sets yet</b>';
   const ex = exOf(x.it.exId), st = x.st, w = st.w ?? st.pw, r = st.r ?? st.pr;
   const what = isCardio(ex) ? '' : ex?.kind === 'bw' ? (r ? plural(+r, 'rep') : '') : [w != null && w !== '' ? `${fmtW(+w)} ${unit()}` : '', r ? `× ${r}` : ''].filter(Boolean).join(' ');
   return `<b>${esc(ex?.name || 'Set')}</b><span>set ${x.k + 1}${what ? ' · ' + what : ''}</span>`;
 }
-/* how much of the ring is gone (0 full, 100 empty): it empties as the rest runs */
-const rcGone = (r, now) => (100 * (1 - Math.min(1, Math.max(0, (r.end - now) / r.len)))).toFixed(2);
-/* what the card shows, every second; `still` sets the ring without the one-second glide */
+/* what the card shows, every second; `still` sets the dial without the one-second glide */
 function restCardTick(now = Date.now(), still) {
   const r = S.rest, c = RC?.el, s = cur(); if (!r || !c || !s) return;
-  const left = r.end - now;
-  const put = (k, v) => c.querySelectorAll(`[data-rc="${k}"]`).forEach(n => { if (n._v !== v) { n._v = v; n.innerHTML = v; } });
-  put('t', left > 0 ? mmss(left) : 'Go'); put('len', mmss(r.len).replace(/^0/, '')); put('end', fmtTime(r.end)); put('nx', nextSet(s));
+  /* p: how much of the rest is gone, 0 to 1 */
+  const left = r.end - now, p = Math.min(1, Math.max(0, 1 - left / r.len)), t = left > 0 ? mmss(left).replace(/^0/, '') : 'Go', $c = q => c.querySelector(q), T = $c('.rc-t'), nx = nextSet(s);
+  if (T._v !== t) { T._v = t; T.setAttribute('aria-label', t); T.classList.toggle('w5', t.length > 4); T.innerHTML = [...t].map(x => `<i${x === ':' ? ' class="c"' : ''}>${x}</i>`).join(''); }
+  const n = $c('[data-rc="nx"]'); if (n._v !== nx) { n._v = nx; n.innerHTML = nx; }
   c.classList.toggle('go', left <= 0);
   if (still) c.classList.add('still');
-  c.querySelector('.rc-ar').style.strokeDashoffset = rcGone(r, now);
+  c.style.setProperty('--p', p.toFixed(2)); $c('.rc-glow').style.opacity = (.12 + .88 * p ** 1.3).toFixed(3);
+  for (const d of c.querySelectorAll('.nd')) d.style.transform = `rotate(${(-100 + 200 * p).toFixed(2)}deg)`;
+  c.querySelectorAll('.tk').forEach((k, i) => k.classList.toggle('on', i / (DIAL_N - 1) <= p));
   if (still) { void c.offsetWidth; c.classList.remove('still'); }
 }
 const rcVar = (el, v) => getComputedStyle(el).getPropertyValue(v).trim();
@@ -2622,7 +2635,7 @@ const rcVar = (el, v) => getComputedStyle(el).getPropertyValue(v).trim();
 const rcPx = n => Math.round(n) + 'px';
 const rcBody = (el, ks, o) => el.animate(ks.map(([w, h, r, offset, easing, x = 0, y = 0]) => ({ width: rcPx(w), height: rcPx(h), borderRadius: rcPx(r), right: rcPx(x), bottom: rcPx(y), offset, ...(easing ? { easing } : {}) })), { fill: 'both', ...o });
 /* what's in the card, in the order it rises into view */
-const rcParts = c => [...c.querySelectorAll('.rc-ring,.rc-info,.rc-btns')];
+const rcParts = c => [...c.querySelectorAll('.rc-ring,.rc-info,.rc-btns')].sort(a => a.matches('.rc-ring') ? -1 : 0);
 /* the card's liquid e of the way from the button (f: its size, as wide as tall, dx in from the card's right edge and
    dy up from its bottom) to the card (w by h), at each step of the panels' spring (liquid.js), so it settles without
    going past: its width is ahead of its height (so it runs along the bar first, and going back, sinks to the bar
@@ -2649,20 +2662,23 @@ function openRestCard(fab) {
   restCardTick(Date.now(), true); buzz(10);
   c.focus({ preventScroll: true });
   if (calm()) { c.classList.remove('flow'); c.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }); return; }
-  const H = c.offsetHeight, P = 560, $c = q => c.querySelector(q), arc = $c('.rc-ar'), blob = $c('.rc-blob');
+  const H = c.offsetHeight, P = 560, $c = q => c.querySelector(q), blob = $c('.rc-blob');
   const sh = [getComputedStyle(fab).boxShadow, getComputedStyle($c('.rc-face')).boxShadow], { xs, n } = settle(P);
   RC.anims = [
     /* pour: from the button as the finger left it, it runs left along the bar and rises to the card a moment behind */
     rcBody(blob, rcFlow(F * k, W, H, n, xs, dx + F * (1 - k) / 2, dy + F * (1 - k) / 2), { duration: P }),
+    /* it turns from the button's colour to the card's black glass as it goes */
+    $c('.rc-liq').animate([{ '--liq': rcVar(c, '--accent') }, { '--liq': rcVar(c, '--rc-bg'), offset: .7 }, { '--liq': rcVar(c, '--rc-bg') }], { duration: P, fill: 'both' }),
     /* its shadow deepens from the button's to the card's as it grows */
     blob.animate([{ boxShadow: sh[0] }, { boxShadow: sh[1], offset: .5 }, { boxShadow: sh[1] }], { duration: P, easing: 'ease-out', fill: 'both' }),
     /* the button's icon melts into the liquid as it squashes */
     $c('.rc-ico').animate([{ opacity: 1, transform: `scale(${k})` }, { opacity: 0, transform: 'scale(.55)' }], { duration: 150, easing: 'ease-in', fill: 'forwards' }),
-    /* the card, the same colour, takes over from the settled liquid; what's in it rises into view (the ring
-       swelling up to size), and the ring draws round to what's left */
+    /* the card, the same colour by then, takes over from the settled liquid; what's in it rises into view, the dial
+       first, swelling up to size */
     $c('.rc-face').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 110, delay: P * .74, fill: 'backwards' }),
     ...rcParts(c).map((el, i) => el.animate([{ opacity: 0, transform: i ? 'translateY(6px)' : 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: P * .74 + i * 50, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' })),
-    arc.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: +arc.style.strokeDashoffset }], { duration: 900, delay: P * .76, easing: 'cubic-bezier(.3,.8,.2,1)', fill: 'backwards' })
+    /* the needle comes round from the start to where the rest is */
+    ...[...c.querySelectorAll('.nd')].map(d => d.animate([{ transform: 'rotate(-100deg)' }, { transform: d.style.transform }], { duration: 900, delay: P * .76, easing: 'cubic-bezier(.3,.8,.2,1)', fill: 'backwards' }))
   ];
   RC.anims[RC.anims.length - 1].finished.then(() => { if (RC?.el === c && !RC.closing) c.classList.remove('flow'); }, () => {});
 }
@@ -2686,7 +2702,7 @@ function closeRestCard(instant) {
   rcBody(blob, rcFlow(F, W, H, n, xs.map(d => 1 - d), fab ? R.dx : 0, fab ? R.dy : 0), { duration: PU, delay: FO });
   blob.animate([{ boxShadow: sh[1] }, { boxShadow: sh[1], offset: .3 }, { boxShadow: sh[0] }], { duration: PU, delay: FO, easing: 'ease-in-out', fill: 'both' });
   $c('.rc-ico').animate([{ opacity: 0, transform: 'scale(.55)' }, { opacity: 0, transform: 'scale(.55)', offset: .55, easing: 'cubic-bezier(.2,.8,.3,1)' }, { opacity: 1, transform: 'none' }], { duration: PU, delay: FO, fill: 'both' });
-  const last = $c('.rc-liq').animate([{ '--liq': rcVar(c, '--accent') }, { '--liq': rcVar(c, '--accent'), offset: .5 }, { '--liq': lit ? rcVar(c, '--accent') : rcVar(c, '--surface') }], { duration: FO + PU, fill: 'forwards' });
+  const last = $c('.rc-liq').animate([{ '--liq': rcVar(c, '--rc-bg') }, { '--liq': rcVar(c, '--rc-bg'), offset: .4 }, { '--liq': rcVar(c, lit ? '--accent' : '--surface') }], { duration: FO + PU, fill: 'forwards' });
   last.onfinish = done;
 }
 /* it goes back on a tap anywhere else, Escape (to the button), a scroll, a resize or leaving the page */
@@ -2827,7 +2843,18 @@ function drawHList() {
   const b = $('#hlist'); if (b) b.innerHTML = historyList();
   wireHMore();
 }
+/* a week's heading that has stopped at the top paints the page behind it (.month.stuck); --at is where the heading
+   starts across the screen, so that paint lies exactly over the page's own light */
+let stObs = null;
+function stickWatch() {
+  if (stObs) { stObs.disconnect(); stObs = null; }
+  const all = S.view === 'history' && 'IntersectionObserver' in window ? $$('#hlist .month') : []; if (!all.length) return;
+  const top = parseFloat(getComputedStyle(all[0]).top) || 0, at = all[0].getBoundingClientRect().left;
+  stObs = new IntersectionObserver(es => { for (const e of es) e.target.classList.toggle('stuck', e.intersectionRatio < 1 && e.boundingClientRect.top <= top + 1); }, { rootMargin: `${-top - 1}px 0px 0px 0px`, threshold: [.98, 1] });
+  for (const m of all) { m.style.setProperty('--at', at.toFixed(1) + 'px'); stObs.observe(m); }
+}
 function wireHMore() {
+  stickWatch();
   if (hObs) { hObs.disconnect(); hObs = null; }
   const m = $('#hlist .h-more'); if (!m || !('IntersectionObserver' in window)) return;
   hObs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { hObs.disconnect(); hObs = null; hShown += H_PAGE; drawHList(); } }, { rootMargin: '0px 0px 600px 0px' });
@@ -3116,7 +3143,7 @@ function vSplits() {
     return `<section class="sn rv"><button class="sc-main" data-act="open-split" data-id="${sp.id}"><h3>${esc(sp.name)}</h3><span class="sn-s">${since ? `Week ${Math.floor((Date.now() - since) / 6048e5) + 1} on this split` : 'Ready to start'}</span></button>${more(sp)}${dayCards(sp.days, { sp, nx, at })}${sumFold(sp)}</section>`; };
   const card = sp => { const tr = trainDays(sp).length, shared = (S.recipients.get(sp.id) || []).length;
     return `<div class="split-card rv"><button class="sc-main" data-act="open-split" data-id="${sp.id}"><div><h3>${esc(sp.name)}</h3><span class="sn-s">${plural(tr, 'training day')}${sp.copiedFrom ? ` · from ${esc(sp.copiedFrom)}` : ''}${sp.shareToken || shared ? ' · shared' : ''}</span></div>${dayBar(sp.days)}</button>${more(sp)}${nx && tr ? `<button class="btn line sc-use" data-act="sn-main" data-id="${sp.id}" aria-label="Switch to this split: ${esc(sp.name)}">Switch to this split</button>` : ''}</div>`; };
-  const tcard = t => `<button class="tp rv" data-act="tpl-view" data-id="${t.id}"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small>${dayBar(tplDays(t))}</button>`;
+  const tcard = t => `<button class="tpc rv" data-act="tpl-view" data-id="${t.id}"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small>${dayBar(tplDays(t))}</button>`;
   const shcard = sp => `<div class="split-card inv rv"><button class="sc-main" data-act="open-shared" data-id="${sp.id}"><div><h3>${esc(sp.name)}</h3><div class="from" style="margin-top:4px">from @${esc(sp.from || 'someone')} · ${agoText(sp.sharedAt)} · ${plural(sp.days.filter(d => !isRestDay(d)).length, 'training day')}</div></div>${dayBar(sp.days)}</button>
     ${sp.message ? `<p class="inv-msg">“${esc(sp.message)}”</p>` : ''}<div class="inv-acts"><button class="btn line" data-act="inv-decline" data-id="${sp.id}">${roll('Decline')}</button><button class="btn" data-act="inv-accept" data-id="${sp.id}">${roll('Accept')}</button></div></div>`;
   const rec = mine.length ? null : recommendTemplate(S.profile.target, S.profile.experience), head = (a, b) => `<div class="gh rv"><h2>${a}</h2><span class="lbl">${b}</span></div>`;
@@ -3301,6 +3328,8 @@ function openTour() {
 }
 
 /* ---------- Settings ---------- */
+/* an on/off switch: its track, and the bead at rest on it (style.css, "the switch") */
+const tgl = (on, attrs, name) => `<button class="toggle${on ? ' on' : ''}" ${attrs} aria-pressed="${!!on}" aria-label="${name}"><i class="tg-t"></i><i class="tg-l"><i class="lz-b"><i class="lz-v"></i></i></i></button>`;
 function vPrefs() {
   const d = S.profile, du = d.unit === 'lb' ? 'lb' : 'kg';
   const bwShown = Math.round((du === 'lb' ? d.bw * KG_LB : d.bw) * 10) / 10;
@@ -3318,18 +3347,18 @@ function vPrefs() {
     row('Units', `<span class="seg"><button class="${du === 'kg' ? 'on' : ''}" data-act="d-set" data-k="unit" data-v="kg">kg</button><button class="${du === 'lb' ? 'on' : ''}" data-act="d-set" data-k="unit" data-v="lb">lb</button></span>`, 'Stored precisely; switch any time') +
     row('Week starts on', `<span class="seg">${[[1, 'Mon'], [0, 'Sun'], [6, 'Sat']].map(([n, t]) => `<button class="${weekStartDay() === n ? 'on' : ''}" data-act="d-week" data-v="${n}" aria-pressed="${weekStartDay() === n}">${t}</button>`).join('')}</span>`, 'For your weekly target, streaks and charts') +
     row('Weekly target', `<span class="stepper"><button data-act="d-step" data-k="target" data-d="-1" data-hold aria-label="Fewer">−</button><span>${d.target}</span><button data-act="d-step" data-k="target" data-d="1" data-hold aria-label="More">+</button></span>`, 'Sessions per week for consistency') +
-    row('Rest timer', `<button class="toggle${d.restOn ? ' on' : ''}" data-act="d-toggle" data-k="restOn" aria-pressed="${d.restOn}" aria-label="Rest timer"></button>`, 'Starts when you tick a set. The rest button starts one any time') +
+    row('Rest timer', tgl(d.restOn, 'data-act="d-toggle" data-k="restOn"', 'Rest timer'), 'Starts when you tick a set. The rest button starts one any time') +
     row('Rest length', `<span class="stepper"><button data-act="d-step" data-k="rest" data-d="-15" data-hold aria-label="Shorter">−</button><span>${mmss(d.rest * 1000)}</span><button data-act="d-step" data-k="rest" data-d="15" data-hold aria-label="Longer">+</button></span>`) +
-      row('Rest sound', `<button class="toggle${d.sound ? ' on' : ''}" data-act="d-toggle" data-k="sound" aria-pressed="${d.sound}" aria-label="Rest sound"></button>`, 'Counts down the last three seconds and chimes when rest ends') +
-      row('Ask about days I didn’t log', `<button class="toggle${gapAsk() ? ' on' : ''}" data-act="d-gap" aria-pressed="${gapAsk()}" aria-label="Ask about days I didn’t log"></button>`, 'Home asks the next day: a rest day, or log what you did. Kept on this device'),
+      row('Rest sound', tgl(d.sound, 'data-act="d-toggle" data-k="sound"', 'Rest sound'), 'Counts down the last three seconds and chimes when rest ends') +
+      row('Ask about days I didn’t log', tgl(gapAsk(), 'data-act="d-gap"', 'Ask about days I didn’t log'), 'Home asks the next day: a rest day, or log what you did. Kept on this device'),
     'Your weekly target drives the consistency score and streak.')}
   ${group('Coach',
-    row('Coach', `<button class="toggle${coachOn() ? ' on' : ''}" data-act="coach-switch" aria-pressed="${coachOn()}" aria-label="Coach"></button>`, 'Targets, today’s call, deloads, your split and goals') +
+    row('Coach', tgl(coachOn(), 'data-act="coach-switch"', 'Coach'), 'Targets, today’s call, deloads, your split and goals') +
     (coachOn() ? link('Open the coach', 'data-act="nav" data-v="coach"') : ''),
     coachOn() ? 'On: the Coach card is on Home and the coach sets your targets.' : 'Off: the Coach card is hidden and sessions show plain next-set suggestions. Your goals are kept.')}
   ${group('Appearance', `<div class="srow"><span class="k">Theme</span></div><div class="sg-pad">${themePicker()}</div>` + link('Home widgets', 'data-act="edit-home"', plural(homeEntries().length, 'widget')))}
-  ${group('Feel', (canHaptic() ? row('Haptics', `<button class="toggle${hapticsOn() ? ' on' : ''}" data-act="d-haptics" aria-pressed="${hapticsOn()}" aria-label="Haptics"></button>`, 'A light tap under your finger on buttons, ticks, dials and switches') : '') +
-    row('Sounds', `<button class="toggle${soundsOn() ? ' on' : ''}" data-act="d-sounds" aria-pressed="${soundsOn()}" aria-label="Sounds"></button>`, 'A soft click as you tap, and a tick for each step of a dial or switch'),
+  ${group('Feel', (canHaptic() ? row('Haptics', tgl(hapticsOn(), 'data-act="d-haptics"', 'Haptics'), 'A light tap under your finger on buttons, ticks, dials and switches') : '') +
+    row('Sounds', tgl(soundsOn(), 'data-act="d-sounds"', 'Sounds'), 'A soft click as you tap, and a tick for each step of a dial or switch'),
     canHaptic() ? `Kept on ${coarse.matches ? 'this phone' : 'this device'}. Haptics on iPhone need iOS 18 or later; sounds follow its silent switch.` : 'Kept on this device.')}
   ${OFFLINE ? group('On this phone',
     link('Username', 'data-act="change-username"', '@' + esc(S.profile.username || who)) +
@@ -3351,7 +3380,7 @@ function vPrefs() {
     `<div class="srow"><span class="k">Version<small class="keep">Build ${esc(BUILD_ID)}</small></span><span class="v ver">v${esc(VER_NUM)}${VER_PRE ? ` <span class="badge acc">${esc(VER_PRE.replace(/[.\d]+$/, ''))}</span>` : ''}</span></div>` +
     `<a class="srow link" href="${REPO}" target="_blank" rel="noopener noreferrer"><span class="k">Source code on GitHub</span><span class="v">${esc(REPO.split('/').pop())}</span><span class="chev" aria-hidden="true"></span></a>` +
     (/Android/.test(navigator.userAgent) ? `<a class="srow link" href="${RELEASES}" target="_blank" rel="noopener noreferrer"><span class="k">Android app<small class="keep">Download the APK from GitHub</small></span><span class="chev" aria-hidden="true"></span></a>` : ''),
-    `${VER_PRE && /alpha/.test(VER_PRE) ? 'This is an early alpha: features may change and you may meet the odd bug. ' : ''}Synergym is open source. Read the code, report a problem or suggest something on GitHub.`)}
+    `${VER_PRE ? `This is ${/alpha/.test(VER_PRE) ? 'an early alpha' : 'a beta'}: features may change and you may meet the odd bug. ` : ''}Synergym is open source. Read the code, report a problem or suggest something on GitHub.`)}
   <section class="sg rv"><div class="sg-b">${S.local ? link('Delete data on this phone', 'data-act="delete-local"', '', ' center danger') : link('Sign out', 'data-act="signout"', '', ' center') + link('Delete account', 'data-act="delete-account"', '', ' center danger')}</div></section>
   </div>`;
 }

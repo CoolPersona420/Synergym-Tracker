@@ -1,20 +1,28 @@
 # Synergym release notes
 
-What changed in each release, newest first. Synergym is in alpha: features may change between releases.
+What changed in each release, newest first. Synergym is in beta: features may change between releases.
 Each version is set in `package.json` and shows in **Settings › About**. Planned work lives in
 [ROADMAP.md](ROADMAP.md).
 
 > **Version numbers:** the first releases were labelled 1.0.0 and 1.0.2 alpha. They were renumbered to
-> 0.0.x to make clear the app is still in alpha: 1.0.0 is listed here as 0.0.1, 1.0.2 as 0.0.3, and the
+> 0.0.x to make clear the app was still in alpha: 1.0.0 is listed here as 0.0.1, 1.0.2 as 0.0.3, and the
 > unlabelled release between them as 0.0.2.
 
 ---
 
-## 0.10.0-alpha · 23 December 2026
+## 0.10.0-beta · 24 December 2026
 
-- **The dock and every switch are glass lenses:** go to another tab, or slide along them, and the dock's capsule lifts into
+**The first beta.** A new look, and new Exercises, Splits, Logbook and Coach pages.
+
+- **The app is lit glass now:** cards are panes on a softly lit page, and a reflection slides across them as you scroll.
+  Buttons have a bright rim and catch the light once as a page opens, and light follows your finger over what you press.
+  Menus are frosted. All of it comes from your theme's own colours, in all 19. Every page keeps its place and its size.
+- **The rest timer is a dial:** black glass with a needle that goes round once in your rest, the marks behind it lit, and the time
+  left in big figures. Light rises from the foot of the card as the rest runs out, and at the end it says **Go**.
+- **On/off switches are clear glass beads:** the track under one bends through it, at rest and as it slides.
+- **The dock is a glass lens:** go to another tab, or slide along them, and the dock's capsule lifts into
   a drop of clear glass. The icons it passes fill in, grow in the middle and bend in at the rim, then it sets down on
-  your tab. Every switch does the same over its words: the Logbook's List and Calendar, on/off, kg or lb. On iPhone too.
+  your tab. Switches with words do the same over them: the Logbook's List and Calendar, kg or lb. On iPhone too.
 - **Glass that reacts to the app:** the rim of the session bar, the dock's capsule, the small player and messages takes
   its colours from what is really beside it. The red + tints the bar's edge, and a ticked set or a chart lights it as it
   slides past. Tick a set and the glass near it catches the light.

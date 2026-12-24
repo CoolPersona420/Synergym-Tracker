@@ -2,15 +2,14 @@
    your finger, stretching at the ends, clicks as it passes half way and lights the switch for the side it's on; let
    go and it springs there. Going over changes the setting, by clicking the switch, so each keeps its own handler. A
    plain tap is still a tap, and up and down still scrolls the page.
-   The thumb is the switch's ::after, placed by --tx while dragging (style.css). When the switch is drawn again by the
+   The thumb is the lens (lens.js); where there is none, the bead (.tg-l), placed by --tx while dragging (style.css). When the switch is drawn again by the
    change, it starts from where the finger let go (main.js, fluidApply reads data-drag-x). */
 import { lensHold, lensTo, lensDrop } from './lens.js';
 export function switchDrag({ enabled = () => true, buzz = () => {} } = {}) {
   let g = null, swallowUntil = 0;
   /* how far the thumb can go while held (--kw, its width; style.css) */
   const geo = t => {
-    /* the thumb's inset: its top, the same all round (its left moves it, so that's 3px only while off) */
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, pad = parseFloat(getComputedStyle(t, '::after').top) || 3;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, pad = 3;
     return { pad, travel: Math.max(4, t.clientWidth - pad * 2 - (parseFloat(getComputedStyle(t).getPropertyValue('--kw')) || 1.95) * rem) };
   };
   const rub = x => (1 - 1 / (x / 14 + 1)) * 10;

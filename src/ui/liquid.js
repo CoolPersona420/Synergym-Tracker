@@ -87,9 +87,9 @@ const rectOf = r => ({ left: r.left, top: r.top, width: r.width, height: r.heigh
 export function paintOf(el) {
   if (!el || !el.isConnected) return null;
   for (const c of [el, ...el.querySelectorAll(':scope > *, :scope > * > *')].slice(0, 14)) {
-    const cs = getComputedStyle(c); if (alphaOf(cs.backgroundColor) < .6) continue;
+    const cs = getComputedStyle(c), clear = alphaOf(cs.backgroundColor) < .6; if (clear && !(cs.backgroundImage.includes('gradient') && cs.boxShadow !== 'none')) continue;
     const r = c.getBoundingClientRect(); if (r.width < 20 || r.height < 20) continue;
-    return { el: c, r: rectOf(r), color: cs.backgroundColor, ink: cs.color, rad: Math.min(parseFloat(cs.borderTopLeftRadius) || 0, Math.min(r.width, r.height) / 2) };
+    return { el: c, r: rectOf(r), color: clear ? 'var(--lg-ctl)' : cs.backgroundColor, ink: cs.color, rad: Math.min(parseFloat(cs.borderTopLeftRadius) || 0, Math.min(r.width, r.height) / 2) };
   }
   return null;
 }
@@ -490,18 +490,6 @@ export function pillFlow(seg, [x0, w0], [x, w]) {
       { left: x + 'px', width: w + 'px' }], { duration: 300, pseudoElement: '::before' });
     /* the pill's own slide (a CSS transition) stays off while this runs: a transition would win over it */
     seg.classList.add('nt'); a.onfinish = a.oncancel = () => seg.classList.remove('nt');
-    return true;
-  } catch { return false; }
-}
-/* a switch's knob, to on or off: it stretches a little toward where it's going, then the back catches up */
-export function knobFlow(t, on) {
-  if (!liquid() || !t.animate) return false;
-  const [a, b] = on ? ['3px', 'calc(100% - 3px - var(--kw))'] : ['calc(100% - 3px - var(--kw))', '3px'];
-  try {
-    const k = t.animate([{ left: a, width: 'var(--kw)', easing: 'cubic-bezier(.4,0,.7,.6)' },
-      { left: on ? '8px' : '3px', width: 'calc(var(--kw) + .5rem)', offset: .42, easing: 'cubic-bezier(.2,.5,.2,1)' },
-      { left: b, width: 'var(--kw)' }], { duration: 300, pseudoElement: '::after' });
-    t.classList.add('lq-k'); k.onfinish = k.oncancel = () => t.classList.remove('lq-k');
     return true;
   } catch { return false; }
 }

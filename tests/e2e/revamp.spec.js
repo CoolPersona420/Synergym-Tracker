@@ -49,7 +49,7 @@ test('tapping the tab you are on glides back to the top of its page', async ({ p
   expect(page.url()).toBe(url);
 });
 
-test('a button press leaves a drop of ink where it was touched', async ({ page }) => {
+test('a button lights up where it is touched, and the light follows and fades', async ({ page }) => {
   await new FakeSupabase().attach(page, 'A');
   await page.goto('/');
   const b = page.locator('#f-auth button[type=submit]');
@@ -57,10 +57,14 @@ test('a button press leaves a drop of ink where it was touched', async ({ page }
   /* hover waits for the login box to finish arriving */
   await b.hover({ position: { x: 12, y: 10 } });
   await page.mouse.down();
-  await expect(b).toHaveClass(/\bink\b/);
-  expect(parseFloat(await b.evaluate(el => el.style.getPropertyValue('--ix')))).toBeCloseTo(12, 0);
+  await expect(b).toHaveClass(/\blit\b/);
+  const x = () => b.evaluate(el => parseFloat(el.style.getPropertyValue('--mx')));
+  expect(Math.abs(await x() - 12)).toBeLessThan(2);
+  /* (the button has shrunk a little under the press, so its left edge has moved in) */
+  const r = await b.boundingBox(); await page.mouse.move(r.x + 60, r.y + 12);
+  expect(Math.abs(await x() - 60)).toBeLessThan(6);
   await page.mouse.up();
-  await expect(b).not.toHaveClass(/\bink\b/, { timeout: 3000 });
+  await expect(b).not.toHaveClass(/\blit\b/, { timeout: 3000 });
 });
 
 /* a live session long enough to scroll: six exercises, the first with one set left to tick */

@@ -63,8 +63,8 @@ test('a split template’s days fit their chips on a phone: none is cut off mid-
   test.skip(info.project.name !== 'phone', 'the chips are narrowest on a phone');
   await login(page, new FakeSupabase(benchHistory()), 'A');
   await page.goto('/splits');
-  const chips = page.locator('.tp .daybar span');
+  const chips = page.locator('.tpc .daybar span');
   await expect(chips.first()).toBeVisible();
   expect(await chips.evaluateAll(es => es.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent))).toEqual([]);
-  await expect(page.locator('.tp .daybar span', { hasText: /^Upper$/ }).first()).toBeVisible();
+  await expect(page.locator('.tpc .daybar span', { hasText: /^Upper$/ }).first()).toBeVisible();
 });

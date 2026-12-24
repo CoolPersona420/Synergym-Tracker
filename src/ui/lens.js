@@ -1,8 +1,9 @@
 /* The glass in every switch: the thumb of an on/off switch (.toggle) and the pill of a segmented control (.seg, and the
-   login's .auth-tabs). At rest it is a bead of glass lying on its track. Press it, slide it or tap across and it lifts:
-   it grows a little past the track, clears, and becomes a lens over what is really under it. The options' own words
-   and the track's own edge are drawn again inside it, larger in the middle and squeezed in from beyond the rim, as
-   through a thick lens, with a hair of warm and cool where they bend. Then it sets down and frosts over.
+   login's .auth-tabs). At rest a pill is pressed into its tray. Press it, slide it or tap across and it lifts: it grows
+   a little past the tray, clears, and becomes a lens over what is really under it. The options' own words and the
+   tray's edge are drawn again inside it, larger in the middle and squeezed in from beyond the rim, as through a thick
+   lens, with a hair of warm and cool where they bend. Then it sets down. A switch's bead is always a lens, a little
+   taller than its track: the track's outline is bent through it as it goes (bend). At rest style.css draws it, still.
 
    Drawn from copies of what's under it, not with backdrop-filter, so it bends the same in Safari (an iPhone's only
    engine), which can't bend a backdrop. A copy is a few words; it lives only while something moves.
@@ -16,7 +17,8 @@ import { rgbaOf } from './liquid.js';
 /* the bend, from the rim inwards: how wide each band is, and how far past the rim it reaches (px). The middle reaches
    less far than it is wide: it magnifies */
 const BANDS = [[1.5, 9], [1.5, 6.6], [1.5, 4.4], [1.5, 2.4], [2, .8]], MID = -2.6;
-const GROW = 5;                             /* how far it swells past its resting place, all round */
+const GROW = 5, BEAD = 5.4;                 /* how far a pill, and a switch's bead, swell past their resting place, all round */
+const REST = .86;                           /* a bead at rest is up this much (style.css .tg-l is drawn at that) */
 const RUN = { k: 560, c: 38 }, HELD = { k: 1500, c: 72 }, LIFT = { k: 620, c: 40 }, SET = { k: 420, c: 40 };
 let off = () => true;
 const live = new Map();
@@ -43,7 +45,7 @@ export function initLens({ calm }) {
 const isTog = c => c.classList.contains('toggle');
 /* where the glass rests for what the control shows now: [left, width], inside its border */
 export function restOf(c, on = c.classList.contains('on')) {
-  if (isTog(c)) { const s = getComputedStyle(c, '::after'), pad = parseFloat(s.top) || 3, w = parseFloat(getComputedStyle(c).getPropertyValue('--kw')) * rem() || c.clientHeight - 2 * pad; return [on ? c.clientWidth - pad - w : pad, w]; }
+  if (isTog(c)) { const pad = 3, w = parseFloat(getComputedStyle(c).getPropertyValue('--kw')) * rem() || c.clientHeight - 2 * pad; return [on ? c.clientWidth - pad - w : pad, w]; }
   const b = c.querySelector(':scope > button.on'); return b ? [b.offsetLeft, b.offsetWidth] : null;
 }
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -61,21 +63,22 @@ function behind(el) {
 }
 
 function make(c, [x, w]) {
-  const tog = isTog(c), H = c.clientHeight, W = c.clientWidth, pad = tog ? parseFloat(getComputedStyle(c, '::after').top) || 3 : c.classList.contains('auth-tabs') ? 4 : 3;
-  let scene = `<i class="lz-t" style="width:${W}px;height:${H}px${tog ? '' : `;background:${behind(c)}`}"></i><i class="lz-p"></i>`;
-  if (!tog) for (const b of c.querySelectorAll(':scope > button')) {
+  const tog = isTog(c), H = c.clientHeight, W = c.clientWidth, pad = c.classList.contains('auth-tabs') ? 4 : 3;
+  const el = document.createElement('div'), L = { c, el, tog, H, W, h: H - 2 * pad, pad, x, w, tx: x, tw: w, v: 0, vw: 0, l: tog ? REST : 0, vl: 0, held: false, d0: 1 };
+  el.className = 'lens'; el.setAttribute('aria-hidden', 'true');
+  if (tog) { el.innerHTML = '<div class="lz-b"><i class="lz-v"></i></div>'; L.track = el.querySelector('.lz-v'); return L; }
+  let scene = `<i class="lz-t" style="width:${W}px;height:${H}px;background:${behind(c)}"></i><i class="lz-p"></i>`;
+  for (const b of c.querySelectorAll(':scope > button')) {
     if (!b.offsetWidth) continue;
     const s = getComputedStyle(b);
     scene += `<span class="lz-l${b.classList.contains('on') ? ' on' : ''}" style="left:${b.offsetLeft}px;top:${b.offsetTop}px;width:${b.offsetWidth}px;height:${b.offsetHeight}px;font:${s.font.replace(/"/g, "'")};letter-spacing:${s.letterSpacing};gap:${s.columnGap === 'normal' ? 0 : s.columnGap}">${b.innerHTML}</span>`;
   }
-  const el = document.createElement('div');
-  el.className = 'lens'; el.setAttribute('aria-hidden', 'true');
   /* one disc on another, each inside the last by a band's width, the middle on top. Only the first
      has the card's colour behind it: drawn in each, it showed as a hairline round every one */
   const out = behind(c.parentElement), disc = (a, e) => `<div class="lz-r" style="inset:${a}px${a ? '' : `;background:${out}`}"><div class="lz-s${e ? ' lz-e' : ''}">${scene}</div></div>`;
   let a = 0; el.innerHTML = `<div class="lz-b">${BANDS.map(([w]) => { const h = disc(a, true); a += w; return h; }).join('')}${disc(a, false)}</div>`;
-  const rings = [...el.querySelectorAll('.lz-s')], mid = rings.pop();
-  return { c, el, mid, rings, tog, H, W, h: H - 2 * pad, pad, x, w, tx: x, tw: w, v: 0, vw: 0, l: 0, vl: 0, held: false, d0: 1, bend: tog ? .5 : 1 };
+  L.rings = [...el.querySelectorAll('.lz-s')]; L.mid = L.rings.pop();
+  return L;
 }
 
 /* take up the glass of a control: from where it lies, or where a finger or a redraw left it */
@@ -108,26 +111,43 @@ function tick(t) {
   const dt = t0 ? Math.min(.032, Math.max(.004, (t - t0) / 1000)) : .016; t0 = t; raf = 0;
   for (const [c, L] of live) {
     if (!c.isConnected) { live.delete(c); continue; }
+    const rest = L.tog ? REST : 0;
     for (let i = 0; i < 4; i++) {
       const s = L.held ? HELD : RUN, h = dt / 4;
       [L.x, L.v] = pull(L.x, L.v, L.tx, s, h); [L.w, L.vw] = pull(L.w, L.vw, L.tw, s, h);
       /* up while held or with a way to go; down for the last third of the way */
-      const up = L.held || (Math.abs(L.tx - L.x) > Math.min(26, L.d0 * .34)) ? 1 : 0;
-      [L.l, L.vl] = pull(L.l, L.vl, up, up ? LIFT : SET, h);
+      const up = L.held || (Math.abs(L.tx - L.x) > Math.min(26, L.d0 * .34)) ? 1 : rest;
+      [L.l, L.vl] = pull(L.l, L.vl, up, up === 1 ? LIFT : SET, h);
     }
-    if (!L.held && Math.abs(L.x - L.tx) < .3 && Math.abs(L.v) < 6 && Math.abs(L.w - L.tw) < .4 && L.l < .02) { live.delete(c); L.el.remove(); c.classList.remove('lz'); continue; }
+    if (!L.held && Math.abs(L.x - L.tx) < .3 && Math.abs(L.v) < 6 && Math.abs(L.w - L.tw) < .4 && Math.abs(L.l - rest) < .02) { live.delete(c); L.el.remove(); c.classList.remove('lz'); continue; }
     draw(L); go();
   }
 }
 const f1 = n => n.toFixed(2);
+/* the track as seen through the bead: its outline, each point moved out along its ray from the middle. A thick bead
+   spreads what lies near its rim, so the track flares where it leaves the glass. (.tg-t: 5px in from the top and foot,
+   1px from the ends) */
+function bend(L, x, y, w, h, cx, cy, l) {
+  const a = w / 2, b = h / 2, k = .34 * Math.min(1, l), X0 = 1, X1 = L.W - 1, Y0 = 5, Y1 = L.H - 5, R = (Y1 - Y0) / 2, my = L.H / 2, P = [];
+  for (let p = X0 + R; p <= X1 - R; p += 1.6) P.push([p, Y0]);
+  for (let i = 0; i <= 10; i++) { const t = -Math.PI / 2 + Math.PI * i / 10; P.push([X1 - R + R * Math.cos(t), my + R * Math.sin(t)]); }
+  for (let p = X1 - R; p >= X0 + R; p -= 1.6) P.push([p, Y1]);
+  for (let i = 0; i <= 10; i++) { const t = Math.PI / 2 + Math.PI * i / 10; P.push([X0 + R + R * Math.cos(t), my + R * Math.sin(t)]); }
+  /* how far out a point is, 0 in the middle and 1 on the rim, in a pill of the bead's shape */
+  const out = (dx, dy) => { let lo = 0, hi = 4; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (Math.hypot(Math.max(0, Math.abs(dx) / m - (a - b)), dy / m) > b) lo = m; else hi = m; } return (lo + hi) / 2; };
+  L.track.style.clipPath = `polygon(${P.map(([px, py]) => {
+    const dx = px - cx, dy = py - cy, r = out(dx, dy); let q = r; for (let i = 0; i < 5; i++) q = r / (1 - k * Math.min(1.15, q) ** 3);
+    const m = r > .01 ? q / r : 1; return `${f1(a + dx * m)}px ${f1(b + dy * m)}px`; }).join(',')})`;
+}
 function draw(L) {
-  const l = Math.max(0, Math.min(1.08, L.l)), g = GROW * l, fast = Math.min(1, Math.abs(L.v) / 1500);
+  const l = Math.max(0, Math.min(1.08, L.l)), g = (L.tog ? BEAD : GROW) * l, fast = Math.min(1, Math.abs(L.v) / 1500);
   /* its speed draws it out along the way and thins it, its volume kept */
   const w = L.w + 2 * g + fast * 9, h = L.h + 2 * g - fast * 3.5, lo = L.pad - g - 5, hi = L.W - L.pad + g + 5 - w;
   const x = Math.max(lo, Math.min(hi, L.x - g - fast * (L.v > 0 ? 6 : 3))), y = (L.H - h) / 2, cx = x + w / 2, cy = y + h / 2, s = L.el.style;
   s.width = f1(w) + 'px'; s.height = f1(h) + 'px'; s.transform = `translate3d(${f1(x)}px,${f1(y)}px,0)`; s.setProperty('--l', f1(Math.min(1, l)));
   /* its glint runs round the rim as it goes across */
   s.setProperty('--fa', f1(285 + 150 * (cx / L.W)) + 'deg');
-  const at = (el, a, r) => { r *= l * L.bend; el.style.transformOrigin = `${f1(cx)}px ${f1(cy)}px`; el.style.transform = `translate(${f1(-x - a)}px,${f1(-y - a)}px) scale(${(w / 2 / (w / 2 + r)).toFixed(4)},${(h / 2 / (h / 2 + r)).toFixed(4)})`; };
+  if (L.tog) { bend(L, x, y, w, h, cx, cy, l); return; }
+  const at = (el, a, r) => { r *= l; el.style.transformOrigin = `${f1(cx)}px ${f1(cy)}px`; el.style.transform = `translate(${f1(-x - a)}px,${f1(-y - a)}px) scale(${(w / 2 / (w / 2 + r)).toFixed(4)},${(h / 2 / (h / 2 + r)).toFixed(4)})`; };
   let a = 0; L.rings.forEach((r, i) => { at(r, a, BANDS[i][1]); a += BANDS[i][0]; }); at(L.mid, a, MID);
 }

@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.10.0 alpha" src="https://img.shields.io/badge/version-0.10.0_alpha-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.10.0 beta" src="https://img.shields.io/badge/version-0.10.0_beta-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with its widgets and the tier badge, Consistency with the emblem of Tier VI, a live session and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.10.0, alpha.** Everything here works and is tested, but it's early: features may change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.10.0-alpha`)
+> **Version 0.10.0, beta.** Everything here works and is tested, but features may still change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.10.0-beta`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -58,7 +58,7 @@
   </tr>
   <tr>
     <td width="33%" valign="top">
-      <img src="docs/readme/f-logbook.webp" alt="The Logbook: sessions week by week, each with its intensity" width="100%">
+      <img src="docs/readme/f-logbook.webp" alt="The Logbook: this week with a bar for each day, and its sessions with their sets as small bars" width="100%">
       <h3>The Logbook</h3>
       Every session week by week or on a calendar, with search and filters. Edit any of them, or log a day you missed.
     </td>
@@ -78,7 +78,7 @@
 ## Session intensity, as a meter
 
 <p align="center">
-  <img src="docs/readme/meter.gif" alt="Opening a session from the Logbook: its intensity counts up and the meter fills to 96" width="380">
+  <img src="docs/readme/meter.gif" alt="Opening a session from the Logbook: its intensity counts up and the meter fills to 97" width="380">
 </p>
 
 Every session gets a score for how hard it was against your best. Open one from the Logbook and the meter beside it
@@ -86,26 +86,31 @@ fills up to the score, in ink. While you train, the score sits on the line under
 
 ## Liquid Glass
 
-<img src="docs/readme/glass.webp" alt="Glass only where things float, in four themes: the session bar with the rest left, a session's menu on frosted glass, and the Exercises and Logbook tabs held down, the glass under each opened into its menu" width="100%">
+<img src="docs/readme/glass.webp" alt="The glass in four themes: the rest timer's dial, a session's menu on frosted glass, and the Exercises and Logbook tabs held down, the glass under each opened into its menu" width="100%">
 
-Glass is only for what floats. The session bar, the small session player and messages are clear glass: on Android and
+The page is softly lit from the top, and what lies on it is glass. A card is a pane: light along its top edge, and a reflection that
+slides across it as you scroll. A button has a bright rim, the main one catches the light once as its page opens, and
+light follows your finger over whatever you press (`src/ui/tactile.js`). The rest timer is a dial of black glass, with a
+needle, 49 marks that light as it passes them, and light rising from its foot as the rest runs out.
+
+What floats is clear. The session bar, the small session player and messages are clear glass: on Android and
 computers (Chromium) it bends what lies behind it at the rim, like the edge of a thick lens. Each piece has a fine rim
 of light that turns with the page as you scroll and leans toward your finger, with a trace of colour at its edge, as cut
 glass has. And it answers to what is really there: the rim takes its colours from the page as it's drawn beside it, on it
 and under it, so the red +, a ticked set or a chart's bar sliding past lights the edge it passes (`src/ui/glass.js`).
 The dock has one small capsule of it, under the tab you're on. On its way to another tab, or under your finger, it lifts
 into a lens: the icons it passes fill in, grow in the middle and bend in at the rim, then it sets down (`src/ui/docklens.js`).
-Hold the tab and the capsule opens into its menu. Every switch is the same glass over its words (`src/ui/lens.js`). Both
-are drawn by the app itself, so they bend on iPhone as well. What opens over the page for a moment is
+Hold the tab and the capsule opens into its menu. A switch with words is the same glass over them, and an on/off switch is a clear
+bead that bends its track (`src/ui/lens.js`). They
+are all drawn by the app itself, so they bend on iPhone as well. What opens over the page for a moment is
 frosted, the page a soft blur behind it: a menu, the read-out as you slide along a chart, the hint as you pull a session away.
 Only these small pieces blur, never the whole screen, so it stays smooth.
-Everything else is solid, so nothing behind it shows through. A sheet, or a menu from a coloured button, is the colour of the button that opened
+A sheet, or a menu from a coloured button, is the colour of the button that opened
 it: the red + opens a red Start, the black + a black Add exercise, with its text in the button's text colour and
 everything on it remade from those two so it stays readable. A see-through button, or a card the colour of the page,
 opens plain paper, or a frosted menu. A sheet whose list scrolls under a header or a Save row (the
 exercise picker, Muscle groups, Tags) reads as one piece: the header is clear until the list runs under it, then the
-list fades away beneath it in the panel's colour. Round buttons and chips are lightly tinted with one hairline edge,
-and cards are flat paper. Every tint comes from the theme. On iPhone the clear glass is frosted
+list fades away beneath it in the panel's colour. Every tint comes from the theme. On iPhone the clear glass is frosted
 too, with the same rim of light but without the bending, which Safari can't do. Low-end devices, and anyone who turns on Reduce Transparency, get solid surfaces.
 
 ## 19 themes
@@ -262,7 +267,7 @@ small preview of the app in its own colours, and a pick colours the whole app at
   place. Menus and questions are compact, beside the button. Put away, it goes back into the button the same way,
   and follows it if the page has moved. A card on Home becomes its page: the
   card itself grows to fill the screen (a shared-element view transition), and shrinks back into it. Sections ease
-  open and shut, a switch's glass runs across on one spring, and toasts rise in
+  open and shut, a switch's bead slides across on one spring, and toasts rise in
   above the dock (`src/ui/liquid.js`). With Reduce motion or on a slow device there's no motion: panels just appear. Every iPhone counts as fast: Safari never says how fast a phone is, so the app no longer guesses from what
   it does say. The motion and the glass are checked in Chrome, in Safari's engine (WebKit) and in Firefox.
 - **Round buttons:** one of each kind. The floating buttons (Start a session's +, Add exercise's +)
@@ -319,7 +324,7 @@ small preview of the app in its own colours, and a pick colours the whole app at
 - **Your data:** export everything as JSON or every set as CSV; import replaces all data after a warning.
 - **Help:** a user guide for phone and desktop (Settings › User guide) and "How the numbers work".
 
-What changed in each release is in [RELEASE_NOTES.md](RELEASE_NOTES.md). What's planned from here to the Beta is in [ROADMAP.md](ROADMAP.md), in phases. Phase 1 covers coaching
+What changed in each release is in [RELEASE_NOTES.md](RELEASE_NOTES.md). What's planned is in [ROADMAP.md](ROADMAP.md), in phases. Phase 1 covers coaching
 progression, more set types, warm-ups, muscle balance and more.
 
 </details>
@@ -341,8 +346,8 @@ progression, more set types, warm-ups, muscle balance and more.
   Splits are shared only through checked database functions. Strict security headers (CSP, HSTS, no
   framing) come from `vercel.json`.
 - **Look:** spacing, type sizes and two-column splits follow the golden ratio (φ = 1.618); the scale and
-  theme tokens are at the top of `src/style.css`, and the glass at the end: the card finish (light only) and Liquid Glass (its `--lg-*` tokens; the
-  rim-bending maps are drawn in `src/ui/glass.js`).
+  theme tokens are at the top of `src/style.css`, and the glass at the end: Liquid Glass for what floats (its `--lg-*` tokens; the
+  rim-bending maps are drawn in `src/ui/glass.js`), then Lit glass for the page, cards, buttons and switches (`--page`, `--pane*`, `--g-*`).
   The wolf mascot is the logo, the face of every tier's emblem and the app icon
   (`public/icon.svg` and the PNG icons). The wordmark is Teko Bold, slanted 12°. Everything
   else is one family, **Mona Sans**, in three cuts made for the app: **Synergym Text** to read, **Synergym Title** (heavier

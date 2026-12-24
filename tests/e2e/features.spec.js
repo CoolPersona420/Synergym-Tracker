@@ -103,7 +103,7 @@ test('phone: on Home two small widgets share a row and the rest take the full wi
   expect(r.edit).toBeLessThan(r.dock);
 });
 
-test('Settings › About shows the version from package.json, marked as alpha', async ({ page }) => {
+test('Settings › About shows the version from package.json, marked as a beta', async ({ page }) => {
   const { readFileSync } = await import('node:fs');
   const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
   const fake = new FakeSupabase(benchHistory());
@@ -111,7 +111,7 @@ test('Settings › About shows the version from package.json, marked as alpha', 
   await page.goto('/settings');
   const row = page.locator('.srow', { hasText: 'Version' });
   await expect(row.locator('.ver')).toContainText('v' + version.split('-')[0]);
-  if (version.includes('alpha')) { await expect(row.locator('.badge')).toHaveText('alpha'); await expect(page.locator('.sg', { hasText: 'Source code on GitHub' })).toContainText('early alpha'); }
+  if (version.includes('beta')) { await expect(row.locator('.badge')).toHaveText('beta'); await expect(page.locator('.sg', { hasText: 'Source code on GitHub' })).toContainText('This is a beta'); }
   await expect(row).toContainText('Build ');
 });
 
@@ -199,7 +199,8 @@ test('every theme paints its page background on one fixed layer, so the safe are
     expect(r.pos, t).toBe('fixed');
     expect(r.z, t).toBe('-1');
     expect(r.color, t).toBe(r.canvas);
-    expect(r.image, t).toBe('none');
+    /* the light on the page is drawn on that layer too */
+    expect(r.image, t).toMatch(/^radial-gradient.*linear-gradient/);
   }
 });
 

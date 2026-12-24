@@ -61,14 +61,13 @@ test('the + button offers the day that is next first; a blank session is in the 
   await expect(page.locator('[data-st-foot="0"]')).toHaveText('Blank session');
 });
 
-test('Logbook rows: the score in the body face at the title size, its tag a small word with no pill', async ({ page }) => {
+test('Logbook rows: the day at the left, a bar for each set at the right, no score and no pill', async ({ page }) => {
   await login(page, setup(), 'A');
   await page.goto('/history');
-  const r = await page.locator('.row .row-r').first().evaluate(e => {
-    const d = getComputedStyle(e.querySelector('.d')), c = getComputedStyle(e.querySelector('.ichip')), t = getComputedStyle(e.closest('.row').querySelector('.t'));
-    return { sameFace: d.fontFamily === t.fontFamily, size: parseFloat(d.fontSize) <= parseFloat(t.fontSize) * 1.25, pill: c.backgroundColor, pad: c.paddingLeft };
-  });
-  expect(r).toEqual({ sameFace: true, size: true, pill: 'rgba(0, 0, 0, 0)', pad: '0px' });
+  const r = page.locator('#hlist .row').first();
+  await expect(r.locator('.rw-d b')).toHaveText(String(new Date(Date.now() - 3 * 864e5).getDate()));
+  await expect(r.locator('.sb > *').first()).toBeVisible();
+  await expect(r.locator('.ichip')).toHaveCount(0);
 });
 
 test('a split\'s rest days are small dots, its training days stay labelled chips', async ({ page }) => {

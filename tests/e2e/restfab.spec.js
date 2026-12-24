@@ -1,6 +1,6 @@
 /* The rest button (0.5.3; in the bar since 0.7.1): a round button in the session bar, just before Finish. A tap starts
    a rest of the usual length if none runs, whether or not ticking a set starts one, and pours out the rest card (the
-   ring, the next set, −15/+15 and Skip); ✕, a tap elsewhere, Escape or a scroll put it back. Held, it offers a length
+   dial, the next set, −15/+15 and Skip); ✕, a tap elsewhere, Escape or a scroll put it back. Held, it offers a length
    for this rest. It belongs to a live session only, and stays with the bar while you scroll. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
@@ -45,8 +45,9 @@ test('a tap starts a rest of the usual length, even with ticking a set set not t
   expect(await kept(page)).toMatchObject({ len: 120000 });
   await expect(page.locator('#trest')).toBeVisible();
   await expect(card(page)).toBeVisible();
-  await expect(card(page).locator('[data-rc="t"]')).toHaveText(/^0[12]:\d\d$/);
-  await expect(card(page).locator('[data-rc="len"]')).toHaveText('2:00');
+  await expect(card(page).locator('.rc-t')).toHaveText(/^(2:00|1:5\d)$/);
+  /* the dial has only just begun: one or two of its marks are lit */
+  const lit = await card(page).locator('.tk.on').count(); expect(lit).toBeGreaterThan(0); expect(lit).toBeLessThan(5);
   /* Skip in the card: stopped, and the card goes back into the button */
   await card(page).locator('[data-act="rest-skip"]').click();
   await expect(page.locator('.tsum.rest')).toHaveCount(0);
@@ -175,6 +176,8 @@ test('the rest card: a tap while resting shows the same rest; ✕, a tap elsewhe
   await expect(card(page)).not.toHaveClass(/\bflow\b/);
   await card(page).locator('[data-act="rest-add"][data-d="15"]').click();
   await expect.poll(async () => Math.round(((await kept(page)).end - rest.end) / 1000)).toBe(15);
+  /* the dial's face runs on, unseen, under the three buttons: none of it takes their taps */
+  expect(await card(page).locator('.rc-btns button').evaluateAll(bs => bs.every(b => { const r = b.getBoundingClientRect(); return [.12, .5, .88].every(x => [.12, .5, .88].every(y => b.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height * y)) || (y !== .5 && x !== .5))); }))).toBe(true);
   /* a tap elsewhere */
   await page.locator('.s-meta span').first().click();
   await expect(card(page)).toHaveCount(0);

@@ -46,7 +46,7 @@ export function holdMenu(nav, { items, theme, buzz = () => {}, calm = () => fals
 
   function build() {
     el = document.createElement('div'); el.id = 'hold'; el.hidden = true;
-    el.innerHTML = `<div class="hm-dim"></div><div class="hm-drop"></div><div class="hm-glass"></div><svg class="hm-rim" aria-hidden="true"><defs><linearGradient id="hm-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${ROOM}"><stop offset="0" stop-color="var(--lg-hi)"/><stop offset=".22" stop-color="var(--lg-edge)"/><stop offset="1" stop-color="var(--lg-edge)"/></linearGradient></defs><path stroke="url(#hm-g)"/></svg><div class="hm-list" role="menu"></div>`;
+    el.innerHTML = `<div class="hm-dim"></div><div class="hm-drop"></div><div class="hm-glass"></div><svg class="hm-rim" aria-hidden="true"><defs><linearGradient id="hm-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${ROOM}"><stop offset="0" stop-color="var(--hm-1)"/><stop offset=".22" stop-color="var(--hm-2)"/><stop offset="1" stop-color="var(--hm-3)"/></linearGradient></defs><path stroke="url(#hm-g)"/></svg><div class="hm-list" role="menu"></div>`;
     nav.before(el); [, drop, glass, rim, list] = el.children; rim = rim.querySelector('path');
     /* a finger that comes down on the menu: it can slide from line to line too, and picks where it lets go */
     list.addEventListener('pointerdown', e => { if (e.button || !open) return; g = e.pointerId; try { list.setPointerCapture(g); } catch { /* the pointer is gone */ } track(e.clientX, e.clientY); });
