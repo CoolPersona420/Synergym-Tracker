@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import crypto from 'node:crypto';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
+import { exMenu, logSet, restLeft } from './live.js';
 
 /* every screen fits the phone it's on: nothing wider than the screen (which would make it zoom out), and no
    text box under 16px (which makes iPhones zoom in when it gets focus) */
@@ -32,19 +33,19 @@ for (const [w, h] of [[320, 568], [360, 780], [390, 844], [844, 390]]) {
     await page.goto('/'); await page.locator('[data-act="start-menu"]:visible').first().click(); await page.locator('[data-st-foot]', { hasText: 'Blank session' }).click();
     await page.waitForSelector('.s-top'); await page.click('[data-act="add-ex"]'); await page.locator('[data-act="pk-pick"]', { hasText: 'Bench Press' }).click();
     await check('session');
-    /* a ticked set: the rest timer joins the bar (its ±15 beside the rest button and Finish, but on the narrowest
-       phones they make way for the time, which always fits; they're in the rest card), and the intensity becomes a
-       real figure; at its widest, three figures, the number, its meter and the + still share one row */
-    await page.locator('.ex .set:not(.wu) [data-act="done"]').first().click(); await expect(page.locator('.tsum.rest')).toBeVisible();
-    if (w > 360) await expect(page.locator('#trest')).toBeVisible(); else await expect(page.locator('#trest')).toBeHidden();
-    expect(await page.locator('#tsum').evaluate(t => t.scrollWidth <= t.clientWidth + 1 && t.clientWidth > 40), 'the rest time fits').toBe(true);
+    /* resting: the ring, the question and ±15 share the panel, and the time always fits */
+    await logSet(page, 0, { w: 102.5, r: 12 }); await expect(restLeft(page)).toBeVisible();
+    expect(await page.locator('.lv-ring').evaluate(r => { const t = r.querySelector('[data-rt]').getBoundingClientRect(), b = r.getBoundingClientRect(); return t.width > 20 && t.left > b.left && t.right < b.right; }), 'the rest time fits').toBe(true);
     await check('session, resting');
-    /* the rest button's lengths, held open */
-    await page.locator('.rest-fab').click({ button: 'right' }); await expect(page.locator('.rest-pick')).toBeVisible();
+    /* nothing in the panel is cut off or runs into its neighbour */
+    expect(await page.evaluate(() => { const p = document.querySelector('.lv-pan').getBoundingClientRect(); return [...document.querySelectorAll('.lv-pan button')].filter(b => { const r = b.getBoundingClientRect(); return r.width && (r.right > p.right + 1 || r.left < p.left - 1 || r.bottom > p.bottom + 1 || b.scrollWidth > b.clientWidth + 1); }).map(b => b.className + ' ' + b.textContent); })).toEqual([]);
+    /* on a bar, the set's numbers never run into last time's */
+    expect(await page.evaluate(() => [...document.querySelectorAll('.lv-b')].filter(b => { const a = b.querySelector('.a').getBoundingClientRect(), z = b.querySelector('.z').getBoundingClientRect(); return z.width && a.right + 4 > z.left; }).map(b => b.textContent))).toEqual([]);
+    /* the rest's lengths, open */
+    await page.locator('.lv-ring').click(); await expect(page.locator('.rest-pick')).toBeVisible();
     await check('rest lengths');
     await page.keyboard.press('Escape'); await expect(page.locator('.rest-pick')).toHaveCount(0);
-    await page.evaluate(() => { document.querySelector('#sint .n').textContent = '100'; }); await check('session at 100');
-    await page.click('.ex [data-act="plates"]'); await check('plates');
+    await exMenu(page, 'Plates'); await check('plates');
     /* the installed app's login has the offline option too */
     const app = await (await browser.newContext(opts)).newPage();
     await app.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));

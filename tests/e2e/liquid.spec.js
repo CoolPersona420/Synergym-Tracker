@@ -96,7 +96,7 @@ test('Add exercise stands on its + in the bar, one solid colour; its header is c
   expect(await page.locator('#sheet .xbtn .ico').evaluate(e => getComputedStyle(e).rotate)).toBe('none');
 });
 
-test('picking an exercise: the panel drains into the + wherever the page puts it, and only then does the + show', async ({ page }) => {
+test('picking an exercise: the panel drains into the button it came from, now Log, and only then does Log show', async ({ page }) => {
   await capable(page);
   await login(page, new FakeSupabase(benchHistory()), 'A');
   await startEmpty(page);
@@ -104,21 +104,22 @@ test('picking an exercise: the panel drains into the + wherever the page puts it
   await settled(page);
   /* every frame from the pick until the liquid has landed */
   await page.evaluate(() => { const out = window.__lq = []; const t0 = performance.now();
-    const f = () => { const fabs = [...document.querySelectorAll('[data-act="add-ex"]')].filter(b => b.offsetParent);
-      out.push({ copy: !!document.querySelector('.lq-sheet'), shown: fabs.filter(b => !b.classList.contains('lq-hide') && !b.querySelector('.lq-hide')).length });
+    const f = () => { const go = document.querySelector('.lv-pan .lv-go'), c = document.querySelector('.lq-sheet .sp');
+      out.push({ copy: !!c, shown: !!go && !go.classList.contains('lq-hide') });
       if (performance.now() - t0 < 1600) requestAnimationFrame(f); }; requestAnimationFrame(f); });
   await page.locator('[data-act="pk-pick"]', { hasText: 'Bench Press' }).click();
-  await expect(page.locator('.ex')).toHaveCount(1);
+  await expect(page.locator('.lv-i')).toHaveCount(1);
   await page.waitForTimeout(1700);
   const frames = await page.evaluate(() => window.__lq);
   expect(frames.some(f => f.copy)).toBe(true);
-  /* never the liquid and the + at once: that was two + buttons */
+  /* never the liquid and the button at once: that was two buttons */
   expect(frames.filter(f => f.copy && f.shown)).toEqual([]);
-  expect(frames.at(-1)).toEqual({ copy: false, shown: 1 });
+  expect(frames.at(-1)).toEqual({ copy: false, shown: true });
+  await expect(page.locator('.lv-pan .lv-go')).toContainText('Log set 1');
   expect(await traces(page)).toEqual({ hidden: 0, copies: 0 });
 });
 
-test('a glass button opens a frosted menu; a red one keeps its buttons readable; Reduce motion keeps the colour', async ({ page }) => {
+test('a glass button and one the colour of a card open paper, with readable buttons; Reduce motion keeps a coloured one’s colour', async ({ page }) => {
   await capable(page);
   await login(page, new FakeSupabase(benchHistory()), 'A');
   await startEmpty(page);
@@ -129,14 +130,14 @@ test('a glass button opens a frosted menu; a red one keeps its buttons readable;
   expect(menu.dyed).toBe(false); expect(menu.blur).toContain('blur(');
   await page.keyboard.press('Escape'); await expect(page.locator('#sheet')).toBeHidden();
   await page.waitForTimeout(800);
-  /* Finish with nothing logged: a red panel from the red button, its Delete the panel's text colour with red letters */
-  const fin = page.locator('[data-act="finish"]'), red = await paint(fin);
-  await fin.click();
+  /* Finish is the colour of a card: with nothing logged it asks on paper, not on a panel a shade off the page, and its
+     Delete reads against its own colour */
+  await page.locator('[data-act="finish"]').click();
   await settled(page);
-  expect((await look(page)).bg).toBe(red);
-  expect(await legible(page)).toBeGreaterThanOrEqual(4.5);
-  const del = page.locator('#sheet .btn.danger');
-  expect(await inkOf(del)).toBe(red); expect(await bgOf(del)).not.toBe(red);
+  expect((await look(page)).dyed).toBe(false);
+  const del = page.locator('#sheet .btn.danger'), lum = c => { const [r, g, b] = c.split(',').map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+  const [hi, lo] = [lum(await inkOf(del)), lum(await bgOf(del))].sort((p, q) => q - p);
+  expect((hi + .05) / (lo + .05)).toBeGreaterThanOrEqual(4.5);
   await page.keyboard.press('Escape'); await expect(page.locator('#sheet')).toBeHidden();
   /* with Reduce motion nothing pours, but the panel is still its button's colour */
   await page.emulateMedia({ reducedMotion: 'reduce' });

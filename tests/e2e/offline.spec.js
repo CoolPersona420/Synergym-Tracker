@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
+import { logSet as log } from './live.js';
 
 /* offline mode is for the app installed on a phone: pretend to be one */
 test.beforeEach(async ({ page }, info) => {
@@ -41,9 +42,7 @@ async function logSet(page, exercise, w, r) {
   await page.waitForSelector('.s-top');
   await page.click('[data-act="add-ex"]');
   await page.locator('[data-act="pk-pick"]', { hasText: exercise }).first().click();
-  await page.locator('.ex .set input[data-f="w"]').first().fill(String(w));
-  await page.locator('.ex .set input[data-f="r"]').first().fill(String(r));
-  await page.locator('.ex .set [data-act="done"]').first().click();
+  await log(page, 0, { w, r });
   await page.waitForTimeout(600);
 }
 const idbCount = page => page.evaluate(() => new Promise(res => { const q = indexedDB.open('synergym'); q.onsuccess = () => { const db = q.result; if (!db.objectStoreNames.contains('sessions')) return res(-1); const c = db.transaction('sessions').objectStore('sessions').count(); c.onsuccess = () => res(c.result); }; q.onerror = () => res(-1); }));
@@ -56,7 +55,7 @@ test('start offline without an account: onboarding, theme, tour, data kept on th
   await page.reload();
   /* the reload lands back in the live session, read from the phone */
   await page.waitForSelector('#view .s-top');
-  await expect(page.locator('#view .ex h3')).toContainText('Bench Press');
+  await expect(page.locator('.lv-i')).toContainText('Bench Press'); await expect(page.locator('#lv-cnt')).toHaveText('1 of 1 set');
   await expect(page.locator('.nav-train')).toHaveAttribute('data-act', 'resume');
   expect(await idbCount(page)).toBe(1);
   await page.goto('/settings');

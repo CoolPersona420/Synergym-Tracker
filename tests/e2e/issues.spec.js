@@ -2,6 +2,7 @@
    stats, with no visible way to edit a finished session). */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login } from './fake-supabase.js';
+import { bar, logSet } from './live.js';
 
 const X = (name, muscle) => ({ id: crypto.randomUUID(), name, muscle, kind: 'w' });
 const day = n => new Date(Date.now() - n * 864e5).toISOString();
@@ -107,19 +108,18 @@ test('#3: while logging, 106 reps asks before it counts; Make it 10 fixes it, wi
   const { live, d } = data({ typo: false }), fake = new FakeSupabase(d);
   await login(page, fake, 'A');
   await page.goto('/session/' + live.id);
-  await page.fill('[data-f="r"][data-set="q0"]', '106');
+  await logSet(page, 0, { r: 106 });
   const q = page.locator('[data-sus="q0"]');
   await expect(q).toContainText('106 reps?');
   await expect(q).toContainText('You usually do 8');
-  await expect(page.locator('.set[data-susk="r"]')).toHaveCount(1);
-  /* it isn't a record, and the session's numbers leave it out */
-  await expect(page.locator('[data-prb="q0"]')).toBeHidden();
-  await expect(page.locator('[data-orm="L1"]')).not.toContainText('362');
+  /* it isn't a record, and the exercise stays open until it's answered */
+  await expect(bar(page, 'q0')).not.toContainText('Record');
+  await expect(page.locator('#lv-int')).not.toContainText('record');
   await q.locator('[data-act="sus-fix"]').click();
-  await expect(page.locator('[data-f="r"][data-set="q0"]')).toHaveValue('10');
+  await expect(bar(page, 'q0')).toContainText('× 10');
   await expect(page.locator('[data-sus="q0"]')).toBeHidden();
   await page.locator('#toast .toast-act').click();
-  await expect(page.locator('[data-f="r"][data-set="q0"]')).toHaveValue('106');
+  await expect(bar(page, 'q0')).toContainText('× 106');
   await expect(page.locator('[data-sus="q0"]')).toBeVisible();
 });
 
@@ -127,35 +127,32 @@ test('#3: Keep says it was no typo: the set counts, is saved as kept, and is nev
   const { live, d } = data({ typo: false }), fake = new FakeSupabase(d);
   await login(page, fake, 'A');
   await page.goto('/session/' + live.id);
-  await page.fill('[data-f="r"][data-set="q0"]', '40');
-  await page.fill('[data-f="w"][data-set="q0"]', '20');
+  await logSet(page, 0, { w: 20, r: 40 });
   await expect(page.locator('[data-sus="q0"]')).toContainText('40 reps?');
   await page.locator('[data-sus="q0"] [data-act="sus-keep"]').click();
   await expect(page.locator('[data-sus="q0"]')).toBeHidden();
   await expect(page.locator('#toast')).toContainText('Kept as it is');
   await expect.poll(() => rowOf(fake, live.id).items[0].sets[0].ok).toBe(true);
   /* it now counts: 20 kg × 40 is a rep record at that weight */
-  await expect(page.locator('[data-prb="q0"]')).toBeVisible();
+  await expect(bar(page, 'q0')).toContainText('Record');
   await page.reload();
-  await expect(page.locator('[data-f="r"][data-set="q0"]')).toHaveValue('40');
-  await expect(page.locator('[data-sus="q0"]')).toBeHidden();
+  await expect(bar(page, 'q0')).toContainText('20 kg × 40');
+  await expect(page.locator('[data-sus="q0"]')).toHaveCount(0);
 });
 
 test('#3: a weight typo (800 kg for 80) is caught too', async ({ page }) => {
   const { live, d } = data({ typo: false });
   await login(page, new FakeSupabase(d), 'A');
   await page.goto('/session/' + live.id);
-  await page.fill('[data-f="w"][data-set="q0"]', '800');
-  await page.fill('[data-f="r"][data-set="q0"]', '8');
+  await logSet(page, 0, { w: 800, r: 8 });
   const q = page.locator('[data-sus="q0"]');
   await expect(q).toContainText('800 kg?');
   await expect(q).toContainText('Your heaviest is 80 kg');
-  await expect(page.locator('.set[data-susk="w"]')).toHaveCount(1);
   await q.locator('[data-act="sus-fix"]').click();
-  await expect(page.locator('[data-f="w"][data-set="q0"]')).toHaveValue('80');
+  await expect(bar(page, 'q0')).toContainText('80 kg × 8');
   /* normal numbers are never asked about */
-  await page.fill('[data-f="r"][data-set="q1"]', '9');
-  await expect(page.locator('[data-sus="q1"]')).toBeHidden();
+  await logSet(page, 1, { w: 80, r: 9 });
+  await expect(page.locator('[data-sus="q1"]')).toHaveCount(0);
 });
 
 test('#3: the session’s own line under the exercise name leaves the typo out too', async ({ page }) => {

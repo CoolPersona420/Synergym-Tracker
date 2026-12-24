@@ -29,14 +29,14 @@ async function drag(page, dy) {
   await page.mouse.up();
 }
 
-test('the toast is glass like the session bar, with a solid action button', async ({ page }) => {
+test('the toast is glass, with a solid action button', async ({ page }) => {
   await swapToast(page);
   /* the glass is a layer behind each (::before), a little larger than it and clipped to it */
   const st = await page.locator('#toast').evaluate(el => { const s = getComputedStyle(el, '::before'); return { blur: s.backdropFilter || s.webkitBackdropFilter, bg: s.backgroundColor }; });
   expect(st.blur).toContain('blur');
-  const [glass, act, solid] = await page.evaluate(() => [getComputedStyle(document.querySelector('.transport'), '::before').backgroundColor, getComputedStyle(document.querySelector('.toast-act')).backgroundColor,
+  const [act, solid] = await page.evaluate(() => [getComputedStyle(document.querySelector('.toast-act')).backgroundColor,
     getComputedStyle(document.documentElement).getPropertyValue('--solid').trim()]);
-  expect(st.bg).toBe(glass);
+  expect(st.bg).toMatch(/0?\.\d+\)$/);
   expect(act).not.toBe(st.bg);
   expect(solid).toBeTruthy();
 });
@@ -52,7 +52,7 @@ test('swiping the toast down dismisses it without undoing; a short pull springs 
   await drag(page, 70);
   await expect(page.locator('#toast')).not.toHaveClass(/show/);
   await expect(page.locator('#toast')).toBeHidden();
-  await expect(page.locator('[data-item="L1"] h3')).toHaveText('Lat Pulldown');
+  await expect(page.locator('.lv-ch h2')).toHaveText('Lat Pulldown');
   await expect.poll(() => fake.sessions.find(s => s.id === live.id).items[0].exId).toBe(lat.id);
 });
 
@@ -62,9 +62,9 @@ test('a swipe that ends on Undo doesn’t press it; Undo pressed on its own stil
   await page.mouse.move(x, y); await page.mouse.down();
   await page.mouse.move(x, y + 12); await page.mouse.move(x, y + 20); await page.mouse.move(x, y + 8); await page.mouse.move(x, y); await page.mouse.up();
   await page.waitForTimeout(500);
-  await expect(page.locator('[data-item="L1"] h3')).toHaveText('Lat Pulldown');
+  await expect(page.locator('.lv-ch h2')).toHaveText('Lat Pulldown');
   await page.click('#toast .toast-act');
-  await expect(page.locator('[data-item="L1"] h3')).toHaveText('Barbell Row');
+  await expect(page.locator('.lv-ch h2')).toHaveText('Barbell Row');
   await expect(page.locator('#toast')).not.toHaveClass(/show/);
 });
 

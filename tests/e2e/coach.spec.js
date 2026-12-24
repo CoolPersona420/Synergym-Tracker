@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test';
 import crypto from 'node:crypto';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
+import { num } from './live.js';
 /* this week against the target of 3, as the app words it: "2 of 3", and past it "4 · target 3" */
 
 const day = n => new Date(Date.now() - n * 864e5).toISOString();
@@ -36,9 +37,8 @@ test('Home shows the coach; its page says what to do in a sentence, with targets
   /* starting the day fills those targets in as hints */
   await page.locator('.co-go [data-act="start-day"]').click();
   await page.waitForSelector('.s-top');
-  await expect(page.locator('.ex .set input[data-f="w"]').first()).toHaveAttribute('placeholder', '80');
-  await expect(page.locator('.ex .set input[data-f="r"]').first()).toHaveAttribute('placeholder', '9');
-  await expect(page.locator('.ex .sugg')).toContainText('80×9');
+  await expect(num(page, 'w')).toHaveValue('80'); await expect(num(page, 'r')).toHaveValue('9');
+  await expect(page.locator('.lv-c .sugg')).toContainText('80×9');
   /* back on the Coach, the sentence and the button follow the open session */
   await page.goto('/coach');
   await expect(page.locator('.co-say')).toHaveText('You’re training push right now.');
@@ -99,25 +99,25 @@ test('when lifts stall a deload is due, but it is the lifter’s call, one sessi
   await page.click('[data-act="add-ex"]');
   await page.locator('[data-act="pk-pick"]', { hasText: 'Bench Press' }).click();
   /* not switched on: full targets, and the session asks */
-  await expect(page.locator('.ex .sugg')).not.toContainText('deload');
+  await expect(page.locator('.lv-c .sugg')).not.toContainText('deload');
   await expect(page.locator('.co-band')).toContainText('Deload due');
-  await expect(page.locator('.s-meta .st-dl')).toHaveCount(0);
+  await expect(page.locator('.lv-meta .st-dl')).toHaveCount(0);
   await page.locator('.co-band [data-act="deload-tog"]').click();
   /* this session is a deload: lighter, fewer sets, the switch on, saved on the session */
-  await expect(page.locator('.ex .sugg')).toContainText('deload');
-  await expect(page.locator('.ex .sugg')).toContainText('72.5×5');
+  await expect(page.locator('.lv-c .sugg')).toContainText('deload');
+  await expect(page.locator('.lv-c .sugg')).toContainText('72.5×5');
   await expect(page.locator('.co-band')).toContainText('Deload session');
-  await expect(page.locator('.s-meta .st-dl')).toHaveText('Deload');
+  await expect(page.locator('.lv-meta .st-dl')).toHaveText('Deload');
   const live = () => fake.sessions.find(x => !x.ended_at);
   await expect.poll(() => live()?.deload).toBe(true);
   /* the banner has Dismiss, not End */
   await expect(page.locator('.co-band [data-act="deload-end"]')).toHaveCount(0);
   await page.locator('.co-band [data-act="band-dismiss"]').click();
   await expect(page.locator('.co-band')).toHaveCount(0);
-  await expect(page.locator('.s-meta .st-dl')).toBeVisible();
+  await expect(page.locator('.lv-meta .st-dl')).toBeVisible();
   /* the session's ⋯ turns it off again, at any time */
   await deloadMenu(page, 'Back to full targets');
-  await expect(page.locator('.ex .sugg')).not.toContainText('deload');
+  await expect(page.locator('.lv-c .sugg')).not.toContainText('deload');
   await expect.poll(() => live()?.deload).toBe(false);
 });
 
@@ -130,11 +130,11 @@ test('a deload is per session: yesterday’s deload session leaves today’s ful
   await page.click('[data-st-foot="0"]');
   await page.click('[data-act="add-ex"]');
   await page.locator('[data-act="pk-pick"]', { hasText: 'Bench Press' }).click();
-  await expect(page.locator('.s-meta .st-dl')).toHaveCount(0);
-  await expect(page.locator('.ex .sugg')).not.toContainText('deload');
+  await expect(page.locator('.lv-meta .st-dl')).toHaveCount(0);
+  await expect(page.locator('.lv-c .sugg')).not.toContainText('deload');
   await deloadMenu(page, 'Make it a deload');
-  await expect(page.locator('.s-meta .st-dl')).toHaveText('Deload');
-  await expect(page.locator('.ex .sugg')).toContainText('deload');
+  await expect(page.locator('.lv-meta .st-dl')).toHaveText('Deload');
+  await expect(page.locator('.lv-c .sugg')).toContainText('deload');
   await expect(page.locator('.co-band')).toContainText('Deload session');
   await expect.poll(() => fake.sessions.find(x => !x.ended_at)?.deload).toBe(true);
 });
@@ -189,8 +189,8 @@ test('a squat goal: realistic date, milestones and this week’s block, which th
   await page.click('[data-st-foot="0"]');
   await page.click('[data-act="add-ex"]');
   await page.locator('[data-act="pk-pick"]', { hasText: 'Back Squat' }).click();
-  await expect(page.locator('.ex .sugg')).toContainText('goal block');
-  await expect(page.locator('.ex .sugg')).toContainText('×6');
+  await expect(page.locator('.lv-c .sugg')).toContainText('goal block');
+  await expect(page.locator('.lv-c .sugg')).toContainText('×6');
   await expect(page.locator('.co-band')).toContainText('follows your 150 kg plan');
   /* the goal survives a reload */
   await page.goto('/coach');
@@ -308,7 +308,7 @@ test('switching the coach off in Settings hides it everywhere, and on again brin
   await expect(page.locator('.co-band, .co-tip')).toHaveCount(0);
   await page.locator('[data-act="start-day"]').first().click();
   await page.waitForSelector('.s-top');
-  await expect(page.locator('.ex .sugg')).toContainText('82.5×8');
+  await expect(page.locator('.lv-c .sugg')).toContainText('82.5×8');
   await expect(page.locator('.co-band')).toHaveCount(0);
   /* the Coach page says it's off and can switch it back on */
   await page.goto('/coach');

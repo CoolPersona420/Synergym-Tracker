@@ -1,16 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
+import { bars, exMenu, go, num, startWith } from './live.js';
 import { readFileSync } from 'node:fs';
 import crypto from 'node:crypto';
 
-const startEmptyWithBench = async page => {
-  await page.locator('[data-act="start-menu"]:visible').first().click();
-  await page.click('[data-st-foot="0"]');
-  await page.waitForSelector('.s-top');
-  await page.click('[data-act="add-ex"]');
-  await page.locator('[data-act="pk-pick"]', { hasText: 'Bench Press' }).click();
-  await page.waitForSelector('.ex .sugg');
-};
+const startEmptyWithBench = page => startWith(page);
 
 test('login shows Home with the week as a row of days', async ({ page }) => {
   const fake = new FakeSupabase(benchHistory());
@@ -28,20 +22,21 @@ test('next-set suggestion: last 80×8 → try 82.5×8, and Use fills the targets
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await startEmptyWithBench(page);
-  const sugg = page.locator('.ex .sugg');
+  const sugg = page.locator('.lv-c .sugg');
   await expect(sugg).toContainText('82.5×8');
-  /* what the set was last time stands beside it */
-  await expect(page.locator('.ex .set .int').first()).toHaveText('80×8');
+  /* what the set was last time stands on its bar */
+  await expect(bars(page).first()).toContainText('Last 80 × 8');
   await sugg.locator('[data-act="sugg-use"]').click();
-  await expect(page.locator('.ex .set input[data-f="w"]').first()).toHaveAttribute('placeholder', '82.5');
-  await expect(page.locator('.ex .set input[data-f="r"]').first()).toHaveAttribute('placeholder', '8');
+  await expect(num(page, 'w')).toHaveValue('82.5'); await expect(num(page, 'r')).toHaveValue('8');
+  await expect(bars(page).nth(2)).toContainText('82.5 kg × 8');
+  await expect(go(page)).toHaveText('Log set 1');
 });
 
 test('plate calculator shows the plates for each side', async ({ page }) => {
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await startEmptyWithBench(page);
-  await page.click('.ex [data-act="plates"]');
+  await exMenu(page, 'Plates');
   /* opens on the last weight used: 80 kg is 25 + 5 a side */
   await expect(page.locator('#pl-out')).toContainText('25 + 5');
   await page.fill('#pl-w', '82.5');
@@ -60,10 +55,10 @@ test('the chosen bar is remembered on this device', async ({ page }) => {
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await startEmptyWithBench(page);
-  await page.click('.ex [data-act="plates"]');
+  await exMenu(page, 'Plates');
   await page.click('[data-bar="15"]');
   await page.keyboard.press('Escape');
-  await page.click('.ex [data-act="plates"]');
+  await exMenu(page, 'Plates');
   await expect(page.locator('[data-bar="15"]')).toHaveClass(/on/);
 });
 

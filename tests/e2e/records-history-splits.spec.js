@@ -2,32 +2,32 @@
 import crypto from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
+import { bars, logSet, num, pick } from './live.js';
 
 const day = n => new Date(Date.now() - n * 864e5).toISOString();
 
-test('PRs show under a set as it is typed: weight, both, then reps', async ({ page }) => {
+test('a record is said as it is dialled in, and stays on the set once logged', async ({ page }) => {
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await page.locator('#nav .nav-train').click();
   await page.locator('#sheet-body [data-st-foot]', { hasText: 'Blank session' }).click();
   await page.locator('[data-act="add-ex"]').first().click();
   await page.locator('#sheet-body .pk', { hasText: 'Bench Press' }).click();
-  const card = page.locator('.ex', { hasText: 'Bench Press' });
-  await expect(card.locator('[data-orm]')).toContainText('PR 80×8');
-  const set = k => card.locator('.set').nth(k);
-  await set(0).locator('input[data-f="w"]').fill('82.5');
-  await set(0).locator('input[data-f="r"]').fill('5');
-  await expect(set(0).locator('.set-pr')).toBeVisible();
-  await expect(set(0).locator('.set-pr')).toContainText('Weight PR');
-  await expect(set(0).locator('.set-pr')).toContainText('heaviest yet');
-  await set(0).locator('input[data-f="r"]').fill('9');
-  await expect(set(0).locator('.set-pr')).toContainText('Weight + rep PR');
-  /* the faded 80 counts: 80×10 beats the 9 reps done at 80 or more */
-  await set(1).locator('input[data-f="r"]').fill('10');
-  await expect(set(1).locator('.set-pr')).toContainText('Rep PR');
-  /* back under the record: the line goes away */
-  await set(1).locator('input[data-f="r"]').fill('3');
-  await expect(set(1).locator('.set-pr')).toBeHidden();
+  await expect(page.locator('.lv-ch h2')).toHaveText('Bench Press');
+  const says = page.locator('#lv-v');
+  await expect(says).toHaveText('Same as last time');
+  await num(page, 'w').fill('82.5'); await num(page, 'r').fill('5');
+  await expect(says).toHaveText('A new record'); await expect(says).toHaveClass(/\bup\b/);
+  await num(page, 'w').fill('80');
+  await expect(says).toHaveText('3 reps less than last time'); await expect(says).not.toHaveClass(/\bup\b/);
+  await logSet(page, 0, { w: 80, r: 10 });
+  await expect(bars(page).first()).toContainText('Record');
+  await expect(page.locator('#lv-int')).toContainText('1 record');
+  /* the next set is held against that one: the same again is no record */
+  await pick(page, 1); await num(page, 'w').fill('80'); await num(page, 'r').fill('10');
+  await expect(says).toHaveText('Beats last time by 2 reps');
+  await logSet(page, 1);
+  await expect(bars(page).nth(1)).toContainText('+2 reps'); await expect(bars(page).nth(1)).not.toContainText('Record');
 });
 
 test('an exercise page shows its records', async ({ page }) => {

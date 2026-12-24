@@ -1,8 +1,9 @@
 /* The gestures of 0.9: swipe a set, hold a name, pull a session down into the bar above the dock, slide along a chart,
-   swipe a split's days. Each has a button that does the same, checked by the other tests. */
+   swipe a split's days. (The slides of a live session are in live.spec.js; here a set is one of a session being edited.) Each has a button that does the same, checked by the other tests. */
 import crypto from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login } from './fake-supabase.js';
+import { card, go } from './live.js';
 
 const bench = { id: crypto.randomUUID(), name: 'Bench Press', muscle: 'Chest', kind: 'w' };
 const row = { id: crypto.randomUUID(), name: 'Barbell Row', muscle: 'Back', kind: 'w' };
@@ -15,6 +16,12 @@ function setup({ open = true } = {}) {
     items: [{ id: 'L1', exId: bench.id, sets: [1, 2, 3].map(k => ({ id: 'q' + k, w: 80, r: 8, done: false })) }, { id: 'L2', exId: row.id, sets: [1, 2, 3].map(k => ({ id: 'r' + k, w: 60, r: 8, done: false })) }] };
   const fake = new FakeSupabase({ defaults: [], exercises: [bench, row], splits: [split], sessions: [past(16, 72.5), past(9, 75), past(2, 77.5), ...(open ? [live] : [])] });
   return { fake, live, split, saved: () => fake.sessions.find(s => s.id === live.id) };
+}
+/* the last session, opened for editing */
+async function editing(page) {
+  const x = setup({ open: false }); await login(page, x.fake, 'A'); const s = x.fake.sessions.at(-1);
+  await page.goto('/session/' + s.id); await page.click('[data-act="sess-menu"]'); await page.locator('#sheet .menu button', { hasText: 'Edit session' }).click();
+  await expect(page.locator('.ed-bar')).toBeVisible(); await page.waitForTimeout(900); return s;
 }
 /* one finger down at (x, y), moved by (dx, dy) in steps, then lifted */
 async function drag(page, x, y, dx, dy, { hold = 0, up = true } = {}) {
@@ -29,68 +36,61 @@ async function drag(page, x, y, dx, dy, { hold = 0, up = true } = {}) {
 const mid = async loc => { let b; await expect(async () => { await loc.scrollIntoViewIfNeeded({ timeout: 1000 }); b = await loc.boundingBox(); expect(b).toBeTruthy(); }).toPass({ timeout: 8000 }); return [b.x + b.width / 2, b.y + b.height / 2]; };
 const phoneOnly = info => test.skip(info.project.name !== 'phone', 'a finger');
 
-test('swipe a set right to tick it, again to untick it; a short swipe or a scroll changes nothing', async ({ page }, info) => {
-  phoneOnly(info);
-  const { fake, live, saved } = setup(); await login(page, fake, 'A');
-  await page.goto('/session/' + live.id); await page.waitForTimeout(1200);
-  const set = page.locator('[data-item="L1"] .set').first(), no = set.locator('.sno');
+test('editing: swipe a set right to untick it, again to tick it; a short swipe or a scroll changes nothing', async ({ page }, info) => {
+  phoneOnly(info); await editing(page);
+  const set = page.locator('.ex .set').first(), no = set.locator('.sno');
   let [x, y] = await mid(no);
   await drag(page, x, y, 45, 0, { hold: 200 });
   await page.waitForTimeout(400);
-  await expect(set).not.toHaveClass(/\bdone\b/);
+  await expect(set).toHaveClass(/\bdone\b/);
   await drag(page, x, y, 6, 60);
   await page.waitForTimeout(400);
-  await expect(set).not.toHaveClass(/\bdone\b/);
+  await expect(set).toHaveClass(/\bdone\b/);
   [x, y] = await mid(no);
   const lift = await drag(page, x, y, 130, 0, { up: false });
   /* past the point it says what letting go will do */
   await expect(set).toHaveClass(/\bgo\b/);
-  await expect(set).toHaveAttribute('data-r', 'Done');
   await lift();
-  await expect(set).toHaveClass(/\bdone\b/);
-  await expect(page.locator('.tsum.rest')).toBeVisible();
-  await expect.poll(() => saved().items[0].sets[0].done).toBe(true);
+  await expect(set).not.toHaveClass(/\bdone\b/);
   await page.waitForTimeout(500);
   await expect(set).not.toHaveClass(/\bsw\b/);
   [x, y] = await mid(no);
   await drag(page, x, y, 130, 0);
-  await expect(set).not.toHaveClass(/\bdone\b/);
+  await expect(set).toHaveClass(/\bdone\b/);
 });
 
-test('swipe a set left to delete it; Undo brings it back', async ({ page }, info) => {
-  phoneOnly(info);
-  const { fake, live, saved } = setup(); await login(page, fake, 'A');
-  await page.goto('/session/' + live.id); await page.waitForTimeout(1200);
-  const sets = page.locator('[data-item="L1"] .set');
-  const b = await sets.nth(1).boundingBox();
+test('editing: swipe a set left to delete it; Undo brings it back', async ({ page }, info) => {
+  phoneOnly(info); await editing(page);
+  const sets = page.locator('.ex .set'), b = await sets.nth(1).boundingBox();
   await drag(page, b.x + b.width - 90, b.y + b.height / 2, -150, 0);
   await expect(sets).toHaveCount(2);
-  await expect(page.locator('#toast')).toContainText('Set deleted');
-  await expect.poll(() => saved().items[0].sets.length).toBe(2);
+  await expect(page.locator('#toast')).toContainText('Set 2 deleted');
   await page.locator('#toast button', { hasText: 'Undo' }).click();
   await expect(sets).toHaveCount(3);
-  await expect.poll(() => saved().items[0].sets.map(s => s.id)).toEqual(['q1', 'q2', 'q3']);
 });
 
-test('hold an exercise\'s name for its menu; a tap opens its page', async ({ page }) => {
-  const { fake, live } = setup(); await login(page, fake, 'A');
-  await page.goto('/session/' + live.id); await page.waitForTimeout(1200);
-  const [x, y] = await mid(page.locator('[data-item="L2"] h3'));
+test('editing: hold an exercise\'s name for its menu', async ({ page }) => {
+  await editing(page);
+  const [x, y] = await mid(page.locator('.ex h3').first());
   await page.mouse.move(x, y); await page.mouse.down(); await page.waitForTimeout(650); await page.mouse.up();
-  await expect(page.locator('#sheet h3')).toContainText('Barbell Row');
+  await expect(page.locator('#sheet h3')).toContainText('Bench Press');
   await expect(page.locator('#sheet .menu button', { hasText: 'Setup note' })).toBeVisible();
   await expect(page).toHaveURL(/\/session\//);
-  await page.keyboard.press('Escape'); await expect(page.locator('#sheet')).toBeHidden(); await page.waitForTimeout(500);
-  await page.locator('[data-item="L2"] h3').click();
-  await expect(page).toHaveURL(new RegExp('/exercises/' + row.id));
+});
+
+test('live: a tap on the open exercise\'s name opens its page', async ({ page }) => {
+  const { fake, live } = setup(); await login(page, fake, 'A');
+  await page.goto('/session/' + live.id); await page.waitForTimeout(900);
+  await card(page).locator('h2').click();
+  await expect(page).toHaveURL(new RegExp('/exercises/' + bench.id));
 });
 
 test('pull a session down by its heading to put it away; the bar above the dock says what is next and brings it back', async ({ page }, info) => {
   phoneOnly(info);
   const { fake, live } = setup(); await login(page, fake, 'A');
   await page.goto('/session/' + live.id); await page.waitForTimeout(1200);
-  await page.locator('[data-item="L1"] [data-act="done"]').first().click();
-  let [x, y] = await mid(page.locator('.s-meta'));
+  await go(page).click(); await expect(page.locator('.lv-ring')).toBeVisible(); await page.waitForTimeout(400);
+  let [x, y] = await mid(page.locator('.lv-meta'));
   /* not far enough: it stays */
   await drag(page, x, y, 0, 50); await page.waitForTimeout(400);
   await expect(page).toHaveURL(/\/session\//);
@@ -189,7 +189,7 @@ test('Home stays as wide as the screen on a narrow phone, whichever way the name
 test('a message on its way out slides over the dock without taking a tap meant for it', async ({ page }, info) => {
   phoneOnly(info);
   const { fake, live } = setup(); await login(page, fake, 'A');
-  await page.goto('/session/' + live.id); await page.locator('[data-item="L1"] [data-act="done"]').first().click();
+  await page.goto('/session/' + live.id); await go(page).click();
   await expect(page.locator('#toast')).toHaveClass(/show/);
   await page.goto('/'); await expect(page.locator('#nav .nav-i[data-v="splits"]')).toBeVisible(); await page.waitForTimeout(1500);
   /* put a message up, then look under each tab all the while it leaves */

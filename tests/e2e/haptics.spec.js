@@ -3,6 +3,7 @@
    its own system tap. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
+import { bars, go, logSet, restLeft } from './live.js';
 
 /* counts what would be felt: vibrations, and taps of a hidden switch */
 const COUNT = () => {
@@ -61,17 +62,17 @@ test('Android: every tap is felt as the same one tick, once, as an iPhone feels 
   await page.goto('/');
   await page.locator('[data-act="start-menu"]:visible').first().click();
   await page.click('[data-st-foot="0"]'); await page.waitForSelector('.s-top');
-  await page.click('[data-act="add-ex"]');
+  await page.locator('[data-act="add-ex"]').first().click();
   await page.locator('[data-act="pk-pick"]', { hasText: 'Bench Press' }).click();
-  await page.waitForSelector('.ex .sugg'); await page.waitForTimeout(1200);
-  const chk = page.locator('.ex .set:not(.wu) [data-act="done"]').first();
+  await page.waitForSelector('.lv-c .sugg'); await page.waitForTimeout(1200);
   await since();
-  /* a set ticked off and unticked: the same tick */
-  await chk.click(); expect(await since()).toEqual([[10]]);
-  await chk.click(); expect(await since()).toEqual([[10]]);
-  /* the rest card opening: its tap's tick, and nothing when its liquid lands after */
-  await chk.click(); await since();
-  await page.click('.rest-fab'); await page.waitForSelector('.rest-card');
+  /* a set logged, opened and taken back: the same tick each time */
+  await go(page).click(); expect(await since()).toEqual([[10]]);
+  await bars(page).first().click(); expect(await since()).toEqual([[10]]);
+  await page.locator('.lv-pan .lv-pill').click(); expect(await since()).toEqual([[10]]);
+  /* the rest's lengths opening: its tap's tick, and nothing when its liquid lands after */
+  await logSet(page, 0); await page.waitForTimeout(500); await since();
+  await page.click('.lv-ring'); await page.waitForSelector('.rest-pick');
   await page.waitForTimeout(800);
   expect(await since()).toEqual([[10]]);
 });
@@ -90,14 +91,14 @@ test('Android: the end of a rest is heard, not felt, as on an iPhone', async ({ 
   await page.goto('/');
   await page.locator('[data-act="start-menu"]:visible').first().click();
   await page.click('[data-st-foot="0"]'); await page.waitForSelector('.s-top');
-  await page.click('[data-act="add-ex"]');
+  await page.locator('[data-act="add-ex"]').first().click();
   await page.locator('[data-act="pk-pick"]', { hasText: 'Bench Press' }).click();
-  await page.waitForSelector('.ex .sugg'); await page.waitForTimeout(1200);
-  await page.locator('.ex .set:not(.wu) [data-act="done"]').first().click();
-  await expect(page.locator('.tsum.rest')).toBeVisible();
+  await page.waitForSelector('.lv-c .sugg'); await page.waitForTimeout(1200);
+  await logSet(page, 0);
+  await expect(restLeft(page)).toBeVisible();
   await page.evaluate(() => { window.__pat = []; });
   /* the countdown and the end: nothing felt */
-  await expect(page.locator('.tsum.rest small')).toHaveText('Go', { timeout: 20000 });
+  await expect(restLeft(page)).toHaveText('Go', { timeout: 20000 });
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => window.__pat)).toEqual([]);
 });

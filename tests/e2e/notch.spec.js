@@ -33,10 +33,10 @@ test('upright: nothing under the status bar or the home bar, on Home, in a panel
   await page.locator('[data-act="start-menu"]:visible').first().click();
   await expect(page.locator('#sheet [data-st-foot="0"]')).toBeVisible(); await page.waitForTimeout(700);
   for (const t of await things(page, '#sheet .sp *')) expect(t.bottom, t.what).toBeLessThanOrEqual(852 - 34);
-  /* the session bar too */
+  /* the live session's panel too */
   await page.click('[data-st-foot="0"]'); await page.waitForSelector('.s-top'); await page.waitForTimeout(800);
   for (const t of await things(page, '#view *')) expect(t.top, t.what).toBeGreaterThanOrEqual(58);
-  for (const t of await things(page, '.transport *, .rest-fab')) expect(t.bottom, t.what).toBeLessThanOrEqual(852 - 34);
+  for (const t of await things(page, '.lv-pan *')) expect(t.bottom, t.what).toBeLessThanOrEqual(852 - 34);
 });
 
 test('sideways: the greeting stays phone-sized and the dock keeps clear of the notch', async ({ browser }, info) => {

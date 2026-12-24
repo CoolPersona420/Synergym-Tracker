@@ -27,7 +27,7 @@ test('a recorded session opened from History deletes from its ⋯ menu, after as
   await expect.poll(() => row(fake, last.id)).toBeUndefined();
 });
 
-test('a live session has a Discard button that asks first', async ({ page }) => {
+test('a live session can be discarded from its ⋯ menu, which asks first', async ({ page }) => {
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await page.locator('[data-act="start-menu"]:visible').first().click();
@@ -35,7 +35,8 @@ test('a live session has a Discard button that asks first', async ({ page }) => 
   await expect(page).toHaveURL(/\/session\//);
   const id = page.url().split('/').pop();
   await expect.poll(() => row(fake, id)).toBeTruthy();
-  await page.click('[data-act="sess-del"]');
+  await page.click('[data-act="sess-menu"]');
+  await page.locator('#sheet [data-mi]', { hasText: 'Discard session' }).click();
   await expect(page.locator('#sheet h3')).toHaveText('Discard this session?');
   await confirm(page).click();
   await expect(page).not.toHaveURL(/\/session\//);
@@ -43,7 +44,7 @@ test('a live session has a Discard button that asks first', async ({ page }) => 
   await expect.poll(() => row(fake, id)).toBeUndefined();
 });
 
-test('phone: the session ⋯ menu opens from the ⋯ button, over its place and as wide as it needs; Discard asks right there, and so does the Discard link at the foot', async ({ page }, info) => {
+test('phone: the session ⋯ menu opens from the ⋯ button, over its place and as wide as it needs; Discard asks right there', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'the phone layout');
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
@@ -78,11 +79,8 @@ test('phone: the session ⋯ menu opens from the ⋯ button, over its place and 
   await page.locator('#sheet .btns [data-act="close"]').click();
   await expect(page.locator('#sheet')).toBeHidden();
   expect(row(fake, id)).toBeTruthy();
-  /* the Discard link at the foot of the page asks at the ⋯ button too, while that is on screen */
-  await page.click('[data-act="sess-del"]');
+  await dots.click(); await page.locator('#sheet [data-mi]', { hasText: 'Discard session' }).click();
   await expect(page.locator('#sheet h3')).toHaveText('Discard this session?');
-  const foot = await where();
-  expect(foot.cls).toEqual(['at', 'hang', 'pop']); expect(Math.abs(foot.top - menu.top)).toBeLessThanOrEqual(2);
   await confirm(page).click();
   await expect(page.locator('#toast')).toContainText('Session discarded');
   await expect.poll(() => row(fake, id)).toBeUndefined();

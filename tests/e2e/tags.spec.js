@@ -2,6 +2,7 @@
    never change the numbers, which stay one per exercise, and they carry over to the next session. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login } from './fake-supabase.js';
+import { bars, logSet, openEx } from './live.js';
 
 const day = n => new Date(Date.now() - n * 864e5).toISOString();
 const sets = (k, w, r, n = 3) => Array.from({ length: n }, (_, i) => ({ id: `${k}${i}`, w, r, done: true }));
@@ -22,8 +23,7 @@ async function add(page, live, name = 'Triceps Pushdown') {
   await page.goto('/session/' + live.id);
   await page.locator('[data-act="add-ex"]').first().click();
   await page.locator('[data-act="pk-pick"]', { hasText: name }).first().click();
-  const card = page.locator('article.ex', { has: page.locator('h3', { hasText: name }) });
-  await expect(card).toBeVisible();
+  await openEx(page, name); const card = page.locator('.lv-c');
   return card;
 }
 
@@ -31,21 +31,18 @@ test('added to a session it starts with last time’s tags; the hints are last t
   const { live, item } = await setup(page);
   const card = await add(page, live);
   await expect(card.locator('.tl-main .tc')).toHaveText(['Hammer', 'Rope']);
-  /* last time's sets are in the Last column until a set is done */
-  await expect(card.locator('.set').first()).toContainText('25×12');
+  /* last time's sets are on the bars until a set is done */
+  await expect(bars(page).first()).toContainText('Last 25 × 12');
   await expect.poll(() => item()?.tags).toEqual(['Hammer', 'Rope']);
 });
 
 test('tags don’t change the numbers: intensity and records stay one per exercise', async ({ page }) => {
   const { live } = await setup(page);
   const card = await add(page, live);
-  const row = card.locator('.set').first();
-  await row.locator('input[data-f="w"]').fill('40');
-  await row.locator('input[data-f="r"]').fill('10');
-  await row.locator('.chk').click();
+  await logSet(page, 0, { w: 40, r: 10 });
   /* 40×10 is the exercise's best whatever it was tagged: full intensity, no new record */
-  await expect(row.locator('.int')).toHaveText('100');
-  await expect(row.locator('.set-pr')).toBeHidden();
+  await expect(page.locator('#lv-int b')).toHaveText('100');
+  await expect(bars(page).first()).not.toContainText('Record');
   await expect(card.locator('.mca')).toHaveCount(0);
 });
 

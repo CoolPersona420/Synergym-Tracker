@@ -544,10 +544,7 @@ button.lw-d{transition:transform .2s var(--ease)}button.lw-d:active{transform:sc
 .notes:focus{border-color:var(--accent)}
 .done-bar{display:flex;flex-wrap:wrap;gap:var(--s-1);margin-top:var(--s1)}
 /* a live session's quiet way out: discard it (it asks first) */
-.discard-bar{display:flex;justify-content:center;margin-top:var(--s1)}
-.linkbtn.discard{display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;color:var(--bad);text-decoration:none;font-weight:600;transition:background .15s}
-.linkbtn.discard .ico{width:17px;height:17px}
-.linkbtn.discard:hover{background:color-mix(in srgb,var(--bad) 10%,transparent)}
+
 /* a finished session reads as it was logged until Edit: numbers sit as plain text, the adding controls step away */
 .s-edit{flex:none}
 .s-edit.nudge{animation:nudge .28s var(--ease)}
@@ -646,12 +643,9 @@ button.lw-d{transition:transform .2s var(--ease)}button.lw-d:active{transform:sc
 .transport .t-add,.transport .t-add:hover{background:var(--ring);color:var(--ring-ink)}
 .t-add .ico{width:22px;height:22px}
 .tfin{height:2.75rem;padding:0 var(--s0);border-radius:999px;display:flex;align-items:center;gap:var(--s-1);background:var(--solid);color:var(--solid-ink);font-size:.9rem;font-weight:700;flex:none}
-.tfin i{width:9px;height:9px;border-radius:2px;background:var(--accent);display:block}
+
 .tlink{flex:1;min-width:0;padding-left:var(--s-1);font-size:.8rem;line-height:1.25}
 .tlink b{display:block;font-weight:700;font-size:.9rem}
-.tsum{flex:1;min-width:0;text-align:center;font-weight:700;font-size:1.05rem;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.tsum.rest{color:var(--accent);font-size:1.4rem;cursor:pointer}
-.tsum small{font-family:var(--font-ui);font-size:.78rem;font-weight:400;margin-right:var(--s-1)}
 
 /* ---------- library ---------- */
 .exrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s0);align-items:center;min-height:4rem;padding:var(--s-1) 2px;width:100%;text-align:left}
@@ -859,7 +853,7 @@ span.dex-min{justify-content:center}
 .form{display:grid;gap:var(--s0)}
 .form label{display:grid;gap:6px;font-size:.82rem;font-weight:600;color:var(--ink-2)}
 /* the toast: the same frosted glass as the bar at the bottom of a session, its action a solid button like that bar's.
-   It sits above the dock and the session bar. Swipe it down to dismiss (it follows the finger and springs back if let go early); a tap clears one with no action. */
+   It sits above the dock and a live session's panel. Swipe it down to dismiss (it follows the finger and springs back if let go early); a tap clears one with no action. */
 #toast{position:fixed;left:50%;width:max-content;bottom:calc(4.9rem + env(safe-area-inset-bottom,0px));transform:translate(-50%,160%);z-index:60;
   background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);color:var(--ink);
   padding:.7rem 1.15rem;border-radius:999px;font-size:.88rem;font-weight:600;line-height:1.3;max-width:min(36rem,calc(100% - 1.5rem));text-align:center;
@@ -913,7 +907,7 @@ h2,h3,.ex-h h3,.sh-h h3,.row .t{font-weight:800;letter-spacing:-.02em}
   header.top > div > .lbl:not(.sync){display:none}
   .set,.set-head{grid-template-columns:2.2rem minmax(0,1fr) minmax(0,1fr) 3.1rem 2.75rem;gap:6px}
   .ex{padding:var(--s-1) var(--s-1) var(--s-1)}
-  .tsum{font-size:.95rem}
+  
 }
 header.top .ttl{gap:2px}header.top .ttl .brand .mark{width:1.7rem;height:1.7rem}header.top .ttl .wordmark{font-size:1.45rem}header.top .ttl > .muted{font-size:.78rem;padding-left:calc(1.7rem + var(--s-1))}
 header.top .ttl.no-logo > .muted{padding-left:0;font-size:.9rem;font-weight:600;color:var(--ink-2)}
@@ -946,7 +940,7 @@ html.vt{touch-action:pan-y}
    a second while the iPhone saves power.) */
 :root{--mf-open:cubic-bezier(.232,.197,.13,1.12);--mf-in:0.38s;--mf-close:cubic-bezier(.222,.253,.082,1.09);--mf-out:0.38s;--mf-page:cubic-bezier(.221,.254,.085,1.09);--mf-pg:0.40s;--mf-pop:cubic-bezier(.301,.39,.08,1.25)}
 /* It is the page itself that moves (#view), not a picture of the screen as the browser's own page changes (view
-   transitions) make of it. The dock and the session bar are no part of it, so their glass is never off: Safari stops
+   transitions) make of it. The dock and a session's panel are no part of it, so their glass is never off: Safari stops
    frosting what lies behind a piece that was in such a picture, and didn't always start again after. Only a card that
    grows into its page and back is still one (grow and shrink, below) */
 /* (a page on its way in from the right must not make the screen wider: a phone would zoom out to fit, dock and all) */
@@ -963,7 +957,7 @@ html[data-nav="tab-back"] #view.pg-out{animation-name:mf-out-r}
    its parts move */
 html #view[data-page="session"]:is(.pg-in,.pg-out){animation-name:mf-in}
 html #view[data-page="session"].pg-out{animation-direction:reverse}
-#view[data-page="session"].pg-in > :not(.transport){animation:mf-rise var(--mf-pg) var(--mf-page)}
+#view[data-page="session"].pg-in > :not(.transport,.lv-pan){animation:mf-rise var(--mf-pg) var(--mf-page)}
 /* the Logbook's Calendar and List: what is under the header changes, the header stays as it is */
 html #view.pg-in.lb-swap{animation:none}
 #view.pg-in.lb-swap > :not(header,.lb),#view.pg-in.lb-swap > .lb > :not(header){animation:mf-rise var(--mf-pg) var(--mf-page),mf-in .17s linear}
@@ -2013,7 +2007,7 @@ a.srow{color:inherit;text-decoration:none}
   font-size:1.05rem;line-height:1;padding:2px;border-radius:999px;pointer-events:auto;contain:layout}
 .hero-tier .badge-art{--gap:var(--hero-bg);width:2.5rem;height:2.5rem;color:var(--hero-ink)}
 /* Sage's terracotta is too light to read as the rest time on its pale bar (2.8:1): a deeper shade of it */
-html[data-theme="sage"] .tsum.rest{color:color-mix(in srgb,var(--accent) 70%,var(--ink))}
+
 @media (min-width:48rem){.hero-tier{top:0;gap:12px;font-size:1.35rem}.hero-tier .badge-art{width:4rem;height:4rem}}
 /* alive: a blink, and from IV light that crosses the metal and a glint, on one six-second cycle; VI floats */
 .bd-eyes{transform-box:view-box;transform-origin:200px 209px}.bd-shine{transform:translateX(-260px)}.bd-glint{opacity:0}
@@ -2292,17 +2286,16 @@ html.kb-open .sheet .scrim{bottom:calc(var(--vv-h,0px) - 100vh - 100px)}
 /* in the computer's sidebar the count sits at the end of the Splits row */
 @media (min-width:60rem){.nav-badge{top:50%;left:auto;right:10px;translate:0 -50%}}
 
-/* small moments (main.js: markNew, rollTo, foldOut): what's new rises in, a ticked check pops, the session bar
-   nudges when its count changes, a new badge pops; none with Reduce motion or on a slow device */
+/* small moments (main.js: markNew, rollTo, foldOut): what's new rises in, a ticked check pops, a new badge pops; none with Reduce motion or on a slow device */
 /* something new in a list wells up from its top edge and wobbles once */
 @keyframes a-in{0%{opacity:0;transform:scale(.96,.5);transform-origin:50% 0}45%{opacity:1;transform:scale(1,1.035);transform-origin:50% 0}70%{transform:scale(1,.988);transform-origin:50% 0}}
 @keyframes a-bump{40%{transform:scale(1.05)}}
 .a-in{animation:a-in .31s var(--ease) both}
 .chk.a-pop{animation:pop-on .36s var(--mf-pop) var(--at,0s)}
-.tsum.a-bump{animation:a-bump .22s var(--ease)}
+
 .nav-badge{animation:pop-on .31s var(--spring)}
-@media (prefers-reduced-motion:reduce){.a-in,.chk.a-pop,.tsum.a-bump,.nav-badge{animation:none}}
-html.lite .a-in,html.lite .chk.a-pop,html.lite .tsum.a-bump,html.lite .nav-badge{animation:none}
+@media (prefers-reduced-motion:reduce){.a-in,.chk.a-pop,.nav-badge{animation:none}}
+html.lite .a-in,html.lite .chk.a-pop,html.lite .nav-badge{animation:none}
 
 /* =====================================================================================================================
    Revamp · "Ukiyo"
@@ -2312,34 +2305,18 @@ html.lite .a-in,html.lite .chk.a-pop,html.lite .tsum.a-bump,html.lite .nav-badge
    fills the top third and the widgets start on the third line.
    ===================================================================================================================== */
 
-/* ---------- the session bar: raised glass like the dock, a live clock over the sets and volume, and Finish as the
-   one standout; during a rest the countdown takes the clock's place ---------- */
+/* ---------- the bar at the foot while a session is edited or its sets are linked: raised glass like the dock, with Save
+   or Link as the one standout ---------- */
 .transport{min-height:3.5rem;gap:4px;
   box-shadow:0 .7rem 2rem rgba(0,0,0,.16),0 .1rem .35rem rgba(0,0,0,.08),inset 0 1px 0 var(--rim-hi,rgba(255,255,255,.6)),inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
 .transport .tb{transition:transform .31s var(--spring),background .2s,color .2s}
 .transport .tb:active{transform:scale(.86);transition-duration:.08s}
-.tsum{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1}
-.tsum .tl{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-ui);font-size:.78rem;font-weight:400;color:var(--muted)}
-.tsum .tl i{width:6px;height:6px;border-radius:50%;background:var(--ring);animation:pulse 1.6s infinite}
-.tsum .tl time{color:var(--ink-2);font-variant-numeric:tabular-nums}
-.tsum .tv{font-size:.98rem;font-weight:700;color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.tsum .tv.a-bump{animation:a-bump .22s var(--ease)}
-.tsum.rest{flex-direction:row;align-items:baseline;gap:0}
-/* on a narrow bar the ±15 buttons leave the countdown ~40px (320px phone), too little for "REST 01:30" on one line:
-   stack the label over the time there, the way the clock sits over the sets */
-.transport{container:tbar/inline-size}
-@container tbar (max-width:22.5rem){.tsum.rest{flex-direction:column;align-items:center;gap:1px}.tsum.rest small{margin:0;line-height:1}}
-@container tbar (max-width:19rem){.tsum.rest{font-size:1.15rem}}
-/* on the narrowest phones the rest's −15 and +15 make room for its time: they're in the rest card, a tap away */
-@container tbar (max-width:21rem){#trest{display:none!important}}
+
 .tfin{box-shadow:var(--key);transition:transform .37s var(--spring),box-shadow .2s var(--ease)}
 .tfin:active{transform:scale(.95);box-shadow:var(--key-down);transition-duration:.08s}
-.tfin[data-act="finish"]{padding:0 1.15rem}
-/* the square is the +'s colour, except in the themes whose + is Finish's own colour: there it'd vanish */
-.tfin i{background:var(--stop)}
-@media (prefers-reduced-motion:reduce){.tsum .tl i{animation:none}}
-/* the rest button: a round button in the session bar, just before Finish, a light tint of the ink so it reads as one.
-   It lights up in the accent while a rest runs. Held, it shows a row of lengths above it (.rest-pick). */
+
+/* the rest button: a round button beside Log in a live session's panel, a light tint of the ink. It lights up in the
+   accent while a rest runs. Held, it shows a row of lengths above it (.rest-pick). */
 .rest-fab{width:2.75rem;height:2.75rem;flex:none;border-radius:50%;display:grid;place-items:center;
   color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent);
   -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;
@@ -2356,40 +2333,19 @@ html.lite .a-in,html.lite .chk.a-pop,html.lite .tsum.a-bump,html.lite .nav-badge
 @keyframes rp-in{from{opacity:0;transform:translateY(8px) scale(.96)}}
 @media (prefers-reduced-motion:reduce){.rest-pick{animation:none}.rest-fab{transition:background .2s,color .2s}}
 html.lite .rest-pick{animation:none}
-/* the rest card: the rest button poured out over the bar. A dial in black glass, in every theme: 49 marks cut into a
-   sunken face, a needle that goes round once in the rest, and the time left standing in front of it. Light rises from
-   its foot as the rest runs out (--p: 0 at the start, 1 at Go), in the theme's own colour (--h1, --h2). Under it −15,
-   Skip and +15; over it the set that comes next, and Minimise. The liquid is drawn in .rc-liq while it moves, under
-   the card's face; it starts as the button's colour and turns to the card's (--liq). */
-.rest-fab.rc-open{opacity:0;pointer-events:none;transition:none}
-.rest-card{position:fixed;z-index:44;border-radius:28px;outline:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;container:rcard/inline-size;
-  --rc-fg:#fff;--rc-bg:#070606;--p:0;--h1:var(--accent);--h2:color-mix(in srgb,var(--accent) 55%,#fff);--h3:color-mix(in srgb,var(--accent) 30%,#fff);--h4:color-mix(in srgb,var(--accent) 8%,#fff)}
-:root:is([data-theme^="wada-"],[data-theme="kanagawa"],[data-theme="lotus"]) .rest-card{--h1:var(--ring);--h2:color-mix(in srgb,var(--ring) 55%,#fff);--h3:color-mix(in srgb,var(--ring) 30%,#fff);--h4:color-mix(in srgb,var(--ring) 8%,#fff)}
-:root:is(:not([data-theme]),[data-theme="light"],[data-theme="dark"]) .rest-card{--h1:var(--ring);--h2:color-mix(in srgb,var(--ring) 35%,#ff9d2e);--h3:#ffc46b;--h4:#fff6e4}
+
 @property --liq{syntax:'<color>';inherits:true;initial-value:#000}
-.rest-card{--liq:var(--rc-bg)}
-.rc-liq{position:absolute;inset:0;pointer-events:none;display:none}
-.rest-card.flow .rc-liq{display:block}
-.rc-blob{position:absolute;right:0;bottom:0;display:block;width:2.75rem;height:2.75rem;border-radius:999px;background:var(--liq);
-  box-shadow:0 .7rem 1.6rem -.3rem rgba(0,0,0,.3),0 .1rem .3rem rgba(0,0,0,.08),inset 0 1px 0 var(--rim-hi,rgba(255,255,255,.6)),inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
+
 /* the button's icon, over the liquid where the button sits: it melts away as the button pours out, and wells back
    up as it's drawn in (the plain button's ink when the rest is gone) */
-.rc-ico{position:absolute;right:0;bottom:0;width:2.75rem;height:2.75rem;display:grid;place-items:center;color:var(--on-accent)}
-.rc-ico .ico{width:22px;height:22px}
-.rest-card.rc-dry .rc-ico{color:var(--ink)}
-.rc-face{position:relative;z-index:1;isolation:isolate;overflow:hidden;border-radius:inherit;padding:14px;color:var(--rc-fg);background:var(--rc-bg);box-shadow:0 1.2rem 2.6rem -.6rem rgba(0,0,0,.55)}
+
 /* the light on its rim */
-.rc-face::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 1px .5px rgba(255,255,255,.3),inset 0 0 0 .75px rgba(255,255,255,.12)}
+
 /* the light at its foot */
-.rc-glow{position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;opacity:.12;transition:opacity 1s linear;
-  background:radial-gradient(75% 62% at 50% 112%,color-mix(in srgb,var(--h2) 92%,transparent),color-mix(in srgb,var(--h1) 78%,transparent) 46%,transparent 100%);
-  box-shadow:inset 0 -2px 1.5px var(--h4),inset 0 -14px 14px -12px var(--h3),inset 0 -40px 30px -30px var(--h2),inset 0 -80px 60px -46px var(--h1)}
-.rc-info{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:6px}
-.rc-nx{min-width:0;font-size:.92rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rc-nx b{font-weight:700;margin-right:7px}.rc-nx span{color:rgba(255,255,255,.74)}
+
 /* its face runs on, unseen, under the buttons: taps go through it */
-.rc-ring{position:relative;width:100%;max-width:23rem;margin:-10px auto 0;pointer-events:none}
-.rc-ring svg{display:block;width:100%;height:auto;overflow:visible}
+
+
 /* depth: the face is sunk into the card, the marks are cut into it, and the needle stands over it and casts a shadow */
 .d-lip{fill:none;stroke:url(#dl-r);stroke-width:1.4}.d-well{fill:url(#dl-w)}.d-in{fill:none;stroke:#000;stroke-width:9;filter:blur(5px);opacity:.9}
 .d-tk{filter:drop-shadow(0 .9px 0 rgba(255,255,255,.17)) drop-shadow(0 -.7px 0 rgba(0,0,0,.95))}
@@ -2397,25 +2353,11 @@ html.lite .rest-pick{animation:none}
 .nd{fill:url(#dl-n);transform-origin:160px 158px;transition:transform 1s linear}
 .nd-s{fill:#000;translate:5px 8px;opacity:.75;filter:blur(2.6px)}
 /* the time: tall figures, each a little over the last, warming from their foot as the light rises */
-.rc-t{position:absolute;left:0;right:0;bottom:-6px;display:flex;justify-content:center;font:800 min(6.1rem,29cqw)/.92 var(--font-ui);font-stretch:112%;font-variant-numeric:tabular-nums;filter:drop-shadow(0 9px 8px rgba(0,0,0,.7))}
-.rc-t.w5{font-size:min(4.8rem,23cqw)}
-.rc-t i{font-style:normal;margin-left:-.055em;color:transparent;background:linear-gradient(180deg,#d9d5d2 2%,#fff 30%,#fff 52%,color-mix(in srgb,var(--h1) calc(var(--p)*46%),#fff) 82%,color-mix(in srgb,var(--h1) calc(12% + var(--p)*74%),#fff));-webkit-background-clip:text;background-clip:text;
-  filter:drop-shadow(0 1px 0 #c9c3bb) drop-shadow(0 1.4px 0 #7d766e) drop-shadow(-4px 2px 4px rgba(0,0,0,.5))}
-.rc-t .c{margin-inline:.015em .045em}
-.rest-card.still :is(.nd,.rc-glow,.tk){transition:none}
-.rc-min{width:2.25rem;height:2.25rem;border-radius:50%;display:grid;place-items:center;color:var(--rc-fg);transition:transform .28s var(--spring),opacity .2s}
-.rc-min:active{transform:scale(.86);transition-duration:.08s}
-.rc-btns{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px;margin-top:20px}
-.rc-b{height:2.9rem;min-width:0;border-radius:999px;display:grid;place-items:center;font-weight:700;font-size:.95rem;font-variant-numeric:tabular-nums;color:var(--rc-fg);transition:transform .28s var(--spring);
-  background:rgba(255,255,255,.13);box-shadow:inset 0 .75px 0 rgba(255,255,255,.22),0 0 0 .75px rgba(0,0,0,.25)}
-.rc-skip{background:#fff;color:#120604;box-shadow:none}
-.rc-b:active,.rc-b.held{transform:scale(.88);transition-duration:.08s}
+
 /* Go: the word swells up */
-.rest-card.go .rc-t{animation:rc-go .9s var(--spring) both}
-@keyframes rc-go{from{transform:scale(.7);opacity:.3}}
-html.lite .rest-card.go .rc-t{animation:none}
+
 html.lite :is(.d-in,.nd-s){display:none}
-@media (prefers-reduced-motion:reduce){.rest-card.go .rc-t{animation:none}.nd,.rc-glow{transition:none}}
+@media (prefers-reduced-motion:reduce){.nd{transition:none}}
 
 /* ---------- tactile buttons: a raised key that sinks when pressed and springs back ---------- */
 :root{
@@ -3056,7 +2998,7 @@ html.th-now,html.th-now *,html.th-now *::before,html.th-now *::after{transition:
    html.lq is on when it runs (not with Reduce motion or on a slow device). A button's press is a squash and a wobble
    drawn from script on the scale property, so the pressed shrinks here give way to it; panels pour and drain from
    script too. What's left for CSS: the toast, a deleted row, sections' arrows and a switch's knob. */
-html.lq :is(.btn,.chip,.opt,.fab:not(.rest-fab),.iconbtn,.xbtn,.row,.ss-set,.lb-d,.st-day,.stepper button,.rir-bar button,.cal-days button,.transport .tb,.tfin,.th-cur,.thx-c,.lb-jump,.mp-m,.guide-toc a,.rc-min):active{transform:none}
+html.lq :is(.btn,.chip,.opt,.fab:not(.rest-fab),.iconbtn,.xbtn,.row,.ss-set,.lb-d,.st-day,.stepper button,.rir-bar button,.cal-days button,.transport .tb,.tfin,.th-cur,.thx-c,.lb-jump,.mp-m,.guide-toc a):active{transform:none}
 html.lq .btn:not([disabled]):active{transform:translateY(1px)}
 /* a panel on its way between its button and where it sits is moved and scaled by registered values the pour animates
    (liquid.js mv), plus how far the button has gone since (--lq-fx, --lq-fy), so it moves in step with its shape */
@@ -3117,9 +3059,8 @@ html.lq .rsw.gone{transform:none;animation:rsw-drain .26s cubic-bezier(.5,0,.3,1
 /* ---------- round buttons: one of each kind ----------
    Floating: the round buttons a panel pours out of and drains back into (Start session's +, Add exercise's +): one
    size, one icon size, the same give under the finger, and the same floating glass: a drop shadow with a rim of
-   light, a sheen across the top and the warm/cool fringe. Each keeps its own colour. (The rest timer pours out too,
-   but from its place in the session bar.)
-   Minimise: what puts an open panel away (a sheet, Themes, the coach, a widget opened full screen, the rest card): a ✕
+   light, a sheen across the top and the warm/cool fringe. Each keeps its own colour.
+   Minimise: what puts an open panel away (a sheet, Themes, the coach, a widget opened full screen): a ✕
    in a circle at its top right, wherever the panel came from.
    Icon: the header buttons (back, more, expand and the like): the same circle, icon size and stroke, with a tap area
    of at least 44px. Both are control glass (the Liquid Glass tint and rims), so in a panel in a button's colour they
@@ -3131,11 +3072,10 @@ html.lq .rsw.gone{transform:none;animation:rsw-drain .26s cubic-bezier(.5,0,.3,1
 .fab .ico,.nav-train .ring .ico{width:var(--fab-ico);height:var(--fab-ico);stroke-width:var(--ico-sw)}
 @media (max-width:47.99rem){.nav-train .ring{width:var(--fab);height:var(--fab);box-shadow:var(--fab-glass)}}
 html.lq .rest-fab:active,html.lq .rest-fab.held,html.lq .fab:active{transform:none}
-.iconbtn,.xbtn,.rc-min{position:relative;width:var(--ib);height:var(--ib);border-radius:50%;display:grid;place-items:center;flex:none}
-.iconbtn .ico,.xbtn .ico,.rc-min .ico{width:var(--ib-ico);height:var(--ib-ico);stroke-width:var(--ico-sw)}
-.iconbtn:not(.sm)::after,.xbtn::after,.rc-min::after{content:'';position:absolute;inset:-2px;border-radius:50%}
-/* the rest card is black glass, and so is this on it */
-.rc-min{--face:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.14));background-image:var(--face);box-shadow:inset 0 1px .5px rgba(255,255,255,.4),inset 0 -1px .5px rgba(255,255,255,.55)}
+.iconbtn,.xbtn{position:relative;width:var(--ib);height:var(--ib);border-radius:50%;display:grid;place-items:center;flex:none}
+.iconbtn .ico,.xbtn .ico{width:var(--ib-ico);height:var(--ib-ico);stroke-width:var(--ico-sw)}
+.iconbtn:not(.sm)::after,.xbtn::after{content:'';position:absolute;inset:-2px;border-radius:50%}
+
 .iconbtn.sm{width:2rem;height:2rem}
 .iconbtn.sm .ico{width:16px;height:16px;stroke-width:var(--ico-sw)}
 /* a panel that opens at its button (Start a session, Add exercise) is no bottom sheet: no handle to pull */
@@ -3302,25 +3242,15 @@ html.lite :is(.wbar button,.wshelf){-webkit-backdrop-filter:none;backdrop-filter
 .hero:has(+ .dash){margin-bottom:18px}
 
 /* the bar's glass rim fills as the session's sets get done: from its top left corner, all the way round */
-.t-prog{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);overflow:visible;pointer-events:none;z-index:0}
-.t-prog rect{fill:none;stroke:var(--ring);stroke-width:2;stroke-linecap:round;stroke-dasharray:1 1}
-.t-prog.none{opacity:0}
+
 /* a set that beat the same set last time keeps a small arrow; by how much rises off it as it's ticked */
 .int.up::after{content:"↑";margin-left:1px;font-size:.78em;font-weight:700;color:var(--good)}
-.set:has(> .up-by){position:relative}
-.up-by{position:absolute;z-index:3;transform:translate(-50%,-50%);padding:3px 9px;border-radius:999px;background:var(--good);color:var(--bg);font-size:.8rem;font-weight:700;white-space:nowrap;pointer-events:none;animation:up-by 1.15s cubic-bezier(.2,.8,.2,1) both}
-@keyframes up-by{0%{opacity:0;transform:translate(-50%,10%) scale(.7)}16%{opacity:1;transform:translate(-50%,-95%) scale(1.06)}26%,72%{opacity:1;transform:translate(-50%,-100%) scale(1)}100%{opacity:0;transform:translate(-50%,-165%) scale(.96)}}
+
 /* an exercise's last set done: light in the accent goes once round its card, the colours of the glass at its two ends */
 /* where the dock's capsule is, in tabs: told only to what moves by it (docklens.js, capAt), so the rest needn't be worked out again on every frame */
 @property --on{syntax:'<number>';inherits:false;initial-value:0}
 @property --go{syntax:"<angle>";inherits:false;initial-value:0deg}
-.ex.lit{position:relative}
-.ex.lit::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2px;pointer-events:none;opacity:0;
-  background:conic-gradient(from var(--go) at 50% 50%,transparent 0 46%,var(--lg-w) 62%,color-mix(in srgb,var(--accent) 70%,transparent) 78%,var(--accent) 92%,var(--ink) 95%,var(--lg-c) 98%,transparent);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:lit 1.1s .12s cubic-bezier(.45,.1,.3,1)}
-@keyframes lit{0%{--go:-60deg;opacity:0}14%{opacity:1}74%{opacity:1}100%{--go:320deg;opacity:0}}
-html.lite .ex.lit::after{content:none}
-@media (prefers-reduced-motion:reduce){.up-by,.ex.lit::after{animation:none;opacity:0}}
+
 /* a session's own line: where it is in the split on the left, how hard it's going on the right */
 .s-now{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:0;padding:0}
 .s-now .bignum .n{font-size:1.65rem;line-height:.9}
@@ -3555,3 +3485,145 @@ html[data-nav="up"] #view.pg-in{transform-origin:var(--g-ox) var(--g-oy);animati
 /* the emblem rests, dots stay lit, and a page's bars and lines are drawn at once */
 html.eco :is(.live,.live *,.live-d,.tl i),html.eco .nav-train.live .ring::before{animation:none!important}
 html.eco #view.enter .rv :is(i,u,path){animation:none!important}
+
+/* ======================================================================
+   The live session (main.js, vLive). Four levels, each a clear step from the one under it: the page; the exercises on
+   it; what is sunk into the open one (a set's bar); and the panel over it all. Every colour is mixed from the theme's
+   own, so every theme has the same steps.
+   ====================================================================== */
+:root{--lv-hot:var(--accent);
+  --lv-bg:color-mix(in srgb,var(--bg) 95%,var(--ink));--lv-card:color-mix(in srgb,var(--surface) 88%,var(--lv-bg));--lv-open:var(--surface);--lv-well:color-mix(in srgb,var(--surface) 93%,var(--ink));--lv-last:color-mix(in srgb,var(--surface) 83%,var(--ink));
+  --lv-pan:var(--surface);--lv-key:color-mix(in srgb,var(--surface) 93%,var(--ink));--lv-kw:var(--surface);--lv-mut:color-mix(in srgb,var(--ink) 72%,var(--surface));--lv-hott:color-mix(in srgb,var(--lv-hot) 80%,var(--ink));
+  --lv-edge:inset 0 .75px 0 #fff,0 0 0 .75px color-mix(in srgb,var(--ink) 9%,transparent);--lv-sh:color-mix(in srgb,var(--ink) 40%,transparent);--lv-far:color-mix(in srgb,var(--ink) 28%,transparent);--lv-dial:#19191a}
+:root:is(:not([data-theme]),[data-theme="light"],[data-theme="dark"],[data-theme^="wada-"],[data-theme="kanagawa"],[data-theme="lotus"]){--lv-hot:var(--ring)}
+:root:is([data-theme="lotus"],[data-theme="sage"],[data-theme="gruvbox-light"],[data-theme="solarized-light"],[data-theme="wada-glaucous"],[data-theme="wada-naples"]){--lv-mut:color-mix(in srgb,var(--ink) 92%,var(--surface));--lv-hott:color-mix(in srgb,var(--lv-hot) 55%,var(--ink))}
+:root.is-dark{--lv-mut:color-mix(in srgb,var(--ink) 80%,var(--surface));--lv-bg:var(--bg);--lv-card:color-mix(in srgb,var(--surface) 97.5%,var(--ink));--lv-open:color-mix(in srgb,var(--surface) 94.5%,var(--ink));--lv-well:color-mix(in srgb,var(--surface) 46%,color-mix(in srgb,var(--bg) 96%,#000));--lv-last:color-mix(in srgb,var(--surface) 85%,var(--ink));
+  --lv-pan:color-mix(in srgb,var(--surface) 90%,var(--ink));--lv-key:color-mix(in srgb,var(--surface) 83%,var(--ink));--lv-kw:var(--lv-key);--lv-hott:color-mix(in srgb,var(--lv-hot) 54%,var(--ink));
+  --lv-edge:inset 0 .75px 0 rgba(255,255,255,.13),0 0 0 .75px rgba(255,255,255,.06);--lv-sh:#000;--lv-far:rgba(0,0,0,.85);--lv-dial:color-mix(in srgb,var(--bg) 88%,#1c1c1c)}
+html.lv-on{--lv-1:var(--lv-edge),0 8px 16px -12px var(--lv-sh);--lv-2:var(--lv-edge),0 14px 26px -14px var(--lv-sh);--lv-3:var(--lv-edge),0 -10px 34px -6px var(--lv-far),0 14px 30px -10px var(--lv-sh);--lv-e:cubic-bezier(.22,1,.36,1);
+  --lv-h:286px;--lv-foot:calc(var(--lv-h) + 8px + env(safe-area-inset-bottom,0px));background:var(--lv-bg)}
+html.lv-on.lv-low{--lv-h:92px}
+html.lv-on::after{background:var(--lv-bg)}
+#view.lv{padding-bottom:calc(var(--lv-foot) + 36px);font-variant-numeric:tabular-nums;-webkit-touch-callout:none}
+.lv :is(.lv-list,.lv-pan,.lv-meta,.lv-add){-webkit-user-select:none;user-select:none}
+/* ---- the head: its name, Finish, more; how far it's got ---- */
+.lv .s-top{gap:10px;padding-block:2px 0}
+.lv .s-top .s-name{flex:1;min-width:0;padding-inline:0;font:800 1.7rem/1.15 var(--font-title);letter-spacing:-.01em;color:var(--lv-hot);text-overflow:ellipsis}
+.lv .s-top .s-name.sm{font-size:1.35rem}.lv .s-top .s-name.xs{font-size:1.06rem}
+.lv .s-top .s-name::placeholder{color:inherit;opacity:1}
+.lv :is(.s-top,.lv-ch) .iconbtn{width:2.75rem;height:2.75rem;background:var(--lv-card);box-shadow:var(--lv-1)}
+.lv .lv-ch .iconbtn{background:var(--lv-key);box-shadow:var(--lv-edge)}
+.lv-pill{height:2.75rem;flex:none;padding:0 18px;border-radius:99px;background:var(--lv-card);box-shadow:var(--lv-1);color:var(--ink);font-weight:700;font-size:.92rem;white-space:nowrap;transition:transform .28s var(--spring)}
+.lv-meta{display:flex;align-items:center;gap:10px;padding:10px 4px;font-size:.88rem;line-height:1.35;color:var(--lv-mut)}
+.lv-meta b{color:var(--ink);font-weight:700}.lv-meta > :last-child{margin-left:auto}.lv-meta em{margin-right:12px;font-style:normal;font-weight:700;color:var(--lv-hott)}
+.lv .co-band{margin:0 0 8px}
+/* ---- an exercise: one line when it's closed, a raised card when it's the one in hand ---- */
+.lv-i{position:relative;margin-bottom:8px}
+.lv-t{position:relative;display:flex;align-items:center;gap:11px;width:100%;min-height:54px;padding:0 16px;text-align:left;border-radius:20px;background:var(--lv-card);box-shadow:var(--lv-1);color:var(--ink);overflow:hidden;touch-action:pan-y}
+.lv-t > :not(.f){position:relative}
+.lv-t b{flex:1;min-width:0;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-t .t{flex:none;font-size:.88rem;color:var(--lv-mut);white-space:nowrap}
+.lv-t.done b{color:var(--ink-2)}.lv-t .t.up{color:var(--lv-hott);font-weight:700}
+.lv-t > .f{position:absolute;inset:0;background:var(--lv-last)}
+.lv-t.fill .t{color:var(--ink);font-weight:650}
+.lv-t .tk{width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--solid);color:var(--solid-ink)}
+.lv-t .tk .ico{width:13px;height:13px;stroke-width:3}
+.lv-c{padding:10px;border-radius:26px;background:var(--lv-open);box-shadow:var(--lv-2)}
+.lv-ch{display:flex;align-items:center;gap:10px;padding:0 0 2px 8px;touch-action:pan-y}
+.lv-ch .nm{flex:1;min-width:0;text-align:left;color:inherit}.lv-ch h2{margin:0;font:800 1.24rem/1.2 var(--font-ui);letter-spacing:-.02em;overflow-wrap:anywhere}
+.lv-c :is(.tline,.sugg){padding-left:8px;margin:0 0 4px}.lv-c .ex-note{margin:4px 0 6px}
+.lv-more{padding:10px 2px 0}.lv-more .cx-t{background:var(--lv-well)}.lv-more .bout-f{grid-template-columns:minmax(0,1fr) auto;margin:10px 4px}.lv-more .cx-m{margin:10px 0 2px;flex-wrap:wrap}
+.lv-tip{display:flex;justify-content:space-between;gap:8px;margin:0;padding:10px 6px 2px;font-size:.84rem;font-weight:600;color:var(--lv-mut)}
+.lv .sugg-t :is(.lbl,small){color:var(--lv-mut)}
+.lv-tip span{display:flex;align-items:center;gap:5px;white-space:nowrap}.lv-tip .ico{width:16px;height:16px}.lv-tip span:last-child .ico{transform:scaleX(-1)}
+.lv-add{display:block;width:100%;min-height:48px;padding:0 16px;text-align:left;font-weight:650;color:var(--ink-2)}
+.lv-note{display:flex;align-items:flex-start;gap:10px;width:100%;padding:8px 16px;text-align:left;font-size:.88rem;line-height:1.4;color:var(--lv-mut)}
+.lv-note .ico{width:16px;height:16px;flex:none;margin-top:2px}.lv-note span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;white-space:pre-line}
+/* ---- a set: sunk into its card. Grey reaches as far as last time, white as far as today, and what today beat it by is in the theme's red ---- */
+.lv-s{position:relative;margin-top:6px}
+.lv-b{position:relative;display:block;width:100%;height:48px;border-radius:16px;background:var(--lv-well);overflow:hidden;text-align:left;color:var(--lv-mut);touch-action:pan-y}
+.lv-b > i{position:absolute;inset:0;border-radius:16px;transform:translateX(-100%)}
+.lv-b > .g{background:var(--lv-last)}.lv-b > .m{background:var(--lv-hot)}.lv-b > .f{background:var(--solid)}
+.lv-b > span{position:absolute;top:0;bottom:0;display:flex;align-items:center;white-space:pre}
+.lv-b > .n{left:0;width:38px;justify-content:center;font-size:.86rem;font-weight:650;color:var(--lv-mut)}
+.lv-b > .n .ico{width:16px;height:16px;stroke-width:3}.lv-b:not(.ok) > .n .ico{stroke-width:2}
+.lv-b > .a{left:38px;font-weight:750;color:color-mix(in srgb,var(--ink) 90%,var(--surface))}
+.lv-b > .z{right:14px;font-size:.86rem;font-weight:600;color:var(--lv-mut)}
+.lv-b.now > :is(.a,.n){color:var(--ink)}.lv-b:is(.ok,.fill) > :is(.a,.n){color:var(--solid-ink)}
+.lv-b.up > .z{color:var(--ink);font-weight:750}
+.lv-b.now{box-shadow:0 0 0 2px var(--ink)}
+.lv-b.wu{height:40px}.lv-b.wu > .a{font-weight:600;font-size:.94rem}.lv-b.wu.ok > .z{color:var(--solid-ink)}
+.lv-b.sm > .a{font-size:.92rem}
+.lv .gt{font-style:normal;font-size:.66rem;font-weight:700;letter-spacing:.02em;color:inherit;opacity:.8}
+.lv-b .gt{position:absolute;bottom:3px}.lv-b:has(.gt) > .n .ico,.lv-b .n:has(.gt){padding-bottom:9px}.lv-b .n:has(.gt) .ico{padding-bottom:0}
+/* what a slide to the left uncovers */
+.lv-x{position:absolute;inset:0;border-radius:16px;background:var(--lv-hot);color:var(--lv-hoti,#fff);opacity:0;pointer-events:none;visibility:hidden}
+.lv-i > .lv-x{border-radius:20px}
+.sl > .lv-x{visibility:visible;opacity:.55}.sl > .lv-x.on{opacity:1}
+.lv-x .ico{position:absolute;left:0;top:50%;width:20px;height:20px;margin-top:-10px}
+.lv-s.sl{clip-path:inset(-3px 0 -3px -3px round 16px)}.lv-i.sl:not(.open){clip-path:inset(-3px 0 -20px -3px round 20px 20px 34px 34px)}
+/* the question about a likely typo, and how many reps were left when no rest is running */
+.lv-s .set-sus{margin:6px 0 0;border-radius:14px;background:var(--lv-well)}
+.lv-s .rir{margin:6px 0 0;border-radius:16px;background:var(--lv-well)}.lv-s .rir-bar{padding:0;gap:5px;background:none}.lv-s .rir-bar button{border-radius:13px;background:var(--lv-kw);box-shadow:var(--lv-edge)}.lv-s .rir-bar button.on{background:var(--solid);box-shadow:none}
+/* lifted, to be moved */
+.lv-i.lift{z-index:5}.lv-i.lift > :is(.lv-t,.lv-c){box-shadow:var(--lv-3)}
+html.lv-lift .lv-pan{transform:translateY(calc(100% - 40px));transition:transform .4s var(--lv-e)}
+/* ---- the panel: the highest level ---- */
+.lv-pan{position:fixed;z-index:25;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 8px);height:var(--lv-h);max-width:30rem;margin-inline:auto;
+  display:flex;flex-direction:column;padding:0 12px 12px;border-radius:34px;background:var(--lv-pan);box-shadow:var(--lv-3);touch-action:none}
+.lv-grab{flex:none;width:calc(100% + 24px);height:26px;margin:0 -12px;display:grid;place-items:center;cursor:grab}
+.lv-grab::before{content:"";width:38px;height:5px;border-radius:9px;background:var(--lv-mut);opacity:.55}
+.lv-pt{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:0 8px}
+.lv-pt h2{min-width:0;margin:0;font:800 1.1rem/1.2 var(--font-ui);letter-spacing:-.02em;word-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-pt span{flex:none;font-size:.88rem;line-height:1.3;color:var(--lv-mut);white-space:nowrap}.lv-pt span.up{color:var(--lv-hott);font-weight:700}
+/* a number: slide it, step it, or tap it and type */
+.lv-dials{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;padding:10px 0}
+.lv-dl{display:grid;grid-template:minmax(0,1fr) 48px/1fr 1fr;gap:6px;min-height:0;padding:4px 7px 7px;border-radius:24px;background:var(--lv-well)}
+.lv-n{grid-column:1/-1;min-width:0;min-height:0;display:grid;align-content:center;justify-items:center;gap:5px;overflow:hidden;cursor:ew-resize}
+.lv-n > span{display:flex;align-items:baseline;gap:5px}
+.lv-n input{border:0;padding:0;background:none;color:var(--ink);font:800 2.3rem/1.1 var(--font-title);letter-spacing:-.03em;text-align:right;outline:0;max-width:7.6rem;border-radius:0;box-shadow:none;-webkit-user-select:text;user-select:text}
+.lv-n input::placeholder{color:var(--lv-mut);opacity:.6}
+.lv-n small{font-size:.86rem;color:var(--lv-mut)}.lv-n:focus-within small{color:var(--lv-hott);font-weight:650}
+.rl{width:110px;height:11px;fill:none;stroke-linecap:round;-webkit-mask-image:radial-gradient(56px 40px at 50% 50%,#000 20%,transparent);mask-image:radial-gradient(56px 40px at 50% 50%,#000 20%,transparent)}
+.rl .rk path{stroke:var(--lv-mut);stroke-width:2}.rl .rm{stroke:var(--lv-hot);stroke-width:2.6}
+.lv-dl button,.lv-adj button,.lv-rir button{display:grid;place-items:center;border-radius:17px;background:var(--lv-kw);box-shadow:var(--lv-edge);color:var(--ink);transition:transform .28s var(--spring)}
+.lv-dl button .ico{width:20px;height:20px;stroke-width:2.1}
+:is(.lv-dl button,.lv-adj button,.lv-rir button,.lv-go,.lv-pill):is(:active,.held){transform:scale(.95);transition-duration:.08s}
+.lv-go{flex:none;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:58px;padding:0 14px;border-radius:99px;background:var(--solid);color:var(--solid-ink);font-weight:750;font-size:1.08rem;word-spacing:.06em;white-space:nowrap;overflow:hidden;transition:transform .28s var(--spring)}
+.lv-go > span{overflow:hidden;text-overflow:ellipsis}.lv-go .ico{width:20px;height:20px;flex:none;stroke-width:2.6}
+.lv-two{flex:none;display:flex;gap:8px}.lv-two .lv-go{flex:1;width:auto;min-width:0;font-size:1rem}.lv-two .lv-pill{height:58px;background:var(--lv-key);box-shadow:var(--lv-edge)}
+.lv-pan .rest-fab{width:58px;height:58px;background:var(--lv-key);box-shadow:var(--lv-edge)}.lv-pan .rest-fab.on{background:var(--lv-dial);color:#f3f1ec}.lv-pan .rest-fab b{font-weight:750;font-size:.95rem}
+/* the rest: a dial sunk in black, its marks going out one by one */
+.lv-rest{flex:1;min-height:0;display:grid;grid-template-columns:140px minmax(0,1fr);gap:14px;align-items:center;padding:0 4px 10px 2px}
+.lv-ring{position:relative;width:140px;height:140px;border-radius:50%;background:var(--lv-dial);color:#f3f1ec;box-shadow:inset 0 .75px 0 rgba(255,255,255,.2),inset 0 0 0 .75px rgba(255,255,255,.08),0 12px 22px -12px rgba(0,0,0,.9);transition:transform .28s var(--spring)}
+.lv-ring:active{transform:scale(.97)}
+.lv-ring svg{position:absolute;inset:0;width:100%;height:100%}.lv-ring rect{fill:#3a3a3a;transition:fill .3s}.lv-ring rect.on{fill:var(--lv-lit,var(--lv-hot));transition:none}
+.lv-ring > span{position:absolute;inset:0;display:grid;place-content:center;justify-items:center}
+.lv-ring b{font:800 1.55rem/1 var(--font-title);letter-spacing:-.02em}.lv-ring small{padding-bottom:5px;font:600 .8rem/1 var(--font-ui);color:#a29f98}
+.lv-rr p{margin:0;padding-bottom:7px;font-weight:700;font-size:.95rem;line-height:1.35;white-space:nowrap}
+.lv-rir,.lv-adj{display:flex;gap:5px}.lv-rir button{position:relative;flex:1;height:46px;border-radius:15px;background:var(--lv-key);font-weight:700}
+.lv-rir button.on{background:var(--solid);color:var(--solid-ink)}
+.lv-rir .was:not(.on)::after{content:"";position:absolute;bottom:6px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.6}
+.lv-ends{display:flex;justify-content:space-between;padding:4px 3px 8px;font-size:.8rem;line-height:1.35;color:var(--lv-mut)}.lv-ends.tip{color:var(--ink);font-weight:650}
+.lv-adj button{flex:1;height:40px;border-radius:15px;background:var(--lv-key);font-size:.9rem;font-weight:650}
+.lv-up{padding-bottom:12px}.lv-up :is(b,span){display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.lv-up b{font-weight:750;font-size:1.05rem}.lv-up span{font-size:.92rem;color:var(--lv-mut)}
+.lv-end{flex:1;display:grid;place-content:center;text-align:center}.lv-end b{font:800 1.6rem/1.2 var(--font-title)}.lv-end p{margin:2px 0 0;font-size:.95rem;color:var(--lv-mut)}.lv-end em{font-style:normal;font-weight:700;color:var(--lv-hott)}
+.lv-lo{display:flex;align-items:center;gap:10px;padding-left:10px}.lv-lo > button:first-child{flex:1;min-width:0;min-height:50px;text-align:left;line-height:1.25;color:var(--ink)}
+.lv-lo small{display:block;font-size:.84rem;color:var(--lv-mut)}.lv-lo b{display:block;font-weight:750;font-size:1.12rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lv-lo .lv-go{width:auto;max-width:60%;height:50px;padding:0 22px;font-size:1rem}
+/* a message sits just over the panel */
+@media (max-width:59.99rem){html.lv-on #toast{bottom:calc(var(--lv-foot) + 12px)}}
+@media (max-width:22rem){.lv-pt span,.lv-t .t{font-size:.8rem}.lv-rest{grid-template-columns:116px minmax(0,1fr);gap:10px}.lv-ring{width:116px;height:116px}.lv-rir,.lv-adj{gap:3px}.lv-tip{font-size:.76rem}.lv-n input{font-size:1.95rem}.lv-n:has([data-f="ct"]) small{display:none}.lv-lo .lv-go{padding:0 16px}.lv .s-top{gap:8px}.lv-pill{padding:0 14px}}
+/* a phone's keyboard is up: the panel sits on it, without its − and + */
+@media (max-width:59.99rem){html.kb-open.lv-on{--lv-h:234px}html.kb-open .lv-pan:not(.low){bottom:auto;top:calc(var(--vv-top,0px) + var(--vv-h,100vh) - var(--lv-h) - 6px)}html.kb-open .lv-dl{grid-template:minmax(0,1fr)/1fr;padding:6px 7px}html.kb-open .lv-dl button{display:none}}
+/* a phone held sideways: the panel at the right, the list beside it */
+@media (max-height:30rem) and (min-width:40rem) and (max-width:59.99rem){html.lv-on:not(.kb-open) .lv-pan{left:auto;width:21rem;margin:0}html.lv-on:not(.kb-open) #view.lv{padding-right:calc(22rem + env(safe-area-inset-right,0px))}.lv-n:has([data-f="ct"]) small{display:none}html.lv-on #toast{left:calc(50% - 11rem);bottom:12px;max-width:calc(100% - 24rem)}}
+/* a computer: the panel stands beside the exercises */
+@media (min-width:60rem){
+  html.lv-on{--lv-h:300px}
+  #view.lv{display:grid;grid-template-columns:minmax(0,1fr) 24rem;gap:0 28px;align-items:start;align-content:start;max-width:66rem;padding-bottom:var(--s3)}
+  #view.lv > :is(.s-top,.lv-meta){grid-column:1/-1}
+  .lv .s-top{padding-top:22px}
+  .lv-pan{position:sticky;top:24px;left:auto;right:auto;bottom:auto;width:100%;margin:0;padding:16px 14px 14px;box-shadow:var(--lv-2)}
+  .lv-grab{display:none}.lv-pan .lv-end{padding-bottom:12px}
+}
+@media (prefers-reduced-motion:reduce){.lv-pan,.lv-pill,.lv-go,.lv-ring,.lv-ring rect,.lv-dl button,.lv-adj button,.lv-rir button{transition:none!important}}

@@ -5,7 +5,7 @@
      screen stays put, as on iOS. */
 
 /* fixed bars that live inside the page; anything holding one isn't moved itself, only its other children */
-const FIXED = '.transport,.ob-nav';
+const FIXED = '.transport,.lv-pan,.ob-nav';
 /* resistance as in UIScrollView, and the stiffness of the (critically damped) spring back, in rad/s */
 const C = 0.55, W = 14;
 

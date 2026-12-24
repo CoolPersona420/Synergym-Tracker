@@ -47,7 +47,7 @@ export function tapped(ms = 900) { return last && T() - last.t < ms ? last : nul
 /* ---------- buttons ---------- */
 const PRESS = '.btn,.chip,.opt,.fab,.nav-train .ring,.iconbtn,.xbtn,.row,.ss-set,.lb-d,.st-day,.stepper button,.rir-bar button,.cal-days button,.transport .tb,.rest-fab,.tfin,.daybar.tabs button,.th-cur,.thx-c,.lb-jump,.mp-m,.guide-toc a,.rc-min,.toast-act';
 /* these have a press of their own (a slide, the dock's magnifier, the Home cards' focus); the floating buttons,
-   the dock's + among them, all give the same way, and the rest timer like the other buttons in the session bar */
+   the dock's + among them, all give the same way, and the rest timer like the other buttons beside it */
 const OWN = '.seg button,.auth-tabs button,.toggle,.nav-i,.nav-train,.eff button,#dash > *';
 const held = new WeakMap();
 function down(e) {
@@ -159,6 +159,8 @@ export function undye(el) {
    not to where the old one was (which left two + buttons on the screen). */
 function keyOf(el) {
   if (!el || !el.getAttribute) return null;
+  /* the big button in a live session's panel is one place whatever it says: Add exercise there becomes Log */
+  if (el.classList.contains('lv-go')) return '.lv-pan .lv-go';
   const a = el.getAttribute('data-act'); if (!a) return null;
   const id = el.getAttribute('data-id');
   return `[data-act="${CSS.escape(a)}"]` + (id ? `[data-id="${CSS.escape(id)}"]` : '');
@@ -224,7 +226,7 @@ function frost(el, comes, a, b, dur) {
 }
 /* a weight on a spring let go from rest toward 1, held back just enough that it arrives without going past (critically
    damped), within .15% of there by dur ms: quick at first, then easing in. How far it is at each of n + 1 even steps,
-   and when (0 to 1 of the way through) it's all but there (99%). (The rest card's own moves use this.) */
+   and when (0 to 1 of the way through) it's all but there (99%). */
 const U = 8.78;   /* (1 + U)·e^-U = .0015 */
 export function spring(dur) {
   const n = Math.max(12, Math.round(dur / 16)), xs = []; let near = 1;

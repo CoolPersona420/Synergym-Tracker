@@ -1,6 +1,7 @@
 /* Replace exercise: from an exercise's ⋯ menu in a session, swap it for another in the same place. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login } from './fake-supabase.js';
+import { bar, bars, names, num, openEx } from './live.js';
 
 const X = (name, muscle, kind = 'w') => ({ id: crypto.randomUUID(), name, muscle, kind });
 const day = n => new Date(Date.now() - n * 864e5).toISOString();
@@ -18,11 +19,10 @@ async function setup(page, { logged = 0, ended = false } = {}) {
     { id: crypto.randomUUID(), name: 'Legs', started_at: day(4), ended_at: day(3.96), items: [{ id: 'a1', exId: ex.smith.id, sets: done('a1', 100, 5, 4) }, { id: 'a2', exId: ex.press.id, sets: done('a2', 180, 10) }, { id: 'a3', exId: ex.ext.id, sets: done('a3', 60, 12) }, { id: 'a4', exId: ex.thrust.id, sets: done('a4', 140, 10) }] }] });
   await login(page, fake, 'A');
   await page.goto('/session/' + live.id);
-  await expect(page.locator('[data-item="L1"] h3')).toHaveText('Smith Squat');
+  await expect(page.locator(ended ? '[data-item="L1"] h3' : '[data-item="L1"] b, [data-item="L1"] h2').first()).toHaveText('Smith Squat');
   const saved = () => fake.sessions.find(s => s.id === live.id);
   return { fake, ex, live, saved };
 }
-const names = page => page.locator('.items .ex h3').allTextContents();
 
 test('Replace swaps the exercise in place: same sets, the new one’s hints, the same muscle listed first, and Undo', async ({ page }) => {
   const { ex, saved } = await setup(page);
@@ -40,18 +40,17 @@ test('Replace swaps the exercise in place: same sets, the new one’s hints, the
   await expect(page.locator('#pkl .pk', { hasText: 'Leg Press' })).toContainText('in this session');
   await page.locator('#pkl .pk', { hasText: 'Leg Extension' }).click();
   /* same card, same place, same number of sets, with Leg Extension's last numbers as hints */
-  await expect(page.locator('[data-item="L1"] h3')).toHaveText('Leg Extension');
+  await expect(page.locator('.lv-ch h2')).toHaveText('Leg Extension');
   expect(await names(page)).toEqual(['Leg Extension', 'Romanian Deadlift', 'Leg Press']);
-  await expect(page.locator('[data-item="L1"] [data-f="w"]')).toHaveCount(4);
-  await expect(page.locator('[data-item="L1"] [data-f="w"]').first()).toHaveAttribute('placeholder', '60');
-  await expect(page.locator('[data-item="L1"] [data-f="r"]').first()).toHaveAttribute('placeholder', '12');
+  await expect(bars(page)).toHaveCount(4);
+  await expect(num(page, 'w')).toHaveValue('60'); await expect(num(page, 'r')).toHaveValue('12');
   await expect.poll(() => saved().items[0].exId).toBe(ex.ext.id);
   expect(saved().items[0].sets.map(s => s.id)).toEqual(['q0', 'q1', 'q2', 'q3']);
   /* Undo puts it back */
   await expect(page.locator('#toast')).toContainText('Smith Squat swapped for Leg Extension');
   await page.click('#toast .toast-act');
-  await expect(page.locator('[data-item="L1"] h3')).toHaveText('Smith Squat');
-  await expect(page.locator('[data-item="L1"] [data-f="w"]').first()).toHaveAttribute('placeholder', '100');
+  await expect(page.locator('.lv-ch h2')).toHaveText('Smith Squat');
+  await expect(num(page, 'w')).toHaveValue('100');
   await expect.poll(() => saved().items[0].exId).toBe(ex.smith.id);
 });
 
@@ -64,10 +63,8 @@ test('with sets logged it asks: swap the rest keeps the done sets and puts the n
   await expect(page.locator('#sheet .sh-note')).toContainText('You did 2 of 4 sets of Smith Squat');
   await page.locator('#sheet .menu button', { hasText: 'Swap the rest for Leg Extension' }).click();
   expect(await names(page)).toEqual(['Smith Squat', 'Leg Extension', 'Romanian Deadlift', 'Leg Press']);
-  await expect(page.locator('[data-item="L1"] [data-f="w"]')).toHaveCount(2);
-  const second = page.locator('.items .ex').nth(1);
-  await expect(second.locator('[data-f="w"]')).toHaveCount(2);
-  await expect(second.locator('[data-f="w"]').first()).toHaveAttribute('placeholder', '60');
+  await openEx(page, 'Leg Extension'); await expect(bars(page)).toHaveCount(2); await expect(num(page, 'w')).toHaveValue('60');
+  await openEx(page, 'Smith Squat'); await expect(bars(page)).toHaveCount(2);
   await expect.poll(() => saved().items.map(i => [i.exId, i.sets.length])).toEqual([[ex.smith.id, 2], [ex.ext.id, 2], [ex.rdl.id, 3], [ex.press.id, 3]]);
   expect(saved().items[0].sets.map(s => [s.w, s.r])).toEqual([[100, 5], [100, 5]]);
 });
@@ -78,8 +75,8 @@ test('with sets logged, Move all takes them to the new exercise with their numbe
   await page.locator('#sheet .menu button', { hasText: 'Replace exercise' }).click();
   await page.locator('#pkl .pk', { hasText: 'Leg Extension' }).click();
   await page.locator('#sheet .menu button', { hasText: 'Move all 4 to Leg Extension' }).click();
-  await expect(page.locator('[data-item="L1"] h3')).toHaveText('Leg Extension');
-  await expect(page.locator('[data-f="w"][data-set="q0"]')).toHaveValue('100');
+  await expect(page.locator('.lv-ch h2')).toHaveText('Leg Extension');
+  await expect(bar(page, 'q0')).toContainText('100 kg × 5');
   await expect.poll(() => saved().items[0].exId).toBe(ex.ext.id);
   expect(saved().items[0].sets.map(s => s.r)).toEqual([5, 5, null, null]);
 });
@@ -99,6 +96,6 @@ test('searching while replacing lists other muscles too, without headings', asyn
   await expect(page.locator('#pkl .pk-sec')).toHaveCount(0);
   await expect(page.locator('#pkl [data-act="pk-pick"] .n')).toHaveText(['Hip Thrust']);
   await page.locator('#pkl .pk', { hasText: 'Hip Thrust' }).click();
-  await expect(page.locator('[data-item="L1"] h3')).toHaveText('Hip Thrust');
-  await expect(page.locator('[data-item="L1"] [data-f="r"]').first()).toHaveAttribute('placeholder', '10');
+  await expect(page.locator('.lv-ch h2')).toHaveText('Hip Thrust');
+  await expect(num(page, 'r')).toHaveValue('10');
 });

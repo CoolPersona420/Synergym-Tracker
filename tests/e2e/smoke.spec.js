@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
+import { exMenu, logSet } from './live.js';
 /* Every screen and the common actions, on a phone and a computer: no script errors and no console errors. */
 test('no errors on any screen or common action', async ({ page }, info) => {
   test.setTimeout(240000);
@@ -18,9 +19,8 @@ test('no errors on any screen or common action', async ({ page }, info) => {
   await page.click('[data-act="d-week"][data-v="0"]'); await page.click('[data-act="th-pop"]'); await page.click('[data-act="d-theme"][data-t="nord"]'); await page.click('[data-act="thx-close"]'); await page.click('[data-act="th-pop"]'); await page.click('[data-act="d-theme"][data-t="auto"]'); await page.click('[data-act="thx-close"]');
   await page.goto('/'); await page.locator('#nav .nav-train').click(); await page.locator('.st-day').first().click(); await page.waitForTimeout(800);
   if (page.url().includes('/session/')) {
-    await page.locator('#view [data-f="w"]').first().fill('82.5'); await page.locator('#view [data-f="r"]').first().fill('9');
-    await page.locator('#view [data-act="done"]').first().click(); await page.waitForTimeout(400); await page.keyboard.press('Escape');
-    await page.locator('#view [data-act="add-set"]').first().click();
+    await logSet(page, 0, { w: 82.5, r: 9 }); await page.waitForTimeout(400); await page.keyboard.press('Escape');
+    await exMenu(page, 'Add a set');
   }
   await page.goto('/exercises'); await page.click('[data-act="lib-menu"]'); await page.keyboard.press('Escape');
   await page.goto('/splits/' + h.splits[0].id); await page.waitForTimeout(400);

@@ -3,6 +3,7 @@
    and text boxes without a resize grip. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login } from './fake-supabase.js';
+import { exMenu, startWith } from './live.js';
 
 const history = () => {
   const ex = { id: crypto.randomUUID(), name: 'Bench Press', muscle: 'Chest', kind: 'w' };
@@ -12,49 +13,28 @@ const history = () => {
   const fresh = { id: crypto.randomUUID(), name: 'Pec Deck', muscle: 'Chest', kind: 'w' };
   return { exercises: [ex, fresh], sessions: [sess(3, [[80, 8], [80, 7], [82.5, 5]]), sess(10, [[77.5, 8], [77.5, 8]])] };
 };
-const startBench = async page => {
-  await page.locator('[data-act="start-menu"]:visible').first().click();
-  await page.click('[data-st-foot="0"]'); await page.waitForSelector('.s-top');
-  await page.click('[data-act="add-ex"]');
-  await page.locator('[data-act="pk-pick"]', { hasText: 'Bench Press' }).click();
-  await page.waitForSelector('.ex .sugg');
-  await page.waitForTimeout(1200);
-};
+const startBench = page => startWith(page);
 
-test('the rest button sits in the bar before Finish, over nothing on the page; its card covers the bar', async ({ page }) => {
-  await login(page, new FakeSupabase(history()), 'A');
+test('with the rest timer off, its button sits beside Log, clear of it and as tall', async ({ page }) => {
+  await login(page, new FakeSupabase({ ...history(), profile: { rest_enabled: false } }), 'A');
   await startBench(page);
-  const g = await page.evaluate(() => {
-    const bar = document.querySelector('.transport'), b = document.querySelector('.rest-fab'), fin = bar.querySelector('.tfin');
-    const r = b.getBoundingClientRect(), br = bar.getBoundingClientRect(), fr = fin.getBoundingClientRect();
-    return { inBar: b.parentElement === bar, beforeFinish: b.nextElementSibling === fin, inside: r.top >= br.top && r.bottom <= br.bottom && r.left >= br.left && r.right <= fr.left };
-  });
-  expect(g).toEqual({ inBar: true, beforeFinish: true, inside: true });
-  /* the card, once poured out, lies over the bar edge to edge */
-  await page.locator('.rest-fab').click();
-  const card = page.locator('.rest-card');
-  await expect(card).toBeVisible();
-  await expect(card).not.toHaveClass(/\bflow\b/);
-  const edges = await page.evaluate(() => { const c = document.querySelector('.rest-card').getBoundingClientRect(), b = document.querySelector('.transport').getBoundingClientRect();
-    return [c.left - b.left, c.right - b.right, c.bottom - b.bottom].map(v => Math.round(v)); });
-  expect(edges).toEqual([0, 0, 0]);
-  /* and the session's notes box has no resize grip */
-  await page.locator('[data-act="rest-min"]').click();
-  expect(await page.locator('textarea.notes').evaluate(t => getComputedStyle(t).resize)).toBe('none');
+  const g = await page.evaluate(() => { const [p, b, go] = ['.lv-pan', '.rest-fab', '.lv-go'].map(q => document.querySelector(q).getBoundingClientRect());
+    return { inside: b.left >= p.left && b.bottom <= p.bottom, clear: b.right < go.left, level: Math.abs(b.top - go.top) < 1.5 && Math.abs(b.bottom - go.bottom) < 1.5 }; });
+  expect(g).toEqual({ inside: true, clear: true, level: true });
+  /* and the session's note, from its ⋯, has no resize grip */
+  await page.click('[data-act="sess-menu"]'); await page.locator('#sheet .menu button', { hasText: 'Session note' }).click();
+  expect(await page.locator('#sheet textarea').evaluate(t => getComputedStyle(t).resize)).toBe('none');
+  await page.fill('#sheet textarea', 'Slept badly'); await page.click('#sn-ok');
+  await expect(page.locator('.lv-note')).toContainText('Slept badly');
 });
 
-test('on a phone, an exercise card is its name and its sets: Tags and Setup note are in its ⋯ menu, Plates on the add row', async ({ page }, info) => {
+test('on a phone, an exercise card is its name and its sets: Tags, Setup note and Plates are in its ⋯ menu', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'a phone-width card');
   await login(page, new FakeSupabase(history()), 'A');
   await startBench(page);
-  const card = page.locator('article.ex').first();
-  await expect(card.locator('.tline')).toHaveCount(0);
-  await expect(card.locator('.ex-f [data-act="plates"]')).toBeVisible();
-  /* the add row is one line */
-  const mids = await card.locator('.ex-f > *').evaluateAll(bs => bs.filter(b => b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 4); }));
-  expect(new Set(mids).size).toBe(1);
-  await card.locator('[data-act="item-menu"]').click();
-  await expect(page.locator('#sheet .menu button', { hasText: 'Tags' })).toBeVisible();
+  await expect(page.locator('.lv-c .tline')).toHaveCount(0);
+  await exMenu(page);
+  for (const label of ['Plates', 'Tags']) await expect(page.locator('#sheet .menu button', { hasText: label })).toBeVisible();
   await expect(page.locator('#sheet .menu button', { hasText: 'Setup note' })).toBeVisible();
 });
 

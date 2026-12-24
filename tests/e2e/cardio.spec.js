@@ -3,6 +3,7 @@
 import { test, expect } from '@playwright/test';
 import crypto from 'node:crypto';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
+import { bars, card as open, go, num, pan } from './live.js';
 
 const day = n => new Date(Date.now() - n * 864e5).toISOString();
 /* bench history plus two runs: 30:00 for 5 km, then 32:00 for 5.4 km */
@@ -22,7 +23,7 @@ async function pickCardio(page, name) {
   await page.click('[data-act="add-ex"]');
   await page.click('#pkm [data-m="Cardio"]');
   await page.locator('#pkl .pk', { hasText: name }).first().click();
-  await expect(page.locator('.ex.cx h3', { hasText: name })).toBeVisible();
+  await expect(page.locator('.lv-ch h2')).toHaveText(name);
 }
 
 test('a run in any session: time always, the metrics you track, pace worked out, effort, and records', async ({ page }) => {
@@ -30,25 +31,26 @@ test('a run in any session: time always, the metrics you track, pace worked out,
   await login(page, fake, 'A');
   const id = await emptySession(page);
   await pickCardio(page, 'Run');
-  const card = page.locator('.ex.cx');
-  /* last time's time is the hint, and last time's metrics are on */
-  await expect(card.locator('[data-f="ct"]')).toHaveAttribute('placeholder', '32:00');
+  const card = open(page);
+  /* last time's time is in the panel, and last time's metrics are on */
+  await expect(num(page, 'ct')).toHaveValue('32:00');
+  await expect(bars(page).first()).toContainText('Last 32:00');
   await expect(card.locator('[data-k="d"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(card.locator('[data-k="hr"]')).toHaveAttribute('aria-pressed', 'false');
-  await expect(card.locator('.sub')).toContainText('longest 32:00');
-  await card.locator('[data-f="ct"]').fill('35');
-  await card.locator('[data-f="cd"]').fill('6');
-  await expect(card.locator('[data-pace]')).toHaveText('5:50 /km');
+  await num(page, 'ct').fill('35');
+  await num(page, 'cd').fill('6');
+  await expect(page.locator('#lv-v')).toHaveText('5:50 /km');
   await card.locator('.eff button').nth(7).click();
   await expect(card.locator('.eff-w')).toContainText('8 Hard');
   await card.locator('[data-k="hr"]').click();
   await card.locator('[data-f="chr"]').fill('152');
-  /* a new record shows on the bout as you type */
-  await expect(card.locator('.set-pr')).toContainText('Longest + Farthest + Fastest yet');
-  await card.locator('[data-act="done"]').click();
+  await go(page).click();
+  /* a new record: said once, and on its bar */
   await expect(page.locator('#toast')).toContainText('run yet');
-  await expect(page.locator('#tsum')).toContainText('35 min');
-  await page.click('[data-act="finish"]');
+  await expect(bars(page).first()).toContainText('Longest');
+  await expect(page.locator('#lv-int')).toHaveText(/^1 recordIntensity \d+$/);
+  await expect(pan(page)).toContainText('That’s it done');
+  await go(page).click();
   await expect.poll(() => sessRow(fake, id)?.ended_at).toBeTruthy();
   const it = sessRow(fake, id).items[0];
   expect(it.m).toEqual(['d', 'hr', 'e']);
@@ -60,11 +62,10 @@ test('turning a metric off clears what was typed in it', async ({ page }) => {
   await login(page, fake, 'A');
   const id = await emptySession(page);
   await pickCardio(page, 'Run');
-  const card = page.locator('.ex.cx');
-  await card.locator('[data-f="ct"]').fill('20');
-  await card.locator('[data-f="cd"]').fill('3');
-  await card.locator('[data-k="d"]').click();
-  await expect(card.locator('[data-f="cd"]')).toHaveCount(0);
+  await num(page, 'ct').fill('20');
+  await num(page, 'cd').fill('3');
+  await open(page).locator('[data-k="d"]').click();
+  await expect(num(page, 'cd')).toHaveCount(0); await expect(num(page, 'ct')).toHaveValue('20:00');
   await expect.poll(() => { const s = sessRow(fake, id); return s && s.items[0] && JSON.stringify([s.items[0].m, s.items[0].sets[0].d ?? null]); }).toBe(JSON.stringify([['e'], null]));
 });
 
@@ -74,11 +75,10 @@ test('a built-in kind joins your library the first time you pick it, and a cardi
   const id = await emptySession(page);
   await pickCardio(page, 'Row');
   await expect.poll(() => fake.exercises.find(e => e.name === 'Row')).toMatchObject({ kind: 'c', muscle: 'Cardio' });
-  const card = page.locator('.ex.cx');
-  await card.locator('[data-f="ct"]').fill('12:30');
-  await card.locator('[data-f="cd"]').fill('3000');
-  await expect(card.locator('[data-pace]')).toHaveText('2:05 /500m');
-  await card.locator('[data-act="done"]').click();
+  await num(page, 'ct').fill('12:30');
+  await num(page, 'cd').fill('3000');
+  await expect(page.locator('#lv-v')).toHaveText('2:05 /500m');
+  await go(page).click(); await expect(bars(page).first()).toHaveClass(/\bok\b/);
   await page.click('[data-act="finish"]');
   await expect.poll(() => sessRow(fake, id)?.ended_at).toBeTruthy();
   await page.goto('/history');
@@ -97,10 +97,10 @@ test('a cardio day in a split: minutes planned, and starting it hints the time',
   await expect.poll(() => fake.splits[0].days[0].exercises[0].min).toBe(45);
   await page.click('[data-act="start-day"]');
   await expect(page).toHaveURL(/\/session\//);
-  await expect(page.locator('.ex.cx [data-f="ct"]')).toHaveAttribute('placeholder', '45:00');
-  /* ticking it takes the planned time */
-  await page.locator('.ex.cx [data-act="done"]').click();
-  await expect(page.locator('#tsum')).toContainText('45 min');
+  await expect(num(page, 'ct')).toHaveValue('45:00');
+  /* logging it takes the planned time */
+  await go(page).click();
+  await expect(page.locator('#lv-int')).toContainText('45 min');
 });
 
 test('a cardio exercise has its own page: records, totals and recent bouts', async ({ page }) => {

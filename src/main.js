@@ -33,14 +33,15 @@ import { guideSections, tourSlides } from './ui/guide.js';
 import { rubberBand } from './ui/rubber.js';
 import { swipeRows } from './ui/swiperow.js';
 import { swipeSets, pullAway } from './ui/setswipe.js';
+import { liveGestures } from './ui/live.js';
 import { dockDrag, flow } from './ui/dockdrag.js';
 import { holdMenu } from './ui/holdmenu.js';
-import { liquidInit, liquid, pour, drain, morph as panelMorph, running, glide, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow, spring as settle } from './ui/liquid.js';
+import { liquidInit, liquid, pour, drain, morph as panelMorph, running, glide, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow } from './ui/liquid.js';
 import { segDrag } from './ui/segdrag.js';
 import { chartScrub } from './ui/scrub.js';
 import { reorderDrag } from './ui/reorder.js';
 import { PLATES, BARS, platesFor, sideText } from './lib/plates.js';
-import { bestPerSession, repTable, PR_LABEL, PR_RANK } from './lib/records.js';
+import { bestPerSession, repTable, classify as prKind, PR_LABEL, PR_RANK } from './lib/records.js';
 import { weekChart } from './lib/week.js';
 import { statsRun, statsStep, statsFork } from './lib/stats.js';
 import { backupJSON, csvText, csvHead } from './lib/exporter.js';
@@ -756,7 +757,7 @@ function route(enter = true) {
   } else { if (dir === 'shrink') growFrom = null; render(enter); }
 }
 /* every other page change is played on the page itself (style.css: pg-out, pg-in): the old page goes in a blink, then the
-   new one is drawn and comes in. The dock and the session bar aren't touched by it, so they stay live glass all the way
+   new one is drawn and comes in. The dock and a session's panel aren't touched by it, so they stay live glass all the way
    and answer at once. Between the Logbook's Calendar and List only what's under the header changes, straight away */
 const PG_OUT = 70;
 let turnT = 0, turnAt = 0;
@@ -814,7 +815,11 @@ function growAt(el) {
 /* ================= rendering ================= */
 let rT;
 const isTyping = () => { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.closest('#view')); };
-function soft() { clearTimeout(rT); rT = setTimeout(() => { if (isTyping()) { S.pendingRender = true; return; } render(false); }, 60); }
+/* never in the middle of a tap: a button drawn again between a finger's down and up never gets its click */
+let downAt = 0;
+addEventListener('pointerdown', () => { downAt = performance.now(); }, true);
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { downAt = 0; }, true);
+function soft() { clearTimeout(rT); rT = setTimeout(() => { if (downAt && performance.now() - downAt < 1500) return soft(); if (isTyping()) { S.pendingRender = true; return; } render(false); }, 60); }
 document.addEventListener('focusout', () => setTimeout(() => { if (S.pendingRender && !isTyping()) { S.pendingRender = false; render(false); } }, 320));
 
 const KEEPX = ['.hscroll', '.themes'];
@@ -907,7 +912,7 @@ function render(enter) {
     }
   } catch (err) { console.error(err); reportError(`Render ${S.view}: ${err && err.message}`, err && err.stack); html = `<div class="empty"><b>Something went wrong drawing this view.</b>Reload the page. Your data is safe.</div>`; }
   S.animate = false;
-  const keepX = enter ? null : KEEPX.map(q => $$(q, v).map(el => el.scrollLeft)), fprev = enter ? null : fluidCapture(v), was = enter ? null : flowFrom(v);
+  const keepX = enter ? null : KEEPX.map(q => $$(q, v).map(el => el.scrollLeft)), fprev = enter ? null : fluidCapture(v), was = enter ? null : flowFrom(v), lvWas = enter ? null : lvFrom(v);
   v.innerHTML = html;
   /* a widget opened full screen comes in as the Coach does: its header, options and each section rise one after
      another (playEnter staggers every .rv) */
@@ -928,6 +933,7 @@ function render(enter) {
   if (keepX) KEEPX.forEach((q, i) => $$(q, v).forEach((el, j) => { if (keepX[i][j]) el.scrollLeft = keepX[i][j]; }));
   if (!enter && scrollY !== y) scrollTo(0, y);
   if (S.toTop) { S.toTop = false; scrollTo(0, 0); }
+  if (!enter) lvSee();
   v._on = S.view + ':' + S.arg;
   relink();
   if (enter) {
@@ -935,12 +941,13 @@ function render(enter) {
     if (hr) { scrollTo(0, hr.y); S.homeRestore = null; } else scrollTo(0, 0);
     if (S.lbSwap) { S.lbSwap = false; v.classList.remove('enter'); lbGlide(v); }
     else if (!SPL.el && (!OP.el || OP.left)) playEnter(v, true);
+    if (S.view === 'session') { if (S.lv) S.lv.see = true; lvSee(); lvNudge(); }
   }
   if (app) renderNav();
   syncUI(); tick();
   wake(app && S.view === 'session' && cur() && !cur().endedAt);
   if (S.view === 'widget') tierLive(enter);
-  flowed = was; afterRender(enter);
+  flowed = was; afterRender(enter); lvTo(v, lvWas);
   const ready = !((sb || OFFLINE) && (!S.authReady || (S.user && !S.loaded && !S.loadError)));
   if (SPL.el && ready) splashOut();
   if (OP.el && ready) openOut();
@@ -951,7 +958,7 @@ function render(enter) {
 const idIn = e => e.dataset.id || e.querySelector('[data-id]')?.dataset.id || '';
 const FLOW = {
   splits: [['.sn,.split-card', e => 's' + idIn(e)], ['.tpc', e => 't' + idIn(e)], ['.gh', e => 'h' + e.querySelector('h2')?.textContent]],
-  session: [['.ex[data-item]', e => 'x' + e.dataset.item]],
+  session: [['.ex[data-item],.lv-i[data-item]', e => 'x' + e.dataset.item], ['.lv-meta,.lv-add', e => e.classList[0]]],
   exercises: [['#exlist .exrow', e => 'x' + idIn(e)], ['#exlist .gh', e => 'h' + e.querySelector('h2')?.textContent]]
 };
 const nearScreen = r => r.bottom > -80 && r.top < innerHeight + 80 && r.width > 0, nxKey = e => { const b = e.querySelector('[data-day]'); return b ? b.dataset.sp + b.dataset.day : ''; };
@@ -966,7 +973,7 @@ function flowTo(v, was) {
   if (!was || !FLOW[S.view]) return; const go = [];
   for (const [q, key] of FLOW[S.view]) for (const el of $$(q, v)) {
     const r = el.getBoundingClientRect(), p = was.at.get(key(el)), on = nearScreen(r);
-    if (!p) { if (on && !el.matches('.inv,.ex')) go.push([el, 0, 14, 0]); continue; }
+    if (!p) { if (on && !el.matches('.inv,.ex,.lv-i')) go.push([el, 0, 14, 0]); continue; }
     const dx = p.x - r.left, dy = p.y - r.top; if (Math.abs(dx) + Math.abs(dy) < 2 || !(on || p.on)) continue;
     /* what became something else (a split now yours, out of its card) comes all the way, over the rest; anything else that
        has far to go, or would cross it, rises into place where it is */
@@ -1010,7 +1017,7 @@ const PHONE_MQ = matchMedia('(max-width:47.99rem)'), onPhone = () => PHONE_MQ.ma
    change rises in (only what is new, so typing never makes the page move), a ticked set's check pops, the session
    bar nudges when its count changes, the session's intensity rolls to its new value, and what is removed folds away */
 const calm = () => reduced || LITE;
-const APPEAR = [['.ex[data-item]', e => 'x' + e.dataset.item], ['.set', e => 's' + (e.querySelector('[data-set]')?.dataset.set || '')], ['.split-card.inv', e => 'i' + (e.querySelector('[data-id]')?.dataset.id || '')],
+const APPEAR = [['.lv-i[data-item]', e => 'x' + e.dataset.item], ['.lv-s[data-set]', e => 'w' + e.dataset.set], ['.ex[data-item]', e => 'x' + e.dataset.item], ['.set', e => 's' + (e.querySelector('[data-set]')?.dataset.set || '')], ['.split-card.inv', e => 'i' + (e.querySelector('[data-id]')?.dataset.id || '')],
   ['.set-sus', e => 'u' + (e.closest('.set')?.querySelector('[data-set]')?.dataset.set || '')], ['.rir-tip', e => 't' + (e.closest('.set')?.querySelector('[data-set]')?.dataset.set || '')], ['.wk-g', e => 'g' + e.textContent]];
 let seenKeys = null, seenOn = '';
 function markNew(entered) {
@@ -1040,21 +1047,8 @@ function nudgeX(sel, dir) {
 /* the session's own looks: locked once finished, editing, and the finish summary's preview */
 function viewFlags(v) {
   const sv = S.view === 'session' ? cur() : null; v.dataset.page = S.view; v.classList.toggle('s-locked', locked(sv)); v.classList.toggle('s-editing', editing(sv));
+  const lv = liveOn(sv) && !!$('.lv-pan', v), h = document.documentElement; v.classList.toggle('lv', lv); h.classList.toggle('lv-on', lv); h.classList.toggle('lv-low', lv && !!S.lv?.low); if (lv) LG?.hold($('.lv-list', v));
   v.classList.toggle('fin-pre', !!sv && S.fin === sv.id && locked(sv) && !$('#sheet').hidden);
-}
-/* a set just ticked: what it beat last time by rises off its number, and with it the exercise done, light goes once
-   round the card */
-function wellDone(c) {
-  const s = cur(), f = s && !s.endedAt && findSet(s, c.dataset.set), row = c.closest('.set'), card = c.closest('.ex'); if (!f || f.wu || !row) return;
-  const last = lastSetsFor(f.it.exId, s.id), by = last && beatBy(f.st, last[f.i]), cell = row.querySelector('.int');
-  if (by && cell) { const u = document.createElement('span'); u.className = 'up-by'; u.textContent = by; u.style.left = cell.offsetLeft + cell.offsetWidth / 2 + 'px'; u.style.top = cell.offsetTop + 'px'; row.append(u); u.addEventListener('animationend', () => u.remove()); }
-  if (card && f.it.sets.length > 1 && f.it.sets.every(x => x.done)) card.classList.add('lit');
-}
-/* the rim of the session's bar fills as its sets get done */
-function setsDone() {
-  const el = $('#view .t-prog rect'); if (!el) { S.tprog = null; return; }
-  const p = +el.dataset.p, was = S.tprog && S.tprog.id === S.arg ? S.tprog.p : p; S.tprog = { id: S.arg, p };
-  if (was !== p && !calm()) el.animate([{ strokeDashoffset: 1 - was }, { strokeDashoffset: 1 - p }], { duration: 620, easing: 'cubic-bezier(.3,.8,.25,1)' });
 }
 let flowed = null;
 function afterRender(entered) {
@@ -1064,9 +1058,8 @@ function afterRender(entered) {
   /* a ticked set's check pops; it began in the frame before this drawing (tickNow), so it carries on from there */
   if (S.justDone) {
     const c = $(`#view .chk[data-set="${S.justDone}"]`), t = S.popAt ? performance.now() - S.popAt : 0; S.justDone = null;
-    if (c && !calm() && t < 480) { if (t > 0) c.style.setProperty('--at', `-${Math.round(t)}ms`); c.classList.add('a-pop'); wellDone(c); }
+    if (c && !calm() && t < 480) { if (t > 0) c.style.setProperty('--at', `-${Math.round(t)}ms`); c.classList.add('a-pop'); }
   }
-  setsDone();
   { const n = S.view === 'session' && $('#sint .n'); if (n) { if (Number.isFinite(+n.textContent)) rollTo(n, +n.textContent, 'sint:' + S.arg); else rolled.set('sint:' + S.arg, 0); } }
   if (S.view === 'today' && S.loaded && S.profile.onboarded) tierCheck();
   if (S.view === 'logbook') wireLogbook();
@@ -2233,6 +2226,7 @@ function setBars(s) {
 
 /* ---------- Session ---------- */
 function vSession() {
+  if (liveOn(cur())) return vLive(cur());
   const s = cur(), a = S.A.sess.get(s.id), live = !s.endedAt, groups = groupsOf(s), gmap = new Map(), ro = locked(s), ed = editing(s);
   for (const g of groups) for (const x of g.m) gmap.set(x.st.id, g);
   const sp = splitOf(s.splitId);
@@ -2249,7 +2243,6 @@ function vSession() {
   <div class="items" data-ro-list="items">${s.items.map(it => isCardio(exOf(it.exId)) ? cardioCard(it) : exCard(it, gmap)).join('') || `<div class="empty rv"><b>No exercises yet.</b>${ro ? '' : 'Tap + below to add one from your library.'}</div>`}</div>
   <div class="groups" id="gsum">${groupsHTML(groups)}</div>
   <textarea class="notes rv" data-f="notes" placeholder="${ro ? 'No notes' : 'Notes: how it felt, sleep, anything worth remembering'}" maxlength="4000"${ro ? ' readonly' : ''}>${esc(s.notes || '')}</textarea>
-  ${live && !S.link ? `<div class="discard-bar rv"><button class="linkbtn discard" data-act="sess-del" data-id="${s.id}">${ICON.trash}Discard session</button></div>` : ''}
   ${live || ed ? '' : `<div class="done-bar rv"><button class="btn" data-act="repeat" data-id="${s.id}">${roll('Repeat this session')}</button><button class="btn ghost" data-act="sess-edit">${ICON.pen}${roll('Edit')}</button></div>`}
   ${transport(s)}`;
 }
@@ -2424,6 +2417,7 @@ function cardioCard(it) {
   <button class="iconbtn" data-act="item-menu" data-item="${it.id}" aria-label="Exercise options">${ICON.dots}</button></div>
   ${tagLine(ex, it)}${noteLine(ex)}${chips}${it.sets.map(st => boutRow(it, st, ex, m, ro)).join('')}</article>`;
 }
+const effBar = (st, ro) => `<div class="eff" role="radiogroup" aria-label="Effort, 1 to 10">${Array.from({ length: 10 }, (_, i) => `<button style="--k:${i}" class="${st.e >= i + 1 ? 'on' : ''}${st.e === i + 1 ? ' cur' : ''}" role="radio" aria-checked="${st.e === i + 1}" aria-label="Effort ${i + 1}" data-act="c-eff" data-set="${st.id}" data-v="${i + 1}"${ro ? ' disabled' : ''}></button>`).join('')}</div><span class="eff-w">${st.e ? `<b>${st.e}</b> ${effortWord(st.e)}` : 'Effort'}</span>`;
 function boutRow(it, st, ex, m, ro) {
   const { how, du } = cMeasure(ex), r = ro ? ' readonly' : '', p = pace(st.t ?? st.pt, st.d ?? st.pd, how, unit());
   const has = k => m.includes(k) || (ro && st[k] != null);
@@ -2433,7 +2427,7 @@ function boutRow(it, st, ex, m, ro) {
     ${has('d') ? tile('cd', 'Distance', fmtDist(st.d, du), fmtDist(st.pd, du) || '0', du, 'decimal') + `<div class="cx-t cx-p"><span class="lbl">${how === 'ride' ? 'Speed' : 'Pace'}</span><b data-pace="${st.id}"${st.d == null || st.t == null ? ' class="hint"' : ''}>${fmtPace(p) || '–'}</b></div>` : ''}
     ${has('hr') ? tile('chr', 'Avg HR', st.hr ?? '', '–', 'bpm') : ''}
     ${has('kc') ? tile('ckc', 'Calories', st.kc ?? '', '–', 'kcal') : ''}</div>
-  <div class="bout-f">${has('e') ? `<div class="eff" role="radiogroup" aria-label="Effort, 1 to 10">${Array.from({ length: 10 }, (_, i) => `<button style="--k:${i}" class="${st.e >= i + 1 ? 'on' : ''}${st.e === i + 1 ? ' cur' : ''}" role="radio" aria-checked="${st.e === i + 1}" aria-label="Effort ${i + 1}" data-act="c-eff" data-set="${st.id}" data-v="${i + 1}"${ro ? ' disabled' : ''}></button>`).join('')}</div><span class="eff-w">${st.e ? `<b>${st.e}</b> ${effortWord(st.e)}` : 'Effort'}</span>` : `<span class="muted bout-n">${st.done ? 'Done' : 'Log the time, then tick it'}</span>`}
+  <div class="bout-f">${has('e') ? effBar(st, ro) : `<span class="muted bout-n">${st.done ? 'Done' : 'Log the time, then tick it'}</span>`}
     <button class="chk" data-act="done" data-set="${st.id}" aria-label="${st.done ? 'Mark not done' : 'Mark done'}" aria-pressed="${!!st.done}">${ICON.check}</button></div>
   ${cprLine(st, ex)}</div>`;
 }
@@ -2474,10 +2468,15 @@ function ensureCardio(key) {
 const suggSets = (it, g) => { const open = it.sets.filter(st => !st.done && st.w == null), work = open.filter(st => st.pw == null || st.pw >= g.last.w - 1e-6); return work.length ? work : open; };
 /* "Try 82.5×8, and why", on one line, while the session is live, the exercise has history and there's a set left to do
    (what you did last time is in each set's own row). Use is there while the sets don't already say so. */
+/* the reps to aim for in set i: the target's, but never fewer than that set got last time with the same weight (a
+   lighter day, a reset or a goal's week keeps its own) */
+const aimReps = (g, last, i) => { const l = last && last[i]; return l && /^(reps|repeat|consolidate)$/.test(g.why) && Math.abs((l.w || 0) - (g.next.w || 0)) < 1e-6 ? Math.max(l.r || 0, g.next.r) : g.next.r; };
 function suggLine(it, bw) {
   const s = cur(); if (!s || s.endedAt) return '';
   const g = suggestFor(s, it); if (!g || (it.sets.length && it.sets.every(st => st.done))) return '';
-  const use = it.sets.length < g.sets || suggSets(it, g).some(st => st.pw !== g.next.w || st.pr !== g.next.r);
+  const last = lastSetsFor(it.exId, s.id), use = it.sets.length < g.sets || suggSets(it, g).some(st => { const r = aimReps(g, last, it.sets.indexOf(st)), dw = (st.pw || 0) - (g.next.w || 0);
+    /* not once you've gone past it: Use would only take you back down (a lighter day's target is meant to) */
+    return /^(easy|deload|reset|goal)$/.test(g.why) ? st.pw !== g.next.w || st.pr !== r : dw < -1e-6 || Math.abs(dw) < 1e-6 && (st.pr || 0) < r; });
   const fmt = x => bw && !x.w ? `${x.r} reps` : `${fmtW(x.w)}×${x.r}`;
   const why = [it.sets.length !== g.sets ? plural(g.sets, 'set') : '', WHY_SHORT[g.why]].filter(Boolean).join(' · ');
   return `<div class="sugg"><span class="sugg-t"><span class="lbl">Try</span> <b>${fmt(g.next)}</b><small>${why}</small></span>${use ? `<button class="chip" data-act="sugg-use" data-item="${it.id}">Use</button>` : ''}</div>`;
@@ -2555,33 +2554,21 @@ function transport(s) {
   if (editing(s)) return `<div class="transport ed-bar"><button class="tb" data-act="edit-discard" aria-label="Discard changes" title="Discard changes">${ICON.x}</button>${addExBtn}
   <div class="tlink"><b>${S.edit.orig ? 'Editing' : `Logging ${fmtDate(s.startedAt)}`}</b><span class="muted">Save to keep it</span></div>
   <button class="tfin" data-act="edit-save">Save</button></div>`;
-  const all = s.items.flatMap(i => i.sets), p = all.length ? all.filter(x => x.done).length / all.length : 0;
-  return `<div class="transport"><svg class="t-prog${p ? '' : ' none'}" aria-hidden="true"><rect data-p="${p.toFixed(4)}" width="100%" height="100%" rx="27" pathLength="1" style="stroke-dashoffset:${(1 - p).toFixed(4)}"/></svg>${addExBtn}
-  <div class="tsum" id="tsum" data-act="rest-tap"></div>
-  <span id="trest" hidden style="display:flex;gap:2px"><button class="tb" data-act="rest-add" data-d="-15" data-hold aria-label="15 seconds less">−15</button><button class="tb" data-act="rest-add" data-d="15" data-hold aria-label="15 seconds more">+15</button></span>
-  ${restFabHTML(s)}<button class="tfin" data-act="finish"><i></i>Finish</button></div>`;
+  return '';
 }
-/* the rest button sits in the bar, just before Finish, so it covers nothing on the page: a tap starts a rest of the
-   usual length, whether or not ticking starts one, and pours the button out into the rest card (openRestCard); held,
-   it offers a length for this rest */
+/* ---------- how long to rest ----------
+   Six lengths over the rest's dial: tapped on the dial while it runs, or on the timer button held */
 const restingIn = s => !!(S.rest && s && !s.endedAt && (!S.rest.sid || S.rest.sid === s.id));
-const restFabLabel = on => on ? 'Show the rest' : 'Start a rest';
-const restFabHTML = s => { const on = restingIn(s);
-  return `<button class="rest-fab${on ? ' on' : ''}${RC ? ' rc-open' : ''}" data-act="rest-fab" data-long aria-label="${restFabLabel(on)}" title="${restFabLabel(on)} · hold to choose how long">${ICON.watch}</button>`; };
-function restFabSet(b, on) {
-  if (!b || b.classList.contains('on') === on) return;
-  b.classList.toggle('on', on); b.setAttribute('aria-label', restFabLabel(on)); b.title = restFabLabel(on) + ' · hold to choose how long';
-}
 const REST_PICKS = [60, 90, 120, 150, 180, 300];
 let RP = null;
 function openRestPick(b) {
   const s = cur(); if (!s || s.endedAt || !b.isConnected || S.view !== 'session') return;
   closeRestPick();
-  const bar = b.closest('.transport').getBoundingClientRect(), r = b.getBoundingClientRect(), on = restingIn(s);
+  const bar = b.closest('.lv-pan').getBoundingClientRect(), r = b.getBoundingClientRect(), on = restingIn(s), W = Math.min(bar.width - 24, 366);
   const now = on ? Math.round(S.rest.len / 1000) : S.profile.rest;
   const p = document.createElement('div');
   p.className = 'rest-pick'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Rest length');
-  Object.assign(p.style, { left: bar.left + 'px', width: bar.width + 'px', bottom: (innerHeight - r.top + 10) + 'px' });
+  Object.assign(p.style, { left: bar.left + (bar.width - W) / 2 + 'px', width: W + 'px', bottom: (innerHeight - Math.max(r.top, 130) + 10) + 'px' });
   p.innerHTML = `<div class="rp-h">${on ? 'Make this rest' : 'Rest for'}</div><div class="rp-c">${REST_PICKS.map(v =>
     `<button class="chip${v === now ? ' on' : ''}" data-act="rest-pick" data-s="${v}" aria-pressed="${v === now}">${mmss(v * 1000).replace(/^0/, '')}</button>`).join('')}</div>`;
   document.body.append(p); RP = p; buzz(10);
@@ -2598,140 +2585,16 @@ function closeRestPick() {
   RP.remove(); RP = null;
 }
 /* it closes on a tap anywhere else, Escape, a scroll, or leaving the page */
-document.addEventListener('pointerdown', e => { if (RP && e.target instanceof Element && !RP.contains(e.target) && !e.target.closest('.rest-fab')) closeRestPick(); }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && RP) { e.stopPropagation(); closeRestPick(); $('.rest-fab')?.focus(); } }, true);
+document.addEventListener('pointerdown', e => { if (RP && e.target instanceof Element && !RP.contains(e.target) && !e.target.closest('.rest-fab,.lv-ring')) closeRestPick(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && RP) { e.stopPropagation(); closeRestPick(); $('.lv-ring,.rest-fab')?.focus({ preventScroll: true }); } }, true);
 addEventListener('scroll', () => closeRestPick(), { passive: true });
 addEventListener('popstate', () => closeRestPick());
-/* ---------- the rest card ----------
-   A tap pours the rest button out into a card over the bar, the way a liquid moves, turning to black glass on the way:
-   it runs out along the bar, rises up to the card's height a moment behind and settles, once, with no bounce; then
-   what's in it rises into view. Inside, a dial: a needle that goes round once in the rest, the marks behind it lit, and
-   the time left. Light comes up from the card's foot as the rest runs out. Over it the set that comes next; under it
-   −15, Skip and +15. Minimise (the ✕), a tap anywhere else, Escape, a scroll or leaving the page runs it backwards:
-   what's in it fades, the card sinks to the bar and draws back along it into the button. So does the rest ending, once
-   Go has shown. Reduce motion and lite mode: a plain fade. */
-let RC = null;
-const RC_LIQ = `<div class="rc-liq" aria-hidden="true"><i class="rc-blob"></i><i class="rc-ico">${ICON.watch}</i></div>`;
-/* the dial: 49 marks from 100° left of the top round to 100° right of it, a little wider than tall */
-const DIAL_N = 49, dialAt = (r, a) => { const q = a * Math.PI / 180; return `${(160 + r * Math.sin(q) * 1.08).toFixed(1)} ${(158 - r * Math.cos(q)).toFixed(1)}`; };
-const RC_FACE = `<i class="rc-glow"></i>
-  <div class="rc-info"><div class="rc-nx" data-rc="nx"></div><button class="rc-min" data-act="rest-min" aria-label="Minimise the rest timer" title="Minimise">${ICON.x}</button></div>
-  <div class="rc-ring"><svg viewBox="0 0 320 168" aria-hidden="true" focusable="false"><defs>
-    <radialGradient id="dl-w" gradientUnits="userSpaceOnUse" cx="160" cy="176" r="160"><stop offset=".3" stop-color="#201f22"/><stop offset=".72" stop-color="#101011"/><stop offset=".9" stop-color="#050505"/><stop offset="1" stop-color="#000"/></radialGradient>
-    <linearGradient id="dl-f" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#fff"/><stop offset=".98" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    <mask id="dl-m" maskUnits="userSpaceOnUse" x="-30" y="-10" width="380" height="178"><rect x="-30" y="-10" width="380" height="178" fill="url(#dl-f)"/></mask>
-    <linearGradient id="dl-r" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="300" y2="60"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".3" stop-color="#fff" stop-opacity=".62"/><stop offset=".62" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
-    <linearGradient id="dl-n" gradientUnits="userSpaceOnUse" x1="157" y1="0" x2="163" y2="0"><stop offset=".48" stop-color="#fff"/><stop offset=".52" stop-color="#a8a39c"/></linearGradient></defs>
-    <g mask="url(#dl-m)"><ellipse class="d-lip" cx="160" cy="158" rx="157" ry="147"/><ellipse class="d-well" cx="160" cy="158" rx="156.4" ry="146.4"/><ellipse class="d-in" cx="160" cy="160" rx="155" ry="145"/></g>
-    <g class="d-tk">${Array.from({ length: DIAL_N }, (_, i) => { const a = -100 + 200 * i / (DIAL_N - 1); return `<path class="tk" d="M${dialAt(128, a)}L${dialAt(139, a)}"/>`; }).join('')}</g>
-    <path class="nd nd-s" d="M158.4 76L160 20L161.6 76Z"/><path class="nd" d="M157.7 76L159.5 18.6Q160 17.4 160.5 18.6L162.3 76Q160 78 157.7 76Z"/></svg><b class="rc-t" role="timer"></b></div>
-  <div class="rc-btns"><button class="rc-b" data-act="rest-add" data-d="-15" data-v="rc" data-hold aria-label="15 seconds less">−15</button><button class="rc-b rc-skip" data-act="rest-skip">Skip</button><button class="rc-b" data-act="rest-add" data-d="15" data-v="rc" data-hold aria-label="15 seconds more">+15</button></div>`;
-/* the set after the rest: the next one not yet ticked of the exercise just ticked, else the first one in the session */
+/* the set that comes next, in words, for the bar over the dock */
 function nextSet(s) {
-  const all = []; s.items.forEach(it => it.sets.forEach((st, k) => all.push({ it, st, k })));
-  const j = all.findIndex(x => x.st.id === S.lastTick);
-  const x = (j >= 0 && all.slice(j + 1).find(y => y.it === all[j].it && !y.st.done)) || all.find(y => !y.st.done);
-  if (!x) return all.length ? '<b>All sets ticked</b><span>Finish when you’re done</span>' : '<b>No sets yet</b>';
-  const ex = exOf(x.it.exId), st = x.st, w = st.w ?? st.pw, r = st.r ?? st.pr;
-  const what = isCardio(ex) ? '' : ex?.kind === 'bw' ? (r ? plural(+r, 'rep') : '') : [w != null && w !== '' ? `${fmtW(+w)} ${unit()}` : '', r ? `× ${r}` : ''].filter(Boolean).join(' ');
-  return `<b>${esc(ex?.name || 'Set')}</b><span>set ${x.k + 1}${what ? ' · ' + what : ''}</span>`;
+  const x = lvNext(s); if (!x) return s.items.some(it => it.sets.length) ? '<b>All sets done</b><span>Finish when you’re ready</span>' : '<b>No sets yet</b>';
+  const ex = exOf(x.it.exId), what = lvWords(ex, x.st);
+  return `<b>${esc(ex?.name || 'Set')}</b><span>${isCardio(ex) ? '' : `${x.wu ? 'warm-up' : 'set'} ${x.i + 1}`}${/^No /.test(what) || isCardio(ex) ? '' : ' · ' + what}</span>`;
 }
-/* what the card shows, every second; `still` sets the dial without the one-second glide */
-function restCardTick(now = Date.now(), still) {
-  const r = S.rest, c = RC?.el, s = cur(); if (!r || !c || !s) return;
-  /* p: how much of the rest is gone, 0 to 1 */
-  const left = r.end - now, p = Math.min(1, Math.max(0, 1 - left / r.len)), t = left > 0 ? mmss(left).replace(/^0/, '') : 'Go', $c = q => c.querySelector(q), T = $c('.rc-t'), nx = nextSet(s);
-  if (T._v !== t) { T._v = t; T.setAttribute('aria-label', t); T.classList.toggle('w5', t.length > 4); T.innerHTML = [...t].map(x => `<i${x === ':' ? ' class="c"' : ''}>${x}</i>`).join(''); }
-  const n = $c('[data-rc="nx"]'); if (n._v !== nx) { n._v = nx; n.innerHTML = nx; }
-  c.classList.toggle('go', left <= 0);
-  if (still) c.classList.add('still');
-  c.style.setProperty('--p', p.toFixed(2)); $c('.rc-glow').style.opacity = (.12 + .88 * p ** 1.3).toFixed(3);
-  for (const d of c.querySelectorAll('.nd')) d.style.transform = `rotate(${(-100 + 200 * p).toFixed(2)}deg)`;
-  c.querySelectorAll('.tk').forEach((k, i) => k.classList.toggle('on', i / (DIAL_N - 1) <= p));
-  if (still) { void c.offsetWidth; c.classList.remove('still'); }
-}
-const rcVar = (el, v) => getComputedStyle(el).getPropertyValue(v).trim();
-/* the liquid's shape, as keyframes: [width, height, corner radius, offset, easing], sized from the card's
-   bottom-right corner, where the button sits */
-const rcPx = n => Math.round(n) + 'px';
-const rcBody = (el, ks, o) => el.animate(ks.map(([w, h, r, offset, easing, x = 0, y = 0]) => ({ width: rcPx(w), height: rcPx(h), borderRadius: rcPx(r), right: rcPx(x), bottom: rcPx(y), offset, ...(easing ? { easing } : {}) })), { fill: 'both', ...o });
-/* what's in the card, in the order it rises into view */
-const rcParts = c => [...c.querySelectorAll('.rc-ring,.rc-info,.rc-btns')].sort(a => a.matches('.rc-ring') ? -1 : 0);
-/* the card's liquid e of the way from the button (f: its size, as wide as tall, dx in from the card's right edge and
-   dy up from its bottom) to the card (w by h), at each step of the panels' spring (liquid.js), so it settles without
-   going past: its width is ahead of its height (so it runs along the bar first, and going back, sinks to the bar
-   first) */
-const rcFlow = (f, w, h, n, xs, dx = 0, dy = 0) => xs.map((e, i) => {
-  const ew = e ** .7, eh = e ** 1.5;
-  return [f + (w - f) * ew, f + (h - f) * eh, f / 2 + (28 - f / 2) * eh, i / n, undefined, dx * (1 - ew), dy * (1 - eh)];
-});
-function openRestCard(fab) {
-  const s = cur(); if (RC || !s || !restingIn(s) || !fab?.isConnected || S.view !== 'session') return;
-  closeRestPick();
-  /* the button's own box, not its pressed size: its centre stays put as it shrinks under a finger. The card covers
-     the bar, edge to edge, and rises from it; the button is dx in from its right edge and dy up from its bottom */
-  const bar = fab.closest('.transport').getBoundingClientRect(), f = fab.getBoundingClientRect(), F = fab.offsetWidth || f.width;
-  const R0 = (f.left + f.right) / 2 + F / 2, B0 = (f.top + f.bottom) / 2 + F / 2, k = Math.min(1, f.width / F), W = Math.round(bar.width);
-  const dx = Math.max(0, Math.round(bar.right - R0)), dy = Math.max(0, Math.round(bar.bottom - B0));
-  const c = document.createElement('div');
-  c.className = 'rest-card flow'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'Rest timer'); c.tabIndex = -1;
-  Object.assign(c.style, { right: innerWidth - bar.right + 'px', bottom: innerHeight - bar.bottom + 'px', width: W + 'px' });
-  c.innerHTML = `${RC_LIQ}<div class="rc-face">${RC_FACE}</div>`;
-  Object.assign(c.querySelector('.rc-ico').style, { right: dx + 'px', bottom: dy + 'px' });
-  document.body.append(c);
-  RC = { el: c, anims: [], dx, dy }; fab.classList.add('rc-open');
-  restCardTick(Date.now(), true); buzz(10);
-  c.focus({ preventScroll: true });
-  if (calm()) { c.classList.remove('flow'); c.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }); return; }
-  const H = c.offsetHeight, P = 560, $c = q => c.querySelector(q), blob = $c('.rc-blob');
-  const sh = [getComputedStyle(fab).boxShadow, getComputedStyle($c('.rc-face')).boxShadow], { xs, n } = settle(P);
-  RC.anims = [
-    /* pour: from the button as the finger left it, it runs left along the bar and rises to the card a moment behind */
-    rcBody(blob, rcFlow(F * k, W, H, n, xs, dx + F * (1 - k) / 2, dy + F * (1 - k) / 2), { duration: P }),
-    /* it turns from the button's colour to the card's black glass as it goes */
-    $c('.rc-liq').animate([{ '--liq': rcVar(c, '--accent') }, { '--liq': rcVar(c, '--rc-bg'), offset: .7 }, { '--liq': rcVar(c, '--rc-bg') }], { duration: P, fill: 'both' }),
-    /* its shadow deepens from the button's to the card's as it grows */
-    blob.animate([{ boxShadow: sh[0] }, { boxShadow: sh[1], offset: .5 }, { boxShadow: sh[1] }], { duration: P, easing: 'ease-out', fill: 'both' }),
-    /* the button's icon melts into the liquid as it squashes */
-    $c('.rc-ico').animate([{ opacity: 1, transform: `scale(${k})` }, { opacity: 0, transform: 'scale(.55)' }], { duration: 150, easing: 'ease-in', fill: 'forwards' }),
-    /* the card, the same colour by then, takes over from the settled liquid; what's in it rises into view, the dial
-       first, swelling up to size */
-    $c('.rc-face').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 110, delay: P * .74, fill: 'backwards' }),
-    ...rcParts(c).map((el, i) => el.animate([{ opacity: 0, transform: i ? 'translateY(6px)' : 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: P * .74 + i * 50, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' })),
-    /* the needle comes round from the start to where the rest is */
-    ...[...c.querySelectorAll('.nd')].map(d => d.animate([{ transform: 'rotate(-100deg)' }, { transform: d.style.transform }], { duration: 900, delay: P * .76, easing: 'cubic-bezier(.3,.8,.2,1)', fill: 'backwards' }))
-  ];
-  RC.anims[RC.anims.length - 1].finished.then(() => { if (RC?.el === c && !RC.closing) c.classList.remove('flow'); }, () => {});
-}
-/* back into the button, the opening run backwards: what's in the card sinks away, the card gives way to the liquid
-   under it, which sinks to the bar and draws back along it into the button, landing there and staying, the button's
-   icon welling back up in it and its shadow back to the button's. While a rest runs it
-   stays the lit button's colour; with none, it turns the plain glass button's as it goes */
-function closeRestCard(instant) {
-  if (!RC || RC.closing) return; const R = RC; R.closing = true;
-  const c = R.el, done = () => { c.remove(); if (RC === R) RC = null; const b = $('.rest-fab'); if (b) b.classList.remove('rc-open'); };
-  R.anims.forEach(a => { try { a.finish(); } catch { /* already done */ } });
-  if (instant || !c.isConnected) return done();
-  if (calm()) { c.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.94)' }], { duration: 160, easing: 'ease-in', fill: 'forwards' }).onfinish = done; return; }
-  const lit = restingIn(cur()), W = c.offsetWidth, H = c.offsetHeight, F = $('.rest-fab')?.offsetWidth || 52, $c = q => c.querySelector(q), blob = $c('.rc-blob');
-  const FO = 140, PU = 480, fab = $('.rest-fab'), sh = [fab ? getComputedStyle(fab).boxShadow : 'none', getComputedStyle($c('.rc-face')).boxShadow];
-  if (!lit) c.classList.add('rc-dry');
-  c.classList.add('flow');
-  rcParts(c).forEach((el, i) => el.animate([{ opacity: 1 }, { opacity: 0, transform: i ? 'translateY(4px)' : 'scale(.94)' }], { duration: FO, easing: 'ease-in', fill: 'forwards' }));
-  $c('.rc-face').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 60, delay: FO - 30, fill: 'forwards' });
-  const { xs, n } = settle(PU);
-  rcBody(blob, rcFlow(F, W, H, n, xs.map(d => 1 - d), fab ? R.dx : 0, fab ? R.dy : 0), { duration: PU, delay: FO });
-  blob.animate([{ boxShadow: sh[1] }, { boxShadow: sh[1], offset: .3 }, { boxShadow: sh[0] }], { duration: PU, delay: FO, easing: 'ease-in-out', fill: 'both' });
-  $c('.rc-ico').animate([{ opacity: 0, transform: 'scale(.55)' }, { opacity: 0, transform: 'scale(.55)', offset: .55, easing: 'cubic-bezier(.2,.8,.3,1)' }, { opacity: 1, transform: 'none' }], { duration: PU, delay: FO, fill: 'both' });
-  const last = $c('.rc-liq').animate([{ '--liq': rcVar(c, '--rc-bg') }, { '--liq': rcVar(c, '--rc-bg'), offset: .4 }, { '--liq': rcVar(c, lit ? '--accent' : '--surface') }], { duration: FO + PU, fill: 'forwards' });
-  last.onfinish = done;
-}
-/* it goes back on a tap anywhere else, Escape (to the button), a scroll, a resize or leaving the page */
-document.addEventListener('pointerdown', e => { if (RC && e.target instanceof Element && !RC.el.contains(e.target)) closeRestCard(); }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && RC && !RC.closing) { e.stopPropagation(); closeRestCard(); $('.rest-fab')?.focus({ preventScroll: true }); } }, true);
-addEventListener('scroll', () => closeRestCard(), { passive: true });
-addEventListener('resize', () => closeRestCard(true));
-addEventListener('popstate', () => closeRestCard(true));
 function previewGroup(s, ids) { const m = []; s.items.forEach((it, ii) => it.sets.forEach((st, si) => { if (ids.includes(st.id)) m.push({ it, st, ii, si }); })); m.sort((a, b) => a.ii - b.ii || a.si - b.si); return classify(m); }
 /* typing a weight or reps saves at once; the numbers worked out from it (intensity, records) follow when typing pauses */
 let liveT = 0;
@@ -2761,7 +2624,311 @@ function liveRefresh() {
       const pb = $(`[data-cprb="${st.id}"]`); if (pb) { const evs = S.A.cr.bySet.get(st.id), h = evs ? cprText(evs, ex) : '';
         if (pb.innerHTML !== h) { const was = pb.hidden; pb.innerHTML = h; pb.hidden = !evs; if (evs && was) { pb.classList.remove('pop'); void pb.offsetWidth; pb.classList.add('pop'); buzz(14); } } }
     } }
-  tick();
+  lvPatch(); tick();
+}
+
+/* ---------- the live session ----------
+   A session being lifted is a list of exercises with one open. The open one shows a bar for each set, sunk into its
+   card: grey as far as last time, white as far as today, and what today beat it by in the theme's own red. The others
+   are one line each. The panel at the thumb (.lv-pan) holds the set in hand: its weight and reps, and Log. Once a set
+   is logged it shows the rest and asks how many reps were left; at the end it says so, and Finish.
+   One rule for every slide (ui/live.js): right logs, left deletes; everything a slide does has a button or a menu too.
+
+   A set not logged yet only ever holds hints (pw, pr; for cardio pt, pd): what is dialled in the panel is a hint until
+   Log makes it the set's numbers (w, r), so nothing counts before it was lifted. A finished session, one being edited
+   and sets being linked keep the full table (exCard). */
+const liveOn = s => !!s && !s.endedAt && !S.link && !editing(s);
+const lvOn = st => !!st.done;
+const lvW = st => st.w ?? st.pw, lvR = st => st.r ?? st.pr, lvT = st => st.t ?? st.pt, lvD = st => st.d ?? st.pd;
+const lvDone = it => it.sets.length > 0 && it.sets.every(lvOn);
+/* an exercise's sets in the order they're done: warm-ups, then the working ones */
+const lvSets = it => [...(it.wu || []).map((st, i) => ({ it, st, i, wu: true })), ...it.sets.map((st, i) => ({ it, st, i }))];
+/* its first set still to do; warm-ups are over once a working set is logged */
+const lvOpen = it => { const go = it.sets.some(lvOn); return lvSets(it).find(x => !lvOn(x.st) && !(x.wu && go)) || null; };
+/* the set after the one just logged: the rest of its group, then the round's first exercise again, then the rest of the
+   exercise, the ones after it and the ones before */
+function lvNext(s) {
+  const f = S.lastTick && findSet(s, S.lastTick); let from = f ? s.items.indexOf(f.it) : 0;
+  if (f && f.st.g) { const g = groupsOf(s).find(x => x.g === f.st.g);
+    if (g) { const k = g.m.findIndex(x => x.st === f.st), x = g.m.slice(k + 1).find(y => !lvOn(y.st)) || g.m.find(y => !lvOn(y.st)); if (x) return { it: x.it, st: x.st, i: x.si, g: true };
+      const a = s.items.indexOf(g.m[0].it); if (lvOpen(s.items[a])) from = a; } }
+  for (let k = 0; k < s.items.length; k++) { const x = lvOpen(s.items[(from + k) % s.items.length]); if (x) return x; }
+  return null;
+}
+/* where the session is: item, the exercise that's open (null: none); set, the one in the panel; peek, it was picked by
+   hand; after, the set just logged, asked about with no rest running; low, the panel's lowered; touch, sets whose
+   numbers were changed and not logged; see, scroll to it at the next drawing */
+let lvMoveT = 0, LG = null, ND = null;
+function lvState(s) {
+  let v = S.lv; if (!v || v.sid !== s.id) { clearTimeout(lvMoveT); v = S.lv = { sid: s.id, item: undefined, set: null, peek: false, after: null, low: false, touch: new Set(), carry: null, see: true, at: -1e3 }; }
+  const n = lvNext(s), has = id => id && findSet(s, id);
+  if (v.after && !has(v.after)) v.after = null;
+  if (v.set && !has(v.set)) { v.set = null; v.peek = false; }
+  /* logged somewhere else (another device): on to the next */
+  if (v.set && !v.peek && lvOn(has(v.set).st)) v.set = null;
+  if (!v.set && !v.peek) { v.set = n ? n.st.id : null; if (n && v.item === undefined) v.item = n.it.id; }
+  if (v.item && !s.items.some(x => x.id === v.item)) v.item = n ? n.it.id : null;
+  if (v.item === undefined) v.item = null;
+  return v;
+}
+/* what the panel shows */
+function lvMode(s, v) {
+  if (!s.items.length) return 'none';
+  if (v.peek) return v.set ? 'set' : 'empty';
+  if (restingIn(s) || v.after) return 'rest';
+  return v.set ? 'set' : lvNext(s) ? 'set' : s.items.some(it => it.sets.length) ? 'end' : 'empty';
+}
+const lvWide = matchMedia('(min-width:60rem)'), lvLow = v => v.low && !lvWide.matches;
+/* the panel is beside the list, not over it: a computer, or a phone held sideways */
+const lvBeside = () => lvWide.matches || matchMedia('(max-height:30rem) and (min-width:40rem)').matches;
+/* a set in words: 90 kg × 7 · 12 reps · +10 kg × 8 · 32:15 · 5 km */
+function lvWords(ex, st) {
+  if (isCardio(ex)) { const { du } = cMeasure(ex), t = lvT(st), d = lvD(st); return [t > 0 ? fmtDur(t) : '', d > 0 ? `${fmtDist(d, du)} ${du}` : ''].filter(Boolean).join(' · ') || 'No time yet'; }
+  const w = lvW(st), r = +lvR(st) || 0, bw = ex?.kind === 'bw', wt = w != null && (+w > 0 || (!bw && r > 0 && st.w != null)) ? `${bw ? '+' : ''}${fmtW(+w)} ${unit()}` : '';
+  return wt && r ? `${wt} × ${r}` : wt || (r ? plural(r, 'rep') : 'No numbers yet');
+}
+/* a set beside the same one last time: how it compares, short (the bar) and in words (the panel) */
+const lvEst = (w, r, ex) => (loadOf({ w }, ex) || 1) * (1 + r / 30);
+function lvRace(s, it, st, i, last) {
+  const ex = exOf(it.exId), w = +lvW(st) || 0, r = +lvR(st) || 0, l = last && last[i], on = lvOn(st);
+  const base = S.A.rec?.before.has(s.id + ':' + it.exId), known = ex?.kind === 'bw' || w > 0;
+  const rec = r > 0 && !suspects().has(st.id) && (on ? !!S.A.rec?.bySet.has(st.id) : !!(base && known && prKind(S.A.rec.ex.get(it.exId), w, r)));
+  if (!l) return { rec, up: rec, t: last ? 'Extra' : '', say: rec ? 'A new record' : last ? 'One more set than last time' : 'First time' };
+  const lw = +l.w || 0, lr = +l.r, dw = Math.abs(w - lw) < .01 ? 0 : w - lw, dr = r - lr, by = dw ? `${fmtW(Math.abs(dw))} ${unit()}` : plural(Math.abs(dr), 'rep');
+  if (!r) return { l, rec: false, up: false, t: '', say: '' };
+  const more = (dw || dr) > 0, up = lvEst(w, r, ex) > lvEst(lw, lr, ex) + .01;
+  return { l, rec, up: up || rec, t: dw || dr ? `${more ? '+' : '−'}${by}` : 'Same', say: rec ? 'A new record' : !dw && !dr ? 'Same as last time' : up ? `Beats last time by ${by}` : `${by} ${more ? 'heavier' : 'less'} than last time` };
+}
+const lvBetter = (s, it, last = lastSetsFor(it.exId, s.id)) => isCardio(exOf(it.exId)) ? 0 : it.sets.filter((st, i) => lvOn(st) && lvRace(s, it, st, i, last).up).length;
+/* how far each bar reaches, in %: [last time, today past last time, today] */
+function lvWidths(s, it, last) {
+  const ex = exOf(it.exId), c = isCardio(ex), lb = c ? lastBoutFor(it.exId, s.id) : null;
+  const V = it.sets.map((st, i) => { const l = last && last[i], r = +lvR(st) || 0; return c ? [+lvT(st) || 0, +lb?.t || 0] : [r ? lvEst(+lvW(st) || 0, r, ex) : 0, l ? lvEst(+l.w || 0, +l.r, ex) : 0]; });
+  const all = V.flat().filter(Boolean), hi = Math.max(...all, 0), lo = Math.min(...all, hi) * .95, W = v => v ? 45 + (v - lo) / (hi - lo || 1) * 17 : 0;
+  return V.map(([v, l], i) => { const on = lvOn(it.sets[i]); return [W(l), on && l && v > l * 1.0002 ? W(v) : 0, on ? W(l ? Math.min(v, l) : v) : 0]; });
+}
+const lvX = p => `translateX(${(p - 100).toFixed(2)}%)`;
+/* the end of a bar: last time until it's logged, then how it compares and how many reps were left */
+function lvEnd(s, x, race) {
+  const { it, st, wu } = x, ex = exOf(it.exId), on = lvOn(st); if (wu) return 'Warm-up';
+  if (isCardio(ex)) { const { how } = cMeasure(ex), lb = !on && lastBoutFor(it.exId, s.id), ev = on && S.A.cr?.bySet.get(st.id);
+    return on ? ev ? CARDIO_LABEL[ev[0].kind] : fmtPace(pace(st.t, st.d, how, unit())) : lb ? `Last ${fmtDur(lb.t)}` : ''; }
+  if (!on) return race.l ? `Last ${lastTxt(race.l, ex?.kind === 'bw').replace('×', ' × ')}` : '';
+  return [race.rec ? 'Record' : race.t, st.rir != null ? `${rirText(st.rir)} left` : ''].filter(Boolean).join(' · ');
+}
+const lvName = (x, low) => { const c = isCardio(exOf(x.it.exId)), t = x.wu ? 'Warm-up' : c ? x.it.sets.length > 1 ? `Bout ${x.i + 1}` : 'It' : `Set ${x.i + 1}`; return low ? t[0].toLowerCase() + t.slice(1) : t; };
+function lvBars(s, it, v, mode, gmap) {
+  const ex = exOf(it.exId), last = isCardio(ex) ? null : lastSetsFor(it.exId, s.id), W = lvWidths(s, it, last), all = lvSets(it);
+  return all.map((x, k) => {
+    const { st, wu, i } = x, on = lvOn(st), race = wu || isCardio(ex) ? { up: false } : lvRace(s, it, st, i, last), w = wu ? [0, 0, on ? 100 : 0] : W[i], g = gmap.get(st.id), z = lvEnd(s, x, race);
+    const now = st.id === v.set && mode === 'set', sx = !wu && suspects().get(st.id);
+    return `<div class="lv-s" data-set="${st.id}" style="--k:${k}"><span class="lv-x" aria-hidden="true">${ICON.trash}</span><button class="lv-b${wu ? ' wu' : ''}${on ? ' ok' : ''}${on && race.up ? ' up' : ''}${now ? ' now' : ''}" data-act="lv-set" data-set="${st.id}" aria-label="${wu ? `Warm-up ${i + 1}` : isCardio(ex) ? 'This bout' : `Set ${i + 1}`}${g ? `, ${g.type.toLowerCase()} ${g.letter}` : ''}: ${esc(lvWords(ex, st))}${z ? `, ${esc(z)}` : ''}${on ? ', logged' : ''}"${now ? ' aria-current="step"' : ''}><i class="g" style="transform:${lvX(w[0])}"></i><i class="m" style="transform:${lvX(w[1])}"></i><i class="f" style="transform:${lvX(w[2])}"></i><span class="n">${on ? ICON.check : wu ? 'W' : isCardio(ex) ? ICON.watch : i + 1}${g ? `<em class="gt">${g.ab}·${g.letter}</em>` : ''}</span><span class="a">${esc(lvWords(ex, st))}</span><span class="z">${esc(z)}</span></button>${sx ? `<span class="set-sus" data-sus="${st.id}" role="status">${susInner(sx, st)}</span>` : ''}${mode === 'rest' && st.id === S.lastTick ? '' : rirAsk(st, i, it) + (wu ? '' : rirTip(st, it))}</div>`;
+  }).join('');
+}
+/* what cardio can track besides its time and distance: how hard it was, heart rate, calories */
+function lvMore(it, ex) {
+  const m = itemMetrics(it), st = it.sets.find(x => !lvOn(x)) || it.sets[0]; if (!st) return '';
+  const tile = (f, label, val, u) => `<label class="cx-t"><span class="lbl">${label}</span><span class="cx-v"><input data-f="${f}" data-set="${st.id}" inputmode="numeric" enterkeyhint="next" value="${val ?? ''}" placeholder="–" aria-label="${label}" autocomplete="off"><i>${u}</i></span></label>`;
+  return `<div class="lv-more">${m.includes('hr') || m.includes('kc') ? `<div class="cx-g">${m.includes('hr') ? tile('chr', 'Avg HR', st.hr, 'bpm') : ''}${m.includes('kc') ? tile('ckc', 'Calories', st.kc, 'kcal') : ''}</div>` : ''}
+  ${m.includes('e') ? `<div class="bout-f">${effBar(st)}</div>` : ''}
+  <div class="cx-m" role="group" aria-label="What to track"><span class="lbl">Track</span>${METRICS.map(([k, l]) => `<button class="chip${m.includes(k) ? ' on' : ''}" data-act="c-m" data-item="${it.id}" data-k="${k}" aria-pressed="${m.includes(k)}">${l}</button>`).join('')}</div></div>`;
+}
+/* the exercise that's open */
+function lvCard(s, it, v, mode, gmap) {
+  const ex = exOf(it.exId) || { name: 'Deleted exercise', muscle: '', kind: 'w' }, c = isCardio(ex);
+  return `<section class="lv-c" aria-label="${esc(ex.name)}"><div class="lv-ch"><button class="nm" data-act="open-ex" data-id="${esc(it.exId)}"><h2>${esc(ex.name)}</h2></button><button class="iconbtn" data-act="item-menu" data-item="${it.id}" aria-label="Exercise options">${ICON.dots}</button></div>
+  ${tagLine(ex, it)}${noteLine(ex)}${c ? '' : suggLine(it, ex.kind === 'bw')}${lvBars(s, it, v, mode, gmap)}${c ? lvMore(it, ex) : ''}${lvHint() && it.sets.length ? `<p class="lv-tip" aria-hidden="true"><span>${ICON.back}Slide to delete</span><span>Slide to log${ICON.back}</span></p>` : ''}</section>`;
+}
+/* the others, one line each: what's to come, how far it got, or how it went */
+function lvTile(s, it, gmap) {
+  const ex = exOf(it.exId), n = it.sets.length, k = it.sets.filter(lvOn).length, d = lvDone(it), b = d ? lvBetter(s, it) : 0, c = isCardio(ex), g = it.sets.map(st => gmap.get(st.id)).find(Boolean);
+  const w = it.sets.map(lvW).find(x => +x > 0), t = c ? lvWords(ex, it.sets.at(-1) || {}) : d ? b ? `${b} of ${n} better` : `${plural(n, 'set')} done` : k ? `${k} of ${n} sets` : n ? `${plural(n, 'set')}${w ? ` · ${ex?.kind === 'bw' ? '+' : ''}${fmtW(+w)} ${unit()}` : ''}` : 'No sets yet';
+  return `<span class="lv-x" aria-hidden="true">${ICON.trash}</span><button class="lv-t${d ? ' done' : ''}" data-act="lv-open" data-item="${it.id}"><i class="f" style="transform:${lvX(0)}"></i>${d ? `<span class="tk">${ICON.check}</span>` : ''}<b>${esc(ex?.name || 'Deleted exercise')}</b>${g && !d ? `<em class="gt">${g.ab}·${g.letter}</em>` : ''}<span class="t${b ? ' up' : ''}">${c && !d && !(it.sets.some(st => lvT(st) > 0)) ? 'Cardio' : esc(t)}</span></button>`;
+}
+/* ---------- the panel ---------- */
+const lvCh = t => { t = String(t); return `${Math.max(1, t.replace(/[.:]/g, '').length + (t.match(/[.:]/g) || []).length * .5) + .15}ch`; };
+/* a field as wide as its number; a long one (1:05:00) is set smaller, so it fits */
+const lvFit = t => `width:${lvCh(t)}${String(t).length > 5 ? ';font-size:1.7rem' : ''}`;
+/* the ruler under a number: it goes along under the finger (ui/dial.js moves .rk) */
+const RULER = `<svg class="rl" viewBox="0 0 110 11" aria-hidden="true"><g class="rk">${Array.from({ length: 13 }, (_, i) => i === 6 ? '' : `<path d="M${i * 10 - 5} 3.5V9"/>`).join('')}</g><path class="rm" d="M55 1.5V9.5"/></svg>`;
+const lvField = { w: st => { const w = lvW(st); return w == null ? '' : String(Math.round(toU(+w) * 100) / 100); }, r: st => lvR(st) ?? '', ct: st => fmtDur(lvT(st)), cd: (st, ex) => fmtDist(lvD(st), cMeasure(ex).du) };
+function lvDial(x, f, u, n) {
+  const ex = exOf(x.it.exId), val = lvField[f](x.st, ex), key = d => `<button data-act="lv-adj" data-k="${f}" data-d="${d}" data-hold aria-label="${d < 0 ? 'Less' : 'More'} ${n}">${d < 0 ? '<svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>' : ICON.plus}</button>`;
+  return `<div class="lv-dl"><label class="lv-n"><span><input data-f="${f}" data-set="${x.st.id}" style="${lvFit(val === '' ? '0' : val)}" inputmode="${f === 'r' ? 'numeric' : 'decimal'}" enterkeyhint="${f === 'r' || f === 'cd' ? 'done' : 'next'}" value="${val}" placeholder="0" aria-label="${n[0].toUpperCase() + n.slice(1)}" autocomplete="off"><small>${u}</small></span>${RULER}</label>${key(-1)}${key(1)}</div>`;
+}
+/* the rest: 48 marks that go out one by one, the time left in the middle. Tapped, it offers another length */
+const LV_TK = 48;
+const lvRing = s => { const r = S.rest, on = restingIn(s), left = on ? r.end - Date.now() : 0, k = on ? Math.ceil(Math.max(0, left) / r.len * LV_TK) : 0;
+  return `<button class="lv-ring" data-act="${on ? 'rest-len' : 'rest-fab'}" aria-label="${on ? 'Rest. Change its length' : 'Start a rest'}"><svg viewBox="0 0 134 134" aria-hidden="true">${Array.from({ length: LV_TK }, (_, i) => `<rect x="65.7" y="8" width="2.6" height="10.5" rx="1.3" transform="rotate(${i * 360 / LV_TK} 67 67)"${i < k ? ' class="on"' : ''}/>`).join('')}</svg><span><small>Rest</small><b data-rt${on ? ' role="timer"' : ''}>${on ? lvTime(left) : mmss(S.profile.rest * 1000).replace(/^0/, '')}</b></span></button>`; };
+const lvTime = left => left > 0 ? mmss(left).replace(/^0/, '') : 'Go';
+/* one line of advice for the next set, from the reps that were left in the last */
+function lvTip(s, f) {
+  if (f.st.rir == null || !f.it.sets.some(x => !lvOn(x))) return '';
+  const bw = exOf(f.it.exId)?.kind === 'bw', step = `${loadStep()} ${unit()}`, v = f.st.rir;
+  return v === 0 ? bw ? 'Aim for a rep less' : `Try ${step} less next` : v <= 2 ? 'Right on target' : bw ? 'Try a few more reps' : `Try ${step} more next`;
+}
+function lvPanel(s, v, mode) {
+  const low = lvLow(v), n = lvNext(s), grab = `<button class="lv-grab" data-act="lv-low" aria-label="${low ? 'Open' : 'Lower'} the panel" aria-expanded="${!low}"></button>`;
+  /* what comes next, from where you are: the set's number, or the exercise when it's another one */
+  const to = (x, it) => x.it === it && !isCardio(exOf(x.it.exId)) ? lvName(x, true) : esc(exOf(x.it.exId)?.name || 'next');
+  if (mode === 'none' || mode === 'empty') { const it = mode === 'empty' && s.items.find(x => x.id === v.item) || s.items[0], t = it ? 'No sets yet' : 'Nothing here yet', act = it ? `data-act="add-set" data-item="${it.id}"` : 'data-act="add-ex"', b = it ? 'Add a set' : 'Add exercise';
+    return low ? `${grab}<div class="lv-lo"><button data-act="lv-low"><b>${t}</b></button><button class="lv-go" ${act}>${b}</button></div>` : `${grab}<div class="lv-end"><b>${t}</b><p>${it ? 'Add one to log it' : 'Add an exercise to begin'}</p></div><button class="lv-go" ${act}>${b}</button>`; }
+  if (mode === 'rest') {
+    const a = S.lastTick && findSet(s, S.lastTick), go = n ? `Start ${to(n, a ? a.it : s.items.find(x => x.id === v.item))}` : 'Wrap up', skip = `<button class="lv-go" data-act="lv-next"><span>${go}</span></button>`;
+    if (low) return `${grab}<div class="lv-lo"><button data-act="lv-low"><small>Rest</small><b data-rt>${restingIn(s) ? lvTime(S.rest.end - Date.now()) : 'Done'}</b></button>${skip}</div>`;
+    const ask = a && lvOn(a.st) && !a.wu && !isCardio(exOf(a.it.exId)), prev = ask && lastSetsFor(a.it.exId, s.id), was = prev && prev[a.i] ? prev[a.i].rir : null, tip = ask && lvTip(s, a);
+    const q = ask ? `<p>Reps left in you?</p><div class="lv-rir" role="group" aria-label="Reps left in the tank">${[0, 1, 2, 3, 4].map(k => `<button class="${a.st.rir === k ? 'on' : ''}${was === k ? ' was' : ''}" data-act="rir" data-set="${a.st.id}" data-v="${k}" aria-pressed="${a.st.rir === k}" aria-label="${k === 0 ? 'None, all out' : `${rirText(k)} more`}${was === k ? ', same as last time' : ''}">${rirText(k)}</button>`).join('')}</div><div class="lv-ends${tip ? ' tip' : ''}"${tip ? ' role="status"' : ''}>${tip ? `<span>${tip}</span>` : '<span>All out</span><span>Easy</span>'}</div>`
+      : n ? `<p>Up next</p><div class="lv-up"><b>${esc(exOf(n.it.exId)?.name || 'Next')}</b><span>${esc(lvWords(exOf(n.it.exId), n.st))}</span></div>` : '';
+    const adj = restingIn(s) ? `<div class="lv-adj">${[-15, 15].map(d => `<button data-act="rest-add" data-d="${d}" data-hold aria-label="15 seconds ${d < 0 ? 'less' : 'more'}">${d < 0 ? '−' : '+'}15 s</button>`).join('')}</div>` : '';
+    return `${grab}<div class="lv-rest">${lvRing(s)}<div class="lv-rr">${q}${adj}</div></div>${ask && lvDone(a.it) ? `<div class="lv-two"><button class="lv-pill" data-act="add-set" data-item="${a.it.id}">+ Set</button>${skip}</div>` : skip}`;
+  }
+  if (mode === 'end') {
+    const a = S.A.sess.get(s.id), c = s.items.reduce((t, it) => t + it.sets.length, 0), b = s.items.reduce((t, it) => t + lvBetter(s, it), 0), fin = '<button class="lv-go" data-act="finish">Finish</button>';
+    if (low) return `${grab}<div class="lv-lo"><button data-act="lv-low"><b>All done</b></button>${fin}</div>`;
+    return `${grab}<div class="lv-end"><b>${c === 1 ? 'That’s it done' : `All ${c} sets done`}</b><p>${b ? `<em>${plural(b, 'set')} better</em> than last time` : a?.vol ? `${fmtVol(a.vol)} lifted` : a?.ct ? `${fmtMin(a.ct)} of cardio` : ''}</p></div>${fin}`;
+  }
+  const x = findSet(s, v.set), ex = exOf(x.it.exId), c = isCardio(ex), on = lvOn(x.st), nm = lvName(x), of = x.wu ? x.it.wu.length : x.it.sets.length, title = c ? esc(ex.name) : of > 1 ? `${nm}${x.wu ? ` ${x.i + 1}` : ''} of ${of}` : nm;
+  const resting = restingIn(s), back = resting ? 'Back to rest' : n && n.st !== x.st ? `Back to ${to(n, x.it)}` : 'Done';
+  const log = `<button class="lv-go" data-act="done" data-set="${x.st.id}">${ICON.check}<span>Log ${low ? '' : lvName(x, true)}</span></button>`;
+  if (low) return `${grab}<div class="lv-lo"><button data-act="lv-low"><small>${title}</small><b data-lw>${esc(lvWords(ex, x.st))}</b></button>${on ? '<button class="lv-go" data-act="lv-next">Back</button>' : log}</div>`;
+  const dials = c ? lvDial(x, 'ct', 'min', 'time') + (itemMetrics(x.it).includes('d') ? lvDial(x, 'cd', cMeasure(ex).du, 'distance') : '') : lvDial(x, 'w', (ex?.kind === 'bw' ? '+' : '') + unit(), ex?.kind === 'bw' ? 'added weight' : 'weight') + lvDial(x, 'r', 'reps', 'reps');
+  const say = lvSay(s, x), fab = resting || !S.profile.restOn ? `<button class="rest-fab${resting ? ' on' : ''}" data-act="rest-fab" data-long aria-label="${resting ? 'Show the rest' : 'Start a rest'}">${resting ? `<b data-rt>${lvTime(S.rest.end - Date.now())}</b>` : ICON.watch}</button>` : '';
+  return `${grab}<div class="lv-pt"><h2>${on ? `Edit ${c ? 'it' : lvName(x, true)}` : title}</h2><span id="lv-v" class="${say[1]}">${say[0]}</span></div><div class="lv-dials">${dials}</div>
+  ${on ? `<div class="lv-two"><button class="lv-pill" data-act="done" data-set="${x.st.id}">Undo</button><button class="lv-go" data-act="lv-next"><span>${back}</span></button></div>` : fab ? `<div class="lv-two">${fab}${log}</div>` : log}`;
+}
+/* the panel's verdict on the numbers in it: [words, how it's lit] */
+function lvSay(s, x) {
+  const ex = exOf(x.it.exId); if (x.wu) return ['Doesn’t count', ''];
+  if (isCardio(ex)) { const { how } = cMeasure(ex); return [fmtPace(pace(lvT(x.st), lvD(x.st), how, unit())), '']; }
+  const r = lvRace(s, x.it, x.st, x.i, lastSetsFor(x.it.exId, s.id)); return [r.say, r.up ? 'up' : ''];
+}
+function vLive(s) {
+  const v = lvState(s), mode = lvMode(s, v), a = S.A.sess.get(s.id), gmap = new Map(), all = s.items.flatMap(it => it.sets), nm = s.name || '', ph = sessName({ ...s, name: null }), len = (nm || ph).length;
+  for (const g of groupsOf(s)) for (const x of g.m) gmap.set(x.st.id, g);
+  return `<header class="s-top rv"><button class="iconbtn" data-act="back" aria-label="Back">${ICON.back}</button>
+    <input class="s-name${len > 14 ? ' xs' : len > 8 ? ' sm' : ''}" data-f="sname" value="${esc(nm)}" placeholder="${esc(ph)}" aria-label="Session name" maxlength="80">
+    <button class="lv-pill" data-act="finish">Finish</button><button class="iconbtn" data-act="sess-menu" aria-label="Session options">${ICON.dots}</button></header>
+  <div class="lv-meta rv"><span id="lv-cnt">${lvCount(all)}</span>${dlTag(s)}<span id="lv-int">${lvInt(a)}</span></div>
+  <div class="lv-main">${sessCoachBand(s)}<div class="lv-list">${s.items.map(it => `<div class="lv-i rv${it.id === v.item ? ' open' : ''}" data-item="${it.id}">${it.id === v.item ? lvCard(s, it, v, mode, gmap) : lvTile(s, it, gmap)}</div>`).join('')}</div>
+  ${s.items.length ? '<button class="lv-add rv" data-act="add-ex">+ Add exercise</button>' : ''}${s.notes ? `<button class="lv-note rv" data-act="sess-note">${ICON.pen}<span>${esc(s.notes)}</span></button>` : ''}</div>
+  <section class="lv-pan${lvLow(v) ? ' low' : ''}" data-p="${mode}" aria-label="The set in hand">${lvPanel(s, v, mode)}</section>`;
+}
+const lvCount = all => { const k = all.filter(lvOn).length; return all.length ? `<b>${k}</b> of ${plural(all.length, 'set')}` : ''; };
+const lvInt = a => a?.int ? `${a.prs.length ? `<em class="pr">${plural(a.prs.length, 'record')}</em>` : ''}Intensity <b>${Math.round(a.int)}</b>` : a?.ct ? `Cardio <b>${fmtMin(a.ct)}</b>` : '';
+/* while a number changes only what it changes is written: its bar and the ones after it, the verdict, the totals */
+function lvPatch() {
+  const s = cur(), v = S.lv; if (!liveOn(s) || !v || S.view !== 'session') return;
+  const it = s.items.find(x => x.id === v.item), box = it && $(`#view .lv-i[data-item="${it.id}"]`), put = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
+  if (box) { const ex = exOf(it.exId), c = isCardio(ex), last = c ? null : lastSetsFor(it.exId, s.id), W = lvWidths(s, it, last);
+    for (const x of lvSets(it)) { const b = $(`.lv-b[data-set="${x.st.id}"]`, box); if (!b) continue; const r = x.wu || c ? { up: false } : lvRace(s, it, x.st, x.i, last);
+      put(b.querySelector('.a'), lvWords(ex, x.st)); put(b.querySelector('.z'), lvEnd(s, x, r)); b.classList.toggle('up', lvOn(x.st) && !!r.up);
+      if (!x.wu) ['.g', '.m', '.f'].forEach((q, k) => { const i = b.querySelector(q), t = lvX(W[x.i][k]); if (i.style.transform !== t) i.style.transform = t; }); } }
+  const x = v.set && findSet(s, v.set); if (x) { const say = lvSay(s, x), e = $('#lv-v'); if (e) { put(e, say[0]); e.className = say[1]; } put($('#view [data-lw]'), lvWords(exOf(x.it.exId), x.st)); }
+  const m = $('#lv-int'), h = lvInt(S.A.sess.get(s.id)); if (m && m._h !== h) { m._h = h; m.innerHTML = h; }
+}
+/* a drawing starts from the last one: each bar runs from where it had got to, and the panel's new contents rise in */
+function lvFrom(v) {
+  const p = $('.lv-pan', v); if (!p || calm()) return null; const at = new Map();
+  for (const b of $$('.lv-b', v)) at.set(b.dataset.set, [...b.querySelectorAll('i')].map(i => { const m = getComputedStyle(i).transform; return m === 'none' ? 'none' : m; }));
+  return { at, p: p.dataset.p, low: p.classList.contains('low'), y: p.getBoundingClientRect().top, set: p.querySelector('[data-f]')?.dataset.set };
+}
+const LV_EASE = 'cubic-bezier(.22,1,.36,1)';
+function lvTo(v, was) {
+  const p = $('.lv-pan', v); if (!was || !p) return;
+  for (const b of $$('.lv-b', v)) { const a = was.at.get(b.dataset.set); if (a) b.querySelectorAll('i').forEach((i, k) => i.animate([{ transform: a[k] }, { transform: i.style.transform }], { duration: 480, easing: LV_EASE })); }
+  if (lvWide.matches) return;
+  /* from wherever it was: lowered, opened, pulled, or let down while an exercise was moved */
+  const dy = was.y - (innerHeight - parseFloat(getComputedStyle(p).bottom) - p.offsetHeight);
+  if (Math.abs(dy) > 1) p.animate([{ transform: `translateY(${dy.toFixed(1)}px)` }, { transform: 'none' }], { duration: 380, easing: LV_EASE });
+  if (was.low === p.classList.contains('low') && was.p !== p.dataset.p) for (const c of p.children) if (!c.matches('.lv-grab')) c.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: LV_EASE });
+}
+/* the open exercise, and above all the set in hand, stay clear of the panel; the page moves only when it must */
+function lvSee() {
+  const v = S.lv; if (!v || !v.see || S.view !== 'session') return; v.see = false;
+  const box = $('#view .lv-i.open'), pan = $('#view > .lv-pan'); if (!box || !pan) return;
+  /* where things lie, not where an animation has them just now */
+  const at = e => { let y = 0; for (; e; e = e.offsetParent) y += e.offsetTop; return y; }, bar = $('.lv-b.now', box), r = at(box), b = bar && at(bar) + bar.offsetHeight, room = (lvBeside() ? innerHeight : pan.offsetTop) - 10, top = 10;
+  let y = Math.max(scrollY, r + box.offsetHeight - room); if (r - y < top) y = r - top; if (b && b + 4 - y > room) y = b + 4 - room;
+  /* the header is either there or gone, never cut in half */
+  const H = Math.min(r - top, at($('#view .lv-main')) - top); if (y > 0 && y < H) y = y > scrollY ? H : 0;
+  if (Math.abs(y - scrollY) > 1) scrollTo(0, Math.max(0, y));
+}
+/* ---------- what happens in it ---------- */
+const lvBusy = () => !!(LG?.busy() || ND?.busy()) || !!document.activeElement?.closest?.('.lv-pan input, .lv-c input');
+/* on to the next set; ms: once the bar just filled has been seen, its exercise closes and the next one opens */
+function lvGo(s, ms = 0) {
+  clearTimeout(lvMoveT);
+  const run = () => { const v = S.lv; if (!v || v.sid !== s.id || cur() !== s || !liveOn(s) || v.peek) return; if (ms && lvBusy()) { lvMoveT = setTimeout(run, 250); return; }
+    const n = lvNext(s); v.set = n ? n.st.id : null; v.item = n ? n.it.id : null; v.see = true; if (S.view === 'session') render(false); };
+  if (ms) lvMoveT = setTimeout(run, ms); else run();
+}
+function lvLogged(s, f, rest) {
+  const v = lvState(s), n = lvNext(s), ex = exOf(f.it.exId); clearTimeout(lvMoveT);
+  v.touch.delete(f.st.id); v.carry = null; v.peek = false; v.at = performance.now(); v.see = true;
+  v.after = !rest && !f.wu && !isCardio(ex) && !n?.g && (!n || n.it !== f.it) ? f.st.id : null;
+  v.set = n ? n.st.id : null;
+  /* a number it asks about (a typo?) keeps the exercise open until it's answered */
+  if (n && n.it === f.it) v.item = f.it.id; else if (!f.it.sets.some(st => suspects().has(st.id))) lvGo(s, n?.g ? 460 : 1000);
+}
+/* a set taken back: its numbers go back to being hints, and it's the one in hand */
+function lvUndone(s, f) {
+  const v = lvState(s), st = f.st; clearTimeout(lvMoveT);
+  for (const [a, b] of [['w', 'pw'], ['r', 'pr'], ['t', 'pt'], ['d', 'pd']]) if (st[a] != null) { st[b] = st[a]; st[a] = null; }
+  delete st.rir; if (S.lastTick === st.id) { S.lastTick = null; if (restingIn(s)) { S.rest = null; saveRest(); } }
+  Object.assign(v, { set: st.id, item: f.it.id, peek: true, after: null, see: true, at: 0 });
+}
+const lvPick = (s, f, focus) => { const v = lvState(s); clearTimeout(lvMoveT); Object.assign(v, { set: f.st.id, item: f.it.id, peek: true, carry: null, see: true }); render(false); if (focus) $(`#view .lv-pan input[data-f="${focus}"]`)?.focus({ preventScroll: true }); };
+function lvOpenItem(id) {
+  const s = cur(), it = s && s.items.find(x => x.id === id); if (!it) return; const x = lvOpen(it) || lvSets(it).find(y => !y.wu);
+  if (x) return lvPick(s, x); const v = lvState(s); clearTimeout(lvMoveT); Object.assign(v, { set: null, item: id, peek: true, see: true }); render(false);
+}
+/* a number changed in the panel: a set still to do keeps it as its hint, and the later ones that had the same number
+   take it too (a drop or a lighter set keeps its own) */
+function lvHintTo(s, x, f, val) {
+  const v = lvState(s), own = { w: 'w', r: 'r', ct: 't', cd: 'd' }[f], k = 'p' + own, id = x.st.id + f, get = st => st[own] ?? st[k], was = get(x.st), eq = a => a == null ? was == null : was != null && Math.abs(a - was) < .01;
+  if (v.carry?.id !== id) v.carry = { id, to: x.wu || own === 't' || own === 'd' ? [] : x.it.sets.slice(x.i + 1).filter(st => !lvOn(st) && eq(get(st))) };
+  for (const st of [x.st, ...v.carry.to]) if (!lvOn(st)) { st[k] = val; if (st[own] != null) st[own] = null; }
+  v.touch.add(x.st.id);
+}
+const LV_STEP = { w: () => loadStep(), r: () => 1, ct: () => 1, cd: ex => { const { how, du } = cMeasure(ex); return du === 'm' ? how === 'swim' ? 25 : 100 : .1; } };
+/* − and + (held, they keep going) */
+function lvAdj(el) {
+  const s = cur(), v = S.lv, x = liveOn(s) && v && v.set && findSet(s, v.set), inp = $(`#view .lv-pan input[data-f="${el.dataset.k}"]`); if (!x || !inp) return false;
+  const f = el.dataset.k, ex = exOf(x.it.exId), step = LV_STEP[f](ex), min = f === 'r' ? 1 : 0, now = f === 'ct' ? (parseTime(inp.value) || 0) / 60 : parseFloat(inp.value.replace(',', '.')) || 0;
+  const to = Math.max(min, Math.round((now + +el.dataset.d * step) * 100) / 100); if (to === now && inp.value !== '') { buzz([12, 40, 12]); return false; }
+  inp.value = f === 'ct' ? fmtDur(to * 60) || '0' : String(to); inp.dispatchEvent(new Event('input', { bubbles: true })); buzz(6); return true;
+}
+/* an exercise's sets all logged at once, as they're hinted; or the exercise gone. Either can be taken back */
+function lvBack(s, text) {
+  const was = clone(s.items), t = S.lastTick;
+  return () => toast(text, { label: 'Undo', fn: () => { const s2 = S.sessions.get(s.id); if (!s2 || s2.endedAt) return; s2.items = was; S.lastTick = t; S.lv = null; queue('s:' + s2.id, 0); render(false); } });
+}
+function lvAll(id) {
+  const s = cur(), it = s && s.items.find(x => x.id === id); if (!it || !liveOn(s)) return; const open = it.sets.filter(st => !lvOn(st)), c = isCardio(exOf(it.exId));
+  if (!open.length || open.some(st => !(+(c ? lvT(st) : lvR(st)) > 0))) { render(false); if (open.length) { toast(c ? 'Add the time first' : 'Add reps first'); lvOpenItem(id); } return; }
+  const say = lvBack(s, `${plural(open.length, 'set')} logged`), v = lvState(s);
+  for (const st of open) { if (c) { st.t = st.t ?? st.pt; if (itemMetrics(it).includes('d')) st.d = st.d ?? st.pd; } else { st.w = st.w ?? st.pw; st.r = st.r ?? st.pr; } st.done = true; v.touch.delete(st.id); }
+  S.rirAsk = S.rirTip = null; queue('s:' + s.id, 300); buzz(12, 'done'); compute(); if (!v.peek && !restingIn(s)) { v.after = null; v.set = null; } lvState(s); if (v.item && lvDone(s.items.find(x => x.id === v.item))) lvGo(s); render(false); say();
+}
+function lvDrop(id) {
+  const s = cur(), k = s ? s.items.findIndex(x => x.id === id) : -1; if (k < 0 || !liveOn(s)) return; const it = s.items[k], say = lvBack(s, `${exOf(it.exId)?.name || 'Exercise'} removed`), v = lvState(s);
+  s.items.splice(k, 1); cleanGroups(s); if (S.lastTick && !findSet(s, S.lastTick)) S.lastTick = null;
+  if (v.item === id) { clearTimeout(lvMoveT); Object.assign(v, { item: undefined, set: null, peek: false, after: null, see: true }); }
+  queue('s:' + s.id, 0); buzz(10); render(false); say();
+}
+/* the first time, a line under the sets says how they slide, and the set in hand shows it; it goes with the first slide */
+const LV_HINT = 'sg-lv-hint', lvHint = () => { try { return coarse.matches && !localStorage.getItem(LV_HINT); } catch { return false; } };
+function lvLearnt() { try { localStorage.setItem(LV_HINT, '1'); } catch { /* storage off */ } }
+let lvNudged = false;
+function lvNudge() {
+  if (lvNudged || !lvHint() || calm()) return; lvNudged = true;
+  setTimeout(() => { const f = $('#view .lv-b.now:not(.ok) .f'); if (f && !lvBusy() && lvHint()) f.animate([{ transform: lvX(0), opacity: .3 }, { transform: lvX(30), opacity: .3, offset: .45 }, { transform: lvX(0), opacity: .3 }], { duration: 1100, easing: 'ease-in-out' }); }, 1100);
+}
+/* the session's note, from its ⋯ */
+function sessNote() {
+  const s = cur(); if (!s) return;
+  openSheet(`<div class="sh-h"><h3>Session note</h3>${xBtn()}</div><div class="nt-w"><textarea class="field note-f" data-f="notes" maxlength="4000" rows="4" placeholder="How it felt, sleep, anything worth remembering">${esc(s.notes || '')}</textarea><div class="nt-b"><button class="btn sm" id="sn-ok">${roll('Done')}</button></div></div>`, r => {
+    const t = r.querySelector('textarea'); r.querySelector('#sn-ok').onclick = closeSheet; sheetAfter = () => { if (S.view === 'session') render(false); }; setTimeout(() => { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }, 60); });
 }
 
 /* ---------- History ---------- */
@@ -3367,7 +3534,7 @@ function vPrefs() {
     row('Units', `<span class="seg"><button class="${du === 'kg' ? 'on' : ''}" data-act="d-set" data-k="unit" data-v="kg">kg</button><button class="${du === 'lb' ? 'on' : ''}" data-act="d-set" data-k="unit" data-v="lb">lb</button></span>`, 'Stored precisely; switch any time') +
     row('Week starts on', `<span class="seg">${[[1, 'Mon'], [0, 'Sun'], [6, 'Sat']].map(([n, t]) => `<button class="${weekStartDay() === n ? 'on' : ''}" data-act="d-week" data-v="${n}" aria-pressed="${weekStartDay() === n}">${t}</button>`).join('')}</span>`, 'For your weekly target, streaks and charts') +
     row('Weekly target', `<span class="stepper"><button data-act="d-step" data-k="target" data-d="-1" data-hold aria-label="Fewer">−</button><span>${d.target}</span><button data-act="d-step" data-k="target" data-d="1" data-hold aria-label="More">+</button></span>`, 'Sessions per week for consistency') +
-    row('Rest timer', tgl(d.restOn, 'data-act="d-toggle" data-k="restOn"', 'Rest timer'), 'Starts when you tick a set. The rest button starts one any time') +
+    row('Rest timer', tgl(d.restOn, 'data-act="d-toggle" data-k="restOn"', 'Rest timer'), 'Starts when you log a set. Off, a button beside Log starts one') +
     row('Rest length', `<span class="stepper"><button data-act="d-step" data-k="rest" data-d="-15" data-hold aria-label="Shorter">−</button><span>${mmss(d.rest * 1000)}</span><button data-act="d-step" data-k="rest" data-d="15" data-hold aria-label="Longer">+</button></span>`) +
       row('Rest sound', tgl(d.sound, 'data-act="d-toggle" data-k="sound"', 'Rest sound'), 'Counts down the last three seconds and chimes when rest ends') +
       row('Ask about days I didn’t log', tgl(gapAsk(), 'data-act="d-gap"', 'Ask about days I didn’t log'), 'Home asks the next day: a rest day, or log what you did. Kept on this device'),
@@ -3929,7 +4096,7 @@ function startFromSplit(spid, di, force = false) {
   if (!force && !plannedSecond(spid, di) && askSecond(() => startFromSplit(spid, di, true))) return;
   const items = splitItems(d, coachOn());
   newSession({ name: d.type || null, items, splitId: spid, splitDay: di });
-  toast(coachOn() ? `${dayLabel(sp.days, di)} loaded with the coach’s targets as hints.` : `${dayLabel(sp.days, di)} loaded. Last weights show as hints.`);
+
 }
 /* a split day's exercises as session items, with the coach's targets (or last time's numbers) as hints */
 function splitItems(d, withCoach) {
@@ -3946,7 +4113,7 @@ function splitItems(d, withCoach) {
       const l = plan ? { w: plan.next.w, r: plan.next.r } : last && last[Math.min(i, last.length - 1)];
       /* superset / giant set: set i of each linked exercise forms round i; a single linked exercise links all its sets */
       let g = null; if (gr) { const key = gr.js.length > 1 ? x.g + ':' + i : x.g; if (!gid.has(key)) gid.set(key, sid()); g = gid.get(key); }
-      return { id: sid(), w: null, r: null, pw: l ? l.w : null, pr: plan ? plan.next.r : r0 ?? (l ? l.r : null), done: false, g };
+      return { id: sid(), w: null, r: null, pw: l ? l.w : null, pr: plan ? aimReps(plan, last, i) : r0 ?? (l ? l.r : null), done: false, g };
     }) };
   });
   cleanGroups({ items });
@@ -3972,14 +4139,21 @@ function addExercise(exId) {
     /* one bout, hinted with last time's time and distance, tracking what was tracked last time */
     const m = lastMetrics(exId, s.id) || defaultMetrics(ex.name), lb = lastBoutFor(exId, s.id);
     const it = { id: sid(), exId, m, sets: [{ id: sid(), w: null, r: null, pw: null, pr: null, t: null, pt: lb ? lb.t : null, d: null, pd: lb && m.includes('d') ? lb.d ?? null : null, done: false, g: null }] };
-    s.items.push(it); queue('s:' + s.id, 0); render(false);
-    requestAnimationFrame(() => { const el = $(`[data-item="${it.id}"]`); if (el) el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' }); });
-    return;
+    return added(s, it);
   }
   const last = lastSetsFor(exId, s.id);
   const sets = last ? last.slice(0, 8).map(st => ({ id: sid(), w: null, r: null, pw: st.w ?? null, pr: st.r ?? null, done: false, g: null })) : [{ id: sid(), w: null, r: null, pw: null, pr: null, done: false, g: null }];
-  const tg = lastTags(exId, s.id), it = { id: sid(), exId, ...(tg.length ? { tags: tg } : {}), sets }; s.items.push(it); queue('s:' + s.id, 0); render(false);
-  requestAnimationFrame(() => { const el = $(`[data-item="${it.id}"]`); if (el) el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' }); });
+  const tg = lastTags(exId, s.id), it = { id: sid(), exId, ...(tg.length ? { tags: tg } : {}), sets }; added(s, it);
+}
+/* the new exercise goes to the end. In a live session it opens, unless the one in hand still has sets to do */
+function added(s, it) {
+  const v = liveOn(s) && lvState(s), f = v && v.set && findSet(s, v.set), busy = f && !lvOn(f.st);
+  s.items.push(it); queue('s:' + s.id, 0);
+  if (v && !busy) { const x = lvOpen(it); clearTimeout(lvMoveT); Object.assign(v, { item: it.id, set: x ? x.st.id : null, peek: !restingIn(s), after: null, see: true }); }
+  render(false); if (v && !busy) return;
+  requestAnimationFrame(() => { const el = $(`[data-item="${it.id}"]`), p = v && $('#view > .lv-pan'); if (!el) return;
+    if (p && !lvBeside()) { const d = el.getBoundingClientRect().bottom - p.getBoundingClientRect().top + 10; if (d > 0) scrollBy({ top: d, behavior: reduced ? 'auto' : 'smooth' }); }
+    else el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' }); });
 }
 /* an exercise dragged to a new place: in the session's list, or in a split day's */
 function moveIn(list, from, to) {
@@ -4008,7 +4182,10 @@ function addWarmups(itemId) {
 function addSet(itemId) {
   const s = cur(), it = s && s.items.find(x => x.id === itemId); if (!it) return; const p = it.sets[it.sets.length - 1];
   if (it.sets.length >= 40) return toast('That’s the maximum number of sets');
-  it.sets.push({ id: sid(), w: null, r: null, pw: p ? (p.w ?? p.pw) : null, pr: p ? (p.r ?? p.pr) : null, done: false, g: null }); queue('s:' + s.id, 300); render(false);
+  it.sets.push({ id: sid(), w: null, r: null, pw: p ? (p.w ?? p.pw) : null, pr: p ? (p.r ?? p.pr) : null, done: false, g: null });
+  /* in a live session it's the set in hand, unless that's one still to do */
+  if (liveOn(s)) { const v = lvState(s), f = v.set && findSet(s, v.set); clearTimeout(lvMoveT); if (!f || lvOn(f.st) || f.it !== it) v.set = it.sets.at(-1).id; Object.assign(v, { item: it.id, peek: !restingIn(s), after: null, see: true }); if (S.lastTick && findSet(s, S.lastTick)?.it !== it) S.lastTick = null; }
+  queue('s:' + s.id, 300); render(false);
 }
 function roundStep(kg) { const st = unit() === 'lb' ? 5 : 2.5; const v = Math.max(st, Math.round(toU(kg) / st) * st); return fromU(v); }
 function addDrop(setId) {
@@ -4022,46 +4199,51 @@ function addDrop(setId) {
    the page is drawn again (the session's numbers, the reps-in-reserve question, the rest timer) in the next one,
    once the tick is on screen. Drawing a whole session takes most of a frame on a phone, and the tick used to wait. */
 function tickNow(setId, on, then) {
+  const b = $(`#view .lv-b[data-set="${setId}"]`);
+  if (b) { b.classList.toggle('ok', on); const f = b.querySelector('.f'), g = b.querySelector('.g'); if (!on) f.style.transform = b.querySelector('.m').style.transform = lvX(0); else if (f.style.transform === lvX(0)) f.style.transform = b.matches('.wu') ? lvX(100) : g.style.transform; }
   const c = $(`#view .chk[data-set="${setId}"]`), row = c && c.closest('.set');
   if (row) { row.classList.toggle('done', on); c.setAttribute('aria-pressed', String(on)); c.classList.add('now'); if (on && !calm()) { c.classList.add('a-pop'); glint(c); } }
   S.popAt = performance.now();
   requestAnimationFrame(() => setTimeout(() => { render(false); if (then) then(); }, 0));
 }
 function toggleDone(setId) {
-  const s = cur(), f = s && findSet(s, setId); if (!f) return; const st = f.st;
+  const s = cur(), f = s && findSet(s, setId); if (!f) return; const st = f.st, live = liveOn(s);
+  /* a second tap right after a set is logged is the same tap, not the next set's */
+  if (live && !lvOn(st) && performance.now() - lvState(s).at < 380) return;
+  const missing = (k, say) => { buzz([12, 40, 12]); if (live) lvPick(s, f, k); else render(false); toast(say); };
+  if (live && lvOn(st)) { st.done = false; lvUndone(s, f); if (S.rirAsk === st.id) S.rirAsk = null; S.rirTip = null; queue('s:' + s.id, 300); buzz(8, 'lift'); tickNow(st.id, false); return; }
   if (st.done) { st.done = false; if (S.rirAsk === st.id) S.rirAsk = null; if (S.rirTip === st.id) S.rirTip = null; queue('s:' + s.id, 300); buzz(8, 'lift'); tickNow(st.id, false); return; }
   const ex = exOf(f.it.exId);
   if (f.wu) {
     if (st.w == null && st.pw != null) st.w = st.pw;
     if (st.r == null && st.pr != null) st.r = st.pr;
-    if (!(+st.r > 0)) { buzz([12, 40, 12]); render(false); return toast('Add reps first'); }
-    st.done = true; S.justDone = st.id; queue('s:' + s.id, 300); buzz(10, 'done'); tickNow(st.id, true); return;
+    if (!(+st.r > 0)) return missing('r', 'Add reps first');
+    st.done = true; S.justDone = st.id; if (live) { S.lastTick = st.id; lvLogged(s, f, false); } queue('s:' + s.id, 300); buzz(10, 'done'); tickNow(st.id, true); return;
   }
   if (isCardio(ex)) {
     /* a bout takes the time (and distance) it was hinted with; no rest timer after cardio */
     if (st.t == null && st.pt != null) st.t = st.pt;
     if (st.d == null && st.pd != null && itemMetrics(f.it).includes('d')) st.d = st.pd;
-    if (!(+st.t > 0)) { buzz([12, 40, 12]); render(false); return toast('Add the time first'); }
-    st.done = true; queue('s:' + s.id, 300); buzz(12, 'done');
+    if (!(+st.t > 0)) return missing('ct', 'Add the time first');
+    st.done = true; if (live) { S.lastTick = st.id; lvLogged(s, f, false); } queue('s:' + s.id, 300); buzz(12, 'done');
     tickNow(st.id, true, () => { const evs = S.A.cr.bySet.get(st.id); if (evs && !s.endedAt) toast(`${evs.map(e => CARDIO_LABEL[e.kind]).join(' + ')} ${ex.name.toLowerCase()} yet`); });
     return;
   }
   if (st.w == null && st.pw != null) st.w = st.pw;
   if (st.r == null && st.pr != null) st.r = st.pr;
-  if (!(+st.r > 0)) { buzz([12, 40, 12]); render(false); return toast('Add reps first'); }
+  if (!(+st.r > 0)) return missing('r', 'Add reps first');
   st.done = true; S.justDone = S.lastTick = st.id; S.rirAsk = st.id; S.rirTip = null; queue('s:' + s.id, 300); buzz(12, 'done');
-  let nextName = null;
-  if (st.g && !s.endedAt) { const g = groupsOf(s).find(x => x.g === st.g); if (g) { const idx = g.m.findIndex(x => x.st.id === st.id); const nxt = g.m.slice(idx + 1).find(x => !x.st.done); if (nxt) nextName = exOf(nxt.it.exId)?.name; } }
-  tickNow(st.id, true, () => {
-    if (s.endedAt || !st.done) return;
-    if (nextName) { toast('Next in group: ' + nextName); restOff(); tick(); } else if (S.profile.restOn) startRest(s);
-    oneRmNote(s, f.it, st);
-  });
+  if (live) {
+    /* more of its group to do: straight to it, and the rest comes when the round is done */
+    const round = st.g && groupsOf(s).find(x => x.g === st.g), more = round && round.m.slice(round.m.findIndex(x => x.st === st) + 1).some(x => !lvOn(x.st));
+    if (more || !S.profile.restOn) { if (more) S.rirAsk = null; if (S.rest) { S.rest = null; saveRest(); } } else setRest(s);
+    lvLogged(s, f, restingIn(s));
+  }
+  tickNow(st.id, true, () => { if (live && st.done) { tick(); oneRmNote(s, f.it, st); } });
 }
 /* ---------- the rest timer ----------
-   Ticking a working set starts it (Settings: on or off, and how long). It counts down in the session bar, where −15
-   and +15 (hold them to keep going) change it; tapping the time skips it. The
-   last three seconds count down out loud, and the end chimes (Settings › Rest sound).
+   Ticking a working set starts it (Settings: on or off, and how long). It counts down in the live session's
+   panel, where −15 and +15 (hold them to keep going) change it, and starting the next set ends it. The last three seconds count down out loud, and the end chimes (Settings › Rest sound).
    It's kept on this device while it runs, so reopening the app mid-rest carries on where it was. */
 const REST_KEY = 'sg-rest';
 function saveRest() { try { if (S.rest) localStorage.setItem(REST_KEY, JSON.stringify({ sid: S.rest.sid, end: S.rest.end, len: S.rest.len })); else localStorage.removeItem(REST_KEY); } catch { /* private mode */ } }
@@ -4073,7 +4255,8 @@ function loadRest() {
     else localStorage.removeItem(REST_KEY);
   } catch { /* private mode, or something else kept there */ }
 }
-function startRest(s, sec = S.profile.rest) { S.rest = { sid: s ? s.id : cur()?.id, end: Date.now() + sec * 1000, len: sec * 1000, beeped: false }; saveRest(); tick(); }
+function setRest(s, sec = S.profile.rest) { S.rest = { sid: s ? s.id : cur()?.id, end: Date.now() + sec * 1000, len: sec * 1000, beeped: false }; saveRest(); }
+function startRest(s, sec) { setRest(s, sec); tick(); }
 /* change the rest that's running: what's left (seconds), from −15 / +15 */
 function restLeft(sec) {
   const r = S.rest; if (!r) return;
@@ -4098,6 +4281,12 @@ function tidySets(s) {
 }
 function finish() {
   const s = cur(); if (!s) return;
+  /* numbers changed for a set that was never logged: it asks, so nothing done is lost */
+  const left = liveOn(s) && S.lv?.sid === s.id ? [...S.lv.touch].map(id => findSet(s, id)).filter(x => x && !x.wu && !lvOn(x.st) && +(isCardio(exOf(x.it.exId)) ? lvT(x.st) : lvR(x.st)) > 0) : [];
+  if (left.length) { const one = left.length === 1, x = left[0], nm = exOf(x.it.exId)?.name || 'Exercise';
+    return menuSheet(one ? `Log ${isCardio(exOf(x.it.exId)) ? nm : lvName(x, true)} too?` : `Log ${left.length} more sets?`, [
+      { label: one ? 'Log it and finish' : 'Log them and finish', hint: one ? lvWords(exOf(x.it.exId), x.st) : '', fn: () => { for (const y of left) for (const [a, b] of [['w', 'pw'], ['r', 'pr'], ['t', 'pt'], ['d', 'pd']]) if (y.st[a] == null && y.st[b] != null) y.st[a] = y.st[b]; for (const y of left) y.st.done = true; S.lv.touch.clear(); finish(); } },
+      { label: 'Finish without it', hint: one ? '' : 'they weren’t done', fn: () => { S.lv.touch.clear(); finish(); } }], `You changed ${one ? `${nm}, ${isCardio(exOf(x.it.exId)) ? 'its time' : lvName(x, true)},` : 'their numbers'} but didn’t log ${one ? 'it' : 'them'}.`); }
   const any = logged(s);
   if (!any) return confirmSheet('Nothing logged', 'This session has no sets with reps and no cardio with a time. Delete it instead?', 'Delete session', () => delSession(s.id), 'Keep logging');
   /* as it was, for Undo finish: unticked hints and empty sets come back too */
@@ -4573,8 +4762,9 @@ function useSuggestion(itemId) {
   const s = cur(), it = s && s.items.find(x => x.id === itemId); if (!it) return;
   const g = suggestFor(s, it); if (!g) return;
   const open = it.sets.filter(st => !st.done && st.w == null);
-  for (const st of suggSets(it, g)) { st.pw = g.next.w; st.pr = g.next.r; }
-  for (let i = 0, add = Math.max(open.length ? 0 : 1, g.sets - it.sets.length); i < add; i++) it.sets.push({ id: sid(), w: null, r: null, pw: g.next.w, pr: g.next.r, done: false, g: null });
+  const last = lastSetsFor(it.exId, s.id);
+  for (const st of suggSets(it, g)) { st.pw = g.next.w; st.pr = aimReps(g, last, it.sets.indexOf(st)); }
+  for (let i = 0, add = Math.max(open.length ? 0 : 1, g.sets - it.sets.length); i < add; i++) it.sets.push({ id: sid(), w: null, r: null, pw: g.next.w, pr: aimReps(g, last, it.sets.length), done: false, g: null });
   queue('s:' + s.id, 300); render(false); buzz(); toast(`Target set: ${exOf(it.exId)?.kind === 'bw' && !g.next.w ? g.next.r + ' reps' : fmtW(g.next.w) + ' ' + unit() + ' × ' + g.next.r}`);
 }
 /* plate calculator: per-side plates for a target weight, with the bar remembered per unit on this device */
@@ -4619,21 +4809,25 @@ function setMenu(setId) {
   if (locked(s)) return S.lbCtx === s.id ? menuSheet(`${ex?.name || 'Set'} · set ${f.i + 1}`, [...plates, { label: 'Edit session', hint: 'to change this set', fn: startEdit }]) : plates.length ? plateSheet(w) : nudgeEdit();
   const items = [...plates, ...(isCardio(ex) ? [] : [{ label: 'Superset with…', hint: 'a set of another exercise', fn: () => supersetSheet(setId) }]),
     { label: 'Add drop set after this', hint: '80% weight', fn: () => addDrop(setId) },
-    { label: 'Duplicate set', fn: () => { const c = { ...clone(st), id: sid(), done: false, g: null }; delete c.rir; f.it.sets.splice(f.i + 1, 0, c); queue('s:' + s.id, 300); render(false); } }];
+    { label: 'Duplicate set', fn: () => { const c = { ...clone(st), id: sid(), done: false, g: null }; delete c.rir; if (liveOn(s)) for (const [a, b] of [['w', 'pw'], ['r', 'pr'], ['t', 'pt'], ['d', 'pd']]) if (c[a] != null) { c[b] = c[a]; c[a] = null; } f.it.sets.splice(f.i + 1, 0, c); queue('s:' + s.id, 300); render(false); } }];
   if (st.done && !isCardio(ex)) items.push({ label: 'Reps left (RIR)', hint: st.rir != null ? rirText(st.rir) : 'how many more you had', fn: () => { S.rirAsk = st.id; S.rirTip = null; render(false); } });
   if (st.g) items.push({ label: 'Unlink from group', fn: () => { st.g = null; cleanGroups(s); queue('s:' + s.id, 300); render(false); } });
-  items.push({ label: 'Delete set', warn: true, fn: () => foldOut($(`#view [data-set="${st.id}"]`)?.closest('.set'), () => removeSet(st.id)) });
+  items.push({ label: 'Delete set', warn: true, fn: () => foldOut($(`#view [data-set="${st.id}"]`)?.closest('.set,.lv-s'), () => removeSet(st.id)) });
   menuSheet(`${exOf(f.it.exId)?.name || 'Set'} · set ${f.i + 1}`, items);
 }
 /* a set goes at once (from its menu, or swiped left) and the message brings it back where it was, its group with it */
 function removeSet(setId) {
   const s = cur(), f = s && findSet(s, setId); if (!f || locked(s)) return;
   const { it, st, wu } = f, list = wu ? it.wu : it.sets, k = list.indexOf(st), gs = new Map(); if (k < 0) return;
+  /* the only set of an exercise takes the exercise with it */
+  if (liveOn(s) && !wu && list.length === 1) return lvDrop(it.id);
   for (const x of s.items) for (const y of x.sets) if (y.g) gs.set(y.id, y.g);
   list.splice(k, 1); if (wu && !list.length) delete it.wu;
   if (S.rirAsk === setId) S.rirAsk = null;
+  /* the set in hand went: the one now in its place, or the exercise's next */
+  if (liveOn(s) && S.lv?.set === setId) { const n = !wu && list.slice(k).find(x => !lvOn(x)) || lvOpen(it)?.st; if (n) S.lv.set = n.id; else S.lv.set = null, S.lv.peek = false, S.lv.item = undefined; S.lv.see = true; }
   cleanGroups(s); queue('s:' + s.id, 300); buzz(10); render(false);
-  toast(wu ? 'Warm-up deleted' : 'Set deleted', { label: 'Undo', fn: () => {
+  toast(wu ? 'Warm-up deleted' : `Set ${k + 1} deleted`, { label: 'Undo', fn: () => {
     const s2 = S.sessions.get(s.id), it2 = s2 && s2.items.find(x => x.id === it.id); if (!it2 || locked(s2)) return;
     const l2 = wu ? (it2.wu = it2.wu || []) : it2.sets; if (l2.some(x => x.id === st.id)) return;
     l2.splice(Math.min(k, l2.length), 0, st);
@@ -4680,12 +4874,16 @@ function itemMenu(itemId) {
   const mv = d => { const j = i + d; if (j < 0 || j >= s.items.length) return; [s.items[i], s.items[j]] = [s.items[j], s.items[i]]; queue('s:' + s.id, 300); render(false); };
   const items = []; if (i > 0) items.push({ label: 'Move up', fn: () => mv(-1) }); if (i < s.items.length - 1) items.push({ label: 'Move down', fn: () => mv(1) });
   const ex = exOf(it.exId);
+  if (liveOn(s)) { const f = S.lv?.set && findSet(s, S.lv.set), x = f && f.it === it ? f : null, w = it.sets.map(lvW).find(y => +y > 0);
+    items.unshift({ label: 'Add a set', fn: () => addSet(it.id) }, ...(x ? [{ label: `${lvName(x) === 'It' ? 'This bout' : lvName(x)}…`, hint: isCardio(ex) ? 'duplicate, delete' : x.wu ? 'plates, delete' : 'superset, drop, delete', fn: () => setMenu(x.st.id) }] : []),
+      ...(ex && ex.kind === 'w' ? [...(it.wu || it.sets.some(lvOn) ? [] : [{ label: 'Warm-up sets', hint: '40, 60 and 80%', fn: () => addWarmups(it.id) }]), { label: 'Plates', hint: w ? `${fmtW(+w)} ${unit()}` : 'calculator', fn: () => plateSheet(x ? lvW(x.st) : w) }] : [])); }
   if (ex) items.push({ label: 'Tags', hint: itemTags(it).join(', ') || tagHint(ex), fn: () => tagsSheet(ex.id, it.id) }, { label: 'Setup note', hint: ex.note || 'seat, grip, stance', fn: () => noteSheet(ex.id) });
   items.push({ label: 'Replace exercise', hint: 'same spot, same sets', fn: () => openPicker('replace', { item: it.id, exId: it.exId, name: ex?.name || 'exercise', muscle: ex?.muscle || '', cardio: isCardio(ex), n: it.sets.length }) });
   items.push({ label: 'Exercise history', fn: () => go('exercise', it.exId) });
-  items.push({ label: 'Remove from session', warn: true, fn: () => { const rm = () => foldOut($(`#view .ex[data-item="${it.id}"]`), () => { const k = s.items.indexOf(it); if (k >= 0) s.items.splice(k, 1); cleanGroups(s); queue('s:' + s.id, 0); render(false); });
+  if (liveOn(s)) items.push({ label: 'Remove from session', warn: true, fn: () => foldOut($(`#view .lv-i[data-item="${it.id}"]`), () => lvDrop(it.id)) });
+  else items.push({ label: 'Remove from session', warn: true, fn: () => { const rm = () => foldOut($(`#view .ex[data-item="${it.id}"]`), () => { const k = s.items.indexOf(it); if (k >= 0) s.items.splice(k, 1); cleanGroups(s); queue('s:' + s.id, 0); render(false); });
     if (it.sets.some(setLogged)) confirmSheet('Remove exercise?', 'What you logged for it in this session will be deleted.', 'Remove', rm); else rm(); } });
-  menuSheet(exOf(it.exId)?.name || 'Exercise', items);
+  menuSheet(exOf(it.exId)?.name || 'Exercise', items, '', liveOn(s) ? ' two' : '');
 }
 /* Replace an exercise in a session with another, in the same place. With nothing logged it swaps straight away;
    with sets logged it asks: they stay with the old exercise and the new one takes the rest (the machine was taken),
@@ -4741,8 +4939,8 @@ function sessMenu() {
     { label: s.deload ? 'Back to full targets' : 'Make it a deload', hint: s.deload ? 'end this session’s deload' : 'about 10% lighter, half the sets', fn: () => ACT['deload-tog']({ dataset: { id: s.id } }) }];
   if (editing(s)) return menuSheet(sessName(s), [{ label: 'Save', fn: saveEditSheet }, ...more, { label: 'Change date and time', fn: editDate }, { label: S.edit.orig ? 'Discard changes' : 'Discard this session', warn: true, fn: discardEdit }, ...(S.edit.orig ? [{ label: 'Delete session', warn: true, stay: true, fn: () => askDelete(s.id) }] : [])]);
   menuSheet(sessName(s), [
-    ...(s.endedAt ? [{ label: 'Edit session', hint: 'then save as today’s, or update this one', fn: startEdit }] : more),
-    { label: 'Change date', fn: editDate },
+    ...(s.endedAt ? [{ label: 'Edit session', hint: 'then save as today’s, or update this one', fn: startEdit }] : [{ label: 'Session note', hint: s.notes || 'how it felt', fn: sessNote }, ...more, { label: restingIn(s) ? 'Skip the rest' : 'Start a rest', hint: mmss(S.profile.rest * 1000).replace(/^0/, ''), fn: () => restingIn(s) ? ACT['lv-next']() : ACT['rest-fab']() }]),
+    { label: 'Change date', hint: s.endedAt ? '' : `started ${fmtTime(s.startedAt)}`, fn: editDate },
     ...(s.endedAt ? [{ label: 'Repeat this session', fn: () => repeatSession(s.id) }, { label: 'Reopen as live', hint: 'resume logging', fn: () => { if (activeSession()) return toast('Another session is live'); s.endedAt = null; queue('s:' + s.id, 0); render(false); } }] : []),
     { label: s.endedAt ? 'Delete session' : 'Discard session', warn: true, stay: true, fn: () => askDelete(s.id) }
   ]);
@@ -5153,6 +5351,15 @@ const ACT = {
   'c-eff': el => { const s = cur(), x = s && findSet(s, el.dataset.set); if (!x) return; const v = +el.dataset.v; x.st.e = x.st.e === v ? null : v; queue('s:' + s.id, 300); buzz(8); render(false); },
   'pk-new': () => { const q = S.pk.q.trim(), pk = { ...S.pk }; closeSheet(); newExercise({ name: q, muscle: pk.m || (pk.mode === 'replace' || pk.mode === 'sp-replace' ? (pk.cardio ? 'Cardio' : pk.muscle) : '') }, ex => { S.pk = pk; picked(ex); if (pk.mode === 'split') openPicker('split', { split: pk.split, day: pk.day }); }); },
   'add-set': el => addSet(el.dataset.item),
+  /* the live session: an exercise opened, a set taken into the panel, on to the next one, the panel lowered or raised,
+     a number stepped, its note */
+  'lv-open': el => { if (LG?.settling()) return; buzz(6); lvOpenItem(el.dataset.item); },
+  'lv-set': el => { const s = cur(), f = s && findSet(s, el.dataset.set); if (f) { buzz(6); lvPick(s, f); } },
+  'lv-next': () => { const s = cur(), v = S.lv; if (!liveOn(s) || !v || performance.now() - v.at < 380) return; const rest = restingIn(s); v.at = 0; if (v.peek && rest) { v.peek = false; v.see = true; const n = lvNext(s); v.item = n ? n.it.id : null; v.set = n ? n.st.id : null; return render(false); }
+    if (rest) { S.rest = null; saveRest(); } S.rirAsk = null; Object.assign(v, { peek: false, after: null }); lvGo(s); },
+  'lv-low': () => { if (S.lv) { S.lv.low = !S.lv.low; S.lv.see = !S.lv.low; buzz(6); render(false); } },
+  'lv-adj': el => lvAdj(el),
+  'sess-note': () => sessNote(),
   'add-drop': el => addDrop(el.dataset.set),
   done: el => toggleDone(el.dataset.set),
   'h-more': () => { hShown += H_PAGE; drawHList(); },
@@ -5176,9 +5383,6 @@ const ACT = {
   'item-menu': el => itemMenu(el.dataset.item),
   /* the session's menu drops from its ⋯; asking to discard from it turns the same panel into the question */
   'sess-menu': el => atButton(el, sessMenu, true),
-  /* Discard at the foot of a session asks up at the ⋯, where the session's menu is, when that's on screen */
-  'sess-del': el => { const d = $('#view [data-act="sess-menu"]'), r = d && d.getBoundingClientRect();
-    atButton(r && r.bottom > 0 && r.top < innerHeight ? d : el, () => askDelete(el.dataset.id), true); },
   'row-del': el => { SW && SW.close(false); askDelete(el.dataset.id); },
   'row-edit': el => { SW && SW.close(false); editFromRow(el.dataset.id); },
   'sess-edit': startEdit,
@@ -5203,7 +5407,7 @@ const ACT = {
   'link-do': () => { const s = cur(); if (!s || !S.link || S.link.size < 2) return; const g = sid(); for (const it of s.items) for (const st of it.sets) if (S.link.has(st.id)) st.g = g; cleanGroups(s);
     const t = previewGroup(s, [...S.link]).type; S.link = null; queue('s:' + s.id, 0); render(false); toast(t + ' linked'); },
   unlink: el => { const s = cur(); if (!s) return; for (const it of s.items) for (const st of it.sets) if (st.g === el.dataset.g) st.g = null; queue('s:' + s.id, 300); render(false); },
-  /* −15 and +15 in the session bar (hold to keep going): down to nothing, which ends the rest, up to 10 minutes */
+  /* −15 and +15 in the panel (hold to keep going): down to nothing, which ends the rest, up to 10 minutes */
   'rest-add': (el, e) => {
     const r = S.rest; if (!r) return false;
     const d = +el.dataset.d, left = Math.max(0, (r.end - Date.now()) / 1000), n = Math.min(600, Math.max(0, left + d));
@@ -5217,18 +5421,15 @@ const ACT = {
   'deload-tog': el => { const s = S.sessions.get(el.dataset.id); if (!s) return; if (s.deload) delete s.deload; else s.deload = true;
     queue('s:' + s.id, 0); buzz(); render(false); toast(s.deload ? 'Deload session: targets about 10% lighter, half the sets' : 'Back to full targets'); },
   'band-dismiss': el => { BAND_OFF.add(el.dataset.id); render(false); },
-  'rest-tap': () => { if (S.rest) { restOff(); tick(); toast('Rest skipped'); } },
-  /* the rest button (held: openRestPick) and a length picked from it; a tap starts a rest if none runs and opens the
-     rest card, where a tap on the card puts it back and Skip ends the rest */
+  /* the timer button in the panel (held: openRestPick): it starts a rest, or shows the one that's running */
   'rest-fab': el => {
     if (RP) return closeRestPick();
-    const s = cur(); if (!s || s.endedAt) return;
-    if (!restingIn(s)) startRest(s);
-    openRestCard(el);
+    const s = cur(), v = S.lv; if (!liveOn(s)) return;
+    if (!restingIn(s)) { const a = S.lastTick && findSet(s, S.lastTick); startRest(s); if (a && a.it.sets.at(-1) !== a.st) v.after = null; }
+    if (v) { v.peek = false; v.see = true; } buzz(10); render(false);
   },
-  'rest-min': () => { closeRestCard(); $('.rest-fab')?.focus({ preventScroll: true }); },
-  'rest-skip': () => { if (S.rest) { restOff(); toast('Rest skipped'); } tick(); closeRestCard(); },
-  'rest-pick': el => { const s = cur(); closeRestPick(); if (!s || s.endedAt) return; startRest(s, +el.dataset.s); $('.rest-fab')?.focus({ preventScroll: true }); },
+  'rest-len': el => { if (RP) return closeRestPick(); openRestPick(el); },
+  'rest-pick': el => { const s = cur(); closeRestPick(); if (!s || s.endedAt) return; startRest(s, +el.dataset.s); if (S.lv) S.lv.peek = false; render(false); $('.lv-ring')?.focus({ preventScroll: true }); },
   'new-split': () => splitRoom() && menuSheet('New split', [{ label: 'Blank split', hint: '3 empty days', fn: newSplit }, ...TEMPLATES.map(t => ({ label: t.name, hint: plural(t.days, 'day') + ' a week', fn: () => { const sp = splitFromTemplate(t); go('split', sp.id); toast('Template added. Make it yours.'); } }))]),
   'open-split': el => go('split', el.dataset.id),
   'sw-dot': el => { buzz(6); swGo(el.parentElement.previousElementSibling, +el.dataset.k); },
@@ -5439,12 +5640,14 @@ document.addEventListener('input', e => {
   if (S.view === 'session' && locked(s) && (SET_FIELDS.has(f) || f === 'sname' || f === 'notes')) return;
   switch (f) {
     case 'w': case 'r': { if (!s) return; const x = findSet(s, el.dataset.set); if (!x) return; const raw = el.value.trim().replace(',', '.');
-      if (f === 'w') { const v = parseFloat(raw); x.st.w = raw === '' || !isFinite(v) ? null : Math.min(2000, Math.max(0, fromU(v))); }
-      else { const v = parseInt(raw, 10); x.st.r = raw === '' || !isFinite(v) ? null : Math.min(999, Math.max(0, v)); }
+      const n = f === 'w' ? parseFloat(raw) : parseInt(raw, 10), v = raw === '' || !isFinite(n) ? null : f === 'w' ? Math.min(2000, Math.max(0, fromU(n))) : Math.min(999, Math.max(0, n));
+      if (liveOn(s) && !lvOn(x.st)) lvHintTo(s, x, f, v); else x.st[f] = v;
+      if (liveOn(s)) { el.style.cssText = lvFit(el.value || '0'); lvPatch(); }
       queue('s:' + s.id); liveSoon(); break; }
     case 'ct': case 'cd': case 'chr': case 'ckc': { if (!s) return; const x = findSet(s, el.dataset.set); if (!x) return; const raw = el.value.trim();
-      if (f === 'ct') x.st.t = parseTime(raw);
-      else if (f === 'cd') x.st.d = parseDist(raw, cMeasure(exOf(x.it.exId) || { name: '' }).du);
+      if (f === 'ct' || f === 'cd') { const v = f === 'ct' ? parseTime(raw) : parseDist(raw, cMeasure(exOf(x.it.exId) || { name: '' }).du);
+        if (liveOn(s) && !lvOn(x.st)) lvHintTo(s, x, f, v); else x.st[f === 'ct' ? 't' : 'd'] = v;
+        if (liveOn(s)) { el.style.cssText = lvFit(el.value || '0'); lvPatch(); } }
       else { const k = f === 'chr' ? 'hr' : 'kc', v = parseInt(raw, 10); x.st[k] = raw === '' || !isFinite(v) ? null : Math.min(k === 'hr' ? 250 : 20000, Math.max(0, v)); }
       queue('s:' + s.id); liveSoon(); break; }
     case 'sname': if (s) { s.name = el.value.trim() ? el.value.slice(0, 80) : null; queue('s:' + s.id, 900); } break;
@@ -5474,25 +5677,15 @@ document.addEventListener('keydown', e => {
 });
 
 /* ================= rest timer / wake lock / motion ================= */
-/* a figure that changes rolls over digit by digit, like a counter: only the ones that changed, the last first */
-function turnOver(el, was, now) {
-  if (!was || calm() || /[<&]/.test(now + was)) { el.innerHTML = now; return; }
-  const a = [...was], b = [...now], n = b.length; let k = 0; const out = [];
-  for (let i = 1; i <= n; i++) { const c = b[n - i]; out.unshift(c !== a[a.length - i] && /\d/.test(c) ? `<span class="dg" style="--k:${k++}">${c}</span>` : c); }
-  el.innerHTML = out.join('');
-}
 function tick() {
   const now = Date.now(); miniRest();
   const nd = $('[data-now="t"]'); if (nd) { const t = fmtTime(now); if (nd.textContent !== t) nd.textContent = t; }
-  const s = cur(), ts = $('#tsum'); if (RC && (!s || !ts || S.view !== 'session' || !$('.rest-fab'))) closeRestCard(true);
-  if (!s || !ts || S.view !== 'session') return;
-  const tr = $('#trest');
-  restFabSet($('.rest-fab'), restingIn(s));
-  if (RC) { if (restingIn(s)) restCardTick(now); else closeRestCard(); }
-  if (restingIn(s)) {
-    const left = S.rest.end - now, r = S.rest;
-    /* the last three seconds, once each; then the "go" shows for a moment and clears, unless the rest was made
-       longer or a new one started in the meantime */
+  const s = cur(), pan = S.view === 'session' && liveOn(s) && $('#view > .lv-pan'); if (!pan) return;
+  const on = restingIn(s), r = S.rest;
+  if (on) {
+    const left = r.end - now;
+    /* the last three seconds, once each; then the "Go" shows for a moment and the next set comes up, unless the rest was
+       made longer or a new one started in the meantime */
     const sec = Math.ceil(left / 1000);
     if (left > 0 && sec <= 3 && r.cd !== sec) { r.cd = sec; restCue('count', sec); }
     if (left <= 0 && !r.beeped) {
@@ -5500,16 +5693,12 @@ function tick() {
       r.beeped = true; if (left > -5000) restCue('go');
       setTimeout(() => { if (S.rest === r && r.beeped) { restOff(); tick(); } }, 2200);
     }
-    ts._mode = 'rest'; ts.className = 'tsum rest'; ts.title = 'Tap to skip rest'; ts.innerHTML = `<small>${left > 0 ? 'Rest' : 'Go'}</small>${mmss(left)}`; if (tr) tr.hidden = false;
-  } else {
-    const a = S.A?.sess.get(s.id), sum = a ? (a.sets && a.ct ? `${plural(a.sets, 'set')} · ${fmtMin(a.ct)}` : sessSum(a)) : '';
-    /* when it started (and, once over, ended), over its sets and volume */
-    if (ts._mode !== 'sum') { ts._mode = 'sum'; ts.className = 'tsum'; ts.title = ''; ts._sum = null;
-      ts.innerHTML = `<span class="tl">${s.endedAt ? `<time>${fmtTime(s.startedAt)}</time> – <time>${fmtTime(s.endedAt)}</time>` : `<i></i>Started <time>${fmtTime(s.startedAt)}</time>`}</span><b class="tv"></b>`; }
-    const tv = ts.querySelector('.tv'), was = ts._sum;
-    if (tv && sum !== was) { turnOver(tv, was, sum); ts._sum = sum; }
-    if (tr) tr.hidden = true;
+    const t = lvTime(left), k = Math.ceil(Math.max(0, left) / r.len * LV_TK);
+    for (const e of $$('[data-rt]', pan)) if (e.textContent !== t) e.textContent = t;
+    $$('.lv-ring rect', pan).forEach((x, i) => { if (x.classList.contains('on') !== i < k) x.classList.toggle('on', i < k); });
   }
+  /* it started or ended: the panel turns to it, or on to the next set, but never under a finger or a number being typed */
+  if (pan.dataset.r !== String(on)) { const first = pan.dataset.r == null; if (!first && lvBusy()) return void setTimeout(tick, 400); pan.dataset.r = on; if (!first) { if (!on && S.lv && !S.lv.peek) { S.rirAsk = null; return lvGo(s); } render(false); } }
 }
 setInterval(() => { if (S.rest || $('[data-now="t"]')) tick(); }, 1000);
 let wl = null;
@@ -5929,7 +6118,9 @@ function boot() {
   HE = homeEditor();
   SW = swipeRows({ enabled: () => coarse.matches && S.loaded && $('#sheet').hidden, buzz, reduced });
   swipeSets({ enabled: () => S.view === 'session' && $('#sheet').hidden && !S.link && !locked(cur()), onDone: toggleDone, onDelete: (id, row) => foldOut(row, () => removeSet(id)), buzz, reduced });
-  pullAway({ canPull: e => coarse.matches && S.view === 'session' && $('#sheet').hidden && scrollY <= 0 && !!e.target.closest('.s-top,.s-meta,.s-now') && !e.target.closest('button,input') && !cur()?.endedAt,
+  LG = liveGestures({ enabled: () => S.view === 'session' && $('#sheet').hidden && liveOn(cur()), buzz, calm, x: lvX,
+    log: id => { lvLearnt(); toggleDone(id); }, del: id => { lvLearnt(); removeSet(id); }, all: lvAll, drop: lvDrop, move: (a, b) => moveIn('items', a, b), menu: setMenu, low: () => ACT['lv-low'](), canPull: () => !lvWide.matches, fold: foldOut, redraw: () => render(false) });
+  pullAway({ canPull: e => coarse.matches && S.view === 'session' && $('#sheet').hidden && scrollY <= 0 && !!e.target.closest('.s-top,.s-meta,.s-now,.lv-meta') && !e.target.closest('button,input') && !cur()?.endedAt,
     text: 'Minimise', buzz, run: () => go('today') });
   HM = holdMenu($('#nav'), { items: tabItems, theme: hmTheme, buzz, calm });
   dockDrag($('#nav'), { enabled: () => onPhone() && S.loaded && $('#sheet').hidden, menu: HM,
@@ -5942,7 +6133,7 @@ function boot() {
   switchDrag({ buzz });
   chartScrub({ buzz });
   /* weight and reps: slide them to dial them (tap still types) */
-  numberDial({ enabled: () => S.view === 'session' && $('#sheet').hidden && !S.link, unit, reduced,
+  ND = numberDial({ enabled: () => S.view === 'session' && $('#sheet').hidden && !S.link, unit, reduced, distStep: el => { const s = cur(), f = s && findSet(s, el.dataset.set); return f ? LV_STEP.cd(exOf(f.it.exId)) : .1; },
     click: (ev, dir) => { haptic(soundLag()); sound({ step: 'dial', mid: 'dialMid', major: 'dialMajor', stop: 'dialStop' }[ev], { dir }); } });
   /* steppers repeat while held */
   holdRepeat({ run: el => { const fn = ACT[el.dataset.act]; if (!fn) return false; try { return fn(el, null) !== false; } catch (err) { console.error(err); return false; } } });

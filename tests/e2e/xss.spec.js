@@ -9,13 +9,13 @@ test('names with HTML in them are shown as text, never run', async ({ page }) =>
     items: [{ id: 'L1', exId: ex[0].id, sets: [{ id: 'q0', w: 80, r: 8, done: false }, { id: 'q1', w: 80, r: 8, done: false }] }] };
   await login(page, new FakeSupabase({ defaults: [], exercises: ex, sessions: [live] }), 'A');
   await page.goto('/session/' + live.id);
-  await page.click('[data-act="done"][data-set="q0"]');
-  await page.locator('.rir [data-v="0"]').click();
+  await page.click('.lv-go');
+  await page.locator('.lv-rir [data-v="0"]').click();
   await page.click('[data-act="add-ex"]');
   for (const q of ['img', 'onerror', '<', '"', 'bench', '<img src=x onerror=window.__pwned=4>']) { await page.fill('#pkq', q); await page.waitForTimeout(150); }
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => window.__pwned)).toBeUndefined();
-  expect(await page.locator('#pkl img, .ex img, #pkl script').count()).toBe(0);
+  expect(await page.locator('#pkl img, #view img, #view script, #pkl script').count()).toBe(0);
   await page.fill('#pkq', 'img');
   await expect(page.locator('#pkl .pk .n').first()).toContainText('<img src=x');
   await expect(page.locator('#pkl .pk .n mark').first()).toHaveText('img');

@@ -3,6 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { FakeSupabase, login } from './fake-supabase.js';
+import { names } from './live.js';
 
 const X = (name, muscle) => ({ id: crypto.randomUUID(), name, muscle, kind: 'w' });
 function data({ past = [], live = false } = {}) {
@@ -78,7 +79,7 @@ test('the event’s link opens that day’s workout, started', async ({ page }) 
   await login(page, fake, 'A');
   await page.goto(`/go/${sp.id}/1`);
   await expect(page).toHaveURL(/\/session\//);
-  await expect(page.locator('.items .ex h3')).toHaveText(['Barbell Row', 'Lat Pulldown']);
+  await expect.poll(() => names(page)).toEqual(['Barbell Row', 'Lat Pulldown']);
   await expect(page.locator('#toast')).toContainText('Pull started from your calendar');
   await expect.poll(() => fake.sessions.find(s => !s.ended_at && s.split_id === sp.id)?.split_day).toBe(1);
 });
@@ -88,7 +89,7 @@ test('a "whatever is next" link starts the day after the last one trained, skipp
   await login(page, new FakeSupabase(d), 'A');
   await page.goto(`/go/${sp.id}`);
   await expect(page).toHaveURL(/\/session\//);
-  await expect(page.locator('.items .ex h3')).toHaveText(['Back Squat']);
+  await expect.poll(() => names(page)).toEqual(['Back Squat']);
 });
 
 test('with a session already going, the link goes back to it instead of starting another', async ({ page }) => {
@@ -111,7 +112,7 @@ test('opened while signed out, the link waits for sign-in and then opens the wor
   await page.fill('#f-auth [name=password]', fake.password);
   await page.click('#f-auth button[type=submit]');
   await expect(page).toHaveURL(/\/session\//, { timeout: 15000 });
-  await expect(page.locator('.items .ex h3')).toHaveText(['Bench Press', 'Overhead Press']);
+  await expect.poll(() => names(page)).toEqual(['Bench Press', 'Overhead Press']);
 });
 
 test('a link to a split that’s gone says so and stays on Home', async ({ page }) => {

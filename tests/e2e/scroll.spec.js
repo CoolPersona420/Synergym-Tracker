@@ -76,14 +76,14 @@ test('iPhones keep their own rubber band', async ({ browser }, info) => {
   await ctx.close();
 });
 
-test('the session bar stays fixed while the page stretches', async ({ page }, info) => {
+test('a live session’s panel stays fixed while the page stretches', async ({ page }, info) => {
   phoneOnly(info);
   await login(page, new FakeSupabase(benchHistory()), 'A');
   await page.locator('#nav .nav-train').click();
   await page.locator('#sheet-body [data-st-foot]', { hasText: 'Blank session' }).click();
-  await page.waitForSelector('.transport');
+  await page.waitForSelector('.lv-pan');
   await page.waitForTimeout(800);
-  const bar = () => page.evaluate(() => document.querySelector('.transport').getBoundingClientRect().bottom);
+  const bar = () => page.evaluate(() => document.querySelector('.lv-pan').getBoundingClientRect().bottom);
   const before = await bar();
   /* from the empty page above the notes (a text box scrolls itself) */
   const lift = await drag(page, 160, 340);

@@ -3,6 +3,7 @@
 import crypto from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login } from './fake-supabase.js';
+import { bars, go, logSet } from './live.js';
 
 const bench = { id: crypto.randomUUID(), name: 'Bench Press', muscle: 'Chest', kind: 'w' };
 const row = { id: crypto.randomUUID(), name: 'Barbell Row', muscle: 'Back', kind: 'w' };
@@ -18,40 +19,21 @@ function setup() {
   });
 }
 
-test('a new session shows a dash until its first set is logged, and on a computer a chart from the third; the heading is one line with a live dot', async ({ page }, info) => {
+test('a new session says how hard it is only once a set is logged, and stops when that is taken back', async ({ page }) => {
   await login(page, setup(), 'A');
   /* the day up next: the + button offers the days */
   await page.locator('#nav .nav-train').click(); await page.locator('#sheet-body button', { hasText: 'Pull' }).first().click();
   await page.waitForSelector('.s-top');
-  await expect(page.locator('#sint .n')).toHaveText('–');
-  await expect(page.locator('#stier')).toHaveText('No sets yet');
-  await expect(page.locator('#wave')).toBeHidden();
-  /* the heading: which day and split, a dot for live (and the word, for screen readers); the bar has the start time */
-  const meta = page.locator('.s-meta > span').first();
-  await expect(meta).toHaveText(/^Day 2 · Push Pull · live$/);
-  await expect(meta.locator('.live-d')).toBeVisible();
-  await expect(meta.locator('.sr')).toHaveText(' · live');
-  const lines = await meta.evaluate(e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight || '16')));
-  expect(lines).toBeLessThanOrEqual(1);
-  /* the first tick brings the number; the chart waits for three sets, when it has something to show (a phone leaves
-     its room to the split's name) */
-  await page.locator('.ex .set input[data-f="w"]').first().fill('60');
-  await page.locator('.ex .set input[data-f="r"]').first().fill('8');
-  await page.locator('.items [data-act="done"]').first().click();
-  await expect(page.locator('#sint .n')).toHaveText(/^\d+$/);
-  await expect(page.locator('#wave')).toBeHidden();
-  await expect(page.locator('#stier')).not.toContainText('Fills in');
-  for (const k of [1, 2]) {
-    await page.locator('.ex .set input[data-f="w"]').nth(k).fill('60');
-    await page.locator('.ex .set input[data-f="r"]').nth(k).fill('8');
-    await page.locator('.items [data-act="done"]').nth(k).click();
-  }
-  if (info.project.name === 'desktop') await expect(page.locator('#wave')).toBeVisible(); else await expect(page.locator('#wave')).toBeHidden();
-  for (const k of [1, 2]) await page.locator('.ex .set input[data-f="r"]').nth(k).fill('');
-  /* with the reps cleared there is nothing to score again: a dash, not a zero */
-  await page.locator('.ex .set input[data-f="r"]').first().fill('');
-  await expect(page.locator('#sint .n')).toHaveText('–');
-  await expect(page.locator('#wave')).toBeHidden();
+  await expect(page.locator('.s-name')).toHaveValue('Pull');
+  await expect(page.locator('#lv-cnt')).toHaveText('0 of 3 sets');
+  await expect(page.locator('#lv-int')).toBeEmpty();
+  await logSet(page, 0, { w: 60, r: 8 });
+  await expect(page.locator('#lv-int b')).toHaveText(/^\d+$/);
+  /* taken back there is nothing to score again: nothing said, not a zero */
+  await bars(page).first().click(); await page.locator('.lv-pan .lv-pill').click();
+  await expect(bars(page).first()).not.toHaveClass(/\bok\b/);
+  await expect(page.locator('#lv-int')).toBeEmpty();
+  await expect(go(page)).toHaveText('Log set 1');
 });
 
 test('the + button offers the day that is next first; a blank session is in the same sheet, and called that', async ({ page }) => {

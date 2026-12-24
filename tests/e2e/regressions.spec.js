@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login, benchHistory } from './fake-supabase.js';
+import { bars, go, num } from './live.js';
 test('a reload with a profile change still waiting keeps the user set up', async ({ page }) => {
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
@@ -18,17 +19,18 @@ test('a live session’s empty sets stay empty after a reload, showing last time
   /* repeat the last session: every set starts empty, with last time's weight and reps as hints */
   await page.goto('/session/' + h.sessions[0].id);
   await page.locator('#view [data-act="repeat"]').click();
-  await expect(page.locator('#view [data-f="w"]').first()).toHaveAttribute('placeholder', '80');
+  await expect(num(page, 'w')).toHaveValue('80');
   await expect.poll(() => fake.sessions.filter(s => !s.ended_at).length).toBe(1);
   await page.waitForTimeout(800);
   await page.reload();
-  await page.waitForSelector('#view [data-f="w"]');
-  const w = page.locator('#view [data-f="w"]').first(), r = page.locator('#view [data-f="r"]').first();
-  await expect(w).toHaveValue(''); await expect(r).toHaveValue('');
-  await expect(w).toHaveAttribute('placeholder', '80'); await expect(r).toHaveAttribute('placeholder', '8');
-  /* ticking it takes the hints */
-  await page.locator('#view [data-act="done"]').first().click();
-  await expect(w).toHaveValue('80');
+  await expect(num(page, 'w')).toHaveValue('80'); await expect(num(page, 'r')).toHaveValue('8');
+  const first = () => { const s = fake.sessions.find(x => !x.ended_at).items[0].sets[0]; return [s.w, s.r, s.pw, s.pr, !!s.done]; };
+  expect(first()).toEqual([null, null, 80, 8, false]);
+  await expect(page.locator('#lv-cnt')).toContainText('0 of');
+  /* logging it takes the hints */
+  await go(page).click();
+  await expect(bars(page).first()).toHaveClass(/\bok\b/);
+  await expect.poll(() => first().slice(0, 2)).toEqual([80, 8]);
 });
 
 test('swapping two muscle group names swaps them, without merging the groups', async ({ page }) => {

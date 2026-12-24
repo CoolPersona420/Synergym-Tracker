@@ -2,6 +2,7 @@
    question (one bar from all out to easy, last time's answer marked, Skip, and a steer for the next set). */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login } from './fake-supabase.js';
+import { bars, card, go, logSet, names, setMenu } from './live.js';
 
 const X = (name, muscle, kind = 'w') => ({ id: crypto.randomUUID(), name, muscle, kind });
 const day = n => new Date(Date.now() - n * 864e5).toISOString();
@@ -18,7 +19,7 @@ async function setup(page) {
   const fake = new FakeSupabase({ defaults: [], exercises: ex, sessions: [live, past] });
   await login(page, fake, 'A');
   await page.goto('/session/' + live.id);
-  await expect(page.locator('.ex[data-item="L1"] h3')).toHaveText('Bench Press');
+  await expect(page.locator('.lv-ch h2')).toHaveText('Bench Press');
   return { fake, ex, live, saved: () => fake.sessions.find(s => s.id === live.id) };
 }
 const rows = page => page.locator('#pkl .pk .n').allTextContents();
@@ -64,7 +65,7 @@ test('Enter (the keyboard’s Search key) adds the top match; with no match it s
   await page.locator('#pkq').pressSequentially('roman');
   await page.keyboard.press('Enter');
   await expect(page.locator('#sheet')).toBeHidden();
-  await expect(page.locator('.ex h3').last()).toHaveText('Romanian Deadlift');
+  await expect.poll(async () => (await names(page)).at(-1)).toBe('Romanian Deadlift');
   await expect.poll(() => saved().items.map(i => i.exId)).toContain(ex[8].id);
   await page.click('[data-act="add-ex"]');
   await page.locator('#pkq').pressSequentially('Zercher Squat');
@@ -95,48 +96,43 @@ test('with the keyboard up, the search stays pinned at the top while the list sc
   expect(last.y + last.height).toBeLessThanOrEqual(await page.evaluate(() => innerHeight - 400 + 1));
 });
 
-test('reps left: one bar from all out to easy, last time’s answer marked, and Skip puts it away', async ({ page }) => {
+test('reps left: asked in the panel while you rest, last time’s answer marked, and an answer steers the next set', async ({ page }) => {
   const { saved } = await setup(page);
-  const card = page.locator('.ex[data-item="L1"]');
-  await card.locator('[data-act="done"][data-set="q1"]').click();
-  const ask = card.locator('.rir');
-  await expect(ask).toContainText('How many more could you do?');
-  await expect(ask.locator('.rir-bar button')).toHaveText(['0', '1', '2', '3', '4+']);
-  await expect(ask).toContainText('All out');
-  await expect(ask).toContainText('Easy');
+  await logSet(page, 1);
+  const ask = page.locator('.lv-pan .lv-rir');
+  await expect(page.locator('.lv-rr')).toContainText('Reps left in you?');
+  await expect(ask.locator('button')).toHaveText(['0', '1', '2', '3', '4+']);
+  await expect(page.locator('.lv-ends')).toContainText('All out');
+  await expect(page.locator('.lv-ends')).toContainText('Easy');
   /* set 2 last time had 1 left */
-  await expect(ask.locator('.rir-bar button.was')).toHaveText('1');
+  await expect(ask.locator('button.was')).toHaveText('1');
   await expect(ask.locator('[data-v="1"]')).toHaveAttribute('aria-label', /same as last time/);
-  await ask.locator('.rir-skip').click();
-  await expect(card.locator('.rir')).toHaveCount(0);
-  await expect(card.locator('.rir-tip')).toHaveCount(0);
   expect('rir' in saved().items[0].sets[1]).toBe(false);
+  await ask.locator('[data-v="0"]').click();
+  await expect(page.locator('.lv-ends')).toHaveText('Try 2.5 kg less next');
+  await expect.poll(() => saved().items[0].sets[1].rir).toBe(0);
+  await ask.locator('[data-v="3"]').click();
+  await expect(page.locator('.lv-ends')).toHaveText('Try 2.5 kg more next');
+  await ask.locator('[data-v="2"]').click();
+  await expect(page.locator('.lv-ends')).toHaveText('Right on target');
+  /* the last set: an answer, but nothing left to steer */
+  await go(page).click(); await logSet(page, 2); await ask.locator('[data-v="0"]').click();
+  await expect(page.locator('.lv-ends')).toHaveText('All outEasy');
 });
 
-test('reps left: an answer gives a one-line steer for the next set, gone once that set is ticked', async ({ page }) => {
+test('reps left: from a set’s menu it’s asked under the set, with Skip, and gives the same steer', async ({ page }) => {
   const { saved } = await setup(page);
-  const card = page.locator('.ex[data-item="L1"]'), tip = card.locator('.rir-tip');
-  await card.locator('[data-act="done"][data-set="q1"]').click();
-  await card.locator('.rir [data-v="0"]').click();
+  const tip = card(page).locator('.rir-tip'), ask = card(page).locator('.rir'), again = async () => { await setMenu(page, 0); await page.locator('#sheet .menu button', { hasText: 'Reps left (RIR)' }).click(); };
+  await again();
+  await expect(ask.locator('.rir-bar button')).toHaveText(['0', '1', '2', '3', '4+']);
+  await expect(ask.locator('.rir-bar button.was')).toHaveText('2');
+  await ask.locator('.rir-skip').click();
+  await expect(ask).toHaveCount(0); await expect(tip).toHaveCount(0);
+  expect('rir' in saved().items[0].sets[0]).toBe(false);
+  await again(); await ask.locator('[data-v="0"]').click();
   await expect(tip).toHaveText('All out. Next set, consider 2.5 kg less.');
-  await expect.poll(() => saved().items[0].sets[1].rir).toBe(0);
-  await expect(card.locator('.sno').nth(1).locator('.tank i')).toHaveCount(4);
-  await expect(card.locator('.sno').nth(1).locator('.tank i.f')).toHaveCount(0);
-  /* asked again from the set's menu: a different answer, a different steer */
-  await card.locator('.sno').nth(1).click();
-  await page.locator('#sheet .menu button', { hasText: 'Reps left (RIR)' }).click();
+  await expect(bars(page).first()).toContainText('0 left');
+  /* logging the next set: the steer goes */
+  await logSet(page, 1);
   await expect(tip).toHaveCount(0);
-  await card.locator('.rir [data-v="3"]').click();
-  await expect(tip).toHaveText('Plenty left. Next set, you could add 2.5 kg.');
-  await card.locator('.sno').nth(1).click();
-  await page.locator('#sheet .menu button', { hasText: 'Reps left (RIR)' }).click();
-  await card.locator('.rir [data-v="2"]').click();
-  await expect(tip).toHaveText('Right on target. Keep the weight for the next set.');
-  /* ticking the next set: the steer goes and the question moves there */
-  await card.locator('[data-act="done"][data-set="q2"]').click();
-  await expect(tip).toHaveCount(0);
-  await expect(card.locator('.set').nth(2).locator('.rir')).toHaveCount(1);
-  /* the last set: an answer, but nothing left to steer */
-  await card.locator('.set').nth(2).locator('.rir [data-v="0"]').click();
-  await expect(card.locator('.rir-tip')).toHaveCount(0);
 });

@@ -10,6 +10,25 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.11.0-beta · 24 December 2026
+
+- **A new live session:** the next set waits at your thumb, filled in with last time's numbers. Tap **Log** and the one after
+  comes up. One exercise is open at a time, so there's nothing to hunt for.
+- **Race last time:** every set is a bar. The grey is last time, the fill is today, and what you beat it by carries on in
+  your theme's colour, with the difference in words.
+- **Slides that make sense:** right logs, left deletes, for a set or a whole exercise, and **Undo** is always there. Slide a
+  number right for more. Hold an exercise to move it. Pull the panel down to see more.
+- **The rest, where you're looking:** a ring that empties, the reps you had left and the next set, all in the same panel. Tap
+  the ring for another length.
+- **Never less than last time:** the coach's target no longer fills a set in with fewer reps than that set already got, and
+  **Use** only shows when it takes you up to the target.
+- **Clear layers:** the page is darkest, cards sit on it, bars are sunk into them and the panel floats above.
+- **Moved, not lost:** warm-ups, plates and adding a set are in an exercise's **⋯**. The note, linking sets and **Discard
+  session** are in the session's **⋯**. A finished session, or one you edit, keeps its table; there too, a number now
+  slides right for more.
+
+---
+
 ## 0.10.4-beta · 24 December 2026
 
 - **Eyes first:** the app opens with two eyes in the dark, and the wolf forms round them. It takes the place of the two halves

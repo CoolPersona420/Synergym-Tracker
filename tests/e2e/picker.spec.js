@@ -21,7 +21,7 @@ test('each muscle group in the picker ends with "Other … exercise", which adds
   await expect(page.locator('#ef-m [data-m="Chest"]')).toHaveClass(/on/);
   await page.fill('#ef-n', 'Cable Press');
   await page.click('#ef-save');
-  await expect(page.locator('.ex h3', { hasText: 'Cable Press' })).toBeVisible();
+  await expect(page.locator('.lv-ch h2')).toHaveText('Cable Press');
   await expect.poll(() => fake.exercises.find(e => e.name === 'Cable Press')).toMatchObject({ muscle: 'Chest', kind: 'w' });
   await expect.poll(() => { const s = fake.sessions.find(x => x.id === id); return s && s.items.length; }).toBe(1);
 });

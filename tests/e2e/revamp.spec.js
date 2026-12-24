@@ -2,6 +2,7 @@
    tapping the tab you're on glides back to the top; buttons leave a drop of ink where you press. */
 import { test, expect } from '@playwright/test';
 import { FakeSupabase, login } from './fake-supabase.js';
+import { logSet, pan, restLeft } from './live.js';
 
 const day = n => new Date(Date.now() - n * 864e5).toISOString();
 function many() {
@@ -50,50 +51,39 @@ test('tapping the tab you are on glides back to the top of its page', async ({ p
 });
 
 /* a live session long enough to scroll: six exercises, the first with one set left to tick */
-function liveSession() {
-  const ex = ['Bench Press', 'Overhead Press', 'Incline Dumbbell Press', 'Tricep Pushdown', 'Lateral Raise', 'Dip'].map(name => ({ id: crypto.randomUUID(), name, muscle: 'Chest', kind: 'w' }));
+function liveSession(more = 0) {
+  const ex = ['Bench Press', 'Overhead Press', 'Incline Dumbbell Press', 'Tricep Pushdown', 'Lateral Raise', 'Dip', ...Array.from({ length: more }, (_, i) => 'Lift ' + i)].map(name => ({ id: crypto.randomUUID(), name, muscle: 'Chest', kind: 'w' }));
   const live = { id: crypto.randomUUID(), name: 'Push', started_at: new Date(Date.now() - (24 * 60 + 51) * 1000).toISOString(), ended_at: null,
     items: ex.map((e, j) => ({ id: 'L' + j, exId: e.id, sets: [1, 2, 3].map(s => ({ id: `l${j}${s}`, w: j < 2 ? 60 : null, r: j < 2 ? 8 : null, done: j < 2 && !(j === 0 && s === 3) })) })) };
   return { fake: new FakeSupabase({ defaults: [], exercises: ex, sessions: [live] }), live };
 }
 
-test('the session bar shows when the session started over its sets and volume, Finish solid and the + in the standout colour, and the rest counting down with no line under it', async ({ page }) => {
+test('a live session: how far it has got under its name, when it started in its ⋯, and the rest counting down in the panel', async ({ page }) => {
   const { fake, live } = liveSession();
   await login(page, fake, 'A');
   await page.goto('/session/' + live.id);
-  const bar = page.locator('.transport');
+  await expect(page.locator('#lv-cnt')).toHaveText('5 of 18 sets');
   /* the minute the seeded session started, read in the page's time zone (worked out from now again it can tick over
      to the next minute and fail by one) */
-  const started = await page.evaluate(at => { const d = new Date(at); return [d.getHours(), d.getMinutes()]; }, live.started_at);
-  await expect(bar.locator('.tsum .tl')).toContainText(/started \d{1,2}[.:]\d{2}/i);
-  await expect(bar.locator('.tsum .tl time')).toContainText(String(started[1]).padStart(2, '0'));
-  await expect(bar.locator('.tsum .tv')).toContainText('6 sets');
-  const [add, ring] = await page.evaluate(() => { const p = document.createElement('i'); p.style.background = 'var(--ring)'; document.body.append(p); const r = getComputedStyle(p).backgroundColor; p.remove(); return [getComputedStyle(document.querySelector('.transport .t-add')).backgroundColor, r]; });
-  expect(add).toBe(ring);
-  /* Finish is solid ink, its small square the +'s colour, or the words' where the two would be the same */
-  for (const th of ['light', 'dracula']) {
-    await page.evaluate(t => { document.documentElement.dataset.theme = t; }, th); await page.waitForTimeout(400);
-    const [bg, sq] = await page.evaluate(() => ['.tfin', '.tfin i'].map(s => getComputedStyle(document.querySelector(s)).backgroundColor));
-    expect(sq, th).not.toBe(bg);
-  }
-  /* tick the last set: the rest timer starts and counts down in the bar; the countdown is the only progress shown,
-     with no line along the bar */
-  await page.locator('article.ex').first().locator('.chk').nth(2).click();
-  await expect(bar.locator('.tsum.rest')).toBeVisible();
-  const left = () => bar.locator('.tsum.rest').evaluate(el => { const [m, s] = el.textContent.replace(/[^\d:]/g, '').split(':').map(Number); return m * 60 + s; });
+  const started = await page.evaluate(at => new Date(at).getMinutes(), live.started_at);
+  await page.click('[data-act="sess-menu"]');
+  await expect(page.locator('#sheet .menu')).toContainText(new RegExp(`started \\d{1,2}[.:]${String(started).padStart(2, '0')}`, 'i'));
+  await page.keyboard.press('Escape'); await expect(page.locator('#sheet')).toBeHidden();
+  /* log the last set of the first exercise: the rest starts and counts down in the panel */
+  await logSet(page, 2, { w: 60, r: 8 });
+  const left = () => restLeft(page).evaluate(el => { const [m, s] = el.textContent.split(':').map(Number); return m * 60 + s; });
   const a = await left();
   await expect.poll(left, { timeout: 4000 }).toBeLessThan(a);
-  await expect(bar.locator('.tprog')).toHaveCount(0);
-  expect(await bar.evaluate(b => [...b.querySelectorAll('*')].filter(e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.height < 4 && r.width > 100; }).length)).toBe(0);
+  await expect(page.locator('#lv-cnt')).toHaveText('6 of 18 sets');
 });
 
-test('phone: in a session the bar stays put while scrolling down and back up', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'the floating session bar is a phone thing');
+test('phone: in a session the panel stays put while scrolling down and back up', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the panel floats on a phone');
   const { fake, live } = liveSession();
   await login(page, fake, 'A');
   await page.goto('/session/' + live.id);
-  const bar = page.locator('.transport');
-  await expect(bar.locator('.tfin')).toBeVisible();
+  const bar = pan(page);
+  await expect(bar.locator('.lv-go')).toBeVisible();
   await page.waitForTimeout(600);
   const at = await spot(bar);
   expect(at.shown).toBe(true);
@@ -103,7 +93,7 @@ test('phone: in a session the bar stays put while scrolling down and back up', a
   expect(await spot(bar)).toEqual(at);
   await scrollSteps(page, -10, 2);
   expect(await spot(bar)).toEqual(at);
-  await expect(bar.locator('.tfin')).toBeInViewport();
+  await expect(bar.locator('.lv-go')).toBeInViewport();
 });
 
 test('every dock stays put while scrolling, at every size: phone, phone sideways, tablet, computer', async ({ page }, info) => {
@@ -124,20 +114,20 @@ test('every dock stays put while scrolling, at every size: phone, phone sideways
   }
 });
 
-test('the session bar stays put while scrolling, held sideways and on a tablet too', async ({ page }, info) => {
+test('a session’s panel stays put while scrolling, held sideways and on a tablet too', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'it sets each size itself, so once is enough');
-  const { fake, live } = liveSession();
+  const { fake, live } = liveSession(14);
   await login(page, fake, 'A');
   for (const [width, height] of [[932, 430], [820, 1180]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/session/' + live.id);
-    const bar = page.locator('.transport');
-    await expect(bar.locator('.tfin')).toBeInViewport();
+    const bar = pan(page);
+    await expect(bar.locator('.lv-go')).toBeInViewport();
     await page.waitForTimeout(600);
     const at = await spot(bar);
     expect(await scrollSteps(page, 40), `${width}×${height} session scrolls`).toBeGreaterThan(100);
-    expect(await spot(bar), `${width}×${height} session bar`).toEqual(at);
-    await expect(bar.locator('.tfin')).toBeInViewport();
+    expect(await spot(bar), `${width}×${height} session panel`).toEqual(at);
+    await expect(bar.locator('.lv-go')).toBeInViewport();
   }
 });
 

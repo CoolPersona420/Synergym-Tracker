@@ -18,23 +18,29 @@ function setup() {
   return { fake: new FakeSupabase({ defaults: [], exercises: [bench, inc], splits: [sp], sessions: [past, live] }), past, live, inc };
 }
 
-test('a live session: the strip is labelled and grouped, sets to do are dots; a set over your 1RM shows as one change', async ({ page }) => {
+test('a live session: a set over your 1RM says Record; finished, its strip has only the sets done, and the table shows the 1RM as one change', async ({ page }) => {
   const { fake, live } = setup();
   await login(page, fake, 'A');
   await page.goto('/session/' + live.id);
-  await expect(page.locator('#wave .lbl')).toHaveText('Set by set · 2 exercises');
-  await expect(page.locator('#wave rect.wb')).toHaveCount(1);
-  await expect(page.locator('#wave rect.tk')).toHaveCount(4);
-  /* 100×8 beats the estimate from 80×8: the old and the new value, together, on one line */
-  const orm = page.locator('[data-orm="L1"] .nw');
-  await expect(orm).toHaveText(/^est\. 1RM [\d.]+ → [\d.]+ kg ↑$/);
-  expect(await orm.evaluate(e => new Set([...e.getClientRects()].map(r => Math.round(r.top))).size)).toBe(1);
+  await expect(page.locator('#lv-cnt')).toHaveText('1 of 5 sets');
+  await expect(page.locator('.lv-b[data-set="q1"]')).toHaveClass(/\bok\b/);
+  await expect(page.locator('.lv-b[data-set="q1"] .z')).toHaveText('Record');
+  await expect(page.locator('.lv-i.open .lv-b:not(.ok)')).toHaveCount(2);
   /* a session under a minute says "1 minute"; the targets are named for this day, next time */
   await page.click('[data-act="finish"]');
   const kv = page.locator('#sheet .fin-kv');
   await expect(kv).toContainText('minute');
   await expect(kv).not.toContainText('minutes');
   await expect(page.locator('#sheet .fin-next')).toContainText(/Push next time · (the coach’s|deload|lighter) targets/);
+  await page.locator('#sheet [data-act="close"]').first().click(); await expect(page.locator('#sheet')).toBeHidden();
+  await page.goto('/session/' + live.id);
+  await expect(page.locator('#wave .lbl')).toHaveText('Set by set · 1 exercise');
+  await expect(page.locator('#wave rect.wb')).toHaveCount(1); await expect(page.locator('#wave rect.tk')).toHaveCount(0);
+  /* 100×8 beats the estimate from 80×8: the old and the new value, together, on one line */
+  await page.click('[data-act="sess-menu"]'); await page.locator('#sheet .menu button', { hasText: 'Edit session' }).click();
+  const orm = page.locator('[data-orm="L1"] .nw');
+  await expect(orm).toHaveText(/^est\. 1RM [\d.]+ → [\d.]+ kg ↑$/);
+  expect(await orm.evaluate(e => new Set([...e.getClientRects()].map(r => Math.round(r.top))).size)).toBe(1);
 });
 
 test('a finished session’s strip shows only the sets done; its day in the Logbook opens it', async ({ page }) => {

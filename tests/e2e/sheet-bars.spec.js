@@ -25,7 +25,10 @@ async function setup(page) {
     items: [{ id: 'B1', exId: ex[0].id, sets: [{ id: 'b0', w: 80, r: 8, done: true }] }] };
   await login(page, new FakeSupabase({ defaults: [], exercises: ex, sessions: [live] }), 'A');
   await page.goto('/session/' + live.id);
-  await expect(page.locator('[data-item="B1"] h3')).toHaveText('Bench Press');
+  /* its one set is done, so it stands closed: open it */
+  await page.locator('.lv-i[data-item="B1"] .lv-t').click();
+  await expect(page.locator('.lv-i[data-item="B1"] h2')).toHaveText('Bench Press');
+  await page.waitForTimeout(700);
 }
 const sp = page => page.locator('#sheet .sp');
 /* opened and landed: nothing finite still moving in it */

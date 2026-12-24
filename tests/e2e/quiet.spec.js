@@ -50,17 +50,19 @@ test('nothing drifts behind the page, and a menu is frosted, never clear', async
   expect(s.bf).toContain('blur('); expect(+(s.bg.match(/[\d.]+(?=\)$)/) || [1])[0]).toBeGreaterThan(.7);
 });
 
-test('the toast sits above the session bar, clear of the buttons at the top', async ({ page }) => {
+test('the toast stays clear of the live session’s panel and of the buttons at the top', async ({ page }, info) => {
   const ex = { id: crypto.randomUUID(), name: 'Barbell Row', muscle: 'Back', kind: 'w' };
   const live = { id: crypto.randomUUID(), name: 'Pull', started_at: new Date(Date.now() - 6e5).toISOString(), ended_at: null,
     items: [{ id: 'L1', exId: ex.id, sets: [{ id: 'q0', w: null, r: null, pw: 70, pr: 8, done: false }] }] };
   await login(page, new FakeSupabase({ defaults: [], exercises: [ex], sessions: [live] }), 'A');
   await page.goto('/session/' + live.id);
-  await expect(page.locator('#view .transport')).toBeVisible();
+  await expect(page.locator('.lv-pan')).toBeVisible();
   await page.evaluate(() => { const t = document.querySelector('#toast'); t.textContent = 'Set logged'; t.classList.add('show'); });
   await page.waitForTimeout(700);
   const t = await page.locator('#toast').boundingBox(), top = await page.locator('.s-top').boundingBox();
-  const bar = await page.locator('#view .transport').boundingBox();
+  const bar = await page.locator('.lv-pan').boundingBox();
   expect(t.y).toBeGreaterThan(top.y + top.height);
-  expect(t.y + t.height).toBeLessThanOrEqual(bar.y);
+  /* over it on a phone; on a computer the panel stands beside the list, and the message is clear of it too */
+  if (info.project.name === 'phone') expect(t.y + t.height).toBeLessThanOrEqual(bar.y);
+  else expect(t.y >= bar.y + bar.height || t.x + t.width <= bar.x || t.x >= bar.x + bar.width).toBe(true);
 });

@@ -34,6 +34,8 @@ test('in Chromium the session bar and the toast are glass that bends at the rim,
   /* at rest the dock carries no page-transition name */
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#nav')).viewTransitionName)).toBe('none');
   await page.goto('/session/' + live.id);
+  /* a bar stands at the foot while sets are being linked (and while a session is edited) */
+  await page.click('[data-act="sess-menu"]'); await page.locator('#sheet .menu button', { hasText: 'Link sets' }).click();
   await expect(page.locator('#view .transport')).toBeVisible();
   await expect(page.locator('#lg-defs filter#lg-tr')).toHaveCount(1);
   expect((await look(page, '#view .transport', '::before')).bf).toContain('url(');

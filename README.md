@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.10.4 beta" src="https://img.shields.io/badge/version-0.10.4_beta-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.11.0 beta" src="https://img.shields.io/badge/version-0.11.0_beta-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with its widgets and the tier badge, Consistency with the emblem of Tier VI, a live session and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.10.4, beta.** Everything here works and is tested, but features may still change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.10.4-beta`)
+> **Version 0.11.0, beta.** Everything here works and is tested, but features may still change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.11.0-beta`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -38,10 +38,9 @@
 <table>
   <tr>
     <td width="33%" valign="top">
-      <img src="docs/readme/f-log.webp" alt="An exercise in a live session: the target, the sets with what each was last time, and how many more reps you could do" width="100%">
+      <img src="docs/readme/f-log.webp" alt="A live session: the open exercise with a bar for each set racing last time's, and the panel at the thumb with the rest and how many reps were left" width="100%">
       <h3>Log fast</h3>
-      Last time's set beside each one and a target to beat. Swipe a set right to tick it, left to delete it. Records are
-      judged as you type.
+      The next set waits at your thumb, filled in. Slide a number, tap Log. Each set is a bar racing last time's.
     </td>
     <td width="33%" valign="top">
       <img src="docs/readme/f-today.webp" alt="Home: the greeting, the tier badge, and widgets for the week, the coach, intensity and the month" width="100%">
@@ -89,10 +88,10 @@ fills up to the score, in ink. While you train, the score sits on the line under
 <img src="docs/readme/glass.webp" alt="The glass in four themes: the rest timer's dial, a session's menu on frosted glass, and the Exercises and Logbook tabs held down, the glass under each opened into its menu" width="100%">
 
 The page is one plain colour, and what lies on it is glass with nothing painted on it: no shine, no gloss. A card is
-a clear pane with a thin edge and a soft shadow, and so is a button. The rest timer is a black dial, with a needle, 49 marks
-that light as it passes them, and light rising from its foot as the rest runs out.
+a clear pane with a thin edge and a soft shadow, and so is a button. The rest timer is a ring of 48
+marks that go out one by one, with the time left in the middle.
 
-What floats is clear. The session bar, the small session player and messages are clear glass: on Android and
+What floats is clear. The small session player, the bar of a session you edit and messages are clear glass: on Android and
 computers (Chromium) it bends what lies behind it at the rim, like the edge of a thick lens. Each piece has a fine rim
 of light that turns with the page as you scroll and leans toward your finger, with a trace of colour at its edge, as cut
 glass has. And it answers to what is really there: the rim takes its colours from the page as it's drawn beside it, on it
@@ -132,20 +131,24 @@ small preview of the app in its own colours, and a pick colours the whole app at
 <details>
 <summary><b>Everything it does, in detail</b></summary>
 
-- **Log sessions:** weight and reps per set (last time's numbers show as hints): type them, or slide a number
-  sideways to dial it (a ruler rises over the row, a click for every 2.5 kg, 5 lb or rep; no top, so weight stops
-  only at 0). A tick finishes a set and shows the instant it's tapped; on a phone, swiping a set
-  right does the same and left deletes it, with Undo (`src/ui/setswipe.js`). Beside each set is what it was last time,
-  and its intensity once it's done; beat last time and it says by how much (+1 rep, +2.5 kg) and keeps a small ↑. The
-  bar's glass rim fills as the session's sets get done. Holding an exercise's name opens its menu. A rest timer counts down in the session bar:
-  −15 and +15 (hold to keep going), tap the time to skip it, a three-clack countdown and bowls at the end; it
-  survives closing the app. The round rest button in the bar, just before Finish, starts a rest any time and pours
-  out the rest card; hold it (or right-click) to pick this rest's length. Also drop sets, and linked sets that are
+- **Log sessions:** one exercise is open with a bar for each of its sets, the others are a line each, and the panel at
+  the thumb (beside the list on a computer) holds the set in hand, filled in with last time's numbers or the split's.
+  **Log** takes it as it stands and brings up the next. To change a number, slide it (right for more, a click for every
+  2.5 kg, 5 lb or rep; no top, so weight stops only at 0), use − and +, or type it; the sets after it follow
+  (`src/ui/dial.js`). A set's bar is a race with last time: grey as far as that set got, filled as far as today, and
+  what beat it carries on in the theme's colour, with the difference in words (+1 rep, +2.5 kg, Record). The panel says
+  how the numbers compare before the set is done.
+  **Slides:** a set right to log it (or take it back), left to delete it; an exercise's line right to log all its sets
+  as planned, left to take it out, each with Undo; hold an exercise and drag it to reorder; pull the panel down to one
+  line and up again (`src/ui/live.js`). Every slide has a button or a menu too: hold a set (or right-click it) for its
+  menu, tap one to edit it. Once a set is logged the panel shows the **rest**: a ring that empties, −15 s and +15 s
+  (hold to keep going), a tap on the ring for another length, a three-clack countdown and bowls at the end; Start ends
+  it early, and it survives closing the app. With the timer off, a button beside Log starts one. Also drop sets, and linked sets that are
   named automatically (superset, giant set, drop set, rest-pause, pyramid). **⋯ › Replace exercise** swaps an
   exercise for another in the same place (the same
   muscle's listed first), keeping its sets; with sets already logged it asks whether to keep them and swap the
-  rest, or move them all. **Warm-up** adds warm-ups that build to the working weight (W1, W2…; never counted
-  toward records, intensity or volume); drag an exercise by its grip to reorder it (sessions and split days); an
+  rest, or move them all. **⋯ › Warm-up sets** adds warm-ups that build to the working weight (never counted
+  toward records, intensity or volume), and **⋯ › Plates** shows what to load; an
   exercise in a session can carry **tags** (the machine, the grip, a belt, paused) for finding sessions again; they
   never change the numbers, carry over to the next session, filter an exercise's recent sets on its page (with that
   tag's sessions, best set and last time), filter and search the Logbook, and can be renamed everywhere or removed
@@ -156,9 +159,9 @@ small preview of the app in its own colours, and a pick colours the whole app at
   when the coach has lightened them), with **Undo finish**. **Done** glides it
   away and the session settles into its finished look: small ticks, no footers or bar, a card on how it went against
   last time and each lift's top set under its name.
-  After a set is ticked, an optional **How many more could you do?** (0–4+, reps in reserve) is answered on one bar
-  from all out to easy, with last time's answer marked and **Skip**; it's saved with the set, shown as dots under its
-  number, and gives a one-line steer for the next set (ease off, keep the weight, or add a step).
+  While you rest, an optional **Reps left in you?** (0–4+, reps in reserve) is answered on one bar from all out to easy,
+  with last time's answer marked; it's saved with the set, stands on its bar, and gives a word on the next set (ease
+  off, keep the weight, or add a step).
   The exercise picker's search stays pinned while the list scrolls, lists names that start with what's typed first
   (matched letters marked), searches every muscle, and the keyboard's Search/Enter key adds the top match.
   A number far beyond the usual (30+ reps and over three times the exercise's typical, or a weight over 2.5 times its
@@ -166,7 +169,7 @@ small preview of the app in its own colours, and a pick colours the whole app at
   coach until then; past ones are listed on the exercise's page with **Fix it**.
 - **Records (PRs):** each exercise knows its records. A weight PR is heavier than ever, a rep PR is more
   reps than ever at that weight or heavier, and beating both is marked as both. Sets are judged live as you
-  type them, and each exercise page shows its heaviest set, most reps and best reps by weight.
+  change them, and each exercise page shows its heaviest set, most reps and best reps by weight.
 - **Logbook filters:** in the List, filter by date (presets or any range), split (deleted ones too), exercise, muscle
   group, tag and PR kind, combined with search (which matches tags too).
 - **A session in the background:** on a phone, every tab shows a small player over the dock with the next set and
@@ -260,8 +263,8 @@ small preview of the app in its own colours, and a pick colours the whole app at
   lands (it starts exactly on the button, leads slightly along its long side, and what's in it softens into focus as
   it comes; every frame is worked out by the app, so it moves the same in every browser), and it keeps the button's
   colour while it is open (**morph fade**: a 320 ms spring that settles without wobbling; a see-through button's tint
-  fades into a paper panel): Start a session grows out of the red + as a red panel, Add exercise opens where its + is, the rest timer's card and the theme picker
-  grow out of their buttons. Pages change with the same fade and a small rise, and a tab comes in from its own side of the dock. The dock and the session bar
+  fades into a paper panel): Start a session grows out of the red + as a red panel, Add exercise opens where its button is, the rest's lengths and the theme picker
+  grow out of theirs. Pages change with the same fade and a small rise, and a tab comes in from its own side of the dock. The dock and the session's panel
   are no part of that change, so their glass stays on the whole way. Every panel opens at its button: it drops down
   from one near the top of the screen and rises from one near the bottom, and a question it asks opens in the same
   place. Menus and questions are compact, beside the button. Put away, it goes back into the button the same way,
@@ -271,7 +274,7 @@ small preview of the app in its own colours, and a pick colours the whole app at
   above the dock (`src/ui/liquid.js`). With Reduce motion or on a slow device there's no motion: panels just appear. A phone that saves power
   (Low Power Mode) draws every app at half speed; the app notices and lightens what it moves, so pages, panels and scrolling stay smooth, and the glass stays (`src/lib/pace.js`). Every iPhone counts as fast: Safari never says how fast a phone is, so the app no longer guesses from what
   it does say. The motion and the glass are checked in Chrome, in Safari's engine (WebKit) and in Firefox.
-- **Round buttons:** one of each kind. The floating buttons (Start a session's +, Add exercise's +)
+- **Round buttons:** one of each kind. The floating buttons (Start a session's +, and Add exercise's in a session being edited)
   are one size with the same glass rim and give; every panel is put away with the same ✕ at its top right; back, more and expand are the same 40 px glass circles. A panel that opens
   at its button has no handle, and slides along just enough to stay usable where the button leaves too little room.
 - **Feel:** on/off switches drag across as well as tap, and + and − steppers repeat while held.
@@ -303,7 +306,7 @@ small preview of the app in its own colours, and a pick colours the whole app at
   the capsule goes with your finger; rest on a tab and the page turns to it while your finger is still down, and Back takes
   you to where the slide began. Hold one and the glass under it opens into a menu of what you most likely want: rest today, your splits, the last lifts and
   sessions, or a backup; slide up onto a line to pick it, or along the dock for the next tab's. Settings' menu tries a theme on while your finger is over it (`src/ui/holdmenu.js`). Taps count however quickly they come, even while a page is still changing. The dock stays put while you
-  scroll, and so does the session bar; tapping the tab you're on glides back to the top. Every switch in the app (Units, Week starts on, the Logbook's
+  scroll, and so does a live session's panel; tapping the tab you're on glides back to the top. Every switch in the app (Units, Week starts on, the Logbook's
   Calendar | List and more) slides the same way. On Settings the + steps aside and the tabs spread
   into its place, all of it moving by transform so it stays smooth while the phone is busy. Changing tab is a morph
   fade: the page you leave fades out in a blink and the new one fades up into place (down, going back), so the two are
@@ -458,7 +461,7 @@ Every release is tested on **Dev** before it goes live.
 | `src/main.js` | app state, screens, actions, saving and sync |
 | `src/lib/` | logic with no UI: the coach, progress suggestions, plates, bodyweight and weekly summary, data cleaning, export and import, profile mapping, offline storage and sync, error reports and stats |
 | `public/sw.js` | the service worker: the offline app shell |
-| `src/ui/` | brand and icons, themes, the login splash (`splash.js`), the tier emblems (`badge.js`) and the opening they play (`opening.js`), the figure on Exercises (`bodymap.js`), Home's widgets (`widgets.js`) and their editing (`homeedit.js`), the user guide, and the gestures: the dock's press, slide and hold (`dockdrag.js`) and the menu it opens (`holdmenu.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), swiping rows (`swiperow.js`) and sets, and pulling a session down (`setswipe.js`), sliding along a trend (`scrub.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps and its rim of light (`glass.js`), and its lenses, on switches (`lens.js`) and on the dock (`docklens.js`) |
+| `src/ui/` | brand and icons, themes, the login splash (`splash.js`), the tier emblems (`badge.js`) and the opening they play (`opening.js`), the figure on Exercises (`bodymap.js`), Home's widgets (`widgets.js`) and their editing (`homeedit.js`), the user guide, and the gestures: the dock's press, slide and hold (`dockdrag.js`) and the menu it opens (`holdmenu.js`), haptics (`haptics.js`) and sounds (`sound.js`), sliding along switches (`segdrag.js`) and dragging on/off ones across (`switchdrag.js`), dialling weight and reps (`dial.js`), holding a stepper (`hold.js`), a live session's slides (`live.js`), swiping rows (`swiperow.js`) and an edited session's sets, and pulling a session down (`setswipe.js`), sliding along a trend (`scrub.js`) and the rubber-band page (`rubber.js`); and Liquid Glass's refraction maps and its rim of light (`glass.js`), and its lenses, on switches (`lens.js`) and on the dock (`docklens.js`) |
 | `src/data/` | starter split templates, and the figure's outlines (`figure.js`, from react-native-body-highlighter, MIT) |
 | `android/twa/` | the Android app that wraps the live site (Trusted Web Activity); `public/.well-known/assetlinks.json` vouches for its signing key |
 | `android/bundled/` | the Android apps with the web app inside (Capacitor, `capacitor.config.json`), in two flavors: `local` (Synergym Local) and `offline` (Synergym Offline: its own package, name and manifest with no INTERNET permission, in `app/src/offline/`); `src/lib/native.js` adapts the page to them |
