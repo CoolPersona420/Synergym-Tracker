@@ -194,6 +194,23 @@ export function readiness(log, series, ctx) {
   return { call: 'train', reasons, notes };
 }
 
+/* ---------- each muscle's rest ---------- */
+/* when each muscle was last worked and when it's ready again: the day after for a few sets, two days from 6 sets (the
+   count readiness calls a lot), three from 10. A rule of thumb, not a measurement. Muscles trained in the last three
+   weeks, the ones with most rest left first: [{ m, sets, ago, need, left }] */
+export function muscleRest(log, now, muscleOf) {
+  const today = dayNo(now), days = new Map(), out = new Map();
+  for (const s of log) {
+    const ago = today - dayNo(s.t); if (ago < 0 || ago > 21) continue;
+    for (const it of s.items) { const m = muscleOf(it.exId), n = it.sets.filter(x => +x.r > 0).length; if (m && n) { const k = ago + '|' + m; days.set(k, { m, ago, sets: (days.get(k)?.sets || 0) + n }); } }
+  }
+  for (const d of days.values()) {
+    const need = d.sets >= 10 ? 3 : d.sets >= 6 ? 2 : 1, left = Math.max(0, need - d.ago), o = out.get(d.m);
+    if (!o || left > o.left || (left === o.left && d.ago < o.ago)) out.set(d.m, { ...d, need, left });
+  }
+  return [...out.values()].sort((a, b) => b.left - a.left || a.ago - b.ago || a.m.localeCompare(b.m));
+}
+
 /* ---------- deload and week off ---------- */
 /* the start of the current unbroken stretch: after the last gap of 6+ days, or after the last light week
    (a 7-day window with under 60% of the sets of the three weeks before it) */

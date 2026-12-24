@@ -50,10 +50,10 @@
       call, records and more.
     </td>
     <td width="33%" valign="top">
-      <img src="docs/readme/f-coach.webp" alt="The Coach: today's call and the next session's targets" width="100%">
+      <img src="docs/readme/f-coach.webp" alt="The Coach: today's call in a sentence, with goals, resting muscles and the next lighter week as cards" width="100%">
       <h3>A coach that reads your log</h3>
       Weight, reps and sets for every exercise, today's call (train, go easy or rest), deloads when you choose, and
-      lift goals with a realistic date.
+      lift goals with a realistic date. All of it in one sentence and a few cards.
     </td>
   </tr>
   <tr>
@@ -171,6 +171,7 @@ small preview of the app in its own colours, and a pick colours the whole app at
   - **targets** for every exercise (weight, reps and sets) that climb through your split's rep ranges,
     filled in when you start a split day and shown in the session;
   - **today's call:** train, go easy or rest, with the reasons;
+  - **which muscles are still resting**, and when each is ready again;
   - **when to deload or take a week off**, and **whether to keep or change your split**;
   - **lift goals**, for example squat 150 kg: a realistic date and range, milestones, and 4-week training
     blocks that set that lift's targets.
@@ -192,7 +193,7 @@ small preview of the app in its own colours, and a pick colours the whole app at
   device): pick the weekdays, a time and a reminder; each event's link (/go/…) opens that day's workout, started.
   A day can be marked "same day as" the one before for training twice a day (Day 1 · 2nd session).
   Up to six splits; deleting one keeps its sessions and their split name in the Logbook.
-- **Done for today:** after a finished session Home's greeting says what you did, and the Coach's plan has the next day waiting;
+- **Done for today:** after a finished session Home's greeting says what you did, and the Coach names tomorrow's;
   starting again that day asks first, unless the split plans a second session. Two sessions a day at most.
 - **Rest days:** mark today as a rest day under the +, on the Coach page or by holding Home on the dock; the start button turns into a moon and stars, and no
   session can be started until the rest day is undone.
@@ -297,7 +298,7 @@ small preview of the app in its own colours, and a pick colours the whole app at
   you to where the slide began. Hold one and the glass under it opens into a menu of what you most likely want: rest today, your splits, the last lifts and
   sessions, or a backup; slide up onto a line to pick it, or along the dock for the next tab's. Settings' menu tries a theme on while your finger is over it (`src/ui/holdmenu.js`). Taps count however quickly they come, even while a page is still changing. The dock stays put while you
   scroll, and so does the session bar; tapping the tab you're on glides back to the top. Every switch in the app (Units, Week starts on, the Logbook's
-  Calendar | List, the Coach tabs and more) slides the same way. On Settings the + steps aside and the tabs spread
+  Calendar | List and more) slides the same way. On Settings the + steps aside and the tabs spread
   into its place, all of it moving by transform so it stays smooth while the phone is busy. Changing tab is a morph
   fade: the page you leave fades out in a blink and the new one fades up into place (down, going back), so the two are
   never seen at once. There is no blur, so it stays light on a low-end phone (on a computer the sidebar holds still and only
@@ -505,9 +506,10 @@ The coach is a set of plain rules over your own log (`src/lib/coach.js`, pure fu
 It runs in your browser, needs no extra data, and is worked out again only when finished sessions,
 exercises, splits, goals or the date change, so the app stays as quick as before (three years of
 four sessions a week takes a few milliseconds). Open it from its card on Home, or the
-sidebar on a computer: a short summary (train, go easy or rest, with the main reason and the next step) over
-three tabs, **Plan**, **Goals** and **Recovery**, so it reads without scrolling. On a computer it shows everything at
-once instead: the summary as a wide banner, then the next session and goals beside recovery, which stays in view. It also shows up where you
+sidebar on a computer: one sentence says what to do (train, go easy or rest, the main reason, and what to go for),
+over a tile for each goal, for the muscles still resting and for the next lighter week. A tile opens the rest in a
+popup, and one about your split joins them only when there's something to change. **See the targets** has the day's
+weights, reps and sets, with what goes up; on a computer they're on the page. It also shows up where you
 train: the targets in a session and a note when they're lighter, next time's target on each exercise page,
 and its view of a split on the split's page. It's guidance, not medical advice.
 
@@ -523,6 +525,9 @@ every coach hint goes, sessions show plain next-set suggestions, and goals are k
   fewer) when this week's sets are 50% above your usual week (acute:chronic load), when two main lifts are 5%
   under their recent best two sessions running, when yesterday already gave today's muscles 6+ sets, or after
   two weeks away.
+- **Resting muscles.** A muscle is ready again the day after a few sets, two days after 6 or more, three after 10 or
+  more (`muscleRest`), counted per day over all its lifts. A rule of thumb, not a measurement: it words the page and
+  doesn't change the call.
 - **Deloads and weeks off.** A lighter week about every 10, 6 or 5 weeks of hard training (beginner,
   intermediate, advanced), counted from the last break of 6+ days or the last lighter week, and straight
   away when half the main lifts stall or two keep falling. A full week off after 16 weeks without a break,

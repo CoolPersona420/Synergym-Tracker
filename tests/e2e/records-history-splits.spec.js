@@ -164,16 +164,17 @@ test('the date on Home is only the date: no panel opens from it or from pulling 
   await expect(page.locator('[role="dialog"]:visible')).toHaveCount(0);
 });
 
-test('the Coach’s plan can take a different day next; + follows it', async ({ page }) => {
+test('the Coach’s targets can take a different day next; + follows it', async ({ page }, info) => {
   const fake = new FakeSupabase(benchHistory()), ex = fake.exercises[0];
   const day = (id, type) => ({ id, type, rest: false, exercises: [{ id: 'x' + id, exId: ex.id, name: 'Bench Press', muscle: 'Chest', kind: 'w', sets: 3, reps: '5' }] });
   fake.splits.push({ id: crypto.randomUUID(), user_id: fake.uid, name: 'Upper', description: '', days: [day('u1', 'Push'), day('u2', 'Pull')], created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
   await login(page, fake, 'A');
   await page.goto('/coach');
-  await expect(page.locator('.co-plan .card-h')).toContainText('Next · Push');
+  await expect(page.locator('.co-say')).toContainText('Train push');
+  if (info.project.name === 'phone') await page.locator('[data-act="co-see"]').click();
   await page.locator('[data-act="next-day"]').click();
   await page.locator('#sheet .st-day', { hasText: 'Pull' }).click();
-  await expect(page.locator('.co-plan .card-h')).toContainText('Next · Pull');
+  await expect(page.locator('.co-say')).toContainText('Train pull');
   await expect.poll(() => fake.profiles[0].next_day?.i).toBe(1);
   await page.goto('/');
   await page.locator('#nav .nav-train').click();

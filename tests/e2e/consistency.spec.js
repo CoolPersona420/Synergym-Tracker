@@ -28,11 +28,13 @@ test('when a week off is due, the Coach says so everywhere: no "Train" beside "T
   await expect(card).toContainText('Take a week off');
   await expect(card).not.toContainText('nothing says you need a rest');
   await page.goto('/coach');
-  await expect(page.locator('.co-hero .co-call-t')).toHaveText('Week off');
-  await expect(page.locator('.co-hero')).toContainText('Make today a rest day');
+  await expect(page.locator('.co-say')).toContainText('Take a week off');
+  await expect(page.locator('.co-go [data-act="rest-today"]')).toBeVisible();
+  await expect(page.locator('.co-go [data-act="start-day"], .co-go [data-act="start-menu"]')).toHaveCount(0);
+  await expect(page.locator('[data-act="co-light"]')).toContainText('Week off');
 });
 
-test('"this week" is one count: Home’s row of days and the Coach agree', async ({ page }) => {
+test('"this week" counts the sessions since the week began', async ({ page }) => {
   await login(page, new FakeSupabase(noBreak()), 'A');
   const n = await page.evaluate(() => {
     /* sessions since the start of this week (Monday by default) */
@@ -40,8 +42,6 @@ test('"this week" is one count: Home’s row of days and the Coach agree', async
   });
   const fake = new FakeSupabase(noBreak()), expected = fake.sessions.filter(s => new Date(s.started_at).getTime() >= n).length;
   await expect(page.locator('#dash [data-w="week"] .wi-k span')).toHaveText(new RegExp(expected > 3 ? `${expected} ` : wkOf(expected)));
-  await page.goto('/coach');
-  await expect(page.locator('.co-hero')).toContainText(expected > 3 ? `${expected} this week · target 3` : `${expected} of 3 this week`);
 });
 
 test('on a computer, an open menu keeps the keyboard and gives it back when it closes', async ({ page }, info) => {
@@ -77,7 +77,8 @@ test('a small laptop’s Logbook calendar keeps compact days, so nothing is crus
     await page.setViewportSize({ width: w, height: 800 });
     await page.goto('/logbook');
     await expect(page.locator('.lb-grid')).toBeVisible();
-    await expect(page.locator('.lb-day')).toBeVisible();
+    /* every day is a square you can hit (nothing is logged today, so there's no day beside it) */
+    const d = await page.locator('.lb-d').first().boundingBox(); expect(Math.min(d.width, d.height)).toBeGreaterThan(30);
     if (chips) await expect(page.locator('.lb-ev').first()).toBeVisible();
     else expect(await page.locator('.lb-ev:visible').count()).toBe(0);
   }

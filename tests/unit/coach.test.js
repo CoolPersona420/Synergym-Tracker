@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DAY, WEEK, e1rm, loadFor, parseRange, seriesByLift, currentE1rm, trend, stalled, falling, loadRatio, trainingStreak, splitRun,
-  readiness, lastBreak, deloadCheck, splitCheck, prescribe, goalPlan, phaseFor, analyse, withBreak, deloadAsk } from '../../src/lib/coach.js';
+  readiness, lastBreak, deloadCheck, splitCheck, prescribe, goalPlan, phaseFor, analyse, withBreak, deloadAsk, muscleRest } from '../../src/lib/coach.js';
 
 const NOW = new Date(2026, 9, 27, 18, 0).getTime();
 const snap = w => Math.round(w / 2.5) * 2.5;
@@ -237,4 +237,23 @@ test('deload is the lifter’s call: a due one is only a question, and never lig
   const off = { status: 'now', kind: 'week-off', weeks: 17, every: 6, reasons: [] };
   assert.equal(deloadAsk(off).status, 'now');
   assert.equal(withBreak({ call: 'train', reasons: [] }, deloadAsk(off)).call, 'rest');
+});
+
+test('each muscle’s rest: a day after a few sets, two from six, three from ten, counted from its last hard day', () => {
+  const of = id => ({ bench: 'Chest', fly: 'Chest', row: 'Back', curl: 'Biceps', squat: 'Quads' })[id];
+  const log = [sess(30, [['squat', 100, 5]]), sess(4, [['row', 60, 8, 10]]), sess(2, [['squat', 100, 5, 10]]), sess(1, [['bench', 80, 8, 4], ['fly', 14, 12, 2], ['curl', 14, 10, 3]])];
+  const r = muscleRest(log, NOW, of), m = Object.fromEntries(r.map(x => [x.m, x]));
+  /* two lifts of one muscle on a day count together: 4 + 2 is six sets, so two days */
+  assert.deepEqual([m.Chest.sets, m.Chest.need, m.Chest.left], [6, 2, 1]);
+  assert.deepEqual([m.Quads.need, m.Quads.ago, m.Quads.left], [3, 2, 1]);
+  assert.equal(m.Biceps.left, 0);
+  assert.equal(m.Back.left, 0);
+  /* the most rest left first; a muscle trained just now has all of it to go */
+  assert.equal(muscleRest([...log, sess(0, [['row', 60, 8, 12]])], NOW, of)[0].m, 'Back');
+  assert.equal(muscleRest([...log, sess(0, [['row', 60, 8, 12]])], NOW, of)[0].left, 3);
+  /* a light day doesn't shorten the rest a hard one still needs */
+  assert.equal(muscleRest([sess(1, [['bench', 80, 8, 10]]), sess(0, [['fly', 14, 12, 1]])], NOW, of)[0].left, 2);
+  /* nothing older than three weeks, no sets without reps, and no history is no list */
+  assert.deepEqual(muscleRest([sess(30, [['squat', 100, 5]]), sess(1, [['row', 60, 0]])], NOW, of), []);
+  assert.deepEqual(muscleRest([], NOW, of), []);
 });

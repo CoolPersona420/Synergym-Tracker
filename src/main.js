@@ -3,7 +3,7 @@ import { makeClient } from './lib/sb.js';
 import { findTypos } from './lib/typos.js';
 import { readSnap, writeSnap, clearSnaps } from './lib/snapcache.js';
 import './style.css';
-import { analyse, readiness, withBreak, prescribe, parseRange, goalPlan } from './lib/coach.js';
+import { analyse, readiness, withBreak, prescribe, parseRange, goalPlan, muscleRest } from './lib/coach.js';
 import { suggestNext, liftChange, upLine, monthGain } from './lib/progress.js';
 import * as ldb from './lib/localdb.js';
 import { planSync } from './lib/sync.js';
@@ -588,7 +588,7 @@ function coach() {
   /* trained today: the call is for tomorrow morning */
   if (doneToday().length) { const t = new Date(now); t.setDate(t.getDate() + 1); t.setHours(8, 0, 0, 0); a.next = { ...withBreak(readiness(log, a.series, { ...ctx, now: t.getTime() }), a.deload), when: 'tomorrow' }; }
   else a.next = { ...a.ready, when: 'today' };
-  a.ctx = ctx;
+  a.ctx = ctx; a.rest = muscleRest(log, now, ctx.muscleOf);
   Object.assign(CO, { a, k, s: S.sessions, l: S.library, p: S.splits });
   return a;
 }
@@ -1531,14 +1531,12 @@ const monthYear = t => new Date(t).toLocaleDateString('en-GB', { month: 'short',
 const weeksText = w => w < 9 ? plural(w, 'week') : w < 104 ? `${Math.round(w / 4.35)} months` : `${(w / 52).toFixed(1).replace(/\.0$/, '')} years`;
 const pill = ([t, c]) => `<span class="co-pill${c ? ' ' + c : ''}">${t}</span>`;
 const whyList = l => l.length ? `<ul class="co-why">${l.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
-/* the Coach page: a short summary of today on top, then one tab at a time (the plan, goals, recovery), so it
-   reads without scrolling. Details fold away. /coach/goals and /coach/recovery open a tab directly. */
-const COACH_TABS = [['plan', 'Plan'], ['goals', 'Goals'], ['recovery', 'Recovery']];
-/* a computer's width: the Coach shows everything at once (vCoach), and is drawn again when the window crosses it */
+/* a computer's width: the Coach has room for the day's targets on the page (vCoach), and is drawn again when the window
+   crosses it */
 const CO_WIDE = matchMedia('(min-width:60rem)');
 CO_WIDE.addEventListener?.('change', () => { if (S.view === 'coach' && S.loaded) render(false); });
 const HOW_DELOAD = { off: 'No lifting for 5 to 7 days. Walk, stretch and sleep. Strength holds for several weeks, so you lose nothing; tiredness clears and joints recover. Come back at about 90% for the first session.',
-  deload: 'Keep the same exercises and days. Do about half your usual sets at about 90% of your usual weights, stopping 3 to 4 reps short of failure. One week, then back to normal: most people come back stronger. The coach’s targets switch to this by themselves.' };
+  deload: 'Keep the same exercises and days. Do about half your usual sets at about 90% of your usual weights, stopping 3 to 4 reps short of failure. One week, then back to normal: most people come back stronger. In a deload session the targets do this for you.' };
 const tgtText = (g, bw) => bw && !g.next.w ? `${g.next.r} reps` : `${fmtW(g.next.w)} ${unit()} × ${g.next.r}`;
 /* the split day's exercises with the coach's target for each */
 function dayTargets(d) {
@@ -1553,89 +1551,122 @@ function coachMood(a) {
   if (a.ready.call !== 'train') return { k: 'easy', t: a.ready.call === 'rest' ? 'Rest was the call' : 'Easy day', b: 'Targets are about 10% lighter, one set fewer.' };
   return null;
 }
+/* ---------- the Coach page: a sentence that says what to do, then a tile for each thing worth knowing ----------
+   It fits a phone's screen. A tile opens what's behind it in a popup, where it was tapped; nothing is said twice. */
+const NUMS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], inWords = n => NUMS[n] || String(n);
+const capUp = s => s ? s[0].toUpperCase() + s.slice(1) : s, listOf = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`;
+const oneLine = s => /^.+?[.!?](?= |$)/.exec(s)?.[0] || s;
+/* a day as you'd say it: legs, push, upper body. A name of your own (Day A, Heavy Bench) stays as it's written */
+const SAID = /^(push|pull|legs?|upper|lower|(full|upper|lower)[ -]body|chest|back|shoulders?|arms?|core|glutes|cardio)$/i;
+const sayName = n => SAID.test(n) ? n.toLowerCase() : n, daySaid = (days, i) => sayName((days[i].type || '').trim()) || dayLabel(days, i);
+const inDays = n => n === 1 ? 'tomorrow' : dayName(Date.now() + n * 864e5);
+/* what the day's targets add up to: the one thing to go for */
+function coachAim(rows) {
+  const n = (...w) => rows.filter(x => x.g && w.includes(x.g.why)).length, kg = n('load', 'range-up'), rep = n('reps'), on = k => k === rows.length && k > 1 ? 'every lift' : `${inWords(k)} lift${k === 1 ? '' : 's'}`;
+  return kg && rep ? `add <b>weight</b> on ${on(kg)} and <b>a rep</b> on ${inWords(rep)}` : kg ? `add <b>weight</b> on ${on(kg)}` : rep ? `go for <b>one more rep</b> on ${on(rep)}`
+    : n('goal') ? 'follow your <b>goal’s plan</b>' : rows.some(x => x.g) ? 'match <b>last time</b>' : '';
+}
+/* the sentence. Bold is what matters: what to train, and how */
+function coachSay(a, nx, act) {
+  const r = a.next, c = callOf(r), why = esc(oneLine(callReason(r))), day = nx && `<b>${esc(daySaid(nx.sp.days, nx.i))}</b>`, tgt = S.profile.target || 3;
+  if (act) return act.name ? `You’re training <b>${esc(sayName(act.name.trim()))}</b> right now.` : 'You have a <b>session</b> open.';
+  if (!a.rest.length && ![...S.sessions.values()].some(s => s.endedAt)) return nx ? `Start with ${day}. The coach learns from <b>every session</b> you log.` : 'Log your <b>first session</b>. The coach learns from every one.';
+  if (r.when === 'tomorrow') return nx && nx.second && !dayDone() ? `One more today: ${day}, your <b>second session</b>.`
+    : `<b>Done</b> for today. ${c === 'rest' ? `Tomorrow, <b>rest</b>. ${why}` : `Tomorrow, ${day || 'train again'}${c === 'easy' ? `, but <b>go easy</b>. ${why}` : '.'}`}`;
+  if (c === 'rest') return r.when === 'today' && isRestToday() ? `<b>Rest</b> today. You marked it yourself${day ? `, and ${day} can wait` : ''}.` : r.brk === 'off' ? 'Take a <b>week off</b>. Strength holds, and the tiredness clears.' : `<b>Rest</b> today. ${why}`;
+  if (c === 'easy') return `Train ${day || ''}${day ? ' ' : ''}today, but <b>go easy</b>. ${why}`;
+  if (!nx) { const l = a.rest.filter(m => m.left).map(m => m.m.toLowerCase()); return `<b>Train</b> today. ${l.length ? `Everything but your <b>${esc(listOf(l))}</b> is rested.` : 'Every muscle is <b>rested</b>.'}`; }
+  if (weekCount() >= tgt) return `Train ${day} today if you like. You’ve hit your <b>${plural(tgt, 'session')}</b> this week, so it’s a bonus.`;
+  const rows = dayTargets(nx.sp.days[nx.i]), aim = coachAim(rows), mus = [...new Set(rows.filter(x => x.e && !isCardio(x.e)).map(x => x.e.muscle))], tired = mus.filter(m => a.rest.some(x => x.m === m && x.left));
+  if (!rows.some(x => x.g)) return `Train ${day} today. It’s a <b>first</b>, so pick weights you could lift for three more reps.`;
+  return `Train ${day} today. ${!tired.length ? 'Everything in it is <b>rested</b>' : tired.length < mus.length ? 'Most of it is <b>rested</b>' : 'It’s a little <b>early</b> for it'}${aim ? `, so ${aim}` : ''}.`;
+}
+/* what changes from last time, beside a target */
+function tgtDelta(g) {
+  if (!g || !g.last) return '';
+  const dw = Math.round((toU(g.next.w || 0) - toU(g.last.w || 0)) * 10) / 10, dr = g.next.r - g.last.r;
+  return g.why === 'goal' ? 'for your goal' : g.why === 'deload' || g.why === 'easy' || dw < 0 ? 'lighter' : dw > 0 ? `<i>↑ ${dw} ${unit()}</i>` : dr > 0 ? `<i>↑ ${plural(dr, 'rep')}</i>` : g.why === 'reps' ? 'on every set' : 'same again';
+}
+/* the next day's targets: a popup on a phone, on the page on a computer */
+function coachTargets(a, nx, x = '') {
+  const d = nx.sp.days[nx.i], mood = coachMood(a);
+  return `<div class="sh-h"><h3>${esc(d.type || dayLabel(nx.sp.days, nx.i))}</h3><button class="linkbtn co-chg" data-act="next-day">Change day</button>${x}</div>${mood ? `<p class="co-mood">${mood.b}</p>` : ''}<div class="co-rows">${dayTargets(d).map(({ x, e, g }) => `<button data-act="open-ex" data-id="${e ? e.id : ''}"${e ? '' : ' disabled'}><span><b>${esc(e ? e.name : x.name)}</b><small>${x.kind === 'c' ? 'cardio' : plural(+(g ? g.sets : x.sets) || 3, 'set')}</small></span><span><b>${g ? tgtText(g, e.kind === 'bw') : x.kind === 'c' ? planText(x) : `${esc(x.reps)} reps`}</b><small>${g ? tgtDelta(g) : x.kind === 'c' ? 'by feel' : 'first time'}</small></span></button>`).join('') || '<p class="muted">No exercises on this day yet.</p>'}</div>`;
+}
+/* a goal's road: the best of each of the last twelve weeks, evened out, today, then dots to the goal */
+function goalRoad(a, g, h, w) {
+  const now = Date.now(), wk = 7 * 864e5, best = new Map();
+  for (const p of a.series.get(g.goal.exId) || []) { const k = Math.floor((now - p.t) / wk); if (k >= 0 && k < 12) best.set(k, Math.max(best.get(k) || 0, p.e1)); }
+  const raw = [...best].sort((x, y) => y[0] - x[0]), run = raw.map(([k], i) => { const l = raw.slice(Math.max(0, i - 1), i + 2); return [now - (k + .5) * wk, l.reduce((n, q) => n + q[1], 0) / l.length]; }); run.push([now, g.cur]);
+  const ready = g.status === 'ready', t0 = run[0][0], end = ready ? now : Math.min(g.eta && g.eta.likely || Infinity, now + 12 * wk), hi = Math.max(g.goal.kg, ...run.map(p => p[1])), lo = Math.min(...run.map(p => p[1])), n = v => +v.toFixed(1);
+  const X = t => n(6 + (t - t0) / (end - t0 || 1) * (w - 12)), Y = v => n(h - 7 - (v - lo) / (hi - lo || 1) * (h - 14)), pts = run.map(p => [X(p[0]), Y(p[1])]), [nx, ny] = pts[pts.length - 1];
+  const line = pts.slice(1).reduce((o, [x, y], i) => { const [px, py] = pts[i], m = n((px + x) / 2); return `${o}C${m} ${py} ${m} ${y} ${x} ${y}`; }, `M${pts[0].join(' ')}`);
+  return `<svg class="co-road" viewBox="0 0 ${w} ${h}" role="img" aria-label="${fmtW(roundW(g.cur))} ${unit()} now, on the way to ${fmtW(g.goal.kg)} ${unit()}"><path class="was" pathLength="1" d="${line}"/>${ready ? '' : `<path class="to" d="M${nx} ${ny}L${X(end)} ${Y(g.goal.kg)}"/><circle class="now" cx="${nx}" cy="${ny}" r="4.5"/>`}<circle class="goal" cx="${X(end)}" cy="${ready ? ny : Y(g.goal.kg)}" r="5.5"/></svg>`;
+}
+/* by 14 February, by May, by May 2028; or what's in the way */
+const goalWhen = g => { if (g.status === 'no-data') return 'log a set to see the way'; if (g.status === 'ready') return 'ready to test'; const w = g.weeks.likely; if (w == null || w > 260) return 'a long way off';
+  const d = new Date(g.eta.likely); return `by ${w <= 8 ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : MONTHS[d.getMonth()] + (w > 43 ? ' ' + d.getFullYear() : '')}`; };
+const goalState = g => g.deadline === 'passed' ? 'past its deadline' : g.status === 'stalled' ? 'stalled lately' : g.status === 'behind' ? 'behind your deadline' : goalWhen(g);
+const goalNow = g => Math.round(toU(g.cur));
+/* weeks since the last lighter one, a block each, out of the usual run */
+const weekDots = dl => `<span class="co-dots" role="img" aria-label="${dl.weeks} of about ${dl.every} weeks">${Array.from({ length: dl.every }, (_, i) => `<i${i < dl.weeks ? ' class="on"' : ''}></i>`).join('')}</span>`;
+const DL_SAID = { soon: 'Next week', ask: 'Due now', now: 'Now', off: 'Week off', rested: 'Not needed' };
 function vCoach() {
-  if (!coachOn()) return `<header class="co-top rv"><span class="co-tt">Coach</span>${xBtn('coach-close', 'Close the coach')}</header>` + pageTop('Coach') + `<div class="co"><section class="card rv co-offc"><h2 class="co-call-t">Coach is off</h2><p class="co-lead">Turn it on for targets in every session, a call each day to train, go easy or rest, deload and split checks, and goals with a plan. Your goals are kept while it’s off.</p><div class="co-acts"><button class="btn" data-act="coach-switch">${roll('Turn the coach on')}</button></div></section></div>`;
-  const a = coach(), r = a.next, c = callOf(r), nx = nextSplitDay(), act = activeSession(), wk = weekCount();
-  if (COACH_TABS.some(t => t[0] === S.arg)) S.coachTab = S.arg;
-  const tab = S.coachTab || 'plan', today = r.when === 'today';
-  const reasons = today && isRestToday() && !act ? ['You marked today as a rest day.'] : r.reasons, notes = r.notes || [];
-  let btn = '';
-  if (act) btn = `<button class="btn" data-act="resume" data-id="${act.id}">${roll('Resume session')}</button>`;
-  else if (today && !isRestToday() && c === 'rest') btn = `<button class="btn line" data-act="rest-today">${ICON.moon}${roll('Make today a rest day')}</button>`;
-  else if (today && !isRestToday() && nx && !dayDone()) btn = `<button class="btn" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}">${roll(`Start ${nx.sp.days[nx.i].type || 'next day'}`)}</button>`;
-  const more = reasons.slice(1).concat(notes);
-  const hero = `<section class="card co-hero co-${c} rv">
-    <div class="co-call"><span class="co-ico" aria-hidden="true">${c === 'rest' ? ICON.rest : c === 'easy' ? ICON.down : ICON.check}</span>
-      <div class="co-cm"><span class="lbl">${today ? 'Today' : 'Tomorrow'} · ${wk > (S.profile.target || 3) ? `${wk} this week · target ${S.profile.target || 3}` : `${wk} of ${S.profile.target || 3} this week`}</span><h2 class="co-call-t co-${c}">${callTitle(r, c)}</h2></div></div>
-    <p class="co-lead">${esc(reasons[0] || CALL[c][1])}</p>
-    ${btn || more.length ? `<div class="co-acts">${btn}${more.length ? `<details class="co-more"><summary>Why</summary>${whyList(more)}</details>` : ''}</div>` : ''}</section>`;
-  const recWarn = ['soon', 'now', 'ask'].includes(a.deload.status) || ['change', 'consider'].includes(a.split.status);
-  const tabs = `<div class="seg co-tabs rv" role="tablist" aria-label="Coach">${COACH_TABS.map(([id, t]) => `<button role="tab" aria-selected="${tab === id}" class="${tab === id ? 'on' : ''}" data-act="coach-tab" data-t="${id}">${t}${id === 'goals' && a.goals.length ? ` <span class="co-n">${a.goals.length}</span>` : ''}${id === 'recovery' && recWarn ? ' <i class="co-dot" aria-label="needs a look"></i>' : ''}</button>`).join('')}</div>`;
-  const foot = `<p class="muted co-foot rv">The coach reads your log: estimated maxes, rep ranges, training load and recovery. It’s guidance, not medical advice: if something hurts, stop. <button class="linkbtn" data-act="how">How it works</button></p>`;
-  /* on a computer there's room for it all at once: today's call as a wide banner, then the next session and goals
-     beside recovery, which stays in view as you scroll; no tabs */
-  if (CO_WIDE.matches) return pageTop('Coach') + `<header class="wf-top co-head rv"><div><span class="lbl">Planned from your log</span><h1 class="h1">Coach</h1></div></header>
-    <div class="co co-wide">${hero}
-      <div class="co-main"><div class="co-gh rv"><span class="lbl">Next session</span></div>${coachPlan(a, nx)}${coachGoals(a)}</div>
-      <aside class="co-side"><div class="co-gh rv"><span class="lbl">Recovery</span></div>${coachRecovery(a, nx)}</aside>${foot}</div>`;
-  const body = tab === 'goals' ? coachGoals(a) : tab === 'recovery' ? coachRecovery(a, nx) : coachPlan(a, nx);
-  /* on phones and tablets the Coach opens full screen (as a widget does), so it has its own close button */
-  return `<header class="co-top rv"><span class="co-tt">Coach</span>${xBtn('coach-close', 'Close the coach')}</header>`
-    + pageTop('Coach') + `<div class="co">${hero}${tabs}<div class="co-panel" role="tabpanel">${body}</div>${foot}</div>`;
+  const bar = `<header class="co-top rv"><span class="co-tt">Coach</span>${xBtn('coach-close', 'Close the coach')}</header>` + pageTop('Coach');
+  if (!coachOn()) return bar + `<div class="co"><section class="card rv co-offc"><h2 class="co-call-t">Coach is off</h2><p class="co-lead">Turn it on for targets in every session, a call each day to train, go easy or rest, deload and split checks, and goals with a plan. Your goals are kept while it’s off.</p><div class="co-acts"><button class="btn" data-act="coach-switch">${roll('Turn the coach on')}</button></div></section></div>`;
+  const a = coach(), r = a.next, c = callOf(r), nx = nextSplitDay(), act = activeSession(), wide = CO_WIDE.matches, today = r.when === 'today', dl = a.deload, dk = recKey(dl), sc = a.split;
+  const list = !!nx && nx.sp.days[nx.i].exercises.length, go = nx && !dayDone() && (today ? c !== 'rest' : nx.second);
+  const acts = act ? `<button class="btn lg" data-act="resume" data-id="${act.id}">${roll('Resume session')}</button>`
+    : (go ? `<button class="btn lg" data-act="start-day" data-sp="${nx.sp.id}" data-day="${nx.i}">${roll(`Start ${nx.sp.days[nx.i].type || 'session'}`)}</button>` : today && c === 'rest' && !isRestToday() ? `<button class="btn lg" data-act="rest-today">${ICON.moon}${roll('Rest day')}</button>` : !nx && today ? `<button class="btn lg" data-act="start-menu">${roll('Start a session')}</button>` : '')
+      + (!nx ? `<button class="btn line lg" data-act="nav" data-v="splits">${roll('Plan a split')}</button>` : list && !wide ? `<button class="btn line lg" data-act="co-see">${list === 1 ? 'See the target' : `See the ${list} targets`}</button>` : '');
+  const tile = (k, h, big, foot, id = '') => `<button class="co-ti rv" data-act="${k}"${id}><span>${h}</span><b>${big}</b>${foot}</button>`, em = x => `<em>${x}</em>`;
+  const goals = a.goals.map(g => tile('co-goal', esc(exOf(g.goal.exId)?.name || 'Lift'), g.status === 'no-data' ? `${fmtW(g.goal.kg)}<small> ${unit()}</small>` : `${goalNow(g)}<small> / ${fmtW(g.goal.kg)} ${unit()}</small>`, (g.status === 'no-data' ? '' : goalRoad(a, g, 84, 150)) + em(capUp(goalState(g))), ` data-id="${g.goal.exId}"`));
+  if (!goals.length) goals.push(tile('goal-new', 'Goal', 'Set one', em(`Say, squat ${unit() === 'lb' ? '315 lb' : '150 kg'}. You get a date and a plan`)));
+  const tired = a.rest.filter(m => m.left);
+  const rest = !a.rest.length ? '' : tired.length ? tile('co-rest', 'Still resting', `${tired[0].left}<small> ${tired[0].left === 1 ? 'day' : 'days'} left</small>`, em(esc(capUp(listOf(tired.map(m => m.m.toLowerCase())))))) : tile('co-rest', 'Recovery', 'All ready', em('Every muscle is rested'));
+  const left = Math.max(1, dl.every - dl.weeks), light = !a.rest.length ? '' : tile('co-light', 'Lighter week', DL_SAID[dk] || `${left}<small> ${left === 1 ? 'week' : 'weeks'} away</small>`, dk === 'rested' ? em('You’ve just had a break') : weekDots(dl));
+  /* back from a break, the weeks away would read as a split that isn't working */
+  const fit = dk !== 'rested' && (sc.status === 'change' || sc.status === 'consider') ? tile('co-fit', 'Your split', SPLIT_ST[sc.status][0], em(esc(oneLine(sc.reasons[0])))) : '';
+  const say = `<p class="co-say rv" role="heading" aria-level="2">${coachSay(a, nx, act)}</p>${acts ? `<div class="co-go rv">${acts}</div>` : ''}`, tiles = `<div class="co-tl">${goals.join('')}${rest}${light}${fit}</div>`;
+  const foot = `<p class="co-foot rv">${a.goals.length ? '<button data-act="goal-new">Add a goal</button>' : ''}<button data-act="how">How it works</button></p>`;
+  if (wide) return pageTop('Coach') + `<header class="wf-top co-head rv"><h1 class="h1">Coach</h1></header><div class="co co-wide"><div class="co-main">${say}${list && !act ? `<section class="rv co-day">${coachTargets(a, nx)}</section>` : ''}</div><div class="co-side">${tiles}${foot}</div></div>`;
+  return bar + `<div class="co">${say}${tiles}${foot}</div>`;
 }
-function coachPlan(a, nx) {
-  if (!nx) return `<section class="card rv"><p class="muted">Plan a split and the coach sets a weight, reps and sets for every exercise, every session.</p><div class="btns" style="justify-content:flex-start"><button class="btn line sm" data-act="nav" data-v="splits">${roll('Plan a split')}</button></div></section>`;
-  const d = nx.sp.days[nx.i], rows = dayTargets(d), mood = coachMood(a);
-  const list = rows.map(({ x, e, g }) => `<button class="row co-ex" data-act="open-ex" data-id="${e ? e.id : ''}"${e ? '' : ' disabled'}><span class="row-m"><span class="t">${esc(e ? e.name : x.name)}</span><span class="sub">${g ? WHY_SHORT[g.why] : x.kind === 'c' ? 'cardio: go by feel' : 'first time: pick a weight you could lift for 3 more reps'}</span></span>
-    <span class="co-tg"><b>${g ? tgtText(g, e.kind === 'bw') : planText(x)}</b><small>${g ? `${g.sets} ${g.sets === 1 ? 'set' : 'sets'}` : 'planned'}${g && g.why === 'goal' ? ' · goal' : x.reps && parseRange(x.reps) ? ` · ${esc(x.reps)}` : ''}</small></span></button>`).join('');
-  return `<section class="card rv co-plan"><div class="card-h"><span class="lbl">Next · ${esc(d.type || 'Training')}</span><span class="lbl">${esc(nx.sp.name)} · ${dayLabel(nx.sp.days, nx.i)}</span></div>
-    <button class="linkbtn co-chg" data-act="next-day">Change day</button>
-    ${mood ? `<p class="co-mood"><span class="co-pill warn">${mood.t}</span> ${mood.b}</p>` : ''}
-    ${list ? `<div class="list">${list}</div>` : `<p class="muted">No exercises on this day yet.</p>`}</section>`;
+/* ---------- behind the tiles ---------- */
+/* the pace, the deadline, what each block is for, the steps on the way and the tips: one tap further in */
+function goalDetails(g) {
+  const u = unit(), by = fmtDate(g.goal.by), pc = v => (v * 100).toFixed(1); let o = '';
+  if (g.weeks && g.weeks.likely != null && g.status !== 'ready') { const f = monthYear(g.eta.fast), l = g.eta.slow ? monthYear(g.eta.slow) : 'later';
+    o += `<p>About ${weeksText(g.weeks.likely)} away at a realistic pace for you, about ${pc(g.rate)}% a week (${fmtW(g.cur * g.rate)} ${u}).${f === l ? '' : ` It could be ${f} to ${l}.`}</p>`; }
+  if (g.deadline === 'yes') o += `<p class="co-dl good">Deadline ${by}: on pace.</p>`;
+  if (g.status !== 'ready') o += `<p>${esc(g.plan.focus)} Train it twice a week; the session targets follow the block.</p>`;
+  if (g.milestones && g.milestones.length) o += `<div class="co-ms">${g.milestones.map(m => `<span><b>${fmtW(m.kg)}</b> ${new Date(m.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>`).join('')}</div>`;
+  return o + whyList(g.tips);
 }
-function coachGoals(a) {
-  const add = `<div class="co-gh rv"><span class="lbl">${a.goals.length ? plural(a.goals.length, 'goal') : 'No goals yet'}</span><button class="btn sm" data-act="goal-new">${roll('+ Goal')}</button></div>`;
-  return add + (a.goals.length ? a.goals.map(goalCard).join('') : `<section class="card rv co-empty"><p><b>Set a strength goal</b>, for example squat 150 kg. The coach works out how long it realistically takes, plans 4-week blocks to get there and sets your weights each week.</p></section>`);
+function goalPop(exId) {
+  const a = coach(), g = a.goals.find(x => x.goal.exId === exId), u = unit(); if (!g) return goalSheet(exId);
+  const by = fmtDate(g.goal.by), w = g.plan && g.plan.week, ready = g.status === 'ready';
+  const warn = g.deadline === 'tight' ? `Your deadline, ${by}, is tight. It needs about ${(g.needed * 100).toFixed(1)}% a week, so follow the plan closely.` : g.deadline === 'no' ? `Your deadline, ${by}, isn’t realistic. It needs about ${(g.needed * 100).toFixed(1)}% a week.${g.eta.likely ? ` Aim for ${monthYear(g.eta.likely)} instead.` : ''}` : g.deadline === 'passed' ? `Your deadline, ${by}, has passed. Edit the goal to set a new one.` : '';
+  openSheet(`<div class="sh-h"><h3>${esc(exOf(exId)?.name || 'Lift')}</h3><button class="iconbtn" data-act="goal-menu" data-id="${exId}" aria-label="Goal options">${ICON.dots}</button>${xBtn()}</div><div class="co-pop co-goal">
+    ${g.status === 'no-data' ? `<p>Aiming for <b>${fmtW(g.goal.kg)} ${u}</b>. Log a set of 1 to 12 reps and the plan appears.</p>` : `<div class="co-ends"><span><b>${goalNow(g)}</b> ${u} now</span><span><b>${fmtW(g.goal.kg)}</b> ${u} ${goalWhen(g)}</span></div>${goalRoad(a, g, 150, 320)}
+    <div class="co-wk"><span>${ready ? 'Test it' : 'This week'}<small>${ready ? 'rest 3 to 5 minutes between singles' : `${esc(g.plan.name)} block, week ${g.plan.weekNo} of 4`}</small></span><b>${ready || w.test ? `Work up to ${fmtW(ready ? g.goal.kg : roundW(Math.max(g.goal.kg, w.kg)))} ${u}` : `${w.sets} × ${w.reps} at ${fmtW(w.kg)} ${u}`}</b></div>
+    ${warn ? `<p class="co-dl warn">${warn}</p>` : ''}${ready ? `<button class="btn lg wide" data-act="goal-hit" data-id="${exId}">${roll('I lifted it')}</button>` : ''}<details class="co-more"><summary>The plan</summary>${goalDetails(g)}</details>`}</div>`);
 }
-function coachRecovery(a, nx) {
-  const dl = a.deload, rk = recKey(dl), pct = dl.every ? Math.min(100, Math.round(dl.weeks / dl.every * 100)) : 0, sc = a.split, sp = nx ? nx.sp : null;
-  const rec = `<section class="card rv co-rec"><div class="card-h"><span class="lbl">Lighter weeks</span>${pill(REC[rk])}</div>
-    <div class="co-meter" role="img" aria-label="${dl.weeks} of about ${dl.every} weeks"><i style="width:${pct}%"></i></div><p class="lbl co-mt">${dl.weeks} of ~${dl.every} weeks</p>
-    <p class="co-lead">${esc(dl.reasons[0] || '')}</p>${dl.reasons.length > 1 ? whyList(dl.reasons.slice(1)) : ''}
-    ${rk === 'ask' ? '<p class="muted co-dl">It’s your call, one session at a time: in a session’s <b>⋯</b>, choose <b>Make it a deload</b>.</p>' : ''}
-    ${rk === 'now' || rk === 'off' || rk === 'soon' || rk === 'ask' ? `<details class="co-more co-how"${rk === 'soon' || rk === 'ask' ? '' : ' open'}><summary>${rk === 'off' ? 'How to take a week off' : 'How to deload'}</summary><p>${rk === 'off' ? HOW_DELOAD.off : HOW_DELOAD.deload}</p></details>` : ''}</section>`;
-  const split = `<section class="card rv co-split"><div class="card-h"><span class="lbl">Your split${sp ? ' · ' + esc(sp.name) : ''}</span>${pill(SPLIT_ST[sc.status])}</div>
-    ${sc.status !== 'none' ? `<p class="muted co-sub">${sc.weeks ? plural(sc.weeks, 'week') : 'Under a week'} on it · ${plural(sc.sessions, 'session')} · ${sc.perWeek} a week lately</p>` : ''}
-    <p class="co-lead">${esc(sc.reasons[0] || '')}</p>
-    ${sc.reasons.length > 1 || sc.ideas.length ? `<details class="co-more"${sc.status === 'change' ? ' open' : ''}><summary>${sc.ideas.length ? 'Ideas' : 'More'}</summary>${whyList(sc.reasons.slice(1).concat(sc.ideas))}</details>` : ''}
-    <div class="btns" style="justify-content:flex-start"><button class="btn line sm" data-act="${sp ? 'ts-split' : 'nav'}" ${sp ? `data-id="${sp.id}"` : 'data-v="splits"'}>${roll(sp ? 'Open split' : 'Plan a split')}</button></div></section>`;
-  return rec + split;
+function restPop() {
+  const a = coach(), r = a.next, tired = a.rest.filter(m => m.left);
+  openSheet(`<div class="sh-h"><h3>Recovery</h3>${xBtn()}</div><div class="co-pop">${callOf(r) !== 'train' && r.reasons.length ? r.reasons.map(t => `<p>${esc(t)}</p>`).join('') : ''}
+    ${tired.length ? `<div class="co-mus">${tired.map(m => `<div><b>${esc(m.m)}</b><i aria-hidden="true"><s style="width:${Math.max(8, Math.round(100 * (m.need - m.left) / m.need))}%"></s></i><small>${inDays(m.left)}</small></div>`).join('')}</div>` : ''}<p>${tired.length ? 'Everything else is ready.' : 'Every muscle is ready.'}</p>
+    <p class="muted">Counted from your sets: two days after six or more, three after ten. It’s guidance, not medical advice, so if something hurts, stop.</p></div>`);
 }
-function goalCard(g) {
-  const ex = exOf(g.goal.exId), u = unit(), name = esc(ex ? ex.name : 'Exercise');
-  const head = `<div class="co-gt"><div><span class="lbl">${name} · one-rep max</span><h3>${fmtW(g.goal.kg)} ${u}</h3></div>${pill(GOAL_ST[g.status])}<button class="iconbtn" data-act="goal-menu" data-id="${g.goal.exId}" aria-label="Goal options">${ICON.dots}</button></div>`;
-  if (g.status === 'no-data') return `<section class="card rv co-goal" id="goal-${g.goal.exId}">${head}<p class="muted">Log a set of 1 to 12 reps on ${name} and the plan appears.</p></section>`;
-  const p = Math.round(g.progress * 100), soon = g.weeks && g.weeks.likely != null && g.weeks.likely <= 8;
-  const eta = g.status === 'ready' ? 'Ready to test' : g.weeks && g.weeks.likely != null ? `Likely ${soon ? 'by ' + new Date(g.eta.likely).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : monthYear(g.eta.likely)}` : 'Over five years away';
-  const bar = `<div class="co-bar" role="img" aria-label="${p}% of the way"><i style="width:${p}%"></i></div>
-    <div class="co-nums"><span>Now about <b>${fmtW(roundW(g.cur))} ${u}</b></span><span>${p}%</span><span>${eta}</span></div>`;
-  const w = g.plan.week, block = g.status === 'ready' ? `<div class="co-block"><span class="lbl">Test it</span><b>Work up to ${fmtW(g.goal.kg)} ${u}</b></div>`
-    : `<div class="co-block"><span class="lbl">${esc(g.plan.name)} block · week ${g.plan.weekNo} of 4${w.deload ? ' · deload' : w.test ? ' · test' : ''}</span><b>${w.test ? `Work up to ${fmtW(roundW(Math.max(g.goal.kg, w.kg)))} ${u}` : `${w.sets} × ${w.reps} at ${fmtW(w.kg)} ${u}`}</b></div>`;
-  /* everything else folds away */
-  let det = '';
-  if (g.weeks && g.weeks.likely != null && g.status !== 'ready') {
-    const range = g.eta.slow && monthYear(g.eta.fast) === monthYear(g.eta.slow) ? '' : ` Range ${monthYear(g.eta.fast)} to ${g.eta.slow ? monthYear(g.eta.slow) : 'later'}.`;
-    det += `<p>About ${weeksText(g.weeks.likely)} away at a realistic pace for you, about ${(g.rate * 100).toFixed(1)}% a week (${fmtW(g.cur * g.rate)} ${u}).${range}</p>`;
-  }
-  if (g.deadline === 'yes') det += `<p class="co-dl good">Deadline ${fmtDate(g.goal.by)}: on pace.</p>`;
-  else if (g.deadline === 'tight') det += `<p class="co-dl warn">Deadline ${fmtDate(g.goal.by)}: tight. It needs about ${(g.needed * 100).toFixed(1)}% a week; follow the plan closely.</p>`;
-  else if (g.deadline === 'no') det += `<p class="co-dl warn">Deadline ${fmtDate(g.goal.by)}: not realistic. It needs about ${(g.needed * 100).toFixed(1)}% a week.${g.eta && g.eta.likely ? ` Aim for ${monthYear(g.eta.likely)} instead.` : ''}</p>`;
-  else if (g.deadline === 'passed') det += `<p class="co-dl warn">The deadline ${fmtDate(g.goal.by)} has passed. Edit the goal to set a new one.</p>`;
-  if (g.status !== 'ready') det += `<p class="muted">${esc(g.plan.focus)} Train it twice a week; the session targets follow the block.</p>`;
-  if (g.milestones && g.milestones.length) det += `<div class="co-ms"><span class="lbl">Milestones</span><div>${g.milestones.map(m => `<span><b>${fmtW(m.kg)}</b> ${new Date(m.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>`).join('')}</div></div>`;
-  det += whyList(g.tips);
-  const warn = g.deadline === 'no' || g.deadline === 'passed';
-  return `<section class="card rv co-goal" id="goal-${g.goal.exId}">${head}${bar}${block}<details class="co-more"${warn ? ' open' : ''}><summary>Plan details</summary>${det}</details></section>`;
+function lightPop() {
+  const dl = coach().deload, k = recKey(dl);
+  openSheet(`<div class="sh-h"><h3>${k === 'off' ? 'A week off' : 'Lighter week'}</h3>${xBtn()}</div><div class="co-pop co-rec">${dl.reasons.map(t => `<p>${esc(t)}</p>`).join('')}${weekDots(dl)}
+    ${k === 'ask' ? '<p>It’s your call, one session at a time: in a session’s <b>⋯</b>, choose <b>Make it a deload</b>.</p>' : ''}${k === 'off' || k === 'ask' || k === 'now' || k === 'soon' ? `<p class="muted">${k === 'off' ? HOW_DELOAD.off : HOW_DELOAD.deload}</p>` : ''}</div>`);
+}
+/* what the coach makes of the split you're on, from its tile and from the split's own page */
+function fitPop() {
+  const a = coach(), sc = a.split, nx = nextSplitDay(); if (!nx) return;
+  openSheet(`<div class="sh-h"><h3>${esc(nx.sp.name)}</h3>${xBtn()}</div><div class="co-pop co-split">${sc.reasons.map(t => `<p>${esc(t)}</p>`).join('')}${whyList(sc.ideas)}
+    ${S.view === 'split' ? '' : `<button class="btn line lg wide" data-act="ts-split" data-id="${nx.sp.id}">${roll('Open split')}</button>`}</div>`);
 }
 /* an exercise page's next-time target, with the rep range and sets from the split it's in, if any */
 function exNext(ex) {
@@ -1670,7 +1701,7 @@ function exGoalCard(ex) {
   if (!g) return `<section class="card span rv co-exg"><div class="card-h"><span class="lbl">Goal</span></div><p class="muted">Set a target one-rep max and the coach plans a realistic way there: how long it takes, 4-week blocks and your weights each week.</p><div class="btns" style="justify-content:flex-start"><button class="btn sm" data-act="goal-new" data-id="${ex.id}">${roll('Set a goal')}</button></div></section>`;
   return `<section class="card span rv co-exg"><div class="card-h"><span class="lbl">Goal · ${fmtW(g.goal.kg)} ${unit()}</span>${pill(GOAL_ST[g.status])}</div>
     ${g.status === 'no-data' ? '<p class="muted">Log a set and the plan appears.</p>' : `<div class="co-bar"><i style="width:${Math.round(g.progress * 100)}%"></i></div><p class="muted co-sub">Now about ${fmtW(roundW(g.cur))} ${unit()}${g.eta && g.eta.likely && g.status !== 'ready' ? ` · likely ${monthYear(g.eta.likely)}` : ''}${g.plan && g.status !== 'ready' ? ` · this week ${g.plan.week.sets} × ${g.plan.week.reps} at ${fmtW(g.plan.week.kg)}` : ''}</p>`}
-    <div class="btns" style="justify-content:flex-start"><button class="btn line sm" data-act="nav" data-v="coach">${roll('Open the plan')}</button><button class="btn ghost sm" data-act="goal-new" data-id="${ex.id}">${roll('Edit')}</button></div></section>`;
+    <div class="btns" style="justify-content:flex-start"><button class="btn line sm" data-act="co-goal" data-id="${ex.id}">${roll('Open the plan')}</button><button class="btn ghost sm" data-act="goal-new" data-id="${ex.id}">${roll('Edit')}</button></div></section>`;
 }
 const isoDay = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 /* set or change a goal: the lift, a target one-rep max and an optional deadline, with a live, realistic preview */
@@ -1710,13 +1741,15 @@ function goalSheet(exId = null) {
     };
   });
 }
+const goalDrop = exId => { S.profile.liftGoals = (S.profile.liftGoals || []).filter(x => x.exId !== exId); queue('p', 0); render(false); };
+/* lifted: it's the one-rep max now, and the goal is done */
+function goalHit(exId) { const g = (S.profile.liftGoals || []).find(x => x.exId === exId); if (!g) return; if (exOf(exId)) setSavedOrm(exId, g.kg); goalDrop(exId); toast(`Goal reached: ${fmtW(g.kg)} ${unit()}. Set the next one.`); }
 function goalMenu(exId) {
   const g = (S.profile.liftGoals || []).find(x => x.exId === exId), ex = exOf(exId); if (!g) return;
-  const drop = () => { S.profile.liftGoals = (S.profile.liftGoals || []).filter(x => x.exId !== exId); queue('p', 0); render(false); };
   menuSheet(`${ex ? ex.name : 'Lift'} · ${fmtW(g.kg)} ${unit()}`, [
-    { label: 'I lifted it', hint: 'Saves it as your one-rep max and closes the goal', fn: () => { if (ex) setSavedOrm(ex.id, g.kg); drop(); toast(`Goal reached: ${fmtW(g.kg)} ${unit()}. Set the next one.`); } },
+    { label: 'I lifted it', hint: 'Saves it as your one-rep max and closes the goal', fn: () => goalHit(exId) },
     { label: 'Edit goal', fn: () => goalSheet(exId) },
-    { label: 'Delete goal', warn: true, fn: () => confirmSheet('Delete this goal?', 'Your sessions and records stay; only the goal and its plan go.', 'Delete', () => { drop(); toast('Goal deleted'); }) }
+    { label: 'Delete goal', warn: true, fn: () => confirmSheet('Delete this goal?', 'Your sessions and records stay; only the goal and its plan go.', 'Delete', () => { goalDrop(exId); toast('Goal deleted'); }) }
   ]);
 }
 
@@ -1988,13 +2021,12 @@ const WIDGETS = {
       const g = a.goals.find(x => x.status !== 'no-data') || a.goals[0], gl = g && `${esc(exOf(g.goal.exId)?.name || 'Lift')} ${fmtW(g.goal.kg)} ${unit()}`;
       const h = { r: r.when === 'tomorrow' ? 'Tomorrow' : 'Today' };
       if (z === 's') return { ...h, h: f + W.box(W.cap(why)) };
-      /* a training day: its lifts and what to aim for; any other: how recovered you are and the goal. Each opens its part
-         of the Coach */
-      const nx = nextSplitDay(), tl = c === 'rest' || !nx ? [] : dayTargets(nx.sp.days[nx.i]), to = t => ` data-act="coach-go" data-t="${t}"`;
-      const aim = t => W.line(esc(t.e ? t.e.name : t.x.name), t.g ? shortTarget(t) : planText(t.x), z === 'l' && t.g ? plural(t.g.sets, 'set') : '', to('plan'));
-      const rows = tl.length ? tl.slice(0, z === 'l' ? 4 : 3).map(aim) : [W.line('Recovery', rest, '', to('recovery')), W.line(gl || 'Goal', !g ? 'Set one' : g.status === 'no-data' ? 'Log it' : `${Math.round(g.progress * 100)}%`, '', to('goals'))];
-      if (z === 'm') return { ...h, h: W.two(f + W.cap(/^.+?[.!?](?= |$)/.exec(why)?.[0] || why), W.box(rows.join(''))) };
-      return { ...h, h: W.top(f, why) + W.list(tl.length ? rows : rows.slice(0, 1)) + (g && g.status !== 'no-data' ? W.goal(`<b>${gl}</b>`, g.progress, to('goals')) : `<span class="wi-rows">${tl.length ? W.line('Recovery', rest, '', to('recovery')) : rows[1]}</span>`) }; }
+      /* a training day: its lifts and what to aim for; any other: how recovered you are and the goal */
+      const nx = nextSplitDay(), tl = c === 'rest' || !nx ? [] : dayTargets(nx.sp.days[nx.i]);
+      const aim = t => W.line(esc(t.e ? t.e.name : t.x.name), t.g ? shortTarget(t) : planText(t.x), z === 'l' && t.g ? plural(t.g.sets, 'set') : '');
+      const rows = tl.length ? tl.slice(0, z === 'l' ? 4 : 3).map(aim) : [W.line('Recovery', rest), W.line(gl || 'Goal', !g ? 'Set one' : g.status === 'no-data' ? 'Log it' : `${Math.round(g.progress * 100)}%`)];
+      if (z === 'm') return { ...h, h: W.two(f + W.cap(oneLine(why)), W.box(rows.join(''))) };
+      return { ...h, h: W.top(f, why) + W.list(tl.length ? rows : rows.slice(0, 1)) + (g && g.status !== 'no-data' ? W.goal(`<b>${gl}</b>`, g.progress) : `<span class="wi-rows">${tl.length ? W.line('Recovery', rest) : rows[1]}</span>`) }; }
   },
   intensity: {
     title: 'Intensity', size: 's', desc: 'How hard each training day was', opts: [[30, '30d'], [90, '90d'], [365, '1y']],
@@ -3133,7 +3165,7 @@ function splitCoach(sp) {
   const nx = nextSplitDay(), on = nx && nx.sp.id === sp.id, sc = on ? coach().split : null;
   const flat = sp.days.some(d => !isRestDay(d) && d.exercises.some(x => !parseRange(x.reps) || parseRange(x.reps).lo === parseRange(x.reps).hi));
   let out = '';
-  if (sc && sc.status !== 'none') out += `<button class="co-band rv" data-act="coach-go" data-t="recovery">${pill(SPLIT_ST[sc.status])}<span>${esc(sc.reasons[0] || '')}</span>${ICON.coach}</button>`;
+  if (sc && sc.status !== 'none') out += `<button class="co-band rv" data-act="co-fit">${pill(SPLIT_ST[sc.status])}<span>${esc(sc.reasons[0] || '')}</span>${ICON.coach}</button>`;
   if (flat) out += `<p class="co-tip rv">Tip: give reps a range, like 8–12. The coach keeps the weight until every set reaches the top, then adds weight.</p>`;
   return out;
 }
@@ -3330,6 +3362,7 @@ const HOW = `<div class="sh-h"><h3>How the numbers work</h3>${xBtn()}</div><div 
     <p><b>Records (PRs).</b> A weight PR is heavier than anything you’ve lifted on that exercise. A rep PR is more reps than you’ve ever done at that weight or heavier. Heavier and more reps than your record set is both. Each set is judged as you type it, against everything before it, earlier sets that day included; an exercise’s first session sets the baseline. For bodyweight moves the weight is the added load.</p>
     <p><b>Next-set targets.</b> From your last two sessions of the exercise. With a rep range in your split (say 8–12), keep the weight and add reps until every set reaches the top, then add about 2.5% (at least 2.5 kg or 5 lb) and go back to the bottom; fall under the range twice and it drops 5%. Without a range: if your top set went at least as well as the time before, add weight and keep the reps; if it slipped, or your later sets fell short, hold the weight. Bodyweight moves add reps.</p>
     <p><b>Coach: today’s call.</b> <i>Rest</i> after more training days in a row than your split plans (2–4 without a split, by experience), or when your split has a rest day next. <i>Go easy</i> (about 10% lighter, a set fewer) when this week’s sets are 50% above your usual week, when two main lifts have come in 5% under their recent best two sessions running, when yesterday gave today’s muscles 6+ sets, or after two weeks away.</p>
+    <p><b>Coach: resting muscles.</b> A muscle is ready again the day after a few sets, two days after six or more, three after ten. It’s a rule of thumb counted from your log, not a measurement. The coach is guidance, not medical advice: if something hurts, stop.</p>
     <p><b>Coach: deloads and weeks off.</b> A lighter week about every 10 weeks for beginners, 6 for intermediates and 5 for advanced lifters, counted from your last break (6+ days off) or lighter week; sooner if half your main lifts stall (3 sessions over 10+ days without beating their best by 1%) or two keep falling. A full week off after 16 weeks without a break, or if lifts are still stuck after a recent deload. A main lift is one trained 4+ times in 6 weeks. A deload is your call, one session at a time: the coach asks when one is due, and the <b>Deload</b> switch in a session makes that session lighter (about 10% off, half the sets) and marks it Deload. Switch it on in each session you want to be one.</p>
     <p><b>Coach: your split.</b> Give a split 6 to 8 weeks. Time to change when, at the rate you actually train, a 4+ day split hits major muscles less than once a week, or when half your main lifts have stalled after 8+ weeks outside a deload. Worth a tweak after 16 weeks with fewer than half your lifts still climbing, or when it skips a major muscle.</p>
     <p><b>Coach: goals.</b> Your current max is the best estimate from your last three sessions of the lift (sets of 1–12 reps), or a one-rep max you saved in the last 6 weeks, eased off after 3+ weeks away. A realistic pace blends your own 12-week trend with typical gains for your level (about 1%, 0.5% or 0.2% a week for beginner, intermediate and advanced), at most twice the typical rate, slowing as the months go on. The likely date uses that pace; the range uses 1.5× and 0.6× of it. The plan runs 4-week blocks of three building weeks and a deload: Build (4×6 at 72.5–77.5% of your max) while the goal is over 10% away, Strength (5×3–4 at 80–85%) within 10%, Peak (heavy doubles and singles, then a test) within 3%.</p>
@@ -5006,11 +5039,15 @@ const ACT = {
   'goal-new': el => goalSheet(el.dataset.id || null),
   'coach-switch': () => { S.profile.coachOn = !coachOn(); queue('p', 0); render(false); toast(coachOn() ? 'Coach on. Its card is back on Home.' : 'Coach off. Switch it back on in Settings any time.'); },
   'coach-close': () => back(),
-  /* the plan is the Coach's first tab, so it gets the plain /coach address */
-  'coach-go': el => { const t = el.dataset.t || 'plan'; S.coachTab = t; go('coach', t === 'plan' ? null : t); },
+  /* the Coach's popups */
+  'co-see': () => { const nx = nextSplitDay(); if (nx) openSheet(coachTargets(coach(), nx, xBtn())); },
+  'co-goal': el => goalPop(el.dataset.id),
+  'co-rest': restPop,
+  'co-light': lightPop,
+  'co-fit': fitPop,
+  'goal-hit': el => { const id = el.dataset.id; closeSheet(); goalHit(id); },
   /* a day's square on the heat map: that day, in the Logbook */
   'lb-day': el => { const t = +el.dataset.t; if (!(t > 0)) return; S.lb = { m: monthOf(t), k: dayKey(t) }; go('logbook'); },
-  'coach-tab': el => { S.coachTab = el.dataset.t; if (S.arg) go('coach', null, { replace: true }); else render(false); },
   'next-day': () => nextMenu(),
   'ts-split': el => go('split', el.dataset.id),
   'goal-menu': el => goalMenu(el.dataset.id),

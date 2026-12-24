@@ -35,7 +35,7 @@ test('a session logged for yesterday from the Logbook shows up on Home, in Histo
   /* the exercise's page shows it */
   await page.goto('/exercises/' + ex.id);
   await expect(page.locator('#view')).toContainText(new Date(ago(1)).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '.'));
-  /* and the coach counts it: trained yesterday, and in this week's count */
+  /* and the coach counts it: what it worked is in its reading of your rest */
   await page.goto('/coach');
-  await expect(page.locator('.co-hero')).toContainText('yesterday');
+  await expect(page.locator('[data-act="co-rest"]')).toBeVisible();
 });

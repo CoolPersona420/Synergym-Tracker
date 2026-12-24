@@ -1881,113 +1881,106 @@ a.srow{color:inherit;text-decoration:none}
 @media (max-width:22rem){.ts-kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* ---------- coach ---------- */
-/* one column that fits a phone screen: the summary, tabs, then one panel */
-.co{display:grid;gap:var(--s-1);max-width:46rem;margin-top:var(--s-1)}
-.co-panel{display:grid;gap:var(--s-1);min-width:0}
-/* the summary: the call, its main reason, and the next step */
-.co-hero{padding:var(--s0) var(--s1) var(--s0)}
-.co-call{display:flex;align-items:center;gap:var(--s-1)}
-.co-cm{display:flex;flex-direction:column;gap:2px;min-width:0}
-.co-ico{width:2.6rem;height:2.6rem;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);flex:none}
-.co-ico .ico{width:20px;height:20px}
-.co-train .co-ico{background:color-mix(in srgb,var(--good) 22%,transparent)}
-.co-easy .co-ico{background:color-mix(in srgb,var(--accent) 24%,transparent)}
-.co-rest .co-ico{background:var(--solid);color:var(--solid-ink)}
+/* a sentence, what to press, and a tile for each thing worth knowing: one phone screen */
+.co{display:grid;gap:10px;margin-top:var(--s-1)}
+.co-say{max-width:44rem;margin:4px 2px 10px;font-size:1.75rem;font-weight:500;line-height:1.28;letter-spacing:-.02em;color:var(--muted);text-wrap:pretty}
+.co-say b{font-weight:700;color:var(--ink)}
+.co-go{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.co-go .btn{flex:1 1 calc(50% - 5px);min-width:max-content;max-width:100%;margin:0;padding-inline:12px;overflow:hidden}
+.co-tl{display:flex;flex-wrap:wrap;gap:10px}
+.co-ti{display:flex;flex:1 1 calc(50% - 5px);flex-direction:column;min-width:0;min-height:132px;padding:16px;border-radius:var(--r-lg);background:var(--surface);text-align:left;transition:transform .2s var(--ease)}
+.co-ti:active{transform:scale(.97)}
+.co-ti > span:first-child{font-size:.88rem;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.co-ti > b{margin-top:8px;font:700 2.1rem/1 var(--font-display)}
+.co-ti > b small{font:600 .85rem/1 var(--font-ui);color:var(--muted)}
+.co-ti em{font-style:normal;font-size:.82rem;line-height:1.35;color:var(--muted)}
+.co-ti > b + em,.co-ti > b + .co-dots{margin-top:auto;padding-top:14px}
+.co-ti .co-road{margin:auto 0 8px}
+@media (min-width:40rem) and (max-width:59.99rem){.co-ti{flex-basis:calc(25% - 7.5px)}}
+/* a goal's road: where the lift has been in ink, the way still to go in dots, the goal in the accent */
+.co-road{display:block;width:100%;height:auto;max-height:240px;overflow:visible}
+.co-road path{fill:none;stroke-linecap:round}
+.co-road .was{stroke:var(--ink);stroke-width:2.6;stroke-linejoin:round}
+.co-road .to{stroke:color-mix(in srgb,var(--ink) 34%,transparent);stroke-width:2.4;stroke-dasharray:.1 7}
+.co-road .now{fill:var(--ink)}.co-road .goal{fill:var(--ring)}
+#view.enter:not(.vt-in) .co-road .was{stroke-dasharray:1;animation:co-was .7s var(--ease) .18s backwards}
+#view.enter:not(.vt-in) .co-road :is(.to,.now,.goal){animation:co-on .3s linear .62s backwards}
+@keyframes co-was{from{stroke-dashoffset:1}}
+@keyframes co-on{from{opacity:0}}
+.co-dots{display:flex;gap:5px}
+.co-dots i{flex:0 1 16px;height:8px;border-radius:9px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.co-dots .on{background:var(--ink)}
+.co-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px;margin-top:2px}
+.co-foot button{min-height:44px;padding:0 12px;font-size:.84rem;font-weight:550;color:var(--muted)}
+/* the day's targets */
+.sh-h:has(.co-chg,[data-act="goal-menu"]) h3{flex:1;min-width:0}
+.co-chg{min-height:44px;font-size:.88rem;color:var(--muted)}
+.co-mood{margin:-6px 0 8px;font-size:.88rem;color:var(--muted)}
+.co-rows{display:grid}
+.co-rows button{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;min-height:62px;text-align:left}
+.co-rows span{display:grid;gap:3px;min-width:0}
+.co-rows span + span{flex:none;justify-items:end;font-variant-numeric:tabular-nums}
+.co-rows b{font-size:1rem;font-weight:650;line-height:1.25}
+.co-rows small{font-size:.8rem;color:var(--muted)}
+.co-rows small i{font-style:normal;font-weight:600;color:var(--ring)}
+/* behind a tile */
+.co-pop{display:grid;gap:14px}
+.co-pop p{margin:0;line-height:1.5;color:var(--ink-2)}
+.co-pop p b{color:var(--ink)}
+.co-pop .muted{font-size:.85rem;color:var(--muted)}
+.co-ends{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:.88rem;color:var(--muted)}
+.co-ends b{font:700 1.9rem/1 var(--font-display);color:var(--ink)}
+.co-ends span + span{text-align:right}
+.co-wk{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.co-wk span{display:grid;gap:3px;font-weight:600}
+.co-wk small{font-size:.8rem;font-weight:500;color:var(--muted)}
+.co-wk > b{flex:none;font-size:1.1rem;font-weight:700;font-variant-numeric:tabular-nums}
+.co-mus{display:grid;gap:12px}
+.co-mus div{display:grid;grid-template-columns:6.4rem minmax(0,1fr) 5.4rem;align-items:center;gap:12px;font-size:.94rem}
+.co-mus b{font-weight:600;overflow-wrap:anywhere}
+.co-mus i{height:8px;border-radius:9px;background:color-mix(in srgb,var(--ink) 11%,transparent);overflow:hidden}
+.co-mus s{display:block;height:100%;border-radius:9px;background:var(--ink)}
+.co-mus small{font-size:.84rem;color:var(--muted);text-align:right}
+@media (max-width:22rem){.co-say{font-size:1.5rem}.co-ti{padding:14px}.co-ti > b{font-size:1.8rem}.co-mus div{grid-template-columns:5.6rem minmax(0,1fr) 4.9rem;gap:8px}}
 .co-call-t{font-size:1.9rem;line-height:1.05}
-.co-hero .co-call-t{font-size:2.2rem}
 .co-lead{margin-top:var(--s-1);font-size:.92rem;line-height:1.45;color:var(--ink-2)}
-.co-acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s0);margin-top:var(--s0)}
-/* folded details: a quiet "Why" / "Plan details" that opens in place */
+.co-acts{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s0);margin-top:var(--s0)}
+/* what folds away: a goal's plan */
 .co-more{font-size:.9rem}
-.co-more summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;color:var(--ink-2);list-style:none;padding:6px 0}
+.co-more summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;color:var(--ink-2);list-style:none;padding:10px 0}
 .co-more summary::-webkit-details-marker{display:none}
 .co-more summary::after{content:"";width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .25s var(--ease)}
 .co-more[open] summary::after{transform:translateY(1px) rotate(-135deg)}
-.co-acts .co-more[open]{flex-basis:100%}
-.co-more > :not(summary){margin-top:6px}
-.co-more p{line-height:1.5;color:var(--ink-2)}
+.co-more > :not(summary){margin-top:8px}
 .co-why{margin:0;padding:0 0 0 1.1rem;display:grid;gap:6px;font-size:.9rem;line-height:1.45;color:var(--ink-2)}
 .co-why li::marker{color:var(--muted)}
-/* tabs */
-.co-tabs{display:flex;width:100%}
-.co-tabs button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:.55rem .5rem;font-size:.85rem}
-.co-n{display:inline-grid;place-items:center;min-width:1.2rem;height:1.2rem;padding:0 4px;border-radius:999px;background:var(--surface);color:var(--ink);font-size:.7rem;font-weight:700}
-.co-tabs button.on .co-n{background:var(--solid);color:var(--solid-ink)}
-.co-dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
-.co-tabs button.on .co-dot{background:var(--ink)}
 .co-pill{font-weight:500;display:inline-block;padding:3px 10px;border-radius:999px;font-family:var(--font-ui);font-size:.78rem;background:var(--surface-2);color:var(--ink-2);white-space:nowrap;vertical-align:1px}
 .co-pill.good{background:color-mix(in srgb,var(--good) 20%,transparent);color:var(--ink)}
 .co-pill.warn{background:color-mix(in srgb,var(--accent) 26%,transparent);color:var(--ink)}
-/* the plan: one tight row per exercise, the target on the right */
-.co-plan .card-h{margin-bottom:var(--s-2)}
-.co-plan .row{grid-template-columns:minmax(0,1fr) auto;padding:.7rem 2px;text-align:left}
-.co-plan .row .t{font-size:.98rem}
-.co-plan .row .sub{font-size:.78rem}
-.co-tg{display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:1px}
-.co-tg b{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.co-tg small{color:var(--muted);font-size:.72rem;white-space:nowrap}
-.co-mood{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:.85rem;color:var(--ink-2);margin:0 0 var(--s-2)}
-/* goals */
-.co-gh{display:flex;align-items:center;justify-content:space-between;gap:var(--s0);padding:0 2px}
-.co-goal{padding:var(--s0) var(--s1)}
-.co-gt{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--s-1);margin-bottom:var(--s-1)}
-.co-gt h3{font-size:1.5rem;line-height:1.1;margin-top:2px}
-.co-meter,.co-bar{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden}
-.co-meter i,.co-bar i{display:block;height:100%;border-radius:inherit;background:var(--ink);transition:width .5s var(--ease)}
-.co-bar i{background:var(--accent)}
-.co-nums{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:.8rem;color:var(--muted)}
-.co-nums b{color:var(--ink);font-weight:700}
-.co-block{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px var(--s-1);margin-top:var(--s-1);padding:.6rem var(--s0);border-radius:var(--r-md);background:var(--surface-2)}
-.co-block b{font-size:1rem;font-weight:800;font-variant-numeric:tabular-nums}
-.co-goal .co-more{margin-top:4px}
+.co-bar{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.co-bar i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .5s var(--ease)}
 .co-dl{font-size:.88rem}
-.co-dl.good,.co-pre .good{color:var(--good)}
-.co-dl.warn,.co-pre .warn{color:var(--bad)}
-.co-ms>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.co-ms>div span{padding:4px 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);font-size:.8rem;color:var(--muted)}
+.co-pop .co-dl.good,.co-pre .good{color:var(--good)}
+.co-pop .co-dl.warn,.co-pre .warn{color:var(--bad)}
+.co-ms{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.84rem;color:var(--muted)}
 .co-ms b{color:var(--ink)}
-.co-empty p{color:var(--ink-2);line-height:1.5}
-/* recovery */
-.co-mt{margin:6px 0 0}
-.co-how{margin-top:var(--s-2)}
 .co-sub{display:block;margin:-6px 0 0;font-size:.85rem}
-.co-rec .co-lead,.co-split .co-lead{margin-top:var(--s-1)}
-.co-split .btns{margin-top:var(--s-1)}
-.co-foot{font-size:.78rem;line-height:1.5;padding:0 2px}
-.co-foot .linkbtn{display:inline;padding:0;font-size:inherit}
 .co-pre{min-height:3rem;font-size:.9rem;color:var(--ink-2);line-height:1.5}
 .co-pre b{color:var(--ink)}
 /* full screen on phones and tablets: a slim bar with the close button (wide screens have the sidebar) */
 .co-top{display:flex;align-items:center;justify-content:space-between;gap:var(--s0);padding:var(--s-2) 0 var(--s-1)}
 @media (min-width:60rem){.co-top{display:none}}
-/* a computer: everything at once. Today's call is one wide banner (the call, its reason, the button at the right end,
-   Why under the reason); below it the next session and goals, and beside them recovery, which stays in view */
+@media (max-width:59.99rem){.co-top + header.top{display:none!important}}
+/* a computer: the sentence and the day's targets, with the tiles beside them */
 .co-head{margin-bottom:var(--s0)}
 .co.co-wide{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--s0) var(--s1);max-width:none;margin-top:0;align-items:start}
-.co-wide > .co-hero,.co-wide > .co-foot{grid-column:1 / -1}
-.co-main,.co-side{display:grid;gap:var(--s-1);min-width:0}
+.co-main,.co-side{display:grid;gap:10px;min-width:0}
 .co-side{position:sticky;top:var(--s1)}
-.co-wide .co-main > .co-gh:not(:first-child){margin-top:var(--s-1)}
-.co-wide .co-hero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:var(--s1);padding:var(--s0) var(--s1)}
-.co-wide .co-lead{margin:0;max-width:42rem}
-.co-wide .co-acts{display:contents}
-.co-wide .co-acts > .btn{grid-column:3;grid-row:1}
-.co-wide .co-more{grid-column:2 / -1;grid-row:2;margin-top:2px}
-.co-wide .co-more[open]{padding-bottom:var(--s-2)}
-@media (max-width:59.99rem){.co-top + header.top{display:none!important}}
+.co-wide .co-say{max-width:34rem;font-size:2.1rem;line-height:1.24}
+.co-wide .co-go .btn{flex:0 1 auto;min-width:12rem}
+.co-day{padding:var(--s0) var(--s1);border-radius:var(--r-lg);background:var(--surface)}
+@media (hover:hover){.co-ti:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent)}.co-rows button:not(:disabled):hover b:first-child{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}}
 /* the coach elsewhere: the Home card, a session, an exercise, a split */
-.co-wc{display:flex;flex-direction:column;gap:4px}.co-wc .co-call-t{font-size:1.25rem}
-.co-wc .muted{font-size:.85rem;line-height:1.4}
-.co-wwhy{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.co-wrows{display:grid;margin-top:var(--s-1);border-top:1px solid var(--line)}
-.co-wr{display:grid;grid-template-columns:4.6rem minmax(0,1fr);align-items:center;gap:8px;min-height:2.1rem;padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer}
-.co-wr:last-child{border-bottom:0}
-/* a long value wraps to a second line rather than losing its end */
-.co-wv{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-width:0;font-size:.85rem;line-height:1.35;color:var(--ink-2)}
-.co-wv b{font-weight:700;color:var(--ink)}
-.co-wv .co-warn{color:var(--bad)}
-@media (hover:hover){.co-wr:hover .co-wv{color:var(--ink)}}
-.co-wt{font-style:normal;flex:none}
 .co-band{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--s-1);width:100%;margin:var(--s-1) 0;padding:.6rem var(--s0);border-radius:var(--r-md);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);font-size:.85rem;line-height:1.4;color:var(--ink-2);text-align:left}
 .co-band .ico{width:18px;height:18px;color:var(--muted)}
 .co-tip{margin:var(--s-1) 0;font-size:.82rem;color:var(--muted);line-height:1.45}
@@ -1997,7 +1990,6 @@ a.srow{color:inherit;text-decoration:none}
 .co-nx small{flex-basis:100%;color:var(--muted);font-size:.78rem}
 .co-exg .muted{font-size:.88rem}
 .co-exg .co-bar{margin-bottom:8px}
-.co-plan .co-chg{align-self:flex-start;margin:-4px 0 6px;font-size:.88rem}
 /* phones reach the Coach from its Home card; the dock keeps its five places */
 @media (max-width:59.99rem){.nav-coach{display:none!important}}
 
@@ -2540,7 +2532,6 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 .s-meta{display:flex;align-items:center;justify-content:space-between;gap:var(--s-1);flex-wrap:wrap}
 .co-band.co-ask{grid-template-columns:auto minmax(0,1fr);text-align:left;cursor:default}
 .co-band.co-ask > .btns{grid-column:1 / -1;margin:2px 0 0;justify-content:flex-end}
-.co-dl{justify-content:flex-start;margin-top:var(--s-1)}
 
 
 /* ---------- a session done in a deload week: its status, beside its name ---------- */
@@ -2587,7 +2578,7 @@ input,.n,.v,.kv,.stat,.bignum,.sugg,.row .d,.ex .sets,.lb-d,.w{font-variant-nume
 @font-face{font-family:"Synergym Mark";src:url(/fonts/mark-1.woff2) format("woff2");font-weight:400 900;font-display:swap}
 :root{--font-title:"Synergym Title",var(--font-ui)}
 .display,.display em,.h1,.ttl-c,.s-name,.sp-name,.auth-box h2,.ob h1,.co-tt,.auth-box h2 em,.ob h1 em,.fin-t,.fin-next .up b,.fin-nx b,
-.day-type,.split-card h3,.sn h3,.co-call-t,.co-gt h3,.guide-sec .gt b,.tour h3,.upd h2,.top .ttl b,.hero-tier,.tp-n,.tu-t{
+.day-type,.split-card h3,.sn h3,.co-call-t,.guide-sec .gt b,.tour h3,.upd h2,.top .ttl b,.hero-tier,.tp-n,.tu-t{
   font-family:var(--font-title);font-style:normal;font-weight:700;font-synthesis:none;letter-spacing:-.008em;word-spacing:.06em;text-transform:none}
 /* page titles are sized so the longest one, Consistency, fits beside a close button on any phone: 34px on a 393px phone,
    27px at 320, up to 46px */

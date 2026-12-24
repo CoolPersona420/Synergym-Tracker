@@ -47,17 +47,3 @@ test('slide along a switch: the pill follows, the option you let go on is picked
   await expect(opt(0)).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => fake.profiles[0].week_start).toBe(0);
 });
-
-test('the Coach tabs slide too', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'a computer shows the Coach all at once, without tabs');
-  await login(page, new FakeSupabase(benchHistory()), 'A');
-  await page.goto('/coach');
-  await page.waitForTimeout(1300);
-  const tabs = page.locator('.co-tabs [data-act="coach-tab"]');
-  await expect(tabs.first()).toHaveClass(/on/);
-  const a = await tabs.first().boundingBox(), b = await tabs.last().boundingBox(), y = a.y + a.height / 2;
-  await page.mouse.move(a.x + a.width / 2, y); await page.mouse.down();
-  for (let i = 1; i <= 10; i++) await page.mouse.move(a.x + a.width / 2 + (b.x - a.x) * i / 10, y);
-  await page.mouse.up();
-  await expect(tabs.last()).toHaveClass(/on/);
-});

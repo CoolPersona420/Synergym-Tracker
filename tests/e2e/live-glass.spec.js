@@ -61,7 +61,6 @@ test('every switch in the app has the lens: Logbook’s, Coach’s tabs, an on/o
   await tapped('.lb-mode', 'button:not(.on)'); expect(await page.evaluate(() => window.__c.reduce((a, b) => a + b, 0))).toBe(0); await expect(page).toHaveURL(/logbook/);
   await tapped('.lb-mode', 'button:not(.on)'); await expect(page).toHaveURL(/history/);
   await page.goto('/settings'); await tapped('.toggle');
-  if (await page.evaluate(() => innerWidth < 900)) { await page.goto('/coach'); await tapped('.co-tabs', 'button:not(.on)'); }
 });
 
 /* the dock's capsule, frame by frame: whether it is up, and how far each icon that shows in the glass is from where the

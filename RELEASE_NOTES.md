@@ -14,7 +14,7 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 - **The dock and every switch are glass lenses:** go to another tab, or slide along them, and the dock's capsule lifts into
   a drop of clear glass. The icons it passes fill in, grow in the middle and bend in at the rim, then it sets down on
-  your tab. Every switch does the same over its words: the Logbook's and Coach's tabs, on/off, kg or lb. On iPhone too.
+  your tab. Every switch does the same over its words: the Logbook's List and Calendar, on/off, kg or lb. On iPhone too.
 - **Glass that reacts to the app:** the rim of the session bar, the dock's capsule, the small player and messages takes
   its colours from what is really beside it. The red + tints the bar's edge, and a ticked set or a chart lights it as it
   slides past. Tick a set and the glass near it catches the light.
@@ -35,7 +35,10 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 - **Hold a day to log it:** in the Logbook's Calendar, hold a day (right-click on a computer) to log a session or make it a rest
   day. On a day already logged it offers **Relog**, which only replaces the old session when you press Save, and **Undo**
   brings it back. Today's date is at the top.
-- **No more divider lines** on Splits, Exercises, the Logbook, in menus and the calendar popup: space, headings and soft blocks set things apart.
+- **The Coach says it in a sentence:** what to train, whether it's rested and what to go for, on one screen with no tabs. Under
+  it are small cards: each goal with its line so far and the way still to go, the muscles still resting and when they're
+  ready, and how far off a lighter week is. Tap one for the rest. It only brings up your split when there's something to change.
+- **No more divider lines** on Splits, Exercises, the Logbook, the Coach, in menus and the calendar popup: space, headings and soft blocks set things apart.
 - **Today's plan is gone:** Home opens straight on your widgets. To put another day next, tap **Make next** on
   it in Splits; the + still starts any day, or takes today off.
 - **Popups flow into each other:** tap Share, Add to calendar or Delete in a menu and the same panel changes shape around the
