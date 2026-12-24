@@ -10,6 +10,18 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.10.1-beta · 24 December 2026
+
+- **Switches move again:** in 0.10.0 an on/off switch changed colour but its knob stayed at the left. Now it goes across when
+  you tap or slide it: right is on, left is off.
+- **Glass only while you touch it:** at rest a switch is a plain, solid switch. Hold it or slide it and the knob turns to
+  clear glass, then it's plain again when you let go.
+- **The glare is gone:** no more shine across cards, gloss on buttons and the timer, or glow under your finger. Cards and
+  buttons are even and clean, with a thin edge and a soft shadow.
+- **Fixed:** after changing the theme, the session bar's edge could keep an in-between colour.
+
+---
+
 ## 0.10.0-beta · 24 December 2026
 
 **The first beta.** A new look, and new Exercises, Splits, Logbook and Coach pages.
