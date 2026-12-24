@@ -2,11 +2,15 @@ import { test, expect } from '@playwright/test';
 
 test.use({ serviceWorkers: 'allow' });
 
+/* the service worker is installed and looks after this page. (Its files are kept while it's still installing, so finding them
+   isn't enough: the page can't open without a connection until it's in charge) */
+const inCharge = page => expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state), { timeout: 15000 }).toBe('activated');
+
 test('the app opens with no connection once it has been loaded', async ({ page, context }) => {
   await page.route(/\.supabase\.co\//, r => r.abort());
   await page.goto('/');
   await page.waitForSelector('#f-auth');
-  await page.waitForFunction(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!(r && r.active); }, null, { timeout: 15000 });
+  await inCharge(page);
   /* the shell and its build files are cached */
   await expect.poll(() => page.evaluate(async () => (await caches.keys()).sort().join(',')), { timeout: 10000 }).toContain('sg-assets-v1');
   await expect.poll(() => page.evaluate(async () => (await (await caches.open('sg-assets-v1')).keys()).length), { timeout: 10000 }).toBeGreaterThanOrEqual(2);
@@ -26,7 +30,7 @@ test('a new release whose files are not there yet opens the last good version, t
   await page.route(/\.supabase\.co\//, r => r.abort());
   await page.goto('/');
   await page.waitForSelector('#f-auth');
-  await page.waitForFunction(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!(r && r.active); }, null, { timeout: 15000 });
+  await inCharge(page);
   await expect.poll(() => page.evaluate(async () => (await (await caches.open('sg-shell-v1')).match('/')) ? 1 : 0), { timeout: 10000 }).toBe(1);
   const old = await page.evaluate(() => document.querySelector('script[type="module"][src*="/assets/"]').getAttribute('src'));
   const real = await (await page.request.get(old)).body();
