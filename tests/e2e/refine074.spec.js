@@ -37,21 +37,10 @@ test('a live session: the strip is labelled and grouped, sets to do are dots; a 
   await expect(page.locator('#sheet .fin-next')).toContainText(/Push next time · (the coach’s|deload|lighter) targets/);
 });
 
-test('a finished session’s strip shows only the sets done; a Logbook day with a session offers + Log beside its date', async ({ page }) => {
+test('a finished session’s strip shows only the sets done; its day in the Logbook opens it', async ({ page }) => {
   const { fake, past } = setup();
   await login(page, fake, 'A');
   await openLogbook(page);
-  await pickDay(page, Date.parse(past.started_at));
-  const log = page.locator('.lb-dh [data-act="lb-log"]');
-  await expect(log).toHaveText('Log');
-  await expect(page.locator('.lb-acts [data-act="lb-log"]')).toHaveCount(0);
-  /* clear of the dock */
-  const b = await log.boundingBox(), nav = await page.locator('#nav').boundingBox();
-  if (nav && nav.y > b.y) expect(b.y + b.height).toBeLessThanOrEqual(nav.y);
-  /* an empty day keeps its big buttons */
-  await pickDay(page, Date.now() - 864e5);
-  await expect(page.locator('.lb-dh [data-act="lb-log"]')).toHaveCount(0);
-  await expect(page.locator('.lb-acts [data-act="lb-log"]')).toHaveText('Log a session');
   /* the session itself: only the sets done, labelled */
   await pickDay(page, Date.parse(past.started_at));
   await page.locator(`#lb-day [data-act="lb-open"][data-id="${past.id}"]`).click();

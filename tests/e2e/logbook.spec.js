@@ -66,7 +66,7 @@ test('a missed day: pick it, log a session, and it counts', async ({ page }) => 
   await login(page, fake, 'A');
   await openLogbook(page);
   const k = await pickDay(page, ago(1));
-  await expect(page.locator('#lb-day')).toContainText('Nothing logged on this day.');
+  await expect(page.locator('#sheet')).toContainText('Nothing logged');
   await page.click('[data-act="lb-log"]');
   await page.locator('#sheet button', { hasText: 'Blank session' }).click();
   await expect(page.locator('.ed-bar')).toContainText('Logging');
@@ -97,9 +97,13 @@ test('a rest day, and a draft left unsaved goes away', async ({ page }) => {
   const k = await pickDay(page, ago(5));
   await page.click('[data-act="lb-rest"]');
   await expect(page.locator(`.lb-d[data-k="${k}"]`)).toHaveClass(/rd/);
-  await expect(page.locator('#lb-day')).toContainText('Rest day');
+  /* the same day again offers to undo it, and then to log it */
+  await pickDay(page, ago(5));
+  await expect(page.locator('#sheet .lb-mhd')).toContainText('Rest day');
   await page.click('[data-act="lb-rest"]');
-  await expect(page.locator('#lb-day')).toContainText('Nothing logged on this day.');
+  await expect(page.locator(`.lb-d[data-k="${k}"]`)).not.toHaveClass(/rd/);
+  await pickDay(page, ago(5));
+  await expect(page.locator('#sheet .lb-mhd')).toContainText('Nothing logged');
   await page.click('[data-act="lb-log"]');
   await page.locator('#sheet button', { hasText: 'Blank session' }).click();
   await expect(page.locator('.ed-bar')).toBeVisible();

@@ -70,8 +70,8 @@ test('the Logbook on a computer: each day shows what was trained, and the month 
   await expect(chip).toContainText(/\d( kg| t)/);
   const sum = page.locator('#lb-sum');
   await expect(sum).toBeVisible();
-  await expect(sum).toContainText('This month');
-  await expect(sum).toContainText('Sessions');
+  await expect(sum.locator('h2')).toHaveText(new RegExp(`^${(await page.locator('.lb-jump').innerText()).trim().split(' ')[0]}$`));
+  await expect(sum).toContainText(/session/);
   /* the summary follows the month on show */
   const before = await sum.innerText();
   await page.click('.lb-prev');

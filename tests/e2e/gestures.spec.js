@@ -167,9 +167,11 @@ test('the Logbook is by week, newest first, each with its sessions and volume', 
   await page.goto('/history'); await page.waitForTimeout(600);
   const weeks = page.locator('#hlist .lw');
   const n = await page.evaluate(ds => { const wk = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); }; return new Set(ds.map(d => wk(Date.parse(d)))).size; }, fake.sessions.map(s => s.started_at));
-  await expect(weeks).toHaveCount(n);
+  /* this week is there from its first day, before anything's logged */
+  await expect(weeks.filter({ has: page.locator('.row') })).toHaveCount(n);
   await expect(weeks.first().locator('h2')).toHaveText(/^(This|Last) week$/);
-  await expect(weeks.first()).toContainText(/1 session · 1\.9 t/);
+  const first = weeks.filter({ has: page.locator('.row') }).first();
+  await expect(first).toContainText(/1 (session · |of \d sessions).*1\.9 t/s);
   await expect(page.locator('#hlist .row')).toHaveCount(3);
 });
 

@@ -40,7 +40,8 @@ import { segDrag } from './ui/segdrag.js';
 import { chartScrub } from './ui/scrub.js';
 import { reorderDrag } from './ui/reorder.js';
 import { PLATES, BARS, platesFor, sideText } from './lib/plates.js';
-import { bestPerSession, repTable, PR_LABEL } from './lib/records.js';
+import { bestPerSession, repTable, PR_LABEL, PR_RANK } from './lib/records.js';
+import { weekChart } from './lib/week.js';
 import { statsRun, statsStep, statsFork } from './lib/stats.js';
 import { backupJSON, csvText, csvHead } from './lib/exporter.js';
 import { logBw, unlogBw, bwSeries, bwChange, weekSummary } from './lib/body.js';
@@ -2141,17 +2142,38 @@ function editHome() { if (S.view !== 'today') go('today'); scrollTo(0, 0); HE.ed
 
 /* a session row with its actions: on a phone, swipe it left for Edit and Delete; on a computer they show beside
    the row while it's hovered */
-const rowDel = (s, act = 'open', day = false) => { const name = `${esc(sessName(s))}, ${fmtDate(s.startedAt)}`;
-  return `<div class="rsw" data-sw="${s.id}">${act === 'open' ? rowSession(s, day) : rowSession(s, day).replace('data-act="open"', `data-act="${act}"`)}<div class="rsw-acts"><button class="rsw-edit" data-act="row-edit" data-id="${s.id}" aria-label="Edit ${name}" title="Edit session">${ICON.pen}</button><button class="rsw-del" data-act="row-del" data-id="${s.id}" aria-label="Delete ${name}" title="Delete session">${ICON.trash}</button></div></div>`; };
+const rowDel = (s, act = 'open') => { const name = `${esc(sessName(s))}, ${fmtDate(s.startedAt)}`;
+  return `<div class="rsw" data-sw="${s.id}">${rowDay(s, act)}<div class="rsw-acts"><button class="rsw-edit" data-act="row-edit" data-id="${s.id}" aria-label="Edit ${name}" title="Edit session">${ICON.pen}</button><button class="rsw-del" data-act="row-del" data-id="${s.id}" aria-label="Delete ${name}" title="Delete session">${ICON.trash}</button></div></div>`; };
 /* sets and volume, cardio minutes, or both */
 const sessSum = a => [a.sets || !a.ct ? `${plural(a.sets, 'set')} · ${fmtVol(a.vol)}` : '', a.ct ? `${fmtMin(a.ct)} cardio${a.cd && !a.sets ? ` · ${fmtKm(a.cd)}` : ''}` : ''].filter(Boolean).join(' · ');
 const fmtKm = m => `${fmtDist(m, unit() === 'lb' ? 'mi' : 'km')} ${unit() === 'lb' ? 'mi' : 'km'}`;
-/* a session in a list. In the Logbook the day stands at its left, so a week reads down the page; elsewhere its date is in
-   the line under its name */
-function rowSession(s, day = false) {
-  const a = S.A.sess.get(s.id) || { ex: 0, sets: 0, vol: 0, prs: [], int: 0 }, d = new Date(s.startedAt);
-  return `<button class="row${day ? ' row-w' : ''}" data-act="open" data-id="${s.id}">${day ? `<span class="rw-d"><small>${DAYS[d.getDay()].slice(0, 3)}</small><b>${d.getDate()}</b></span>` : ''}<span class="row-m"><span class="t">${esc(sessName(s))}${dlTag(s)}</span><span class="sub">${day ? '' : `${fmtDate(s.startedAt)} · `}${sessSum(a)}${a.prs.length ? ` · <em class="pr">${a.prs.length} PR</em>` : ''}</span></span>
+/* a session in a list, its date in the line under its name */
+function rowSession(s) {
+  const a = S.A.sess.get(s.id) || { ex: 0, sets: 0, vol: 0, prs: [], int: 0 };
+  return `<button class="row" data-act="open" data-id="${s.id}"><span class="row-m"><span class="t">${esc(sessName(s))}${dlTag(s)}</span><span class="sub">${fmtDate(s.startedAt)} · ${sessSum(a)}${a.prs.length ? ` · <em class="pr">${a.prs.length} PR</em>` : ''}</span></span>
   <span class="row-r"><span class="d">${!a.int && a.ct ? Math.round(a.ct / 60) : Math.round(a.int)}</span><span class="ichip${s.endedAt ? (a.int >= 75 ? ' hot' : '') : ' hot'}">${s.endedAt ? (!a.int && a.ct ? 'MIN' : tierShort(a.int)) : 'LIVE'}</span></span></button>`;
+}
+/* a session in the Logbook: its day at the left, so a week reads down the page, its sets as small bars at the right, and
+   the best of what it beat under its name */
+function rowDay(s, act = 'open') {
+  const a = S.A.sess.get(s.id) || { ex: 0, sets: 0, vol: 0, prs: [], int: 0 }, d = new Date(s.startedAt), pr = bestsOf(s.id);
+  return `<button class="row row-w" data-act="${act}" data-id="${s.id}"><span class="rw-d"><small>${DAYS[d.getDay()].slice(0, 3)}</small><b>${d.getDate()}</b></span><span class="row-m"><span class="t">${esc(sessName(s))}${dlTag(s)}</span><span class="sub">${sessSum(a)}</span></span>${s.endedAt ? setBars(s) : '<span class="ichip hot">LIVE</span>'}${pr.length ? `<span class="rw-pr"><span class="sr">New best: </span><i aria-hidden="true">↑</i> ${esc(exName(pr[0].exId) || 'Exercise')} ${prSet(pr[0])}</span>` : ''}</button>`;
+}
+/* what each session beat, one per exercise, the biggest kind first */
+const BESTS = { k: null, m: null };
+function bestsOf(id) {
+  if (BESTS.k !== S.A) { const m = new Map(); for (const p of bestPerSession(S.A.rec.events)) { if (!m.has(p.sid)) m.set(p.sid, []); m.get(p.sid).push(p); } for (const l of m.values()) l.sort((a, b) => PR_RANK[b.kind] - PR_RANK[a.kind]); BESTS.k = S.A; BESTS.m = m; }
+  return BESTS.m.get(id) || [];
+}
+const volOf = s => S.A.sess.get(s.id)?.vol || 0;
+/* a session's sets as bars: as tall as the weight times the reps, a gap before each next exercise, a record in the
+   accent. A long session's bars are thinner, so they never crowd its name. Two paths, however many sets there are */
+function setBars(s) {
+  const H = 34, W = 116, G = s.items.map(it => { const ex = exOf(it.exId); return isCardio(ex) ? [] : it.sets.filter(counted).map(st => ({ v: loadOf(st, ex) * (+st.r || 0), pr: S.A.rec.bySet.has(st.id) })); }).filter(g => g.length);
+  const n = G.reduce((k, g) => k + g.length, 0); if (!n) return '';
+  const full = n * 6 + (G.length - 1) * 3 - 2, k = Math.min(1, W / full), bw = Math.max(1.6, 4 * k), mx = Math.max(1, ...G.flat().map(b => b.v)); let x = bw / 2, a = '', b = '';
+  G.forEach((g, i) => { if (i) x += 3 * k; for (const y of g) { const h = Math.max(bw, y.v / mx * H), p = `M${x.toFixed(1)} ${(H - bw / 2).toFixed(1)}V${(H - h + bw / 2 - .01).toFixed(1)}`; if (y.pr) b += p; else a += p; x += 6 * k; } });
+  const w = Math.ceil(full * k + bw - 4 * k); return `<svg class="sb" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" stroke-width="${bw.toFixed(1)}" aria-hidden="true"><path d="${a}"/>${b ? `<path class="pr" d="${b}"/>` : ''}</svg>`;
 }
 
 /* ---------- Session ---------- */
@@ -2725,6 +2747,29 @@ function weekName(k) {
   if (k === weekStart(now - 36e5)) return 'Last week';
   return `${a.getDate()}${a.getMonth() === b.getMonth() ? '' : ' ' + M(a)} – ${b.getDate()} ${M(b)}${b.getFullYear() === new Date().getFullYear() ? '' : ' ' + b.getFullYear()}`;
 }
+/* This week, at the top of the list: a brighter card than the weeks before it, with its seven days as a chart and its
+   sessions under them. A day's bar is full when it matches what the same workout lifted last week; the days to come show
+   that as their target. */
+const sameWorkout = (a, b) => a.splitId ? a.splitId === b.splitId && a.splitDay === b.splitDay : sessName(a) === sessName(b);
+function weekNow(ss) {
+  const now = Date.now(), k = weekStart(now), w = weekChart(sorted(), { k, now, vol: volOf, same: sameWorkout }); if (!w.n && !ss.length && w.ref == null) return '';
+  const cd = !w.v ? ss.reduce((n, s) => n + (S.A.sess.get(s.id)?.ct || 0), 0) : 0, big = !w.n ? '' : cd ? fmtMin(cd) : fmtVol(w.v), d = w.v - w.rv;
+  const rd = w.ref == null ? null : new Date(w.ref), than = !rd ? '' : w.ref === shiftWeek(k, -1) ? 'last week' : `the week of ${rd.getDate()} ${MON3(rd.getMonth())}`, by = dayKey(now) === dayKey(shiftWeek(k, 1) - 36e5) ? '' : ` by ${dayName(now)}`;
+  const line = w.deload ? 'A deload week, lighter on purpose' : !w.n ? (w.rv ? `Nothing yet. ${than[0].toUpperCase()}${than.slice(1)}: ${fmtVol(w.rv)}${by}` : 'Nothing yet this week') : cd ? 'of cardio so far' : !w.ref ? 'lifted so far'
+    : Math.abs(d) < Math.max(50, w.rv * .005) ? `same as ${than}${by}` : `<b${d > 0 ? ' class="up"' : ''}>${fmtVol(Math.abs(d))} ${d > 0 ? 'more' : 'less'}</b> than ${than}${by}`;
+  return `<section class="lw now"><div class="lw-h"><h2>This week</h2><span class="lbl"><b>${w.n} of ${S.profile.target || 3}</b> sessions</span></div>
+    <p class="lw-t">${big ? `<b>${big.replace(/ (.*)$/, '<small> $1</small>')}</b>` : ''}<span>${line}</span></p>${weekBars(w, than)}${ss.length ? `<div class="lw-l">${ss.map(x => rowDel(x)).join('')}</div>` : ''}</section>`;
+}
+/* the seven days: a tube for each with something in it. No names or numbers: the sessions under them have those */
+function weekBars(w, than) {
+  return `<div class="lw-c">${w.days.map((x, i) => {
+    const l = x.list.length ? x.list : x.plan, done = x.list.length > 0, day = dayName(x.t), name = l.length ? `${sessName(l[0])}${l.length > 1 ? ` +${l.length - 1}` : ''}` : '';
+    const cap = `<small>${x.today ? 'Today' : day.slice(0, 3)}</small>`, cls = `lw-d${done ? '' : l.length ? ' to' : ' off'}${x.today ? ' now' : ''}`;
+    if (!done) return `<span class="${cls}" aria-hidden="true">${l.length ? '<span class="lw-f"></span>' : '<i class="lw-o"></i>'}${cap}</span>`;
+    const p = x.v && x.rv && !w.deload ? Math.round((x.v / x.rv - 1) * 100) : null, f = p == null ? 100 : Math.max(8, Math.min(100, x.v / x.rv * 100));
+    return `<button class="${cls}" data-act="wk-day" data-s="${l[0].id}" aria-label="${esc(name)}, ${day}${x.v ? `, ${fmtVol(x.v)}` : ''}${p == null ? '' : p ? `, ${Math.abs(p)}% ${p > 0 ? 'more' : 'less'} than ${than}` : `, same as ${than}`}"><span class="lw-f"><i style="height:${f.toFixed(1)}%;--n:${i}"></i></span>${cap}</button>`;
+  }).join('')}</div>`;
+}
 const H_PAGE = 60;
 let hShown = H_PAGE, hKey = '';
 function historyList() {
@@ -2737,9 +2782,10 @@ function historyList() {
   const mk = s => weekStart(s.startedAt), tot = new Map();
   for (const s of list) { const k = mk(s), t = tot.get(k) || { n: 0, vol: 0 }; t.n++; t.vol += S.A.sess.get(s.id)?.vol || 0; tot.set(k, t); }
   const by = new Map(); for (const s of list.slice(0, hShown)) { const k = mk(s); if (!by.has(k)) by.set(k, []); by.get(k).push(s); }
-  let h = q || on ? `<div class="hf-n lbl">${plural(list.length, 'session')} found</div>` : '';
-  for (const [k, ss] of by) { const t = tot.get(k);
-    h += `<section class="lw"><div class="month"><h2>${weekName(k)}</h2><span class="lbl">${plural(t.n, 'session')} · ${fmtVol(t.vol)}</span></div><div class="list">${ss.map(x => rowDel(x, 'open', true)).join('')}</div></section>`; }
+  const now = weekStart(Date.now()), all = !q && !on;
+  let h = all ? weekNow(by.get(now) || []) : `<div class="hf-n lbl">${plural(list.length, 'session')} found</div>`;
+  for (const [k, ss] of by) { if (all && k === now) continue; const t = tot.get(k);
+    h += `<section class="lw"><div class="month"><h2>${weekName(k)}</h2><span class="lbl">${plural(t.n, 'session')} · ${fmtVol(t.vol)}</span></div><div class="lw-b">${ss.map(x => rowDel(x)).join('')}</div></section>`; }
   if (list.length > hShown) h += `<div class="h-more"><button class="btn ghost sm" data-act="h-more">${roll(`Show older sessions (${list.length - hShown})`)}</button></div>`;
   return h;
 }
@@ -3027,10 +3073,10 @@ function splitSum(sp) {
 }
 function sumFold(sp) {
   const t = splitSum(sp); if (!t.n) return '';
-  return `<details class="sn-r rd"><summary><span><b>${t.title}: ${t.n} sets</b><small>${t.miss.length ? `Nothing yet for ${t.miss.length > 3 ? `${t.miss.slice(0, 3).join(', ')} and ${t.miss.length - 3} more` : t.miss.length > 1 ? `${t.miss.slice(0, -1).join(', ')} or ${t.miss.at(-1)}` : t.miss[0]}` : 'Every muscle gets some work'}</small></span>${ICON.down}</summary>${t.bars}</details>`;
+  return `<details class="sn-r sn-all"><summary><span><b>${t.title}: ${t.n} sets</b><small>${t.miss.length ? `Nothing yet for ${t.miss.length > 3 ? `${t.miss.slice(0, 3).join(', ')} and ${t.miss.length - 3} more` : t.miss.length > 1 ? `${t.miss.slice(0, -1).join(', ')} or ${t.miss.at(-1)}` : t.miss[0]}` : 'Every muscle gets some work'}</small></span>${ICON.down}</summary>${t.bars}</details>`;
 }
 /* on the split's own page: the same, open */
-function roundCard(sp) { const t = splitSum(sp); return t.n ? `<section class="card rd rv"><div class="rd-h"><span class="lbl">${t.title}</span><div class="bm-n"><b>${t.n}</b><span>sets</span></div></div>${t.bars}</section>` : ''; }
+function roundCard(sp) { const t = splitSum(sp); return t.n ? `<section class="card sn-all rv"><div class="rd-h"><span class="lbl">${t.title}</span><div class="bm-n"><b>${t.n}</b><span>sets</span></div></div>${t.bars}</section>` : ''; }
 function vSplits() {
   const nx = nextSplitDay(), mine = [...S.splits.values()].sort((a, b) => (nx ? (b.id === nx.sp.id) - (a.id === nx.sp.id) : 0) || b.updatedAt - a.updatedAt), inv = invites();
   const more = sp => `<button class="iconbtn sc-more" data-act="split-menu" data-id="${sp.id}" aria-label="Options for ${esc(sp.name)}">${ICON.dots}</button>`;
@@ -4198,11 +4244,14 @@ function saveEdit(how) {
   tidySets(s); S.edit = null;
   if (how === 'update' || how === 'day') {
     if (how === 'update' && !e.dirty) { render(false); return toast('No changes to save'); }
+    /* a day logged again: the session it replaces goes now, and Undo brings it back */
+    const old = how === 'day' && e.swap ? S.sessions.get(e.swap) : null;
+    if (old) { S.sessions.delete(old.id); queue('s:' + old.id, 0); }
     queue('s:' + s.id, 0); compute(); render(false); buzz(12);
-    const orm = applyOneRm(ormChanges(e.orig, s));
-    return toast(`${how === 'day' ? `Logged for ${fmtDate(s.startedAt)}` : 'Updated'}${recNote(S.A.sess.get(s.id))}${orm.note}`, { label: 'Undo', fn: () => {
+    const orm = applyOneRm(ormChanges(old || e.orig, s));
+    return toast(`${how === 'day' ? `${old ? 'Relogged' : 'Logged'} for ${fmtDate(s.startedAt)}` : 'Updated'}${recNote(S.A.sess.get(s.id))}${orm.note}`, { label: 'Undo', fn: () => {
       if (S.edit && S.edit.id === e.id) S.edit = null;
-      orm.undo();
+      orm.undo(); if (old) { S.sessions.set(old.id, old); queue('s:' + old.id, 0); }
       if (e.orig) { S.sessions.set(e.id, clone(e.orig)); queue('s:' + e.id, 0); render(false); }
       else { S.sessions.delete(e.id); queue('s:' + e.id, 0); if (S.view === 'session' && S.arg === e.id) back(); else render(false); }
     } });
@@ -4287,12 +4336,15 @@ function monthSheet({ title = 'Go to month', cur = null, reset = 'Today', onPick
     });
   });
 }
+/* today, over the calendar; and how a day gets logged, until you've done it once on this device */
+const HELD = 'sg-held', held = () => { try { return !!localStorage.getItem(HELD); } catch { return false; } };
+const lbToday = () => { const d = new Date(); return `<div class="lb-now"><div><span class="lbl">${dayName(d)}</span><b>${d.getDate()} ${MONTHS[d.getMonth()]}</b></div>${held() ? '' : `<span class="lbl lb-tip">${coarse.matches ? 'Hold' : 'Right-click'} a day to log it</span>`}</div>`; };
 function vLogbook() {
   const L = lbState();
   return pageTop('Logbook', `<span class="lbl">${plural(S.sessions.size, 'session')}</span>`) + `<div class="wfull lb">
-    ${lbHead('logbook')}
+    ${lbHead('logbook')}${lbToday()}
     <div class="lb-wrap"><section class="card lb-cal" id="lb-cal">${lbMonth(L)}</section>
-      <div class="lb-side"><section class="lb-day" id="lb-day" aria-live="polite">${lbDay(L.k)}</section><section class="card lb-sum" id="lb-sum">${lbSum(L)}</section></div></div></div>`;
+      <div class="lb-side"><section class="lb-day" id="lb-day" aria-live="polite">${lbDay(L.k)}</section><section class="lb-sum" id="lb-sum">${lbSum(L)}</section></div></div></div>`;
 }
 /* on a computer each day of the calendar shows what was trained, as a calendar app's month does: the session and
    its volume (or its cardio time), two at most; a phone shows only the shade (style.css hides these there) */
@@ -4302,18 +4354,11 @@ function lbChips(k) {
   if (list.length > 2) out.push(`<span class="lb-ev more" aria-hidden="true">+${list.length - 2} more</span>`);
   return out.join('');
 }
-/* beside the calendar on a computer: the month in numbers and what was trained in it */
+/* beside the calendar on a computer: the month in numbers. A phone goes without */
 function lbSum(L) {
-  const m0 = new Date(L.m), end = new Date(m0.getFullYear(), m0.getMonth() + 1, 1).getTime();
-  const list = [...S.sessions.values()].filter(s => s.endedAt && s.startedAt >= L.m && s.startedAt < end);
-  const days = new Set(list.map(s => dayKey(s.startedAt))).size, rest = (S.profile.restDays || []).filter(k => { const t = dayStart(k); return t >= L.m && t < end; }).length;
-  let vol = 0, ct = 0; const names = new Map();
-  for (const s of list) { const a = S.A?.sess.get(s.id); if (a) { vol += a.vol || 0; ct += a.ct || 0; } const n = sessName(s); names.set(n, (names.get(n) || 0) + 1); }
-  const stat = (l, v) => `<div><span class="lbl">${l}</span><b>${v}</b></div>`;
-  const stats = [stat('Sessions', list.length), stat('Training days', days), vol ? stat('Volume', fmtVol(vol)) : '', ct ? stat('Cardio', fmtMin(ct)) : '', rest ? stat('Rest days', rest) : ''].filter(Boolean).join('');
-  return `<div class="card-h"><span class="lbl">This month</span><span class="lbl">${MONTHS[m0.getMonth()]}</span></div>`
-    + (list.length ? `<div class="lb-stats">${stats}</div><div class="lb-kinds">${[...names].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, c]) => `<span class="co-pill">${esc(n)} × ${c}</span>`).join('')}</div>`
-      : `<p class="muted">Nothing logged in ${MONTHS[m0.getMonth()]}${rest ? ` but ${plural(rest, 'rest day')}` : ''}.</p>`);
+  const m0 = new Date(L.m), end = nextMonth(L.m), list = sorted().filter(s => s.endedAt && s.startedAt >= L.m && s.startedAt < end), vol = list.reduce((n, s) => n + volOf(s), 0), ct = list.reduce((n, s) => n + (S.A.sess.get(s.id)?.ct || 0), 0), n = list.reduce((k, s) => k + bestsOf(s.id).length, 0);
+  const st = (v, l) => `<div><b>${String(v).replace(/ (.*)$/, '<small> $1</small>')}</b><span>${l}</span></div>`;
+  return `<h2>${MONTHS[m0.getMonth()]}</h2>${list.length ? `<div class="lb-st">${st(list.length, list.length === 1 ? 'session' : 'sessions')}${vol || !ct ? st(fmtVol(vol), 'lifted') : st(fmtMin(ct), 'cardio')}${st(n, n === 1 ? 'new best' : 'new bests')}</div>` : '<p class="muted">Nothing logged.</p>'}`;
 }
 function lbMonth(L) {
   const m0 = new Date(L.m), y = m0.getFullYear(), mo = m0.getMonth(), days = new Date(y, mo + 1, 0).getDate(), now = Date.now(), tk = dayKey(now);
@@ -4324,7 +4369,7 @@ function lbMonth(L) {
     const dt = new Date(y, mo, d), k = dayKey(dt), fut = dt.getTime() > now, v = di.get(k), on = sessOn(k), cnt = on.length, dl = on.some(s => s.deload);
     n += cnt; if (rd.has(k)) rest++;
     const c = fut ? 'fut' : v != null ? (v >= 85 ? 'l4' : v >= 72 ? 'l3' : v >= 55 ? 'l2' : 'l1') : cnt ? 'l1' : rd.has(k) ? 'rd' : '';
-    cells += `<button class="lb-d ${c}${dl ? ' dl' : ''}${k === tk ? ' today' : ''}${k === L.k ? ' sel' : ''}" data-act="lb-pick" data-k="${k}"${fut ? ' disabled' : ''} aria-label="${dayName(dt)} ${d} ${MONTHS[mo]}${cnt ? ', ' + plural(cnt, 'session') + (dl ? ', deload' : '') : rd.has(k) ? ', rest day' : ''}"${k === L.k ? ' aria-pressed="true"' : ''}><span>${d}</span>${cnt > 1 ? '<i class="lb-two"></i>' : ''}${cnt ? lbChips(k) : ''}</button>`;
+    cells += `<button class="lb-d ${c}${dl ? ' dl' : ''}${k === tk ? ' today' : ''}${k === L.k ? ' sel' : ''}" data-act="lb-pick" data-long data-k="${k}"${fut ? ' disabled' : ''}${cnt ? '' : ' aria-haspopup="dialog"'} aria-label="${dayName(dt)} ${d} ${MONTHS[mo]}${cnt ? ', ' + plural(cnt, 'session') + (dl ? ', deload' : '') : rd.has(k) ? ', rest day' : ''}"${k === L.k ? ' aria-pressed="true"' : ''}><span>${d}</span>${cnt > 1 ? '<i class="lb-two"></i>' : ''}${cnt ? lbChips(k) : ''}</button>`;
   }
   const head = Array.from({ length: 7 }, (_, i) => DAYS[(w0 + i) % 7].slice(0, 1)).map(x => `<span class="lbl">${x}</span>`).join('');
   const first = sorted().length ? monthOf(sorted()[sorted().length - 1].startedAt) : L.m, canBack = L.m > Math.min(first, monthOf(now) - 1), canFwd = L.m < monthOf(now);
@@ -4335,18 +4380,33 @@ function lbMonth(L) {
 }
 /* what the calendar's marks mean, in the heat map's words: shade is effort, stripes are rest, the ring is today */
 const LB_KEY = `<div class="lb-key" aria-hidden="true"><span class="lb-scale"><span class="lbl">Less</span>${[1, 2, 3, 4].map(i => `<i class="lb-sw l${i}"></i>`).join('')}<span class="lbl">More intense</span></span><span class="lbl"><i class="rd-key"></i>Rest</span><span class="lbl"><i class="dl-key"></i>Deload</span><span class="lbl"><i class="td-key"></i>Today</span></div>`;
+/* the day you tapped: its sessions, under the calendar. A day without one has nothing to show */
 function lbDay(k) {
-  const t0 = dayStart(k), list = [...S.sessions.values()].filter(s => dayKey(s.startedAt) === k).sort((a, b) => a.startedAt - b.startedAt);
-  const rest = (S.profile.restDays || []).includes(k), today = k === dayKey(Date.now()), dt = new Date(t0), full = list.filter(s => s.endedAt).length >= DAY_MAX;
-  /* a day with sessions offers another as a small + Log beside the date, where the dock can't cover it */
-  const more = list.length && !rest && !full;
-  return `<div class="lb-dh"><div><span class="lbl">${DAYS[dt.getDay()]}${today ? ' · today' : ''}</span><b>${dt.getDate()} ${MONTHS[dt.getMonth()]}</b></div>${more ? `<button class="btn line sm" data-act="lb-log" data-k="${k}" aria-label="Log another session on this day">${ICON.plus}Log</button>` : ''}</div>
-  ${list.length ? `<div class="list">${list.map(s => rowDel(s, 'lb-open')).join('')}</div>`
-    : rest ? `<div class="sec-done"><span class="dt-check rest" aria-hidden="true">${ICON.moon}</span><span><b>Rest day</b><span class="muted">Recovery counts.</span></span></div>`
-    : `<p class="muted lb-none">Nothing logged on this day.</p>`}
-  ${full ? `<p class="muted lb-none">${DAY_MAX} sessions is the most for one day.</p>` : ''}
-  <div class="btns lb-acts">${rest ? `<button class="btn line" data-act="lb-rest" data-k="${k}" data-on="0">${ICON.moon}Undo rest day</button>`
-    : list.length ? '' : `<button class="btn line" data-act="lb-rest" data-k="${k}" data-on="1">${ICON.moon}Rest day</button>`}${!rest && !full && !list.length ? `<button class="btn" data-act="lb-log" data-k="${k}">${ICON.plus}Log a session</button>` : ''}</div>`;
+  const list = [...S.sessions.values()].filter(s => dayKey(s.startedAt) === k).sort((a, b) => a.startedAt - b.startedAt);
+  return list.length ? `<div class="lw-b">${list.map(s => rowDel(s, 'lb-open')).join('')}</div>` : '';
+}
+/* a day held (or right-clicked; a day with nothing on it, tapped): log it or call it a rest day. One that's logged is
+   logged again: the new session takes the old one's place when it's saved, and rest takes it off, once you've said so */
+const lbDate = k => { const d = new Date(dayStart(k)); return `${dayName(d)} ${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+function lbMenu(k) {
+  const list = sessOn(k), live = [...S.sessions.values()].some(s => !s.endedAt && dayKey(s.startedAt) === k), rest = (S.profile.restDays || []).includes(k), n = list.length;
+  lbPick(k);
+  const big = (act, ic, t, on, more = '') => `<button class="${on ? 'on' : ''}" data-act="${act}" data-k="${k}"${more}>${ic}<b>${t}</b></button>`;
+  const re = n ? list.map((s, i) => big('lb-relog', ICON.pen, n > 1 ? `Relog ${esc(sessName(s))}` : 'Relog session', !i, ` data-id="${s.id}"`)) : [big('lb-log', ICON.plus, 'Log a session', true)];
+  const off = live ? '' : n ? `data-act="lb-rerest" data-k="${k}"` : `data-act="lb-rest" data-k="${k}" data-on="${rest ? 0 : 1}"`, offT = n ? 'Relog as rest' : rest ? 'Undo rest day' : 'Rest day';
+  if (off && n < 2) re.push(`<button ${off}>${ICON.moon}<b>${offT}</b></button>`);
+  sheetPop = true;
+  openSheet(`<div class="sh-h"><div class="lb-mhd"><h3>${lbDate(k)}</h3><span class="lbl">${n ? list.map(s => `${esc(sessName(s))}, ${sessSum(S.A.sess.get(s.id) || { sets: 0, vol: 0 })}`).join('<br>') : live ? 'A session is going' : rest ? 'Rest day' : 'Nothing logged'}</span></div>${xBtn()}</div>
+    <div class="lb-do${re.length < 2 ? ' one' : ''}">${re.join('')}</div>${n === 1 && n < DAY_MAX ? `<button class="lb-add" data-act="lb-log" data-k="${k}">Add a second session</button>` : ''}${off && n > 1 ? `<button class="lb-add" ${off}>${offT}</button>` : ''}`);
+}
+function lbReRest(k) {
+  const list = sessOn(k); if (!list.length) return;
+  confirmSheet('Make it a rest day?', `${lbDate(k)} loses ${list.map(s => `${sessName(s)} (${sessSum(S.A.sess.get(s.id) || { sets: 0, vol: 0 })})`).join(' and ')}. You can undo it right after.`, 'Make it rest', () => {
+    const orm = applyOneRm(list.flatMap(s => ormChanges(s, { items: [] })));
+    for (const s of list) { S.sessions.delete(s.id); queue('s:' + s.id, 0); }
+    setRestDay(k, true); compute(); lbRefresh();
+    toast(`Marked as a rest day${orm.note}`, { label: 'Undo', fn: () => { orm.undo(); for (const s of list) { S.sessions.set(s.id, s); queue('s:' + s.id, 0); } setRestDay(k, false); compute(); if (S.view === 'logbook') lbRefresh(); else render(false); } });
+  });
 }
 function lbRefresh() { const L = lbState(), c = $('#lb-cal'), p = $('#lb-day'), m = $('#lb-sum'); if (c) { c.innerHTML = lbMonth(L); wireLogbook(); } if (p) p.innerHTML = lbDay(L.k); if (m) m.innerHTML = lbSum(L); }
 /* another month: the grid slides out one way and the new month in from the other */
@@ -4394,23 +4454,24 @@ function wireLogbook() {
   /* a swipe isn't a tap on the day under it */
   g.addEventListener('click', e => { if (g.style.transform) e.stopPropagation(); }, true);
 }
-function logPastDay(k) {
-  dayPicker({ title: `Log ${dayName(dayStart(k))} ${fmtDate(dayStart(k))}`, marks: false,
-    note: 'The session is filled in from that day. Change anything, then Save.',
-    onPick: (sp, i) => backfill(k, { sp, i }), foot: [{ label: 'Blank session', fn: () => backfill(k) }] });
+function logPastDay(k, swap = null) {
+  const old = swap && S.sessions.get(swap);
+  dayPicker({ title: `${old ? 'Relog' : 'Log'} ${dayName(dayStart(k))} ${fmtDate(dayStart(k))}`, marks: false,
+    note: old ? `The session is filled in from that day. When you save, it takes the place of ${esc(sessName(old))}.` : 'The session is filled in from that day. Change anything, then Save.',
+    onPick: (sp, i) => backfill(k, { sp, i }, swap), foot: [{ label: 'Blank session', fn: () => backfill(k, null, swap) }] });
 }
 /* a new finished session on day k, at the time you usually train (after that day's other session, if any),
    kept inside the day and never in the future, opened as a draft */
-function backfill(k, pick) {
-  const t0 = dayStart(k), list = sessOn(k), ref = sorted()[0];
-  let st = t0 + (ref ? ref.startedAt - dayStart(dayKey(ref.startedAt)) : 18 * 36e5);
+function backfill(k, pick, swap = null) {
+  const t0 = dayStart(k), list = sessOn(k).filter(s => s.id !== swap), old = swap && S.sessions.get(swap), ref = sorted()[0];
+  let st = old ? old.startedAt : t0 + (ref ? ref.startedAt - dayStart(dayKey(ref.startedAt)) : 18 * 36e5);
   if (list.length) st = Math.max(st, list[list.length - 1].endedAt + 30 * 6e4);
   const end = Math.min(t0 + 864e5 - 6e4, Date.now());
   st = Math.max(t0, Math.min(st, end - 36e5));
   const sp = pick && S.splits.get(pick.sp), d = sp && sp.days[pick.i];
   const s = { id: uuid(), name: d ? d.type || null : null, startedAt: st, endedAt: Math.min(st + 36e5, end), notes: '', items: d ? splitItems(d, false) : [], splitId: d ? sp.id : null, splitDay: d ? pick.i : null };
   if (S.edit) endEdit();
-  S.sessions.set(s.id, s); S.edit = { id: s.id, orig: null, dirty: false }; EDITS++; DATA_REV++;
+  S.sessions.set(s.id, s); S.edit = { id: s.id, orig: null, dirty: false, ...(old ? { swap } : {}) }; EDITS++; DATA_REV++;
   S.lbCtx = s.id; go('session', s.id);
   toast(d ? 'Tick the sets you did, or type what you lifted' : 'Add the exercises you did');
 }
@@ -4979,6 +5040,7 @@ const ACT = {
   resume: el => go('session', el.dataset.id || activeSession()?.id),
   /* the Logbook's List is the Logbook: a session opened from it can be changed, as from its Calendar */
   open: el => { if (S.view === 'history') S.lbCtx = el.dataset.id; go('session', el.dataset.id); },
+  'wk-day': el => { S.lbCtx = el.dataset.s; go('session', el.dataset.s); },
   back,
   repeat: el => repeatSession(el.dataset.id),
   'day-same': el => { const sp = curSplit(), i = +el.dataset.day, d = sp && sp.days[i]; if (!d || i === 0) return; d.same = !d.same; touchSplit(sp, 300); render(false); toast(d.same ? `Now the ${dayLabel(sp.days, i).replace(/^Day \d+ · /, '')} of ${dayLabel(sp.days, i - 1).replace(/ · .*$/, '')}` : 'Now its own day'); },
@@ -5042,10 +5104,12 @@ const ACT = {
   'lb-jump': () => { const L = lbState(); monthSheet({ cur: L.m, onPick: t => lbJump(t ?? monthOf(Date.now())) }); },
   'hf-month': () => { const f = S.hf, m = hfMonth(f); monthSheet({ cur: m, reset: 'Any time', onPick: t => { Object.assign(f, t ? { from: t, to: nextMonth(t), range: null } : { from: null, to: null, range: null }); hfRefresh(); } }); },
   'c-end': () => monthSheet({ title: 'Show weeks ending in', cur: S.cEnd, reset: 'Now', onPick: t => { S.cEnd = t && t !== monthOf(Date.now()) ? t : null; render(false); } }),
-  'lb-pick': el => lbPick(el.dataset.k),
+  'lb-pick': el => { const k = el.dataset.k; if ([...S.sessions.values()].some(s => dayKey(s.startedAt) === k)) lbPick(k); else lbMenu(k); },
   'lb-open': el => { S.lbCtx = el.dataset.id; go('session', el.dataset.id); },
   'lb-log': el => logPastDay(el.dataset.k),
-  'lb-rest': el => { const k = el.dataset.k, on = el.dataset.on === '1'; setRestDay(k, on); lbRefresh(); toast(on ? 'Marked as a rest day' : 'Rest day removed'); },
+  'lb-relog': el => logPastDay(el.dataset.k, el.dataset.id),
+  'lb-rerest': el => lbReRest(el.dataset.k),
+  'lb-rest': el => { const k = el.dataset.k, on = el.dataset.on === '1'; closeSheet(); setRestDay(k, on); lbRefresh(); toast(on ? 'Marked as a rest day' : 'Rest day removed'); },
   finish,
   'link-toggle': () => { S.link = new Set(); render(false); toast('Tap the sets you want to link'); },
   'link-cancel': () => { S.link = null; render(false); },
@@ -5800,6 +5864,7 @@ function boot() {
   holdRepeat({ run: el => { const fn = ACT[el.dataset.act]; if (!fn) return false; try { return fn(el, null) !== false; } catch (err) { console.error(err); return false; } } });
   /* held: the rest button offers a length (before feelTaps, so the click a hold ends with isn't felt as a tap) */
   longPress({ run: el => { if (el.dataset.act === 'rest-fab') return openRestPick(el);
+    if (el.dataset.act === 'lb-pick') { buzz(10); try { localStorage.setItem(HELD, '1'); } catch { /* storage off: the tip just stays */ } $('.lb-tip')?.remove(); return lbMenu(el.dataset.k); }
     if (el.classList.contains('exrow')) { buzz(10); return ACT['edit-ex'](el); }
     const x = el.closest('.ex[data-item]'); if (x && !S.link) { buzz(10); itemMenu(x.dataset.item); } } });
   /* every tap is felt and heard (after the slides above, which swallow the click a slide ends with) */

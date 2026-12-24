@@ -224,8 +224,10 @@ small preview of the app in its own colours, and a pick colours the whole app at
 - **Logbook:** one tab for every session, in History's old place on the dock and in the sidebar (and on the **L**
   key on a computer). A **Calendar | List** switch flips between a month calendar and the list of every session, and it
   opens on the one used last. Open a past session from either and Edit it (save as today's or update it); in
-  **Calendar**, also log a session for a day you missed, or mark a rest day (a day that already has one offers
-  **+ Log** beside its date, clear of the dock). On a computer each day of the Calendar
+  **Calendar**, hold a day (right-click on a computer) to log a session you missed or mark a rest day; on a day that has
+  one, **Relog** replaces it on Save, or adds a second. The **List** opens on this week, a bright card with a bar for each
+  day filled to what the same workout lifted last week (`src/lib/week.js`), and every row shows its sets as small bars,
+  records in red. On a computer each day of the Calendar
   shows what was trained and its volume, with the day you picked and the month summed up beside it, and a click on any
   day of the Consistency map opens it. A session logged for a past day counts everywhere: the week, the Consistency
   map, records, estimates and the coach. Rows also edit straight from the List (swipe one, or the pencil beside it on

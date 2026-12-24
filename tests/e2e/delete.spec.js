@@ -163,7 +163,7 @@ test('a day in the Logbook deletes its session from the row, and stays on the Lo
   await wrap.locator('.rsw-del').click();
   await confirm(page).click();
   await expect(page).toHaveURL(/\/logbook$/);
-  await expect(page.locator('#lb-day')).toContainText('Nothing logged on this day');
+  await expect(page.locator('#lb-day')).toBeEmpty();
   await expect.poll(() => row(fake, last.id)).toBeUndefined();
 });
 

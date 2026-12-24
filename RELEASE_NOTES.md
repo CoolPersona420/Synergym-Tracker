@@ -29,7 +29,13 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
   muscle gets and what's left out. A new account starts with one split picked for its goal and days.
 - **Switch splits, and it stays:** **Switch to this split** makes another split yours. Home, the + and the Coach follow it from
   then on, also when you train a blank session or a day from another split in between.
-- **No more divider lines** on Splits, Exercises, in menus and the calendar popup: space, headings and soft blocks set things apart.
+- **This week stands out in the Logbook:** it's the bright card at the top of the List, with a bar for each day. A full bar
+  matches what the same workout lifted last week, and a pale one is a day you trained then and haven't yet. Every session
+  shows its sets as small bars, the records in red, with the best one named. The weeks before sit back in a softer tone.
+- **Hold a day to log it:** in the Logbook's Calendar, hold a day (right-click on a computer) to log a session or make it a rest
+  day. On a day already logged it offers **Relog**, which only replaces the old session when you press Save, and **Undo**
+  brings it back. Today's date is at the top.
+- **No more divider lines** on Splits, Exercises, the Logbook, in menus and the calendar popup: space, headings and soft blocks set things apart.
 - **Today's plan is gone:** Home opens straight on your widgets. To put another day next, tap **Make next** on
   it in Splits; the + still starts any day, or takes today off.
 - **Popups flow into each other:** tap Share, Add to calendar or Delete in a menu and the same panel changes shape around the

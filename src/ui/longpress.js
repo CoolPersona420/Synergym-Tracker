@@ -1,9 +1,10 @@
 /* Press and hold anything marked data-long and, after a moment, its long action runs instead of its tap (the rest
    button: hold it to pick how long). A plain tap is still a tap, on release as ever. Moving the finger off (a scroll)
    cancels the hold. A right-click, or the keyboard's menu key, does what holding does; so does the long-press menu a
-   phone would open, which never shows. The click a hold ends with isn't also a tap. */
+   phone would open, which never shows. The click a hold ends with isn't also a tap: on a touch screen it lands on whatever is
+   under the finger by then, such as the shade behind the popup the hold opened, which would close it again. */
 export function longPress({ run, ms = 450 }) {
-  let h = null, swallowUntil = 0;
+  let h = null, over = null;
   const clear = () => { if (!h) return; clearTimeout(h.t); h.el.classList.remove('held'); h = null; };
   const fire = () => { if (!h || h.fired) return; h.fired = true; clearTimeout(h.t); h.el.classList.remove('held'); run(h.el); };
   document.addEventListener('pointerdown', e => {
@@ -19,7 +20,7 @@ export function longPress({ run, ms = 450 }) {
   }, { passive: true });
   const up = e => {
     if (!h || e.pointerId !== h.id) return;
-    if (h.fired) swallowUntil = performance.now() + 450;
+    if (h.fired) over = { until: performance.now() + 450, x: e.clientX, y: e.clientY };
     clear();
   };
   document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
@@ -32,7 +33,9 @@ export function longPress({ run, ms = 450 }) {
     run(el);
   });
   document.addEventListener('click', e => {
-    if (performance.now() > swallowUntil || !(e.target instanceof Element) || !e.target.closest('[data-long]')) return;
-    swallowUntil = 0; e.preventDefault(); e.stopImmediatePropagation();
+    const o = over; if (!o) return;
+    if (performance.now() > o.until) { over = null; return; }
+    if (Math.hypot(e.clientX - o.x, e.clientY - o.y) > 24 && !(e.target instanceof Element && e.target.closest('[data-long]'))) return;
+    over = null; e.preventDefault(); e.stopImmediatePropagation();
   }, true);
 }
