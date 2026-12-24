@@ -10,6 +10,17 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.10.4-beta · 24 December 2026
+
+- **Eyes first:** the app opens with two eyes in the dark, and the wolf forms round them. It takes the place of the two halves
+  sliding together, on every tier but the first, which stays a simple line drawing.
+- **Smooth in Low Power Mode:** a phone that saves power draws every app at half speed. Synergym now notices, and moves pages and
+  panels in a way the graphics chip can do by itself. Scrolling takes a third to a half less work.
+- **Glass while saving power:** the glass, its frost and its reflections stay. Only the light that follows your scrolling
+  rests, and the emblem holds still, until the phone is back at full speed.
+
+---
+
 ## 0.10.3-beta · 24 December 2026
 
 - **A sharp dock:** the icon under the dock's glass is crisp on iPhone while it slides from tab to tab. Safari was drawing it at

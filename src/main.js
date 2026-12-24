@@ -10,6 +10,7 @@ import { planSync } from './lib/sync.js';
 import { bodyAt, bodyMap, bodyPick } from './ui/bodymap.js';
 import { DEFAULT_EXERCISES } from './data/exercises.js';
 import { reduced, LITE, isIOS } from './lib/env.js';
+import { eco, initPace } from './lib/pace.js';
 import { installHow } from './lib/install.js';
 import { bundled, inTwa, site, newer, nativeSave, nativeBoot, offlineApp, RELEASES } from './lib/native.js';
 import { $, $$, esc, uuid, sid, pad, sleep, clone, fmtDate, fmtTime, mmss, dayKey, plural, weekStart, shiftWeek, setWeekStart, weekStartDay, roll, toast } from './lib/util.js';
@@ -727,7 +728,10 @@ function route(enter = true) {
   if (enter && changed && !SPL.el && S.loaded && !document.hidden) {
     const root = document.documentElement, gen = ++vtGen, back = dir === 'shrink' ? growFrom : null;
     if (back) growFrom = null;
-    if (!(grew || back) || !document.startViewTransition) return turn(dir === 'grow' ? 'fwd' : dir === 'shrink' ? 'back' : dir, gen, lbSwap);
+    /* (while the phone saves power, lib/pace.js, the page alone comes up from where the card is: the two as one shape
+       would have to be drawn again for every frame) */
+    if (grew && eco()) { growAt(grew); return turn('up', gen, lbSwap); }
+    if (!(grew || back) || eco() || !document.startViewTransition) return turn(dir === 'grow' ? 'fwd' : dir === 'shrink' ? 'back' : dir, gen, lbSwap);
     clearTimeout(turnT); $('#view').classList.remove('pg-in', 'pg-out');
     root.dataset.nav = dir;
     /* a card and the page it opens are one shape for the change (style.css: morph): the card before and the page
@@ -5909,7 +5913,7 @@ async function startApp() {
 }
 function boot() {
   setSplashHooks({ render, playEnter }); setOpeningHooks({ enter: () => playEnter($('#view')) }); mountTierDefs();
-  initGlass(); initLens({ calm }); initBadgeRest(); initFringe({ calm });
+  initGlass(); initPace(); initLens({ calm }); initBadgeRest(); initFringe({ calm });
   /* the service worker lets the app open without a connection */
   /* (not in the bundled Android app: its files are already on the phone, and a new version comes as a new APK) */
   nativeBoot();

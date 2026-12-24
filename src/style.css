@@ -2027,9 +2027,8 @@ html[data-theme="sage"] .tsum.rest{color:color-mix(in srgb,var(--accent) 70%,var
 /* the emblem in layers, so each part moves by itself (medalHTML, forge) */
 .medal{position:relative;width:100%;height:100%}.medal,.medal *{pointer-events:none}
 .medal > *,.md-head > *{position:absolute;inset:0;width:100%;height:100%}.medal svg{display:block;overflow:visible}.md-wolf > svg{width:100%;height:100%}
-.md-left{clip-path:inset(-10% 50% -10% -10%)}.md-right{clip-path:inset(-10% -10% -10% 50%)}.medal :is(.md-left,.md-right,.md-whole,.md-flood,.md-wave,.md-beam,.md-rays){opacity:0}
-.medal :is(.md-eyes,.md-beam){transform-origin:50% 52.2%}.medal > .md-r{left:50%;width:50%;transform-origin:0 50%}.medal > .md-l{width:50%;transform-origin:100% 50%}.md-crown{transform-origin:50% 10%}
-.medal > .md-seam{left:calc(50% - 1.5px);top:40%;width:3px;height:35%;border-radius:3px;background:var(--ring);transform:scaleY(0)}.medal:is(.t5,.t6) > .md-seam{background:#fff}
+.medal :is(.md-look,.md-whole,.md-flood,.md-wave,.md-beam,.md-rays){opacity:0}
+.medal :is(.md-look,.md-eyes,.md-beam){transform-origin:50% 52.2%}.medal > .md-r{left:50%;width:50%;transform-origin:0 50%}.medal > .md-l{width:50%;transform-origin:100% 50%}.md-crown{transform-origin:50% 10%}
 .medal > .md-flood{inset:9%;width:82%;height:82%;border-radius:50%;background:var(--fc)}
 .medal > .md-spark{left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:1.5px;opacity:0;background:var(--pc)}.medal.t5 > .md-spark{border-radius:50%;width:5px;height:5px}.medal.t6 > .md-spark{border-radius:50%;width:6px;height:3px;margin:-1.5px -3px}
 /* behind Tier VI: light, slowly turning */
@@ -3545,3 +3544,14 @@ html.lite .hm-glass{background:var(--surface);-webkit-backdrop-filter:none;backd
   :is(.card,.sg-b,.co-ti,.co-day,.wg,.ex,.sn-r,.tpc,.split-card,.lw.now,.guide-sec,.sw-d:not(.nx),.day,.fin-card,.lw-b),#exlist .list{background-color:var(--surface);background-image:none}
   .hm-glass{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
+/* ---------- Power saving (html.eco, src/lib/pace.js) ----------
+   The phone draws the app at half speed. Only what the graphics chip moves by itself stays smooth then, so a page and a
+   panel move by transform and opacity alone, and nothing runs while you do nothing. The look stays: the glass, its
+   frost and its reflections are all there, the light on the rims just doesn't follow you. */
+/* the page a card opens comes up from where the card is */
+html[data-nav="up"] #view.pg-in{transform-origin:var(--g-ox) var(--g-oy);animation-name:eco-up,mf-in}
+@keyframes eco-up{from{transform:scale(.88)}}
+/* the emblem rests, dots stay lit, and a page's bars and lines are drawn at once */
+html.eco :is(.live,.live *,.live-d,.tl i),html.eco .nav-train.live .ring::before{animation:none!important}
+html.eco #view.enter .rv :is(i,u,path){animation:none!important}

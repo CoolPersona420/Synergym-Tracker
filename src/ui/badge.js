@@ -97,8 +97,8 @@ export function medalHTML(t, { lite = false } = {}) {
     + (t > 3 ? '<b class="md-flood"></b>' : '') + (t === 5 && !lite ? '<div class="md-rays"><b></b></div>' : '')
     + L('md-wave', rule(0, t === 5 ? 4 : 2.5, 'var(--pc)', 1, t === 5 ? CREST : SHIELD)).repeat([0, 0, 1, 1, 1, 3][t])
     + PAIRS[t].map((w, i) => L(`md-part md-r p${i}`, w[0], '200 0 200 400') + L(`md-part md-l p${i}`, w[1], '0 0 200 400')).join('') + L('md-part md-ring', a.rg) + L('md-part md-shield', a.pl)
-    + `<div class="md-head">${L('md-left', ink)}${L('md-right', ink)}${L('md-whole', ink)}<div class="md-wolf"${nose(t)}>${L('', a.w)}</div>${beam}${L('md-eyes', a.e)}</div>`
-    + L('md-part md-gems', a.gm) + L('md-part md-crown', a.cr) + L('md-light', shine(t)) + (t ? '<b class="md-seam"></b>' : '')
+    + `<div class="md-head">${t === 1 ? L('md-look', a.in(eyes(INK))) : ''}${L('md-whole', ink)}<div class="md-wolf"${nose(t)}>${L('', a.w)}</div>${beam}${L('md-eyes', a.e)}</div>`
+    + L('md-part md-gems', a.gm) + L('md-part md-crown', a.cr) + L('md-light', shine(t))
     + Array.from({ length: sparks }, (_, i) => `<b class="md-spark" style="--x:${n1((rnd(i + 40) - .5) * 250)}px;--y:${n1(20 + rnd(i + 7) * 60)}px;--s:${n1(.9 + rnd(i + 3) * .9)};--t:${n1(3.4 + rnd(i + 11) * 2.4)}s;--w:${n1(rnd(i + 21) * 4.5)}s"></b>`).join('') + '</div>';
 }
 
@@ -117,7 +117,6 @@ export function forge(m, t, play, { t0 = 0, flood = 0 } = {}) {
   t = cap(t); const q = s => m.querySelector(s), all = s => [...m.querySelectorAll(s)];
   if (t === 5) return forgeLast(m, play, t0, flood, q, all);
   const R = m.clientWidth / 2, H = t0 + 300;
-  const hit = (at0, k) => play(q('.md-head'), [{ transform: 'none' }, { transform: `scale(${1 + k},${1 - k * .7})`, offset: .22 }, { transform: `scale(${1 - k * .25},${1 + k * .3})`, offset: .56 }, { transform: 'none' }], at0, 380, { easing: 'ease-out', fill: 'none' });
   /* I: only a line drawing fades in, and takes one slow breath */
   if (!t) {
     play(q('.md-wolf'), [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], t0, 420, { easing: OUT });
@@ -125,12 +124,14 @@ export function forge(m, t, play, { t0 = 0, flood = 0 } = {}) {
     play(q('.md-head'), [{ transform: 'none' }, { transform: 'scale(1.03)', offset: .5 }, { transform: 'none' }], t0 + 260, 520, { easing: IO, fill: 'none' });
     return t0 + 640;
   }
-  /* II: the wolf's two halves lock, the seam lights and its eyes open */
-  for (const [s, x] of [['.md-left', -1], ['.md-right', 1]]) play(q(s), [{ transform: `translate(${x * 9}%,${x * 15}%)`, opacity: 0 }, { opacity: 1, offset: .45 }, { transform: 'none', opacity: 1 }], t0, 300, { easing: 'cubic-bezier(.7,0,.6,1)' });
-  play(q('.md-whole'), [{ opacity: 0 }, { opacity: 1 }], H, 1); hit(H - 10, .045);
-  const wake = at0 => play(q('.md-wolf'), [{ opacity: 0 }, { opacity: 1 }], at0, 90); if (t < 3) wake(H);
-  seam(q('.md-seam'), play, H - 20, 330);
-  play(q('.md-eyes'), [{ opacity: 0, transform: 'scaleY(0)' }, { opacity: 1, transform: 'scaleY(1.5)', offset: .5 }, { opacity: 1, transform: 'none' }], H + 40, 300, { easing: 'ease-out' });
+  /* II: two eyes open, and the wolf forms round them. II's own are holes in it, so until it's there they are drawn in
+     its colour (.md-look) */
+  const look = q('.md-look'), form = t0 + 210;
+  play(look || q('.md-eyes'), [{ opacity: 0, transform: 'scaleY(0)' }, { opacity: 1, transform: 'scaleY(1.4)', offset: .45 }, { opacity: 1, transform: 'none' }], t0 + 20, 260, { easing: 'ease-out' });
+  if (look) play(q('.md-eyes'), [{ opacity: 0 }, { opacity: 1 }], form + 40, 160);
+  play(q('.md-whole'), [{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], form, 300, { easing: OUT });
+  play(q('.md-head'), [{ transform: 'scale(1.12)' }, { transform: 'none' }], t0 + 20, 520, { easing: 'cubic-bezier(.3,0,.2,1)' });
+  const wake = at0 => play(q('.md-wolf'), [{ opacity: 0 }, { opacity: 1 }], at0, 90); if (t < 3) wake(form + 300);
   const S = H + [0, 20, 50, 80, 190][t], rows = PAIRS[t].length;
   /* V floods the whole screen first */
   if (t === 4 && flood) play(q('.md-flood'), [{ opacity: 1, transform: 'scale(.2)' }, { opacity: 1, transform: `scale(${flood})` }], H + 30, 300, { easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
@@ -156,7 +157,6 @@ export function forge(m, t, play, { t0 = 0, flood = 0 } = {}) {
   if (t > 2) light(q, play, W + 90, W + 130, 1);
   return W + [0, 230, 320, 400, 420][t];
 }
-const seam = (el, play, at0, d) => play(el, [{ transform: 'scaleY(0)', transformOrigin: '50% 0' }, { transform: 'none', transformOrigin: '50% 0', offset: .45, easing: 'ease-in' }, { transform: 'none', transformOrigin: '50% 100%', offset: .46 }, { transform: 'scaleY(0)', transformOrigin: '50% 100%' }], at0, d, { easing: 'ease-out' });
 function light(q, play, a, b, k) {
   play(q('.bd-shine'), [{ transform: 'translateX(-260px)' }, { transform: 'translateX(420px)' }], a, 450, { easing: IO });
   play(q('.bd-glint'), [{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: `scale(${k}) rotate(45deg)`, offset: .42 }, { opacity: 0, transform: 'scale(0) rotate(90deg)' }], b, 440, { easing: IO, fill: 'none' });
@@ -174,9 +174,9 @@ function forgeLast(m, play, t0, flood, q, all) {
     { opacity: 1, transform: `scale(${big * 1.06})`, offset: f(1), easing: 'cubic-bezier(.6,0,.9,.6)' }, { opacity: 1, transform: 'none' }], t0 + 30, E);
   play(q('.md-beam'), [{ opacity: 0, transform: `scale(${big * .6},${big * .8})` }, { opacity: 1, transform: `scale(${big})`, offset: .55 }, { opacity: 0, transform: `scale(${big * 1.35},${big})` }], t0 + 30 + (T - t0) * .4, (T - t0) * .6, { easing: 'ease-out' });
   if (flood) play(q('.md-flood'), [{ opacity: 0, transform: `scale(${flood})` }, { opacity: 1, transform: `scale(${flood})` }], t0 + TEAR + 150, 90, { fill: 'forwards' });
-  /* the wolf's halves crash together round the eyes */
-  for (const [s, x] of [['.md-left', -1], ['.md-right', 1]]) play(q(s), [{ transform: `translate(${x * 46}%,${x * 30}%) rotate(${x * 14}deg)`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], T - 30, 190, { easing: 'cubic-bezier(.7,0,.8,.6)' });
-  const H = T + 160; play(q('.md-wolf'), [{ opacity: 0 }, { opacity: 1 }], flood ? H - 20 : H + 190, 40); jolt(H, .9); seam(q('.md-seam'), play, H - 20, 260);
+  /* the wolf lunges out of the dark round them */
+  play(q('.md-whole'), [{ opacity: 0, transform: 'scale(1.55)' }, { opacity: 1, offset: .35 }, { opacity: 1, transform: 'none' }], T - 30, 210, { easing: 'cubic-bezier(.6,0,.8,.5)' });
+  const H = T + 160; play(q('.md-wolf'), [{ opacity: 0 }, { opacity: 1 }], flood ? H - 20 : H + 190, 40); jolt(H, .9);
   /* the shield drops from above the screen; the ring spins up and bites */
   const S = H + 50, B = S + 172;
   play(q('.md-shield'), [{ opacity: 0, transform: `scale(${flood ? 2.3 : 1.45})` }, { opacity: 1, offset: .45 }, { opacity: 1, transform: 'scale(.95)', offset: .72, easing: 'ease-out' }, { opacity: 1, transform: 'none' }], S, 240, { easing: 'cubic-bezier(.6,0,.9,.5)' }); jolt(B, 1.5);

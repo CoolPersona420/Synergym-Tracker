@@ -108,11 +108,11 @@ export const lensAt = c => { const L = live.get(c); return L ? [L.x, L.w, L.l, L
 function go() { if (!raf) { t0 = 0; raf = requestAnimationFrame(tick); } }
 const pull = (p, v, to, s, dt) => { v += (-s.k * (p - to) - s.c * v) * dt; return [p + v * dt, v]; };
 function tick(t) {
-  const dt = t0 ? Math.min(.032, Math.max(.004, (t - t0) / 1000)) : .016; t0 = t; raf = 0;
+  const dt = t0 ? Math.min(.05, Math.max(.004, (t - t0) / 1000)) : .016; t0 = t; raf = 0;
   for (const [c, L] of live) {
     if (!c.isConnected) { live.delete(c); continue; }
-    for (let i = 0; i < 4; i++) {
-      const s = L.held ? HELD : RUN, h = dt / 4;
+    for (let i = 0, n = Math.ceil(dt / .008), h = dt / n; i < n; i++) {
+      const s = L.held ? HELD : RUN;
       [L.x, L.v] = pull(L.x, L.v, L.tx, s, h); [L.w, L.vw] = pull(L.w, L.vw, L.tw, s, h);
       /* up while held or with a way to go; down for the last third of the way */
       const up = L.held || (Math.abs(L.tx - L.x) > Math.min(26, L.d0 * .34)) ? 1 : 0;

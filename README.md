@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.10.3 beta" src="https://img.shields.io/badge/version-0.10.3_beta-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.10.4 beta" src="https://img.shields.io/badge/version-0.10.4_beta-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with its widgets and the tier badge, Consistency with the emblem of Tier VI, a live session and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.10.3, beta.** Everything here works and is tested, but features may still change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.10.3-beta`)
+> **Version 0.10.4, beta.** Everything here works and is tested, but features may still change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.10.4-beta`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -220,7 +220,7 @@ small preview of the app in its own colours, and a pick colours the whole app at
   II with its eyes open, a black crest with red eyes at III, a ring, a ruby and red fangs at IV, more of each at V, and a gold
   crest with diamonds, a crown and light behind it at VI, which floats. II comes at a score of 40, III at 60 over 3 weeks, IV at 75
   over 6, V at 85 over 8, and VI for holding V 26 weeks. Tap the badge and Consistency opens with your tier first: the emblem comes together, with
-  where you stand and what the next takes, all six to look at, and your opening to play again. **The app opens with it** on a phone: the emblem comes together, leaps up
+  where you stand and what the next takes, all six to look at, and your opening to play again. **The app opens with it** on a phone: two eyes open, the wolf forms round them, the emblem comes together, leaps up
   and lands as the badge, and the dock comes up after it. The higher the tier, the more there is to it; VI's starts in
   the dark, torn open by three claws. It always follows the tier you have. When the tier changes, Home shows the old emblem giving way
   to the new one; a drop is quiet, and the best tier stays on record. With Reduce Motion everything stays still. Worked
@@ -268,7 +268,8 @@ small preview of the app in its own colours, and a pick colours the whole app at
   and follows it if the page has moved. A card on Home becomes its page: the
   card itself grows to fill the screen (a shared-element view transition), and shrinks back into it. Sections ease
   open and shut, a switch's bead slides across on one spring, and toasts rise in
-  above the dock (`src/ui/liquid.js`). With Reduce motion or on a slow device there's no motion: panels just appear. Every iPhone counts as fast: Safari never says how fast a phone is, so the app no longer guesses from what
+  above the dock (`src/ui/liquid.js`). With Reduce motion or on a slow device there's no motion: panels just appear. A phone that saves power
+  (Low Power Mode) draws every app at half speed; the app notices and lightens what it moves, so pages, panels and scrolling stay smooth, and the glass stays (`src/lib/pace.js`). Every iPhone counts as fast: Safari never says how fast a phone is, so the app no longer guesses from what
   it does say. The motion and the glass are checked in Chrome, in Safari's engine (WebKit) and in Firefox.
 - **Round buttons:** one of each kind. The floating buttons (Start a session's +, Add exercise's +)
   are one size with the same glass rim and give; every panel is put away with the same ✕ at its top right; back, more and expand are the same 40 px glass circles. A panel that opens
@@ -347,7 +348,7 @@ progression, more set types, warm-ups, muscle balance and more.
   framing) come from `vercel.json`.
 - **Look:** spacing, type sizes and two-column splits follow the golden ratio (φ = 1.618); the scale and
   theme tokens are at the top of `src/style.css`, and the glass at the end: Liquid Glass for what floats (its `--lg-*` tokens; the
-  rim-bending maps are drawn in `src/ui/glass.js`), then Glass for the page, cards, buttons and switches (`--page`, `--pane*`, `--g-*`).
+  rim-bending maps are drawn in `src/ui/glass.js`), then Glass for the page, cards, buttons and switches (`--pane*`, `--g-*`).
   The wolf mascot is the logo, the face of every tier's emblem and the app icon
   (`public/icon.svg` and the PNG icons). The wordmark is Teko Bold, slanted 12°. Everything
   else is one family, **Mona Sans**, in three cuts made for the app: **Synergym Text** to read, **Synergym Title** (heavier

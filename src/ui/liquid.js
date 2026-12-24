@@ -11,6 +11,7 @@
    Only transform, opacity and clip-path move, so the page under it never lays out again. With Reduce motion or on a
    slow device none of this runs and the plain fades in style.css stay. */
 import { webkit } from '../lib/env.js';
+import { eco } from '../lib/pace.js';
 let calmFn = () => true;
 let last = null;
 const T = () => performance.now();
@@ -266,6 +267,7 @@ function shape(R, S, srad, rad) {
    rising into place on the spring a moment after the one above; on a small panel (a menu) it only fades */
 function fadeIn(kids, sp, small) {
   const op = t => clamp((t - .18) / .48, 0, 1);
+  if (eco()) return [];   /* the panel fades as a whole */
   return kids.filter(Boolean).slice(0, 8).map((c, i) => {
     const d = small ? 0 : 10 + i * 2;
     return c.animate(sp.xs.map((e, j) => { const t = j / sp.n; return { opacity: num(op(t)), transform: d ? `translateY(${px((1 - e) * d)})` : 'none', offset: t }; }),
@@ -293,6 +295,13 @@ export function tint(el, from) { try { if (el) dye(el, sourceOf(from)); } catch 
 /* open a panel out of what was just tapped (or `from`: an element). kids (what's in it) fade up as it opens. small:
    a menu-sized panel, quicker and with a touch more give (else worked out from its size). */
 /* (if anything goes wrong, nothing is left hidden: the button comes back) */
+/* Saving power (lib/pace.js), the app is redrawn only 30 times a second: a panel isn't cut to shape on the way then. It
+   grows out of the middle of its button (box s) by scale alone, e of the way there, fading by itself: the graphics chip
+   does that at full speed, whatever the app is busy with */
+const plain = (R, s) => {
+  const x = s.left + s.width / 2 - R.left, y = s.top + s.height / 2 - R.top;
+  return e => { const k = lerp(.5, 1, e); return { transform: `translate(${px(x * (1 - k))},${px(y * (1 - k))}) scale(${num(k)})` }; };
+};
 export function pour(el, opts) { try { return pour1(el, opts || {}); } catch { stop(el); unhide(el); return null; } }
 function pour1(el, { from, kids = [], small }) {
   if (!liquid() || !el || !el.isConnected) return null;
@@ -306,13 +315,14 @@ function pour1(el, { from, kids = [], small }) {
   const sp = small ? mfSpring(RESP * .8, Math.min(.3, BOUNCE + .06)) : mfSpring(), { xs, n, near, ms: dur } = sp;
   /* once it's all but the whole panel, its outline lets out past the edges so its shadow comes in */
   const { frame, at, k0 } = shape(R, s, srad, rad);
-  const ks = xs.map((e, i) => { const t = i / n; return { ...frame(e, t > near ? 48 * (t - near) / (1 - near || 1) : 0), offset: t }; });
-  moving(el, true);
+  const thin = eco() && plain(R, s);
+  const ks = xs.map((e, i) => { const t = i / n; return thin ? { ...thin(e), opacity: num(clamp(t / .28, 0, 1)), offset: t } : { ...frame(e, t > near ? 48 * (t - near) / (1 - near || 1) : 0), offset: t }; });
+  if (thin) el.style.transformOrigin = '0 0'; else moving(el, true);
   const a = el.animate(ks, { duration: dur, fill: 'backwards' }), anims = [a];
   /* its glass frosts once it's the whole panel (Safari) */
-  const fr = frost(el, true, near, Math.min(1, near + .12), dur); if (fr) anims.push(fr);
+  const fr = !thin && frost(el, true, near, Math.min(1, near + .12), dur); if (fr) anims.push(fr);
   /* the button's face (its colour over a panel not in it, and its icon) dissolves in the first third */
-  const sk = skin(el, src, at, k0);
+  const sk = thin ? null : skin(el, src, at, k0);
   if (sk) {
     hide(src);
     anims.push(sk.t.animate([{ opacity: 1 }, { opacity: 0, offset: .34 }, { opacity: 0 }], { duration: dur, fill: 'forwards' }));
@@ -343,6 +353,8 @@ function morph1(el, { was, src, from, body, fade = 1 }) {
   const sp = mfSpring(RESP, BOUNCE * .5), { xs, n, ms: duration } = sp, anims = [], op = t => num(fade + (1 - fade) * clamp((t - .18) / .48, 0, 1));
   if (fade < 1 && body) anims.push(body.animate(xs.map((e, i) => ({ opacity: op(i / n), offset: i / n })), { duration }));
   if (Math.abs(was.height - R.height) + Math.abs(was.width - R.width) + Math.abs(was.top - R.top) + Math.abs(was.left - R.left) > 2) {
+    /* saving power it takes its new size at once and settles into it */
+    if (eco()) { const g = glide(el, 0, clamp((R.height - was.height) * (ay ? 1 : -1), -28, 28), { o: .6 }); if (g) anims.push(g); el._lq = anims; return anims; }
     const ks = [], bs = [];
     xs.forEach((e, i) => {
       const w = lerp(was.width, R.width, e), h = lerp(was.height, R.height, e), l = lerp(was.left, R.left, e), t = lerp(was.top, R.top, e), offset = i / n;
@@ -398,18 +410,18 @@ function drain1(el, { src, scrim, done, clear }) {
   /* the same move backwards, a little quicker and with no give: it lands in the button and stays */
   const small = R.width * R.height < innerWidth * innerHeight * .22;
   const { xs, n, ms: dur } = mfSpring((small ? RESP * .8 : RESP) * .85, 0);
-  const { frame, at, k0 } = shape(R, s, srad, rad), sk = away ? null : skin(el, src, at, k0);
+  const { frame, at, k0 } = shape(R, s, srad, rad), thin = eco() && plain(R, s), sk = away || thin ? null : skin(el, src, at, k0);
   /* its shadow goes first; with nothing to go back to it sinks as it fades, and a panel with no colour of the
      button's to turn into fades as it lands */
   const ks = xs.map((d, i) => {
-    const t = i / n, kf = { ...frame(1 - d, 48 * Math.max(0, 1 - t / .1)), offset: t };
+    const t = i / n, kf = { ...(thin ? thin(1 - d) : frame(1 - d, 48 * Math.max(0, 1 - t / .1))), offset: t };
     if (away) kf.opacity = num(clamp((1 - t) / .55, 0, 1)); else if (!sk) kf.opacity = num(clamp((.7 - t) / .35, 0, 1));
     return kf;
   });
-  moving(el, true);
+  if (thin) el.style.transformOrigin = '0 0'; else moving(el, true);
   const a = el.animate(ks, { duration: dur, fill: 'forwards' }), anims = [a];
   /* its glass lets go while it's still the whole panel (Safari) */
-  const fr = frost(el, false, 0, .06, dur); if (fr) anims.push(fr);
+  const fr = !thin && frost(el, false, 0, .06, dur); if (fr) anims.push(fr);
   /* what's in it fades as it starts to go, and is then taken out (clear), so nothing in the copy can be found */
   const inner = [...el.children].filter(c => !c.classList.contains('lq-tint'));
   const out = Math.round(dur * .3);
@@ -433,7 +445,7 @@ function drain1(el, { src, scrim, done, clear }) {
       if (!tgt.isConnected) { relink1(src); tgt = src.paint && src.paint.isConnected ? src.paint : src.el && src.el.isConnected ? src.el : null; if (!tgt) return; }
       const r = tgt.getBoundingClientRect(), far = Math.abs(r.left - x0) + Math.abs(r.top - y0) > .5;
       /* (style.css .lq-mv adds this to how it's moved) */
-      if (MV) { el.style.setProperty('--lq-fx', far ? px(r.left - x0) : '0px'); el.style.setProperty('--lq-fy', far ? px(r.top - y0) : '0px'); }
+      if (MV && !thin) { el.style.setProperty('--lq-fx', far ? px(r.left - x0) : '0px'); el.style.setProperty('--lq-fy', far ? px(r.top - y0) : '0px'); }
       else el.style.translate = far ? `${px(r.left - x0)} ${px(r.top - y0)}` : '';
       requestAnimationFrame(follow);
     };
@@ -454,12 +466,25 @@ function sectionClick(e) {
   if (d.open && !d._shut) shut(d); else open(d);
 }
 const inner = d => [...d.children].filter(c => c.tagName !== 'SUMMARY');
+/* saving power a section takes its size at once and what's under it slides there by itself: a height that grows lays the
+   whole page out again for every frame */
+function beneath(d, by) {
+  const out = [];
+  for (let e = d; e && e.id !== 'view' && !e.matches('.sp'); e = e.parentElement) for (let s = e.nextElementSibling; s; s = s.nextElementSibling) {
+    const r = s.getBoundingClientRect(); if (r.height && r.top < innerHeight + by && getComputedStyle(s).position !== 'fixed') out.push(s);
+  }
+  return out;
+}
+const slide = (d, by, away) => {
+  const ks = [{ transform: `translateY(${px(-by)})` }, { transform: 'none' }], o = { duration: away ? 240 : 300, easing: 'cubic-bezier(.3,.7,.2,1)', fill: away ? 'forwards' : 'none' };
+  return [d, ...beneath(d, by)].map((s, i) => s.animate(i ? away ? [ks[1], ks[0]] : ks : [{ opacity: 1 }, { opacity: 1 }], o));
+};
 function open(d) {
   const h0 = d.getBoundingClientRect().height; stop(d); d._shut = false; d.classList.remove('lq-shut');
   d.open = true; const h1 = d.getBoundingClientRect().height; if (Math.abs(h1 - h0) < 2) return;
-  d.style.overflow = 'clip';
-  const a = d.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 300, easing: 'cubic-bezier(.3,.7,.2,1)' });
-  const anims = [a, ...inner(d).map((c, i) => c.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+  const thin = eco() && slide(d, h1 - h0); if (!thin) d.style.overflow = 'clip';
+  const a = thin ? thin[0] : d.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 300, easing: 'cubic-bezier(.3,.7,.2,1)' });
+  const anims = [...(thin || [a]), ...inner(d).map((c, i) => c.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
     { duration: 240, delay: 40 + i * 28, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }))];
   d._lq = anims; a.onfinish = () => { if (d._lq === anims) { d._lq = null; d.style.overflow = ''; } };
 }
@@ -469,8 +494,8 @@ function shut(d) {
   if (h1 - h0 < 2) { d.open = false; return; }
   d._shut = true; d.classList.add('lq-shut'); d.style.overflow = 'clip';
   const anims = inner(d).map(c => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-in', fill: 'forwards' }));
-  const a = d.animate([{ height: h1 + 'px' }, { height: h0 + 'px' }], { duration: 260, easing: 'cubic-bezier(.4,0,.2,1)' });
-  anims.unshift(a); d._lq = anims;
+  const thin = eco() && slide(d, h1 - h0, true), a = thin ? thin[0] : d.animate([{ height: h1 + 'px' }, { height: h0 + 'px' }], { duration: 260, easing: 'cubic-bezier(.4,0,.2,1)' });
+  anims.unshift(...(thin || [a])); d._lq = anims;
   a.onfinish = () => { if (d._lq !== anims) return; for (const x of anims) x.cancel(); d._lq = null; d._shut = false; d.classList.remove('lq-shut'); d.style.overflow = ''; d.open = false; };
 }
 

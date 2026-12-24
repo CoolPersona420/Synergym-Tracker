@@ -15,6 +15,7 @@
    and leans as the page scrolls, so the bright arc and its warm and cool ends travel along each rim, then rest. */
 import { LITE } from '../lib/env.js';
 import { rgbaOf } from './liquid.js';
+import { eco, onEco } from '../lib/pace.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 export const M = 12;            /* how far each glass layer reaches past its shape (style.css --lg-m) */
@@ -203,7 +204,7 @@ export const glassLook = on => nudge(on);
 /* something just happened at an element (a set ticked): the glass near it flares, facing it */
 export const glint = el => flare(el);
 export function initFringe({ calm = () => false } = {}) {
-  let raf = 0, skip = false, energy = 0, twist = 0, y0 = scrollY, light = null, hosts = [], at = new Map(), stale = true, looked = 0, later = 0, moved = true;
+  let raf = 0, drawn = 0, energy = 0, twist = 0, y0 = scrollY, light = null, hosts = [], at = new Map(), stale = true, looked = 0, later = 0, moved = true;
   /* only glass that can be seen: during a session the dock is there but out of sight */
   const inSight = el => el.offsetWidth > 0 && (el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true }) ?? true);
   const measure = () => {
@@ -224,10 +225,10 @@ export function initFringe({ calm = () => false } = {}) {
   const survey = () => { if (calm()) return; if (fading()) return nudge(); const p = rgbaOf(getComputedStyle(document.documentElement, '::after').backgroundColor); paper = p ? lightOf(p) : 0;
     tall = document.documentElement.scrollHeight; seen.clear(); measure(); note(hosts.map(([el]) => el), look); };
   const near = (a, b) => ((b - a + 540) % 360) - 180;
-  const step = () => {
-    /* every other frame is plenty for a light this faint, and half the work */
-    if ((skip = !skip)) { raf = requestAnimationFrame(step); return; }
-    raf = 0; if (stale && (measure() || document.documentElement.scrollHeight !== tall)) { moved = true; nudge(); }
+  const step = now => {
+    /* 30 times a second is plenty for a light this faint, and half the work */
+    if (now - drawn < 24) { raf = requestAnimationFrame(step); return; }
+    drawn = now; raf = 0; if (stale && (measure() || document.documentElement.scrollHeight !== tall)) { moved = true; nudge(); }
     /* only the page moving changes what's beside it; a light that is just fading has nothing new to see */
     if (moved && performance.now() - looked > LOOK) look();
     let busy = energy > .04;
@@ -241,12 +242,17 @@ export function initFringe({ calm = () => false } = {}) {
     if (busy) raf = requestAnimationFrame(step);
     else { if (moved) look(); for (const [, , , , rim] of hosts) rim.style.setProperty('--fe', '0'); at = new Map(hosts.map(([el]) => [el, at.get(el)])); }
   };
-  const wake = e => { if (calm() || document.hidden) return; energy = Math.min(1, energy + e); if (!raf) { stale = true; raf = requestAnimationFrame(step); } };
+  const wake = e => { if (calm() || eco() || document.hidden) return; energy = Math.min(1, energy + e); if (!raf) { stale = true; raf = requestAnimationFrame(step); } };
   nudge = on => {
     if (calm()) return;
     if (on && on !== page) { page = on; noting++; looked = 0; things = kept.get(on) || []; y0 = scrollY; measure(); look(); }
     if (looked > performance.now()) return; clearTimeout(later); later = setTimeout(survey, 260);
   };
+  /* saving power (lib/pace.js) the light doesn't follow: it lies where it rests, and what's beside the glass is looked up
+     once the page has come to a stop */
+  let stop = 0;
+  const halt = () => { clearTimeout(stop); stop = setTimeout(() => { if (measure() || document.documentElement.scrollHeight !== tall) nudge(); look(); }, 140); };
+  onEco(v => { if (!v) return nudge(); if (raf) cancelAnimationFrame(raf); raf = 0; light = null; energy = twist = 0; at = new Map(); for (const [, , , , rim] of hosts) { rim.style.setProperty('--fa', REST + 90 + 'deg'); rim.style.setProperty('--fe', '0'); } });
   /* its own colour lands on the glass where it faces it, and is gone in half a second */
   flare = el => {
     if (calm() || !el) return; const r = el.getBoundingClientRect(), x = r.left + r.width / 2; light = [x, r.top + r.height / 2]; seen.clear(); measure();
@@ -260,7 +266,7 @@ export function initFringe({ calm = () => false } = {}) {
   changed.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] }); changed.observe(document.body, { childList: true });
   if (sheet) changed.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
   /* a card growing into its page scrolls to the top: the light sits that out */
-  addEventListener('scroll', () => { const d = scrollY - y0; y0 = scrollY; moved = true; if (document.documentElement.classList.contains('vt')) return; twist = Math.max(-70, Math.min(70, twist + d * .35)); wake(Math.min(.25, Math.abs(d) / 120)); }, { passive: true });
+  addEventListener('scroll', () => { const d = scrollY - y0; y0 = scrollY; moved = true; if (document.documentElement.classList.contains('vt') || calm()) return; if (eco()) return halt(); twist = Math.max(-70, Math.min(70, twist + d * .35)); wake(Math.min(.25, Math.abs(d) / 120)); }, { passive: true });
   addEventListener('pointermove', e => { light = [e.clientX, e.clientY]; wake(.05); }, { passive: true });
   addEventListener('pointerdown', e => { light = [e.clientX, e.clientY]; if (!e.target.closest?.('#nav')) wake(.35); }, { passive: true });
 }
