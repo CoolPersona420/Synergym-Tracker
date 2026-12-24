@@ -17,7 +17,7 @@ function strong() {
 /* what the opening looked like in this load, noted as it was put up: its classes and whether it named the tier */
 const watch = page => page.addInitScript(() => {
   window.__op = null;
-  new MutationObserver(() => { const o = document.getElementById('opening'); if (o && !window.__op && o.querySelector('.medal')) window.__op = { cls: o.className, medal: o.querySelector('.medal').className, tier: o.querySelector('.op-tier')?.textContent || '' }; }).observe(document, { childList: true, subtree: true });
+  new MutationObserver(() => { const o = document.getElementById('opening'); if (o && !window.__op && o.querySelector('.medal')) window.__op = { cls: o.className, medal: o.querySelector('.medal').className, tier: o.querySelector('.op-tier')?.textContent || '', parts: [...o.children].map(e => e.className).join() }; }).observe(document, { childList: true, subtree: true });
 });
 const seen = page => page.evaluate(() => window.__op);
 const gone = page => expect(page.locator('#opening')).toHaveCount(0, { timeout: 8000 });
@@ -30,11 +30,11 @@ test('phone: your tier’s opening in full once a day, then the short one; both 
   /* the next day */
   await page.evaluate(() => localStorage.setItem('sg-open', '4|the day before'));
   await page.reload(); await expect.poll(() => seen(page)).not.toBeNull();
-  expect(await seen(page)).toEqual({ cls: 'lit t5', medal: 'medal t5', tier: 'Tier V' });
+  expect(await seen(page)).toEqual({ cls: 'lit t5', medal: 'medal t5', tier: 'Tier V', parts: 'op-bg,op-x op-fly,op-word,op-tier' });
   await gone(page);
   await expect(page.locator('.hero-tier svg.badge-art')).toBeVisible();
   expect(await page.locator('.hero-tier svg.badge-art').evaluate(e => getComputedStyle(e).opacity)).toBe('1');
-  expect(await page.locator('#nav .nav-train').evaluate(e => getComputedStyle(e).opacity)).toBe('1');
+  await expect.poll(() => page.locator('#nav .nav-train .ring').evaluate(e => getComputedStyle(e).opacity + getComputedStyle(e).transform)).toBe('1none');
   /* later the same day */
   await page.reload(); await expect.poll(() => seen(page)).not.toBeNull();
   expect((await seen(page)).cls).not.toContain('lit');

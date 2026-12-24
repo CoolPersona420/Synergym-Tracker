@@ -1779,8 +1779,7 @@ html:not(.qs) #opening.pre{display:none}
 #opening.go{pointer-events:none}
 #opening.lit{--say:#FFF6EA;--gap:#4A0906}#opening.t6{--gap:#B81A10;--ink:#F7F5F0}
 .op-bg{position:absolute;inset:0;background:var(--bg)}
-.op-x,.op-y{position:absolute}.op-y{inset:0}.op-drop{width:12px;height:12px}
-.op-bead{position:absolute;inset:0;border-radius:50%;background:var(--ring)}.op-bead + .op-bead{background:var(--bead,var(--ring))}
+.op-x,.op-y{position:absolute}.op-y{inset:0}
 .op-word,.op-tier{position:absolute;left:0;right:0;display:flex;justify-content:center;overflow:hidden;color:var(--say,var(--ink))}
 .op-word{height:46px;font:700 50px/56px var(--font-mark);letter-spacing:.02em}.op-word i,.op-tier span{display:block;font-style:normal}.op-word u{display:block;text-decoration:none;transform:skewX(-12deg)}
 .op-tier{height:28px;font-size:17px;line-height:28px;font-weight:600}

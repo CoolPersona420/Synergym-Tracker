@@ -10,6 +10,13 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.10.2-beta · 24 December 2026
+
+- **A cleaner opening:** the dot that fell from the emblem and became the + button is gone. The emblem goes up to its place,
+  and the + comes up with the rest of the dock, a little sooner than before.
+
+---
+
 ## 0.10.1-beta · 24 December 2026
 
 - **Switches move again:** in 0.10.0 an on/off switch changed colour but its knob stayed at the left. Now it goes across when
