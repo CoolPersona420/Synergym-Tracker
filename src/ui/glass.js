@@ -216,7 +216,9 @@ export function initFringe({ calm = () => false } = {}) {
   };
   /* the page has settled, or grown or shrunk since: note it down again, then look */
   let tall = 0;
-  const survey = () => { if (calm()) return; const p = rgbaOf(getComputedStyle(document.documentElement, '::after').backgroundColor); paper = p ? lightOf(p) : 0;
+  /* a colour still fading into another theme's isn't the one to note down */
+  const fading = () => document.getAnimations().some(a => /^background/.test(a.transitionProperty || ''));
+  const survey = () => { if (calm()) return; if (fading()) return nudge(); const p = rgbaOf(getComputedStyle(document.documentElement, '::after').backgroundColor); paper = p ? lightOf(p) : 0;
     tall = document.documentElement.scrollHeight; seen.clear(); measure(); note(hosts.map(([el]) => el), look); };
   const near = (a, b) => ((b - a + 540) % 360) - 180;
   const step = () => {
