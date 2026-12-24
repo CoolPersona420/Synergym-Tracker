@@ -216,6 +216,7 @@ test('an iPhone gets the motion: a panel moves with its shape and lands as frost
   const tg = page.locator('.toggle:visible').first(); await tg.click();
   const kp = await knob;
   expect(kp.length).toBeGreaterThan(5); expect(kp.every(f => f.own === 0)).toBe(true);
+  expect(Math.max(...kp.map(f => f.x)) - Math.min(...kp.map(f => f.x))).toBeGreaterThan(12);
   /* set down, it leaves nothing behind */
   await expect(page.locator('.lens')).toHaveCount(0);
   await tg.click();

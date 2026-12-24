@@ -173,6 +173,20 @@ test('hold −15 / +15 and the Settings steppers to keep going; let go and it st
   await expect.poll(() => fake.profiles[0].weekly_target).toBe(n - 1);
 });
 
+/* a switch, as it's seen: where its bead is (0 far left, 1 far right), and whether it's glass (.lens) or the plain bead */
+const bead = sw => sw.evaluate(t => { const l = t.querySelector('.lens'), a = t.getBoundingClientRect(), k = (l || t.querySelector('.tg-l')).getBoundingClientRect(); return { at: (k.left + k.width / 2 - a.left) / a.width, glass: !!l, h: k.height / a.height }; });
+const rests = async (sw, on) => { await expect.poll(async () => { const b = await bead(sw); return !b.glass && (on ? b.at > .6 : b.at < .4); }, { timeout: 4000 }).toBe(true); };
+
+for (const [name, media] of [['', {}], [', with less motion', { reducedMotion: 'reduce' }]]) test(`a switch's bead goes across: right when on, left when off, and is plain at rest${name}`, async ({ page }) => {
+  await page.emulateMedia(media);
+  await login(page, new FakeSupabase(benchHistory()), 'A'); await page.goto('/settings'); await page.waitForTimeout(800);
+  const n = await page.locator('.toggle').count(); expect(n).toBeGreaterThan(3);
+  for (let i = 0; i < n; i++) { const t = page.locator('.toggle').nth(i); await rests(t, await t.getAttribute('aria-pressed') === 'true'); }
+  const sw = page.locator('[data-act="d-toggle"][data-k="restOn"]');
+  await rests(sw, true); await sw.click(); await expect(sw).toHaveAttribute('aria-pressed', 'false'); await rests(sw, false);
+  await sw.click(); await expect(sw).toHaveAttribute('aria-pressed', 'true'); await rests(sw, true);
+});
+
 test('switches drag across: past half way it flips and saves; short of it, or up and down, nothing changes', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'a finger on a phone');
   const fake = new FakeSupabase(benchHistory());
@@ -183,6 +197,9 @@ test('switches drag across: past half way it flips and saves; short of it, or up
   await expect(sw()).toHaveAttribute('aria-pressed', 'true');
   const t = await touch(page);
   let b = await sw().boundingBox();
+  /* held: glass, taller than its track; let go: the plain bead again */
+  await t.down(b.x + b.width - 14, b.y + b.height / 2); await expect.poll(async () => { const k = await bead(sw()); return k.glass && k.h > 1; }).toBe(true);
+  await t.move(b.x + b.width - 22, b.y + b.height / 2); await t.up(); await rests(sw(), true);
   /* a few pixels: it springs back */
   await t.slide(b.x + b.width - 10, b.y + b.height / 2, -10, 0, 5);
   await page.waitForTimeout(400);
@@ -196,12 +213,12 @@ test('switches drag across: past half way it flips and saves; short of it, or up
   await t.slide(b.x + b.width - 10, b.y + b.height / 2, -40, 0, 10);
   await expect(sw()).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => fake.profiles[0].rest_enabled).toBe(false);
-  await expect(page.locator('.toggle.tg-drag')).toHaveCount(0);
+  await expect(page.locator('.toggle.tg-drag')).toHaveCount(0); await rests(sw(), false);
   /* and back */
   b = await sw().boundingBox();
   await t.slide(b.x + 10, b.y + b.height / 2, 40, 0, 10);
   await expect(sw()).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(() => fake.profiles[0].rest_enabled).toBe(true);
+  await expect.poll(() => fake.profiles[0].rest_enabled).toBe(true); await rests(sw(), true);
   /* a tap still flips it */
   await sw().click();
   await expect(sw()).toHaveAttribute('aria-pressed', 'false');

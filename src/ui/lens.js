@@ -2,8 +2,9 @@
    login's .auth-tabs). At rest a pill is pressed into its tray. Press it, slide it or tap across and it lifts: it grows
    a little past the tray, clears, and becomes a lens over what is really under it. The options' own words and the
    tray's edge are drawn again inside it, larger in the middle and squeezed in from beyond the rim, as through a thick
-   lens, with a hair of warm and cool where they bend. Then it sets down. A switch's bead is always a lens, a little
-   taller than its track: the track's outline is bent through it as it goes (bend). At rest style.css draws it, still.
+   lens, with a hair of warm and cool where they bend. Then it sets down. A switch's bead is
+   plain and solid at rest; pressed, slid or on its way across it clears and swells past its track, whose outline is bent
+   through it (bend), and frosts over again as it lands.
 
    Drawn from copies of what's under it, not with backdrop-filter, so it bends the same in Safari (an iPhone's only
    engine), which can't bend a backdrop. A copy is a few words; it lives only while something moves.
@@ -17,8 +18,7 @@ import { rgbaOf } from './liquid.js';
 /* the bend, from the rim inwards: how wide each band is, and how far past the rim it reaches (px). The middle reaches
    less far than it is wide: it magnifies */
 const BANDS = [[1.5, 9], [1.5, 6.6], [1.5, 4.4], [1.5, 2.4], [2, .8]], MID = -2.6;
-const GROW = 5, BEAD = 5.4;                 /* how far a pill, and a switch's bead, swell past their resting place, all round */
-const REST = .86;                           /* a bead at rest is up this much (style.css .tg-l is drawn at that) */
+const GROW = 5, BEAD = 7.5;                 /* how far a pill, and a switch's bead, swell past their resting place, all round */
 const RUN = { k: 560, c: 38 }, HELD = { k: 1500, c: 72 }, LIFT = { k: 620, c: 40 }, SET = { k: 420, c: 40 };
 let off = () => true;
 const live = new Map();
@@ -64,9 +64,9 @@ function behind(el) {
 
 function make(c, [x, w]) {
   const tog = isTog(c), H = c.clientHeight, W = c.clientWidth, pad = c.classList.contains('auth-tabs') ? 4 : 3;
-  const el = document.createElement('div'), L = { c, el, tog, H, W, h: H - 2 * pad, pad, x, w, tx: x, tw: w, v: 0, vw: 0, l: tog ? REST : 0, vl: 0, held: false, d0: 1 };
+  const el = document.createElement('div'), L = { c, el, tog, H, W, h: H - 2 * pad, pad, x, w, tx: x, tw: w, v: 0, vw: 0, l: 0, vl: 0, held: false, d0: 1 };
   el.className = 'lens'; el.setAttribute('aria-hidden', 'true');
-  if (tog) { el.innerHTML = '<div class="lz-b"><i class="lz-v"></i></div>'; L.track = el.querySelector('.lz-v'); return L; }
+  if (tog) { el.innerHTML = `<div class="lz-b" style="background:${behind(c.parentElement)}"><i class="lz-v"></i><i class="lz-p"></i></div>`; L.track = el.querySelector('.lz-v'); return L; }
   let scene = `<i class="lz-t" style="width:${W}px;height:${H}px;background:${behind(c)}"></i><i class="lz-p"></i>`;
   for (const b of c.querySelectorAll(':scope > button')) {
     if (!b.offsetWidth) continue;
@@ -111,28 +111,26 @@ function tick(t) {
   const dt = t0 ? Math.min(.032, Math.max(.004, (t - t0) / 1000)) : .016; t0 = t; raf = 0;
   for (const [c, L] of live) {
     if (!c.isConnected) { live.delete(c); continue; }
-    const rest = L.tog ? REST : 0;
     for (let i = 0; i < 4; i++) {
       const s = L.held ? HELD : RUN, h = dt / 4;
       [L.x, L.v] = pull(L.x, L.v, L.tx, s, h); [L.w, L.vw] = pull(L.w, L.vw, L.tw, s, h);
       /* up while held or with a way to go; down for the last third of the way */
-      const up = L.held || (Math.abs(L.tx - L.x) > Math.min(26, L.d0 * .34)) ? 1 : rest;
-      [L.l, L.vl] = pull(L.l, L.vl, up, up === 1 ? LIFT : SET, h);
+      const up = L.held || (Math.abs(L.tx - L.x) > Math.min(26, L.d0 * .34)) ? 1 : 0;
+      [L.l, L.vl] = pull(L.l, L.vl, up, up ? LIFT : SET, h);
     }
-    if (!L.held && Math.abs(L.x - L.tx) < .3 && Math.abs(L.v) < 6 && Math.abs(L.w - L.tw) < .4 && Math.abs(L.l - rest) < .02) { live.delete(c); L.el.remove(); c.classList.remove('lz'); continue; }
+    if (!L.held && Math.abs(L.x - L.tx) < .3 && Math.abs(L.v) < 6 && Math.abs(L.w - L.tw) < .4 && L.l < .02) { live.delete(c); L.el.remove(); c.classList.remove('lz'); continue; }
     draw(L); go();
   }
 }
 const f1 = n => n.toFixed(2);
-/* the track as seen through the bead: its outline, each point moved out along its ray from the middle. A thick bead
-   spreads what lies near its rim, so the track flares where it leaves the glass. (.tg-t: 5px in from the top and foot,
-   1px from the ends) */
+/* the track as seen through the bead: its outline, each point moved out along its ray from the middle. The bead has
+   swollen past the track, top and foot; thick glass spreads what lies near its rim, so the track flares where it leaves it */
 function bend(L, x, y, w, h, cx, cy, l) {
-  const a = w / 2, b = h / 2, k = .34 * Math.min(1, l), X0 = 1, X1 = L.W - 1, Y0 = 5, Y1 = L.H - 5, R = (Y1 - Y0) / 2, my = L.H / 2, P = [];
+  const a = w / 2, b = h / 2, k = .15 * Math.min(1, l), X0 = 0, X1 = L.W, Y0 = 0, Y1 = L.H, R = (Y1 - Y0) / 2, my = L.H / 2, P = [];
   for (let p = X0 + R; p <= X1 - R; p += 1.6) P.push([p, Y0]);
-  for (let i = 0; i <= 10; i++) { const t = -Math.PI / 2 + Math.PI * i / 10; P.push([X1 - R + R * Math.cos(t), my + R * Math.sin(t)]); }
+  for (let i = 0; i <= 26; i++) { const t = -Math.PI / 2 + Math.PI * i / 26; P.push([X1 - R + R * Math.cos(t), my + R * Math.sin(t)]); }
   for (let p = X1 - R; p >= X0 + R; p -= 1.6) P.push([p, Y1]);
-  for (let i = 0; i <= 10; i++) { const t = Math.PI / 2 + Math.PI * i / 10; P.push([X0 + R + R * Math.cos(t), my + R * Math.sin(t)]); }
+  for (let i = 0; i <= 26; i++) { const t = Math.PI / 2 + Math.PI * i / 26; P.push([X0 + R + R * Math.cos(t), my + R * Math.sin(t)]); }
   /* how far out a point is, 0 in the middle and 1 on the rim, in a pill of the bead's shape */
   const out = (dx, dy) => { let lo = 0, hi = 4; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (Math.hypot(Math.max(0, Math.abs(dx) / m - (a - b)), dy / m) > b) lo = m; else hi = m; } return (lo + hi) / 2; };
   L.track.style.clipPath = `polygon(${P.map(([px, py]) => {

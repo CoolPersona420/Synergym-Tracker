@@ -34,7 +34,6 @@ import { swipeRows } from './ui/swiperow.js';
 import { swipeSets, pullAway } from './ui/setswipe.js';
 import { dockDrag, flow } from './ui/dockdrag.js';
 import { holdMenu } from './ui/holdmenu.js';
-import { tactile } from './ui/tactile.js';
 import { liquidInit, liquid, pour, drain, morph as panelMorph, running, glide, stop as lqStop, unhide, undye, relink, tint, paintOf, pillFlow, spring as settle } from './ui/liquid.js';
 import { segDrag } from './ui/segdrag.js';
 import { chartScrub } from './ui/scrub.js';
@@ -834,7 +833,8 @@ function fluidApply(root, prev) {
   $$('.toggle', root).forEach((t, i) => {
     const p = prev.tog[i], now = t.classList.contains('on');
     if (p && p.lens) { lensRun(t, p.lens, restOf(t)); return; }
-    if (p != null && typeof p === 'boolean' && p !== now && lensRun(t, restOf(t, p), restOf(t))) return;
+    /* across: the track changes colour on the way */
+    if (typeof p === 'boolean' && p !== now && lensRun(t, restOf(t, p), restOf(t))) { t.classList.toggle('on', p); void t.offsetWidth; t.classList.toggle('on', now); return; }
     if (p && typeof p === 'object') {
       t.classList.add('nt', 'tg-from'); t.style.setProperty('--tx', p.x + 'px'); void t.offsetWidth;
       t.classList.remove('nt', 'tg-from'); t.style.removeProperty('--tx'); return;
@@ -2598,12 +2598,10 @@ const RC_FACE = `<i class="rc-glow"></i>
     <linearGradient id="dl-f" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#fff"/><stop offset=".98" stop-color="#fff" stop-opacity="0"/></linearGradient>
     <mask id="dl-m" maskUnits="userSpaceOnUse" x="-30" y="-10" width="380" height="178"><rect x="-30" y="-10" width="380" height="178" fill="url(#dl-f)"/></mask>
     <linearGradient id="dl-r" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="300" y2="60"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".3" stop-color="#fff" stop-opacity=".62"/><stop offset=".62" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
-    <linearGradient id="dl-s" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="84"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
     <linearGradient id="dl-n" gradientUnits="userSpaceOnUse" x1="157" y1="0" x2="163" y2="0"><stop offset=".48" stop-color="#fff"/><stop offset=".52" stop-color="#a8a39c"/></linearGradient></defs>
     <g mask="url(#dl-m)"><ellipse class="d-lip" cx="160" cy="158" rx="157" ry="147"/><ellipse class="d-well" cx="160" cy="158" rx="156.4" ry="146.4"/><ellipse class="d-in" cx="160" cy="160" rx="155" ry="145"/></g>
     <g class="d-tk">${Array.from({ length: DIAL_N }, (_, i) => { const a = -100 + 200 * i / (DIAL_N - 1); return `<path class="tk" d="M${dialAt(128, a)}L${dialAt(139, a)}"/>`; }).join('')}</g>
-    <path class="nd nd-s" d="M158.4 76L160 20L161.6 76Z"/><path class="nd" d="M157.7 76L159.5 18.6Q160 17.4 160.5 18.6L162.3 76Q160 78 157.7 76Z"/>
-    <path class="d-dome" d="M34 92C52 34 104 13.5 160 13.5S268 34 286 92C252 58 208 47 160 47S68 58 34 92Z"/></svg><b class="rc-t" role="timer"></b></div>
+    <path class="nd nd-s" d="M158.4 76L160 20L161.6 76Z"/><path class="nd" d="M157.7 76L159.5 18.6Q160 17.4 160.5 18.6L162.3 76Q160 78 157.7 76Z"/></svg><b class="rc-t" role="timer"></b></div>
   <div class="rc-btns"><button class="rc-b" data-act="rest-add" data-d="-15" data-v="rc" data-hold aria-label="15 seconds less">−15</button><button class="rc-b rc-skip" data-act="rest-skip">Skip</button><button class="rc-b" data-act="rest-add" data-d="15" data-v="rc" data-hold aria-label="15 seconds more">+15</button></div>`;
 /* the set after the rest: the next one not yet ticked of the exercise just ticked, else the first one in the session */
 function nextSet(s) {
@@ -3329,7 +3327,7 @@ function openTour() {
 
 /* ---------- Settings ---------- */
 /* an on/off switch: its track, and the bead at rest on it (style.css, "the switch") */
-const tgl = (on, attrs, name) => `<button class="toggle${on ? ' on' : ''}" ${attrs} aria-pressed="${!!on}" aria-label="${name}"><i class="tg-t"></i><i class="tg-l"><i class="lz-b"><i class="lz-v"></i></i></i></button>`;
+const tgl = (on, attrs, name) => `<button class="toggle${on ? ' on' : ''}" ${attrs} aria-pressed="${!!on}" aria-label="${name}"><i class="tg-t"></i><i class="tg-l"></i></button>`;
 function vPrefs() {
   const d = S.profile, du = d.unit === 'lb' ? 'lb' : 'kg';
   const bwShown = Math.round((du === 'lb' ? d.bw * KG_LB : d.bw) * 10) / 10;
@@ -5916,8 +5914,6 @@ function boot() {
     onPick: (el, again) => go(tabView(el), null, { replace: again }),
     /* sliding turns the page under the finger, one step back however many tabs it passes; not where that would stutter */
     onSlide: calm() ? null : (el, first) => go(tabView(el), null, { replace: !first }), buzz, calm, changing: () => vtNow });
-  /* buttons press like keys and leave a drop of ink */
-  tactile({ reduced });
   liquidInit({ isCalm: calm });
   /* every switch can be slid along too, and an on/off one dragged across */
   segDrag({ buzz });
