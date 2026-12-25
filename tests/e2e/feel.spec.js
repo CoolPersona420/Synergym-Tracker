@@ -33,7 +33,7 @@ test('weight and reps: slide sideways to dial, tap to type; it saves, has no top
     const set = AudioParam.prototype.setValueAtTime;
     AudioParam.prototype.setValueAtTime = function (v, t) { window.__au.push(+(+v).toFixed(2)); return set.call(this, v, t); };
   });
-  const DIAL = .45, MID = .46, MAJOR = 1.09, STOP = 1.3, TICK = .36, FIRM = .44;
+  const DIAL = .45, MID = .42, MAJOR = .92, STOP = .94, TICK = .38, FIRM = .47;
   const fake = new FakeSupabase(benchHistory());
   await login(page, fake, 'A');
   await startBench(page);
@@ -283,7 +283,7 @@ test('the big moments sound like themselves: starting, finishing and discarding 
   });
   /* the level each one is known by (ui/sound.js LEVEL: its bus is set to it as it starts, and nothing else a sound
      sets comes near it): the tap, the start, the finish, the discard and the theme */
-  const TAP = .47, START = .6, FINISH = .79, DISCARD = .61, THEME = .58, ALL = [START, FINISH, DISCARD, THEME];
+  const TAP = .44, START = .57, FINISH = 1.17, DISCARD = .78, THEME = .64, ALL = [START, FINISH, DISCARD, THEME];
   const heard = async act => {
     await page.evaluate(() => { window.__au = []; }); await act(); await page.waitForTimeout(200);
     return page.evaluate(() => window.__au);

@@ -10,6 +10,21 @@ Each version is set in `package.json` and shows in **Settings › About**. Plann
 
 ---
 
+## 0.11.1-beta · 25 December 2026
+
+- **Still where it should be still:** flipping a switch in Settings no longer nudges the other buttons. Every page now changes
+  only what changed, instead of being drawn all over again, so nothing flickers and every tap answers sooner.
+- **Cancel the rest:** a **Cancel** button sits beside −15 s and +15 s. The timer stops and the next set comes up.
+- **Sounds, polished:** all of them are tuned to one scale now, start and stop without an edge, and are softer where a phone's
+  speaker is shrill. A switch goes up a note when it's turned on and down when it's turned off.
+- **Your tier, at a glance:** on Consistency an arrow points at the tier you're on. The button that played its opening is gone.
+- **Pages open sooner:** a new page is worked out once, where it used to be two or three times over. Slow phones gain the
+  most.
+- **Small fixes:** tapping the tab you're already on no longer plays the page in again, and the Start panel opens in its colour
+  without a flash round its buttons.
+
+---
+
 ## 0.11.0-beta · 24 December 2026
 
 - **A new live session:** the next set waits at your thumb, filled in with last time's numbers. Tap **Log** and the one after

@@ -239,7 +239,8 @@ body.no-nav .app{grid-template-columns:minmax(0,1fr)}
 .roll>span{display:block;transition:transform .31s var(--ease)}
 .roll>span::after{content:attr(data-t);display:block}
 a:hover .roll>span,button:hover .roll>span{transform:translateY(-50%)}
-#view.enter .rv{animation:rise .52s var(--mf-open) both,rise-f .2s linear both;animation-delay:calc(var(--i,0) * 30ms)}
+#view.enter .rv{animation:rise .52s var(--mf-open) both,rise-f .2s linear both;animation-delay:calc(var(--ri,0) * 30ms)}
+@property --ri{syntax:"<number>";inherits:false;initial-value:0}
 /* it comes up on a spring and grows its last few per cent as it does; the fade is over in the first third. Only
    transform and opacity move, so a phone's graphics chip runs it */
 @keyframes rise{from{transform:translateY(26px) scale(.955)}}
@@ -957,10 +958,12 @@ html[data-nav="tab-back"] #view.pg-out{animation-name:mf-out-r}
    its parts move */
 html #view[data-page="session"]:is(.pg-in,.pg-out){animation-name:mf-in}
 html #view[data-page="session"].pg-out{animation-direction:reverse}
-#view[data-page="session"].pg-in > :not(.transport,.lv-pan){animation:mf-rise var(--mf-pg) var(--mf-page)}
+/* (on classes of their own, .pg-parts and .lb-swap: a rule that reaches a page's parts by what they are not has the whole
+   page styled again whenever its class comes or goes, and .pg-in does on every page) */
+#view.pg-parts > :not(.transport,.lv-pan){animation:mf-rise var(--mf-pg) var(--mf-page)}
 /* the Logbook's Calendar and List: what is under the header changes, the header stays as it is */
 html #view.pg-in.lb-swap{animation:none}
-#view.pg-in.lb-swap > :not(header,.lb),#view.pg-in.lb-swap > .lb > :not(header){animation:mf-rise var(--mf-pg) var(--mf-page),mf-in .17s linear}
+#view.lb-swap > :not(header,.lb),#view.lb-swap > .lb > :not(header){animation:mf-rise var(--mf-pg) var(--mf-page),mf-in .17s linear}
 @keyframes mf-out{to{opacity:0;transform:scale(.985)}}
 @keyframes mf-out-l{to{opacity:0;transform:translateX(-18px)}}
 @keyframes mf-out-r{to{opacity:0;transform:translateX(18px)}}
@@ -1152,6 +1155,8 @@ html[data-nav="shrink"]::view-transition-new(root){animation:mf-undim var(--morp
 /* scrolling: content below the fold rises in as it arrives */
 #view.enter .rv.rv-wait,.rv-wait{animation:none!important;opacity:0;transform:translateY(26px)}
 #view.enter .rv.rv-in,.rv-in{animation:rise .52s var(--mf-open) both,rise-f .2s linear both!important;animation-delay:0s!important}
+/* new on a page that is there already: simply there, also while the rest is still coming in */
+#view .rv.rv-old{animation:none!important;opacity:1;transform:none}
 
 /* the + says what it does on hover */
 @media (hover:hover){
@@ -2050,18 +2055,21 @@ html.lite .live :is(.bd-shine,.bd-glint),html.lite .medal.live > *{animation:non
 .tp-big:has(.live.t6)::after{opacity:1;animation:md-shade 4.6s ease-in-out infinite}@keyframes md-shade{50%{transform:scale(.78);opacity:.55}}
 .tp-n,.tu-t{margin:0;font-size:2.4rem;line-height:1.1;color:var(--title-ink)}
 .tp-s{margin:6px auto 16px;max-width:32ch;min-height:2.7em;line-height:1.35;color:var(--ink-2);text-wrap:balance}
-.tp-lad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;max-width:26rem;margin-bottom:16px}
+.tp-lad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;max-width:26rem;margin-bottom:16px}.tier-card .tp-lad{margin-bottom:0}
 .tp-lad button{display:grid;justify-items:center;gap:5px;padding:8px 0 7px;border:0;border-radius:18px;background:none;font:inherit;font-size:.875rem;font-weight:650;color:var(--ink-2);cursor:pointer;transition:background .25s,color .25s}
 .tp-lad .badge-art{--gap:var(--bg);width:min(44px,82%);height:auto;aspect-ratio:1}.tp-lad .ahead .badge-art{opacity:.42}
-.tp-lad [aria-pressed=true]{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
+/* yours has the arrow; one you look at instead is lit while you do */
+.tp-lad button{position:relative}.tp-lad{padding-top:14px}
+.tp-lad .mine{color:var(--ink)}.tp-lad .mine::before{content:"";position:absolute;left:50%;top:-13px;width:18px;height:12px;margin-left:-9px;background:var(--title-ink);clip-path:path("M2.6 0H15.4C17.5 0 18.6 2.4 17.2 4L10.8 11.2C9.8 12.3 8.2 12.3 7.2 11.2L.8 4C-.6 2.4 .5 0 2.6 0Z")}
+#view.enter .tp-lad .mine::before{animation:tp-arrow .5s var(--mf-open) .55s backwards}@keyframes tp-arrow{from{opacity:0;transform:translateY(-12px)}}
+.tp-lad button:not(.mine)[aria-pressed=true]{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
 .tu-t{display:inline-flex;align-items:center;justify-content:center;gap:.22em}.tu-dir{width:.6em;height:.6em;flex:none}.tu-dir.up{fill:var(--good)}.tu-dir.down{fill:var(--bad)}
 .tu-s{font-size:1.08rem;font-weight:600;margin:6px 0 0}.tu-m{color:var(--muted);margin:4px 0 var(--s0);max-width:22rem}.tier-up .btn{min-width:12rem}
 /* your tier on the Consistency page: the emblem, the six to look at, and how it works */
 .tier-card{overflow:clip}.tier-card .tp{padding-top:0}/* VI's light stays on its card */
 .tier-card .tp-big,.tier-card .tp-big .badge-art,.tier-card .tp-lad .badge-art{--gap:var(--surface)}
-.tier-card .tp-lad [aria-pressed=true] .badge-art{--gap:color-mix(in srgb,var(--ink) 9%,var(--surface))}
+.tier-card .tp-lad button:not(.mine)[aria-pressed=true] .badge-art{--gap:color-mix(in srgb,var(--ink) 9%,var(--surface))}
 .tp-best{margin:-10px 0 14px;color:var(--muted);font-size:.9rem}
-.tier-card .tp-play{width:100%;max-width:26rem}
 .tier-how{margin-top:var(--s1);padding:12px 14px 13px;border-radius:var(--r-sm);background:var(--surface-2)}
 .tier-how ul{margin:6px 0 0;padding-left:1.1em;display:grid;gap:4px}
 .tier-how li{font-size:.88rem;line-height:1.4;color:var(--ink-2)}
@@ -3009,6 +3017,8 @@ html.lq .btn:not([disabled]):active{transform:translateY(1px)}
 .lq-ico svg{width:100%;height:100%}
 /* the button while it is the panel */
 .lq-hide{opacity:0!important;transition:none!important}
+/* a panel taking its button's colour has it at once: its buttons used to fade over from the page's */
+.lq-dyeing,.lq-dyeing *,.lq-dyeing ::before,.lq-dyeing ::after{transition:none!important}
 /* what a panel carries across (liquid.js fly): copies of each end flying above it, the real ones hidden meanwhile */
 /* a panel in the colour of the button it came from (--dye, with --dye-ink its text; liquid.js dye): the red + opens a
    red Start, the black + a black Add exercise. It and everything in it read the theme's tokens remade from those two, so
@@ -3605,14 +3615,14 @@ html.lv-lift .lv-pan{transform:translateY(calc(100% - 40px));transition:transfor
 .lv-rir button.on{background:var(--solid);color:var(--solid-ink)}
 .lv-rir .was:not(.on)::after{content:"";position:absolute;bottom:6px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.6}
 .lv-ends{display:flex;justify-content:space-between;padding:4px 3px 8px;font-size:.8rem;line-height:1.35;color:var(--lv-mut)}.lv-ends.tip{color:var(--ink);font-weight:650}
-.lv-adj button{flex:1;height:40px;border-radius:15px;background:var(--lv-key);font-size:.9rem;font-weight:650}
+.lv-adj button{flex:1 1 0;min-width:0;padding:0;height:40px;border-radius:15px;background:var(--lv-key);font-size:.9rem;font-weight:650}
 .lv-up{padding-bottom:12px}.lv-up :is(b,span){display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.lv-up b{font-weight:750;font-size:1.05rem}.lv-up span{font-size:.92rem;color:var(--lv-mut)}
 .lv-end{flex:1;display:grid;place-content:center;text-align:center}.lv-end b{font:800 1.6rem/1.2 var(--font-title)}.lv-end p{margin:2px 0 0;font-size:.95rem;color:var(--lv-mut)}.lv-end em{font-style:normal;font-weight:700;color:var(--lv-hott)}
 .lv-lo{display:flex;align-items:center;gap:10px;padding-left:10px}.lv-lo > button:first-child{flex:1;min-width:0;min-height:50px;text-align:left;line-height:1.25;color:var(--ink)}
 .lv-lo small{display:block;font-size:.84rem;color:var(--lv-mut)}.lv-lo b{display:block;font-weight:750;font-size:1.12rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lv-lo .lv-go{width:auto;max-width:60%;height:50px;padding:0 22px;font-size:1rem}
 /* a message sits just over the panel */
 @media (max-width:59.99rem){html.lv-on #toast{bottom:calc(var(--lv-foot) + 12px)}}
-@media (max-width:22rem){.lv-pt span,.lv-t .t{font-size:.8rem}.lv-rest{grid-template-columns:116px minmax(0,1fr);gap:10px}.lv-ring{width:116px;height:116px}.lv-rir,.lv-adj{gap:3px}.lv-tip{font-size:.76rem}.lv-n input{font-size:1.95rem}.lv-n:has([data-f="ct"]) small{display:none}.lv-lo .lv-go{padding:0 16px}.lv .s-top{gap:8px}.lv-pill{padding:0 14px}}
+@media (max-width:22rem){.lv-pt span,.lv-t .t{font-size:.8rem}.lv-rest{grid-template-columns:116px minmax(0,1fr);gap:10px}.lv-ring{width:116px;height:116px}.lv-rir,.lv-adj{gap:3px}.lv-adj button{font-size:.78rem}.lv-tip{font-size:.76rem}.lv-n input{font-size:1.95rem}.lv-n:has([data-f="ct"]) small{display:none}.lv-lo .lv-go{padding:0 16px}.lv .s-top{gap:8px}.lv-pill{padding:0 14px}}
 /* a phone's keyboard is up: the panel sits on it, without its − and + */
 @media (max-width:59.99rem){html.kb-open.lv-on{--lv-h:234px}html.kb-open .lv-pan:not(.low){bottom:auto;top:calc(var(--vv-top,0px) + var(--vv-h,100vh) - var(--lv-h) - 6px)}html.kb-open .lv-dl{grid-template:minmax(0,1fr)/1fr;padding:6px 7px}html.kb-open .lv-dl button{display:none}}
 /* a phone held sideways: the panel at the right, the list beside it */

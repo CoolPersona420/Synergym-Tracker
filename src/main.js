@@ -27,7 +27,7 @@ import { switchDrag } from './ui/switchdrag.js';
 import { holdRepeat } from './ui/hold.js';
 import { longPress } from './ui/longpress.js';
 import { SPL, setSplashHooks, splashIn, splashOut } from './ui/splash.js';
-import { OP, setOpeningHooks, openOut, openAgain, openingTier } from './ui/opening.js';
+import { OP, setOpeningHooks, openOut, openingTier } from './ui/opening.js';
 import { TEMPLATES, recommendTemplate } from './data/templates.js';
 import { guideSections, tourSlides } from './ui/guide.js';
 import { rubberBand } from './ui/rubber.js';
@@ -58,6 +58,7 @@ import { linePool, pickLine } from './lib/greeting.js';
 import { capAt, capOn, dockLens } from './ui/docklens.js';
 import { initGlass, glassWatch, glassLook, glint, initFringe } from './ui/glass.js';
 import { initLens, lensAt, lensRun, restOf } from './ui/lens.js';
+import { redraw } from './ui/patch.js';
 
 /* ================= config ================= */
 // The project URL and publishable key are public by design (every browser receives them; Row Level
@@ -733,11 +734,12 @@ function route(enter = true) {
        would have to be drawn again for every frame) */
     if (grew && eco()) { growAt(grew); return turn('up', gen, lbSwap); }
     if (!(grew || back) || eco() || !document.startViewTransition) return turn(dir === 'grow' ? 'fwd' : dir === 'shrink' ? 'back' : dir, gen, lbSwap);
-    clearTimeout(turnT); $('#view').classList.remove('pg-in', 'pg-out');
-    root.dataset.nav = dir;
+    clearTimeout(turnT);
     /* a card and the page it opens are one shape for the change (style.css: morph): the card before and the page
-       after on the way in, the page before and the card after on the way back */
+       after on the way in, the page before and the card after on the way back. It's measured before anything changes */
     if (grew) growAt(grew);
+    $('#view').classList.remove('pg-in', 'pg-parts', 'pg-out');
+    root.dataset.nav = dir;
     morph(grew || $('#view'));
     root.classList.add('vt');
     vtNow = true;
@@ -766,11 +768,11 @@ function turn(dir, gen, swap) {
   clearTimeout(turnT); vtNow = false; morph(null); root.classList.remove('vt');
   const next = () => {
     if (gen !== vtGen) return;
-    root.dataset.nav = dir; v.classList.remove('pg-out'); v.classList.toggle('lb-swap', swap); if (!reduced) v.classList.add('pg-in');
+    root.dataset.nav = dir; v.classList.remove('pg-out'); v.classList.toggle('lb-swap', swap && !reduced); v.classList.toggle('pg-parts', S.view === 'session' && !reduced); if (!reduced) v.classList.add('pg-in');
     render(true);
-    turnT = setTimeout(() => v.classList.remove('pg-in', 'lb-swap'), 450);
+    turnT = setTimeout(() => v.classList.remove('pg-in', 'pg-parts', 'lb-swap'), 450);
   };
-  v.classList.remove('pg-in');
+  v.classList.remove('pg-in', 'pg-parts');
   if (swap || reduced) return next();
   /* (one already on its way out goes on, whichever page comes after it) */
   if (!going) { root.dataset.nav = dir; turnAt = performance.now(); v.classList.add('pg-out'); }
@@ -805,10 +807,11 @@ function restBox(el) {
 }
 /* the box a page grows from or shrinks into, for the change's own layers (style.css: vt-grow, vt-shrink) */
 function growAt(el) {
-  const r = restBox(el), h = document.documentElement.style, px = v => Math.round(v) + 'px', cr = getComputedStyle(el).borderTopLeftRadius;
+  /* (the screen's size is read here too: asked for between two of the lines below, it has the whole page styled again) */
+  const r = restBox(el), h = document.documentElement.style, W = innerWidth, H = innerHeight, px = v => Math.round(v) + 'px', cr = getComputedStyle(el).borderTopLeftRadius;
   /* its corners: a round button's are a share of its size, which the page's own edge would take as a share of the screen */
   const rad = /%$/.test(cr) ? parseFloat(cr) / 100 * Math.min(r.width, r.height) : parseFloat(cr) || 0;
-  h.setProperty('--g-t', px(r.top)); h.setProperty('--g-r', px(innerWidth - r.right)); h.setProperty('--g-b', px(innerHeight - r.bottom)); h.setProperty('--g-l', px(r.left));
+  h.setProperty('--g-t', px(r.top)); h.setProperty('--g-r', px(W - r.right)); h.setProperty('--g-b', px(H - r.bottom)); h.setProperty('--g-l', px(r.left));
   h.setProperty('--g-rad', px(rad)); h.setProperty('--g-ox', px(r.left + r.width / 2)); h.setProperty('--g-oy', px(r.top + r.height / 2));
 }
 
@@ -846,7 +849,9 @@ function wireScrollers(root) {
 function fluidApply(root, prev) {
   wireScrollers(root);
   /* dressed as glass first, then measured: the other way round, the words faded over from the plain switch's colours */
-  const segs = $$('.seg, .auth-tabs', root); for (const s of segs) s.classList.add('pill');
+  const segs = $$('.seg, .auth-tabs', root), bare = segs.filter(s => !s.style.getPropertyValue('--w')); for (const s of segs) s.classList.add('pill');
+  /* one drawn for the first time has its pill where it belongs at once: it used to slide in from the left edge */
+  for (const s of bare) s.classList.add('nt');
   const at = segs.map(s => { const b = s.querySelector('button.on'); return b ? [b.offsetLeft, b.offsetWidth] : null; });
   segs.forEach((s, i) => {
     if (!at[i]) { s.style.setProperty('--w', '0px'); return; }
@@ -857,6 +862,7 @@ function fluidApply(root, prev) {
     if (p && (p[0] !== x || p[1] !== w)) { s.classList.add('nt'); s.style.setProperty('--x', p[0] + 'px'); s.style.setProperty('--w', p[1] + 'px'); void s.offsetWidth; s.classList.remove('nt'); }
     s.style.setProperty('--x', x + 'px'); s.style.setProperty('--w', w + 'px');
   });
+  if (bare.length) { void bare[0].offsetWidth; for (const s of bare) s.classList.remove('nt'); }
   if (!prev) return;
   $$('.toggle', root).forEach((t, i) => {
     const p = prev.tog[i], now = t.classList.contains('on');
@@ -880,7 +886,8 @@ function render(enter) {
   if (SPL.hold) { SPL.dirty = true; SPL.dirtyEnter = SPL.dirtyEnter || !!enter; return; }
   /* a widget is in the air: Home is drawn again when it lands */
   if (HE && HE.busy() && S.view === 'today') { HE.late = true; return; }
-  const v = $('#view'), y = scrollY, nav = $('#nav');
+  /* (another page starts at its own top: measuring the one about to go would have it worked out once more for nothing) */
+  const v = $('#view'), y = enter ? 0 : scrollY, nav = $('#nav');
   let html = '', app = false, bare = false;
   S.animate = !!enter; setWeekStart(S.profile.weekStart);
   try {
@@ -913,7 +920,10 @@ function render(enter) {
   } catch (err) { console.error(err); reportError(`Render ${S.view}: ${err && err.message}`, err && err.stack); html = `<div class="empty"><b>Something went wrong drawing this view.</b>Reload the page. Your data is safe.</div>`; }
   S.animate = false;
   const keepX = enter ? null : KEEPX.map(q => $$(q, v).map(el => el.scrollLeft)), fprev = enter ? null : fluidCapture(v), was = enter ? null : flowFrom(v), lvWas = enter ? null : lvFrom(v);
-  v.innerHTML = html;
+  /* the page already on the screen is changed where it stands (ui/patch.js); another page is put in its place */
+  const here = !enter && v._on === S.view + ':' + S.arg && v.firstChild;
+  if (here) redraw(v, html); else v.innerHTML = html;
+  if (enter || !here) v._in = performance.now();
   /* a widget opened full screen comes in as the Coach does: its header, options and each section rise one after
      another (playEnter staggers every .rv) */
   if (S.view === 'widget') for (const el of $$('.wfull > .wf-top, .wfull > .wf-opts, .wf-body > *', v)) el.classList.add('rv');
@@ -928,9 +938,11 @@ function render(enter) {
   bc.toggle('in-full', app && (S.view === 'widget' || S.view === 'coach'));
   document.documentElement.classList.toggle('home', home); v.classList.toggle('home', home);
   viewFlags(v); if (HE) HE.drawn();
-  if (!enter) v.classList.remove('enter');
+  /* still coming in: it goes on doing so */
+  if (!enter && performance.now() - v._in > 2400) v.classList.remove('enter');
+  const play = enter && !S.lbSwap && !SPL.el && (!OP.el || OP.left); if (play) { asOne(v); v.classList.add('enter'); }
   fluidApply(v, fprev);
-  if (keepX) KEEPX.forEach((q, i) => $$(q, v).forEach((el, j) => { if (keepX[i][j]) el.scrollLeft = keepX[i][j]; }));
+  if (keepX) KEEPX.forEach((q, i) => $$(q, v).forEach((el, j) => { if (keepX[i][j] && el.scrollLeft !== keepX[i][j]) el.scrollLeft = keepX[i][j]; }));
   if (!enter && scrollY !== y) scrollTo(0, y);
   if (S.toTop) { S.toTop = false; scrollTo(0, 0); }
   if (!enter) lvSee();
@@ -940,7 +952,7 @@ function render(enter) {
     const hr = S.view === 'today' && S.homeRestore;
     if (hr) { scrollTo(0, hr.y); S.homeRestore = null; } else scrollTo(0, 0);
     if (S.lbSwap) { S.lbSwap = false; v.classList.remove('enter'); lbGlide(v); }
-    else if (!SPL.el && (!OP.el || OP.left)) playEnter(v, true);
+    else if (play) playEnter(v, true);
     if (S.view === 'session') { if (S.lv) S.lv.see = true; lvSee(); lvNudge(); }
   }
   if (app) renderNav();
@@ -971,6 +983,8 @@ function flowFrom(v) {
 }
 function flowTo(v, was) {
   if (!was || !FLOW[S.view]) return; const go = [];
+  /* where each one comes to rest, not where its last glide had got to */
+  for (const [q] of FLOW[S.view]) for (const el of $$(q, v)) if (el._gl) { el._gl.cancel(); el._gl = null; }
   for (const [q, key] of FLOW[S.view]) for (const el of $$(q, v)) {
     const r = el.getBoundingClientRect(), p = was.at.get(key(el)), on = nearScreen(r);
     if (!p) { if (on && !el.matches('.inv,.ex,.lv-i')) go.push([el, 0, 14, 0]); continue; }
@@ -980,7 +994,7 @@ function flowTo(v, was) {
     if (p.c !== el.classList[0] && el.matches('.sn')) go.push([el, dx, dy, .2]);
     else if (was.solo || Math.abs(dy) > 180 || Math.abs(dx) > innerWidth) { if (on) go.push([el, 0, 14, .15]); } else go.push([el, dx, dy, 1]);
   }
-  let late = 0; for (const [el, dx, dy, o] of go) glide(el, dx, dy, { o, delay: Math.abs(dy) === 14 ? Math.min(late++ * 12, 90) : 0 });
+  let late = 0; for (const [el, dx, dy, o] of go) el._gl = glide(el, dx, dy, { o, delay: Math.abs(dy) === 14 ? Math.min(late++ * 12, 90) : 0 });
   for (const el of $$('.sw-d', v)) { const a = was.nx.get(nxKey(el)), b = el.classList.contains('nx'); if (!a || a.classList.contains('nx') === b) continue;
     $$('.sw-was', a).forEach(e => e.remove()); husk(a); a.classList.add('sw-was'); a.setAttribute('aria-hidden', 'true'); a.inert = true; el.append(a);
     const end = () => a.remove(); a.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.4,0,.4,1)', fill: 'forwards' }).finished.then(end, end);
@@ -990,23 +1004,25 @@ function flowTo(v, was) {
 const flowIn = (v, fn) => { const was = flowFrom(v); fn(); flowTo(v, was); };
 const riseIn = (els, at = 0, dy = 10, o = 0) => { if (!calm()) els.slice(0, 8).forEach((el, i) => glide(el, 0, dy, { o, delay: at + i * 14 })); };
 let rvObs = null;
+/* a page change brings the whole page in as one already: its parts are then simply there (style.css: #view.pg-one), so two
+   fades don't stack and empty the screen between pages */
+const asOne = v => v.classList.toggle('pg-one', v.classList.contains('pg-in') || document.documentElement.classList.contains('vt'));
 function playEnter(v, fresh = false) {
   if (rvObs) { rvObs.disconnect(); rvObs = null; }
-  const vh = innerHeight, late = [], io = 'IntersectionObserver' in window && !reduced;
+  /* --ri is a part's place in the order, for itself alone (style.css); only Home's charts, which draw themselves in, need
+     to know the place of the card they're in (--i): handed down, it has everything in the page styled a second time */
+  const vh = innerHeight, late = [], io = 'IntersectionObserver' in window && !reduced, cards = S.view === 'today' && !v.classList.contains('pg-one');
   /* every position is read before anything is changed: reading after a change makes the browser lay the page out
      again, once per element, which on a long list took most of a second */
   const rvs = $$('.rv', v), rows = io ? $$('.list > .row, .exrow', v) : [];
   const top = el => el.getBoundingClientRect().top, rvTop = io ? rvs.map(top) : [], rowTop = rows.map(top);
   let i = 0;
-  rvs.forEach((el, k) => { if (io && rvTop[k] > vh * .9) { el.classList.add('rv-wait'); late.push(el); } else el.style.setProperty('--i', Math.min(i++, LITE ? 5 : 10)); });
+  rvs.forEach((el, k) => { if (io && rvTop[k] > vh * .9) { el.classList.add('rv-wait'); late.push(el); } else { const n = Math.min(i++, LITE ? 5 : 10); el.style.setProperty('--ri', n); if (cards) el.style.setProperty('--i', n); } });
   /* (a list's next screenful waits to rise in; further down it is simply there, so a flick never runs into blank rows) */
   rows.forEach((el, k) => { if (rowTop[k] > vh && rowTop[k] < vh * 2 && !el.closest('.rv-wait')) { el.classList.add('rv-wait'); late.push(el); } });
-  /* a page change brings the whole page in as one already: its parts are then simply there (style.css: #view.pg-one), so
-     two fades don't stack and empty the screen between pages */
-  v.classList.remove('enter'); v.classList.toggle('pg-one', v.classList.contains('pg-in') || document.documentElement.classList.contains('vt'));
-  /* a page just drawn starts its animations as it is first styled; one already on screen needs them restarted */
-  if (!fresh) void v.offsetWidth;
-  v.classList.add('enter'); countUp(v);
+  /* a page just drawn starts its animations as it is first styled (render); one already on screen needs them restarted */
+  if (!fresh) { v.classList.remove('enter'); asOne(v); void v.offsetWidth; v.classList.add('enter'); }
+  countUp(v);
   if (!late.length) return;
   rvObs = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { e.target.classList.replace('rv-wait', 'rv-in'); rvObs.unobserve(e.target); } }, { rootMargin: '0px 0px -6% 0px' });
   late.forEach(el => rvObs.observe(el));
@@ -1030,7 +1046,7 @@ const rolled = new Map();
 function rollTo(el, to, key) {
   const from = rolled.get(key); rolled.set(key, to);
   if (from == null || from === to || calm() || !el) return;
-  const t0 = performance.now(), dur = 420, step = t => { const k = Math.min(1, Math.max(0, (t - t0) / dur)), e = 1 - (1 - k) ** 3; if (el.isConnected) el.textContent = Math.round(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+  const t0 = performance.now(), dur = 420, end = el._run = String(to), step = t => { if (el._run !== end) return; const k = Math.min(1, Math.max(0, (t - t0) / dur)), e = 1 - (1 - k) ** 3; if (el.isConnected) el.textContent = Math.round(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); else el._run = null; };
   el.textContent = from; requestAnimationFrame(step);
 }
 function foldOut(el, then) {
@@ -1058,9 +1074,9 @@ function afterRender(entered) {
   /* a ticked set's check pops; it began in the frame before this drawing (tickNow), so it carries on from there */
   if (S.justDone) {
     const c = $(`#view .chk[data-set="${S.justDone}"]`), t = S.popAt ? performance.now() - S.popAt : 0; S.justDone = null;
-    if (c && !calm() && t < 480) { if (t > 0) c.style.setProperty('--at', `-${Math.round(t)}ms`); c.classList.add('a-pop'); }
+    if (c && !calm() && t < 480 && !c.classList.contains('a-pop')) { if (t > 0) c.style.setProperty('--at', `-${Math.round(t)}ms`); c.classList.add('a-pop'); }
   }
-  { const n = S.view === 'session' && $('#sint .n'); if (n) { if (Number.isFinite(+n.textContent)) rollTo(n, +n.textContent, 'sint:' + S.arg); else rolled.set('sint:' + S.arg, 0); } }
+  { const n = S.view === 'session' && $('#sint .n'); if (n) { if (Number.isFinite(+n.textContent)) rollTo(n, +(n._run ?? n.textContent), 'sint:' + S.arg); else rolled.set('sint:' + S.arg, 0); } }
   if (S.view === 'today' && S.loaded && S.profile.onboarded) tierCheck();
   if (S.view === 'logbook') wireLogbook();
   if (S.view === 'split' && S.spAt && S.spAt.i) spGo(S.spAt.i, false);
@@ -1815,23 +1831,21 @@ const homeEditor = () => homeEdit({
   done: () => { if (S.view === 'today') render(false); }, dropped: () => { if (HE && HE.late) { HE.late = false; render(false); } }
 });
 /* your tier, first on the Consistency page (the badge on Home opens it): the emblem comes together as the page lands,
-   with where it stands and what the next one takes; the six under it can be looked at one by one. How the app opens
-   always follows the tier you have: yours can be played again from here, and so can one you've already passed, but
-   none can be chosen. S.tierAt: the one looked at, while the page is open */
+   with where it stands and what the next one takes. Of the six under it an arrow marks yours; each can be looked at.
+   S.tierAt: the one looked at, while the page is open */
 function tierView() {
   const T = tierNow(), now = T ? T.tier : -1, t = S.tierAt ?? Math.max(now, 0), mine = t === now;
   const text = !T && !t ? 'Log your first session to earn Tier I.'
     : mine ? [`${tierScore(T)}${t === 4 && T.held ? `, held ${plural(T.held, 'week')}` : ''}.`, tierNext(T) && (t === 5 ? tierNext(T) : tierNext(T) + '.')].filter(Boolean).join(' ')
-    : t < now ? 'You’re past this one. Its opening can be played again.' : `${tierRule(t)} to earn it${T && T.next && T.next.tier === t ? `, in ${plural(T.next.weeks, 'week')} on target` : ''}.`;
-  return { T, now, t, text, name: !T && !t ? 'No tier yet' : tierName(t), ahead: t > now, play: mine ? 'Play its opening' : `Play ${tierName(t)}’s opening` };
+    : t < now ? 'You’re past this one.' : `${tierRule(t)} to earn it${T && T.next && T.next.tier === t ? `, in ${plural(T.next.weeks, 'week')} on target` : ''}.`;
+  return { T, now, t, text, name: !T && !t ? 'No tier yet' : tierName(t), ahead: t > now };
 }
 function tierCard() {
   const V = tierView(), { T, now } = V, target = S.profile.target || 3;
   const of = i => i === now ? ', yours' : i > now ? ', not earned yet' : '';
   return `<section class="card tier-card"><div class="tp"><div class="tp-big${V.ahead ? ' ahead' : ''}">${medalHTML(V.t, { lite: LITE })}</div>
     <h2 class="tp-n" aria-live="polite">${V.name}</h2><p class="tp-s">${V.text}</p>${T && T.best > now ? `<p class="tp-best">Best: ${tierName(T.best)}</p>` : ''}
-    <div class="tp-lad" role="group" aria-label="The six tiers">${TIERS.map((n, i) => `<button data-act="tier-at" data-t="${i}" class="${i > now ? 'ahead' : ''}" aria-pressed="${i === V.t}" aria-label="${tierName(i)}${of(i)}">${badgeSVG(i)}<span>${n}</span></button>`).join('')}</div>
-    ${T && !reduced ? `<button class="btn solid tp-play" data-act="tier-play"${V.ahead ? ' hidden' : ''}>${V.play}</button>` : ''}</div>
+    <div class="tp-lad" role="group" aria-label="The six tiers">${TIERS.map((n, i) => `<button data-act="tier-at" data-t="${i}" class="${i > now ? 'ahead' : i === now ? 'mine' : ''}" aria-pressed="${i === V.t}" aria-label="${tierName(i)}${of(i)}">${badgeSVG(i)}<span>${n}</span></button>`).join('')}</div></div>
     <div class="tier-how"><span class="lbl">How it works</span><ul>
     <li>Hit your target, ${plural(target, 'session')} a week. Your score is your last 8 weeks.</li>
     <li>A higher score unlocks a higher tier. The top tiers also take weeks to earn.</li>
@@ -1842,20 +1856,14 @@ let tierStop = null;
 /* the emblem on the page just drawn: put together when the page opens, simply there when it's only drawn again */
 function tierLive(come) {
   const big = $('.tier-card .tp-big'); if (!big) return;
-  const V = tierView(); tierStop?.(); tierStop = showMedal(big, V.t, { still: reduced || V.ahead, whole: !come, lite: LITE });
+  const V = tierView(); if (!come && big._t === V.t && big.querySelector('.medal')) return; big._t = V.t; tierStop?.(); tierStop = showMedal(big, V.t, { still: reduced || V.ahead, whole: !come, lite: LITE });
 }
 function tierAt(t) {
   const c = $('.tier-card'); if (!c || t === tierView().t) return; S.tierAt = t;
-  const V = tierView(), b = $('.tp-play', c);
+  const V = tierView();
   $('.tp-big', c).classList.toggle('ahead', V.ahead); $('.tp-n', c).textContent = V.name; $('.tp-s', c).textContent = V.text;
   for (const e of $$('.tp-lad button', c)) e.setAttribute('aria-pressed', String(+e.dataset.t === t));
-  if (b) { b.hidden = V.ahead; b.textContent = V.play; }
   tierLive(true);
-}
-/* its opening plays over Home, as it does when the app opens */
-function tierPlay() {
-  const { t, now, ahead } = tierView(); if (ahead) return;
-  S.homeRestore = null; go('today'); setTimeout(() => openAgain(t, t === now), 60);
 }
 /* the tier changes: in a sheet, the old emblem gives way and the new one comes together (badge.js showMedal), bigger with
    every tier on the way up, quiet on the way down; once per change, on this device. The first look on a device only remembers the
@@ -2779,7 +2787,7 @@ function lvPanel(s, v, mode) {
     const ask = a && lvOn(a.st) && !a.wu && !isCardio(exOf(a.it.exId)), prev = ask && lastSetsFor(a.it.exId, s.id), was = prev && prev[a.i] ? prev[a.i].rir : null, tip = ask && lvTip(s, a);
     const q = ask ? `<p>Reps left in you?</p><div class="lv-rir" role="group" aria-label="Reps left in the tank">${[0, 1, 2, 3, 4].map(k => `<button class="${a.st.rir === k ? 'on' : ''}${was === k ? ' was' : ''}" data-act="rir" data-set="${a.st.id}" data-v="${k}" aria-pressed="${a.st.rir === k}" aria-label="${k === 0 ? 'None, all out' : `${rirText(k)} more`}${was === k ? ', same as last time' : ''}">${rirText(k)}</button>`).join('')}</div><div class="lv-ends${tip ? ' tip' : ''}"${tip ? ' role="status"' : ''}>${tip ? `<span>${tip}</span>` : '<span>All out</span><span>Easy</span>'}</div>`
       : n ? `<p>Up next</p><div class="lv-up"><b>${esc(exOf(n.it.exId)?.name || 'Next')}</b><span>${esc(lvWords(exOf(n.it.exId), n.st))}</span></div>` : '';
-    const adj = restingIn(s) ? `<div class="lv-adj">${[-15, 15].map(d => `<button data-act="rest-add" data-d="${d}" data-hold aria-label="15 seconds ${d < 0 ? 'less' : 'more'}">${d < 0 ? '−' : '+'}15 s</button>`).join('')}</div>` : '';
+    const adj = restingIn(s) ? `<div class="lv-adj">${[-15, 15].map(d => `<button data-act="rest-add" data-d="${d}" data-hold aria-label="15 seconds ${d < 0 ? 'less' : 'more'}">${d < 0 ? '−' : '+'}15 s</button>`).join('')}<button data-act="rest-cancel" aria-label="Cancel the rest">Cancel</button></div>` : '';
     return `${grab}<div class="lv-rest">${lvRing(s)}<div class="lv-rr">${q}${adj}</div></div>${ask && lvDone(a.it) ? `<div class="lv-two"><button class="lv-pill" data-act="add-set" data-item="${a.it.id}">+ Set</button>${skip}</div>` : skip}`;
   }
   if (mode === 'end') {
@@ -3290,7 +3298,7 @@ function dayCards(days, mine) {
   return `<div class="sw" tabindex="-1">${l.map((i, k) => { const d = days[i], name = esc(d.type || dayLabel(days, i)), next = nx && nx.i === i, t = at && at.get(i), n = restAfter(days, i), a = sp ? `data-sp="${sp.id}" data-day="${i}"` : '';
     const what = `${splitSets([d]).map(x => esc(x[0])).slice(0, 4).join(', ') || 'No exercises yet'}${n ? `<span>Then ${n > 1 ? `${n} rest days` : 'a rest day'}</span>` : ''}`;
     const top = `<span class="sw-h"><b>${name}</b><em>${next ? '<mark>Next</mark>' : t ? `${ICON.check}${doneOn(t)}` : `${k + 1} of ${l.length}`}</em></span><span class="sw-w">${what}</span><span class="sw-l">${dayLifts(d)}</span>`;
-    return `<article class="sw-d${next ? ' nx' : ''}">${sp ? `<button class="sw-o" data-act="sn-edit" ${a}>${top}</button><div class="sw-a">${next ? '' : `<button class="btn line" data-act="sn-next" ${a} aria-label="Make next: ${name}">Make next</button>`}${next && usual && usual.sp.id === sp.id && usual.i !== i ? '<button class="btn line" data-act="sn-usual">Usual order</button>' : ''}<button class="btn line" data-act="sn-edit" ${a} aria-label="Edit ${name}">Edit</button></div>` : `<div class="sw-o">${top}</div>`}</article>`; }).join('')}</div>
+    return `<article class="sw-d${next ? ' nx' : ''}" data-k="d${i}">${sp ? `<button class="sw-o" data-act="sn-edit" ${a}>${top}</button><div class="sw-a">${next ? '' : `<button class="btn line" data-act="sn-next" ${a} aria-label="Make next: ${name}">Make next</button>`}${next && usual && usual.sp.id === sp.id && usual.i !== i ? '<button class="btn line" data-act="sn-usual">Usual order</button>' : ''}<button class="btn line" data-act="sn-edit" ${a} aria-label="Edit ${name}">Edit</button></div>` : `<div class="sw-o">${top}</div>`}</article>`; }).join('')}</div>
   ${l.length > 1 ? `<div class="sw-dots">${l.map((i, k) => `<button data-act="sw-dot" data-k="${k}" aria-label="Show ${esc(days[i].type || dayLabel(days, i))}"></button>`).join('')}</div>` : ''}`;
 }
 /* the card on screen: its dots follow it. On the page it stays when the page is drawn again (S.sw); a template's cards in
@@ -4939,7 +4947,7 @@ function sessMenu() {
     { label: s.deload ? 'Back to full targets' : 'Make it a deload', hint: s.deload ? 'end this session’s deload' : 'about 10% lighter, half the sets', fn: () => ACT['deload-tog']({ dataset: { id: s.id } }) }];
   if (editing(s)) return menuSheet(sessName(s), [{ label: 'Save', fn: saveEditSheet }, ...more, { label: 'Change date and time', fn: editDate }, { label: S.edit.orig ? 'Discard changes' : 'Discard this session', warn: true, fn: discardEdit }, ...(S.edit.orig ? [{ label: 'Delete session', warn: true, stay: true, fn: () => askDelete(s.id) }] : [])]);
   menuSheet(sessName(s), [
-    ...(s.endedAt ? [{ label: 'Edit session', hint: 'then save as today’s, or update this one', fn: startEdit }] : [{ label: 'Session note', hint: s.notes || 'how it felt', fn: sessNote }, ...more, { label: restingIn(s) ? 'Skip the rest' : 'Start a rest', hint: mmss(S.profile.rest * 1000).replace(/^0/, ''), fn: () => restingIn(s) ? ACT['lv-next']() : ACT['rest-fab']() }]),
+    ...(s.endedAt ? [{ label: 'Edit session', hint: 'then save as today’s, or update this one', fn: startEdit }] : [{ label: 'Session note', hint: s.notes || 'how it felt', fn: sessNote }, ...more, { label: restingIn(s) ? 'Cancel the rest' : 'Start a rest', hint: mmss(S.profile.rest * 1000).replace(/^0/, ''), fn: () => restingIn(s) ? ACT['rest-cancel']() : ACT['rest-fab']() }]),
     { label: 'Change date', hint: s.endedAt ? '' : `started ${fmtTime(s.startedAt)}`, fn: editDate },
     ...(s.endedAt ? [{ label: 'Repeat this session', fn: () => repeatSession(s.id) }, { label: 'Reopen as live', hint: 'resume logging', fn: () => { if (activeSession()) return toast('Another session is live'); s.endedAt = null; queue('s:' + s.id, 0); render(false); } }] : []),
     { label: s.endedAt ? 'Delete session' : 'Discard session', warn: true, stay: true, fn: () => askDelete(s.id) }
@@ -5278,10 +5286,11 @@ const hmTheme = {
 /* ================= event wiring ================= */
 const ACT = {
   /* the Logbook tab opens on Calendar or List, whichever was used last */
-  /* the tab you're already on, tapped again: back to the top of its page, smoothly */
-  nav: el => (el.classList.contains('nav-i') && el.classList.contains('on') && scrollY > 0
-    ? scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
-    : go(el.classList.contains('nav-i') ? tabView(el) : el.dataset.v)),
+  /* the tab you're already on, tapped again: back to the top of its page, smoothly; at the top already, it stays (the
+     page used to come in all over again) */
+  nav: el => { const tab = el.classList.contains('nav-i'), on = tab && el.classList.contains('on');
+    if (on && scrollY > 0) return scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    if (on && tabView(el) === S.view) return; go(tab ? tabView(el) : el.dataset.v); },
   'lb-mode': el => { const v = el.dataset.v; if (S.view !== v) { buzz(6); go(v, null, { replace: true }); } },
   'goal-new': el => goalSheet(el.dataset.id || null),
   'coach-switch': () => { S.profile.coachOn = !coachOn(); queue('p', 0); render(false); toast(coachOn() ? 'Coach on. Its card is back on Home.' : 'Coach off. Switch it back on in Settings any time.'); },
@@ -5313,7 +5322,7 @@ const ACT = {
   'delete-local': () => deleteLocalSheet(),
   start: el => startSession(!!el && el.dataset.force === '1'),
   'start-menu': el => atButton(el, () => startMenu()),
-  'tier-at': el => tierAt(+el.dataset.t), 'tier-play': () => tierPlay(),
+  'tier-at': el => tierAt(+el.dataset.t),
   'hf-open': () => { if (!S.hf.open) { S.hf.open = true; hfRefresh(); } },
   'hf-toggle': () => { S.hf.open = !S.hf.open; hfRefresh(); },
   'hf-pick': el => hfSheet(el.dataset.k),
@@ -5414,6 +5423,8 @@ const ACT = {
     if (n === left) { buzz([12, 40, 12]); return false; }
     buzz(e ? 8 : 6); restLeft(n); return n > 0 && n < 600;
   },
+  /* the rest stops there and then, and the next set is in hand */
+  'rest-cancel': () => { const s = cur(), v = S.lv; closeRestPick(); if (!S.rest) return; restOff(); S.rirAsk = null; buzz(8, 'off'); if (!liveOn(s) || !v) return render(false); v.at = 0; Object.assign(v, { peek: false, after: null }); lvGo(s); },
   /* the theme popup: every theme with its colours, the one in use in view */
   'th-pop': el => openThemes(el),
   'thx-close': () => closeThemes(),

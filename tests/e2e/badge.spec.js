@@ -50,16 +50,22 @@ test('the badge shows the tier on Home, and opens Consistency with the tier firs
   await expect(hb).toBeVisible();
 });
 
-test('on Consistency, a tier not earned says how and has no opening to play; a passed one can be played, and changes nothing', async ({ page }) => {
+test('on Consistency an arrow stands over your tier, and only yours; the others can be looked at, and change nothing', async ({ page }) => {
   const fake = new FakeSupabase({ exercises: [ex], sessions: history(10), profile: { display_name: 'Alex' } });
   await login(page, fake, 'A');
   await page.locator('.hero-tier').click();
-  const card = page.locator('.tier-card'), play = card.locator('.tp-play');
-  await expect(play).toHaveText('Play its opening');
+  const card = page.locator('.tier-card'), arrow = i => card.locator('.tp-lad button').nth(i).evaluate(el => getComputedStyle(el, '::before').content !== 'none');
+  const arrows = async () => { const r = []; for (let i = 0; i < 6; i++) if (await arrow(i)) r.push(i); return r; };
+  await expect(card.locator('.tp-lad .mine')).toHaveAttribute('data-t', '4');
+  expect(await arrows()).toEqual([4]);
+  /* the arrow stands clear over the emblem, inside the card */
+  const [a, c] = await card.evaluate(el => { const b = el.querySelector('.mine').getBoundingClientRect(), s = el.querySelector('.tp-s').getBoundingClientRect(); return [b.top - s.bottom, el.getBoundingClientRect().right - b.right]; });
+  expect(a).toBeGreaterThan(10); expect(c).toBeGreaterThan(0);
+  await expect(card.locator('.tp-play')).toHaveCount(0);
   await card.locator('.tp-lad [data-t="5"]').click();
   await expect(card.locator('.tp-n')).toHaveText('Tier VI');
   await expect(card.locator('.tp-s')).toContainText('to earn it');
-  await expect(play).toBeHidden();
+  expect(await arrows()).toEqual([4]);
   await card.locator('.tp-lad [data-t="2"]').click();
   await expect(card.locator('.tp-n')).toHaveText('Tier III');
   await expect(card.locator('.tp-s')).toContainText('past this one');
@@ -69,18 +75,13 @@ test('on Consistency, a tier not earned says how and has no opening to play; a p
   await expect(card.locator('.tp-big .medal.t3.live')).toHaveCount(1);
   const kept = await page.evaluate(() => localStorage.getItem('sg-open'));
   expect(kept).toMatch(/^4\|/);
-  await play.click();
-  await expect(page.locator('#opening .medal.t3')).toHaveCount(1);
-  await expect(page.locator('#opening')).toHaveCount(0, { timeout: 8000 });
-  expect(await page.evaluate(() => localStorage.getItem('sg-open'))).toBe(kept);
+  expect(await arrows()).toEqual([4]);
+  /* opened again, it's back on yours */
+  await page.locator('[data-act="w-close"]').click();
   await expect(page.locator('.hero-tier svg.badge-art')).toHaveClass(/\bt5\b/);
-  /* opened again, it's back on yours; and yours plays too */
   await page.locator('.hero-tier').click();
   await expect(card.locator('.tp-n')).toHaveText('Tier V');
-  await play.click();
-  await expect(page.locator('#opening .medal.t5')).toHaveCount(1);
-  await expect(page.locator('#opening')).toHaveCount(0, { timeout: 8000 });
-  await expect(page.locator('.hero-tier')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('sg-open'))).toBe(kept);
 });
 
 test('missed weeks bring the badge down, and the best tier stays on record', async ({ page }) => {
@@ -104,7 +105,7 @@ test('nothing logged: no badge on Home, and the page says how to start', async (
   /* the note and the tiers are there before the first session too, none of them reached */
   await expect(page.locator('.tier-card .tier-how')).toBeVisible();
   await expect(page.locator('.tier-card .tp-lad button.ahead')).toHaveCount(6);
-  await expect(page.locator('.tier-card .tp-play')).toHaveCount(0);
+  await expect(page.locator('.tier-card .tp-lad .mine')).toHaveCount(0);
 });
 
 test('a new tier is marked once, the old badge turning into the new; a drop is marked too, quietly', async ({ page }) => {
@@ -160,12 +161,11 @@ test('on a first look the tier is only remembered; with Reduce Motion the new ba
   const still = l => l.evaluate(el => [el, ...el.querySelectorAll('*')].filter(e => e.getAnimations().length).length);
   expect(await still(sheet.locator('.tp-big'))).toBe(0);
   for (const sel of ['.md-wolf', '.md-eyes']) expect(await sheet.locator(sel).first().evaluate(el => getComputedStyle(el).opacity), sel).toBe('1');
-  /* nor does the one on Consistency, which has no opening to play */
+  /* nor does the one on Consistency */
   await sheet.locator('[data-act="close"]').last().click(); await expect(page.locator('#sheet')).toBeHidden();
   await page.locator('.hero-tier').click();
   await expect(page.locator('.tier-card .medal.t5')).toHaveCount(1);
   expect(await still(page.locator('.tier-card .tp-big'))).toBe(0);
-  await expect(page.locator('.tier-card .tp-play')).toHaveCount(0);
 });
 
 test('Home’s second line is made for you, fits one line, and changes as Home opens', async ({ page }) => {

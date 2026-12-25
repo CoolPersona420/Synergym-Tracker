@@ -146,7 +146,7 @@ function dye(el, s) {
   let ink = rgbaOf(s.ink);
   if (!ink || ink[3] < .6 || contrast(ink, bg) < 3) ink = contrast([255, 255, 255], bg) >= contrast([0, 0, 0], bg) ? [255, 255, 255] : [14, 14, 14];
   el.style.setProperty('--dye', css(bg)); el.style.setProperty('--dye-ink', css(ink));
-  el.classList.add('lq-dye'); el.classList.toggle('lq-dark', lum(bg) < .3);
+  el.classList.add('lq-dye', 'lq-dyeing'); el.classList.toggle('lq-dark', lum(bg) < .3); void el.offsetWidth; el.classList.remove('lq-dyeing');
 }
 /* back to its own colours (a sheet that closed, or opens again from something else) */
 export function undye(el) {

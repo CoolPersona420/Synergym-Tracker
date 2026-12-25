@@ -300,9 +300,9 @@ test('phone: slide along the dock: the icons swell with the name above and the p
   const ex = await box('exercises'); await page.mouse.move(ex.x + ex.width / 2, y, { steps: 3 }); await page.mouse.up();
   await expect(page).toHaveURL(/\/exercises$/);
   await expect(page.locator('#nav')).not.toHaveClass(/drag/);
-  /* the swell settles back, and nothing is left on the tabs */
+  /* the swell settles back, and nothing is left on the tabs (the last hundredths of a pixel ease out for a moment after) */
   await expect(page.locator('#nav')).not.toHaveClass(/\bmag\b/);
-  expect(await page.evaluate(() => [...document.querySelectorAll('#nav .nav-i')].every(c => getComputedStyle(c).transform === 'none' && !c.style.transform))).toBe(true);
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#nav .nav-i')].every(c => getComputedStyle(c).transform === 'none' && !c.style.transform)), { timeout: 2000 }).toBe(true);
   await page.goBack(); await expect(page).toHaveURL(/\/$/);
   /* a plain tap */
   await page.click('#nav [data-v="splits"]');

@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://synergym-tracker-log.vercel.app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-E8261A?style=for-the-badge"></a>
-  <a href="RELEASE_NOTES.md"><img alt="Version 0.11.0 beta" src="https://img.shields.io/badge/version-0.11.0_beta-0E0E0F?style=for-the-badge"></a>
+  <a href="RELEASE_NOTES.md"><img alt="Version 0.11.1 beta" src="https://img.shields.io/badge/version-0.11.1_beta-0E0E0F?style=for-the-badge"></a>
   <a href="https://github.com/CoolPersona420/Synergym-Tracker/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/CoolPersona420/Synergym-Tracker/test.yml?branch=main&style=for-the-badge&label=tests"></a>
 </p>
 
@@ -29,8 +29,8 @@
   <img alt="Synergym on four phones: Home with its widgets and the tier badge, Consistency with the emblem of Tier VI, a live session and the Coach" src="docs/readme/hero.webp" width="100%">
 </p>
 
-> **Version 0.11.0, beta.** Everything here works and is tested, but features may still change and you may meet
-> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.11.0-beta`)
+> **Version 0.11.1, beta.** Everything here works and is tested, but features may still change and you may meet
+> the odd bug. Please report problems in [Issues](https://github.com/CoolPersona420/Synergym-Tracker/issues). The version lives in `package.json` (`0.11.1-beta`)
 > and shows in Settings › About with the build it came from.
 
 ## Highlights
@@ -142,8 +142,8 @@ small preview of the app in its own colours, and a pick colours the whole app at
   as planned, left to take it out, each with Undo; hold an exercise and drag it to reorder; pull the panel down to one
   line and up again (`src/ui/live.js`). Every slide has a button or a menu too: hold a set (or right-click it) for its
   menu, tap one to edit it. Once a set is logged the panel shows the **rest**: a ring that empties, −15 s and +15 s
-  (hold to keep going), a tap on the ring for another length, a three-clack countdown and bowls at the end; Start ends
-  it early, and it survives closing the app. With the timer off, a button beside Log starts one. Also drop sets, and linked sets that are
+  (hold to keep going), **Cancel** to stop it, a tap on the ring for another length, a three-clack countdown and bowls at
+  the end; Start ends it early too, and it survives closing the app. With the timer off, a button beside Log starts one. Also drop sets, and linked sets that are
   named automatically (superset, giant set, drop set, rest-pause, pyramid). **⋯ › Replace exercise** swaps an
   exercise for another in the same place (the same
   muscle's listed first), keeping its sets; with sets already logged it asks whether to keep them and swap the
@@ -223,7 +223,7 @@ small preview of the app in its own colours, and a pick colours the whole app at
   II with its eyes open, a black crest with red eyes at III, a ring, a ruby and red fangs at IV, more of each at V, and a gold
   crest with diamonds, a crown and light behind it at VI, which floats. II comes at a score of 40, III at 60 over 3 weeks, IV at 75
   over 6, V at 85 over 8, and VI for holding V 26 weeks. Tap the badge and Consistency opens with your tier first: the emblem comes together, with
-  where you stand and what the next takes, all six to look at, and your opening to play again. **The app opens with it** on a phone: two eyes open, the wolf forms round them, the emblem comes together, leaps up
+  where you stand and what the next takes, and all six to look at, an arrow over yours. **The app opens with it** on a phone: two eyes open, the wolf forms round them, the emblem comes together, leaps up
   and lands as the badge, and the dock comes up after it. The higher the tier, the more there is to it; VI's starts in
   the dark, torn open by three claws. It always follows the tier you have. When the tier changes, Home shows the old emblem giving way
   to the new one; a drop is quiet, and the best tier stays on record. With Reduce Motion everything stays still. Worked
@@ -283,7 +283,8 @@ small preview of the app in its own colours, and a pick colours the whole app at
   reps dial (deeper every 5 kg, lighter when spun fast), a watch crown's detent for each step of a slide, a latch for a switch, an iron plate seated on the bar when a set is ticked (and lifted off when unticked),
   hyoshigi clappers counting down a rest and temple bowls ending it, a taiko drum to start a session, bowls ringing
   out to finish one, a brush across paper to discard one and a drop of water and a ring of glass for a new theme.
-  They're made on the fly from how struck things ring, with no sound files, and no two presses sound quite the same;
+  They're made on the fly from how struck things ring, with no sound files, all tuned to one scale so any two fit
+  together, with soft edges and the shrill part held back for a phone's speaker, and no two presses sound quite the same;
   on iPhone they mix with your music and follow the silent switch. **Haptics** (same place) feel the same on every
   phone: one crisp tick for each tap, once, the one tick an iPhone can play. On iPhone (iOS 18 or later) Safari's own
   switch tap gives it, as the web can't vibrate there, riding on your tap itself; Android vibrates the same tick, and

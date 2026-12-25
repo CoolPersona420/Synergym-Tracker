@@ -185,6 +185,21 @@ test('typed numbers: a set takes them, and an unlogged change is asked about bef
   expect(saved().items[0].sets.filter(s => s.done).map(s => [s.w, s.r])).toEqual([[80, 8], [77.5, 9]]);
 });
 
+test('Cancel stops the rest: the ring goes, the next set comes up, nothing is kept and nothing chimes; the ⋯ menu does the same', async ({ page }) => {
+  await open(page);
+  await go(page).click();
+  const cancel = page.locator('[data-act="rest-cancel"]'); await expect(cancel).toBeVisible();
+  /* easy to hit, in line with −15 s and +15 s, and none of the three cut off */
+  const b = await page.locator('.lv-adj button').evaluateAll(l => l.map(e => { const r = e.getBoundingClientRect(); return { y: r.top, w: r.width, h: r.height, fits: e.scrollWidth <= e.clientWidth + 1 }; }));
+  expect(b).toHaveLength(3); for (const x of b) { expect(x.y).toBeCloseTo(b[0].y, 0); expect(x.h).toBeGreaterThanOrEqual(36); expect(x.w).toBeGreaterThan(50); expect(x.fits).toBe(true); }
+  await page.waitForTimeout(450); await cancel.click();
+  await expect(go(page)).toHaveText('Log set 2'); await expect(page.locator('.lv-ring')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('sg-rest'))).toBeNull();
+  await page.waitForTimeout(500); await go(page).click(); await expect(cancel).toBeVisible();
+  await page.click('[data-act="sess-menu"]'); await page.locator('#sheet [data-mi]', { hasText: 'Cancel the rest' }).click();
+  await expect(cancel).toHaveCount(0); expect(await page.evaluate(() => localStorage.getItem('sg-rest'))).toBeNull();
+});
+
 test('with the rest timer off, the next set comes straight up and the question sits under the one just done', async ({ page }) => {
   await open(page, { profile: { rest_enabled: false }, items: [{ id: 'L1', exId: bench.id, sets: sets('q', 2, 80, 8) }, { id: 'L2', exId: row.id, sets: sets('r', 2, 60, 10) }] });
   await go(page).click();

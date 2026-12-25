@@ -22,8 +22,8 @@ export function openingTier(t) { const was = read(); if (was.t !== t) save(t, wa
 const OUT = 'cubic-bezier(.22,1,.36,1)', FLY = 540, DOCK = 220;
 const mid = el => { const b = el?.getBoundingClientRect(); return b && b.width ? [b.left + b.width / 2, b.top + b.height / 2, b.width] : null; };
 
-/* t: the tier (null: not known yet, so just the wolf); full: the whole scene; home: it may land on Home's badge */
-function play(t, { full, home, ready }) {
+/* t: the tier (null: not known yet, so just the wolf); full: the whole scene */
+function play(t, { full }) {
   const pre = document.getElementById('opening'), el = pre || document.createElement('div'), list = [], mv = player(list);
   const v = t ?? 1, W = innerWidth, H = innerHeight, B = Math.min(284, W * .74, H * .4), cx = Math.round(W / 2), top = Math.round(H * .41 - B / 2);
   full = full || v === 0;
@@ -37,7 +37,7 @@ function play(t, { full, home, ready }) {
   mountTierDefs(); if (!pre) document.body.appendChild(el);
   const q = s => el.querySelector(s), m = q('.medal'), HIT = last ? TEAR + 230 : 300;
   const op = OP.el === el ? OP : Object.assign(OP, { el });
-  Object.assign(op, { list, mv, ready: !!ready, whole: false, left: false, home, lit, last, full, v, B, cx, cy: top + B / 2, cover, W, H });
+  Object.assign(op, { list, mv, ready: false, whole: false, left: false, lit, last, full, v, B, cx, cy: top + B / 2, cover, W, H });
 
   /* VI starts in the dark: three claw marks rip down it, then tear open until only red is left */
   if (last) {
@@ -78,7 +78,7 @@ function leave() {
   const { el, mv, v, B, cx, cy, lit, last, full } = OP, q = s => el.querySelector(s); if (OP.left) return; OP.left = true;
   /* from wherever a breath has got to */
   const from = OP.beat ? getComputedStyle(q('.op-fly .op-y')).transform : 'none'; OP.beat?.cancel(); el.classList.add('go');
-  const badge = OP.home ? document.querySelector('#view .hero-tier .badge-art') : null, to = mid(badge), ring = document.querySelector('#nav:not([hidden]) .nav-train .ring');
+  const badge = document.querySelector('#view .hero-tier .badge-art'), to = mid(badge), ring = document.querySelector('#nav:not([hidden]) .nav-train .ring');
   el.querySelectorAll('.op-word i u').forEach((e, i) => mv(e, [{ opacity: 1 }, { opacity: 0 }], Math.abs(i - 3.5) * 14, 150));
   mv(q('.op-tier'), [{ opacity: 1 }, { opacity: 0 }], 0, 140);
   if (to) {
@@ -131,10 +131,8 @@ export function openIn() {
   if (!matchMedia('(pointer:coarse)').matches || reduced) { document.getElementById('opening')?.remove(); return; }
   const { t, d } = read(), full = t != null && d !== day();
   document.documentElement.classList.add('qs'); if (full) save(t, day());
-  play(t, { full, home: true });
+  play(t, { full });
   const el = OP.el; setTimeout(() => { if (OP.el !== el || OP.left) return; OP.ready = true; if (OP.whole) leave(); else if (document.hidden || OP.skip) skip(); }, 3000);
 }
 /* the first screen is drawn */
 export function openOut() { if (!OP.el || OP.ready) return; OP.ready = true; if (OP.skip) skip(); else if (OP.whole) leave(); }
-/* from the Consistency page: any tier you've reached, in full. Only your own lands on the badge */
-export function openAgain(t, own) { if (OP.el || reduced) return; play(t, { full: true, home: own, ready: true }); }
